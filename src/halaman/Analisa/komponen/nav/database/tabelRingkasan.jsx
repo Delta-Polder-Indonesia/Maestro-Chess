@@ -212,7 +212,7 @@ export function TabelRingkasan({ koleksiId, t, locale, revisi, username, totalKo
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col gap-3">
-      {/* Toolbar: pencarian + filter periode pada tombol Kolom - responsive */}
+      {/* Toolbar: pencarian + filter periode pada tombol Periode - responsive */}
       <div className="flex shrink-0 flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-between gap-2">
         <div className="relative w-full sm:w-56">
           <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-foregroundGrey">
