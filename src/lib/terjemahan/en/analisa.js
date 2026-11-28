@@ -1080,8 +1080,6 @@ export const analisa = {
       skill: "Skill Level",
       skillBawaan: "Default",
       batasiElo: "Limit strength (Elo)",
-      batasiEloDeskripsi: "Play the engine near a target Elo. When on, Skill Level is ignored and analysis quality drops too — use for practice, not serious analysis.",
-      batasiEloAktif: "On: the engine plays near the target Elo and Skill Level is ignored. Turn off for full-strength analysis.",
       batasWaktu: "Time limit",
       tanpaBatas: "Off",
       reset: "Reset",

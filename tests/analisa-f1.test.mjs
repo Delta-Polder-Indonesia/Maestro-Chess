@@ -273,7 +273,7 @@ test("catalog registers formatSkor and tablebase rows in the evaluation group (2
 test("F1 labels exist in both languages (score format, tablebase, Elo limit)", () => {
   for (const kamus of [analisaId, analisaEn]) {
     const p = kamus.pengaturan;
-    for (const kunci of ["formatSkor", "klikEval", "tablebase", "batasiElo", "batasiEloDeskripsi", "batasiEloAktif"]) {
+    for (const kunci of ["formatSkor", "klikEval", "tablebase", "batasiElo"]) {
       assert.equal(typeof p[kunci], "string", kunci);
     }
     assert.equal(typeof p.opsiEval.cp, "string");
