@@ -437,7 +437,7 @@ export function MenuKolom({ t, nilai, onPilih }) {
           role="listbox"
           aria-label={labelPeriode}
           onKeyDown={tekanPanahOpsi}
-          className="absolute right-0 top-full z-[1200] mt-1 w-max min-w-[140px] overflow-y-auto rounded-[6px] border border-border bg-backgroundDropdown py-1 shadow-lg focus:outline-none"
+          className="absolute right-0 top-full z-[1200] mt-1 w-full overflow-y-auto rounded-[6px] border border-border bg-backgroundDropdown py-1 shadow-lg focus:outline-none"
         >
           {opsi.map((o) => {
             const dipilih = o.nilai === nilai;

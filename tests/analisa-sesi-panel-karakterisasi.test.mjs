@@ -471,6 +471,8 @@ test("real MenuKolom uses the same dropdown lifecycle and reports its selected p
   assert.ok(labelTerlihat);
   act(() => trigger().props.onClick({ detail: 1 }));
   const daftar = view.root.findByProps({ role: "listbox" });
+  assert.ok(daftar.props.className.includes("w-full"));
+  assert.ok(!daftar.props.className.includes("w-max"));
   assert.equal(trigger().props["aria-controls"], daftar.props.id);
   const opsi = view.root.findAllByProps({ role: "option" });
   assert.equal(opsi.length, 4);
