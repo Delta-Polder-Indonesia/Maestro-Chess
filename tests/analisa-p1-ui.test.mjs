@@ -242,6 +242,55 @@ test("account fetch panel distinguishes committed, temporary, and failed storage
   act(() => renderer.unmount());
 });
 
+test("fungsi tarik partai melaporkan status di baris yang sama, sebelum dan sesudah selesai", async () => {
+  /*
+   * Dulu kabar tarik berpindah tempat: "Menarik data..." di kotak progres di
+   * BAWAH tombol Muat, lalu "Berhasil tarik..." di ATAS tombol. Mata pembaca
+   * harus melompat saat tarikan selesai. Sekarang keduanya memakai satu
+   * baris status di kanan ringkasan rentang.
+   */
+  let selesai;
+  const Panel = kompilasi("../src/halaman/Analisa/akun/PanelTarikPartai.jsx", {
+    "../../../components/ui/tabs.jsx": { Tabs: wrapper, TabsContent: wrapper, TabsList: wrapper, TabsTrigger: wrapper },
+    "../../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
+    "../../../modul/sesi/preferensi.js": { bacaTeks: () => "", tulis: () => true },
+    "./muatPartaiAkun.js": {
+      // Tarikan yang bisa ditahan supaya keadaan "sedang" bisa diperiksa.
+      muatPartaiChessCom: () => new Promise((resolve) => { selesai = () => resolve({ partai: [{}, {}], penyimpanan: { tersimpan: 2, sementara: 0, media: "indexedDB" } }); }),
+      muatPartaiLichess: kosong,
+    },
+    "../database/statusSimpan.js": { pesanPenyimpananPartai },
+    "./PemilihRentang.jsx": { default: kosong },
+    "./rentangTanggal.js": { PRESET_RENTANG: ["30hari"], rentangPreset: () => ({ dari: "2026-10-31", sampai: "2026-11-29" }), formatTanggal: (lokal, kunci) => kunci },
+  });
+  let renderer;
+  await act(async () => { renderer = TestRenderer.create(React.createElement(Panel, { akun: { platform: "chessCom", username: "Alice" }, abortRef: { current: null } })); });
+
+  const baris = () => renderer.root.findAllByProps({ "data-uji": "status-tarik" });
+  const rentang = () => renderer.root.findAllByProps({ "data-uji": "ringkasan-rentang-panel" });
+  assert.equal(baris().length, 1, "satu baris status tarik");
+  const indukStatus = (baris()[0].parent ?? baris()[0]);
+  // Status berbagi baris dengan ringkasan rentang (satu induk yang sama).
+  const indukRentang = rentang()[0].parent;
+  assert.equal(String(indukStatus.props.className), String(indukRentang.props.className), "status & rentang satu baris");
+  assert.equal(baris()[0].props.role, "status");
+
+  const muat = () => renderer.root.findAllByType("button").find((node) => node.children.includes("analisa.akun.tarik.muat"));
+  await act(async () => { muat().props.onClick(); await flush(); });
+  // Selama menarik: baris yang SAMA melaporkan keadaan sedang.
+  assert.equal(baris().length, 1);
+  assert.deepEqual(baris()[0].children, ["analisa.akun.tarik.sedang"]);
+
+  await act(async () => { selesai(); await flush(); });
+  // Sesudah selesai: baris yang sama berganti jadi laporan berhasil.
+  assert.equal(baris().length, 1);
+  assert.equal(baris()[0].props.role, "status");
+  assert.equal(baris()[0].children.includes("analisa.akun.tarik.sukses"), true);
+  // Kotak progres terpisah di bawah tombol tidak boleh muncul lagi.
+  assert.equal(renderer.root.findAll((node) => node.type === "p" && String(node.props.className || "").includes("tabular-nums")).length, 0, "tidak ada kotak progres terpisah");
+  act(() => renderer.unmount());
+});
+
 test("the visible 'analyze again' action bypasses the cache and changing engine clears old results", async (tes) => {
   const doc = globalThis.document;
   const win = globalThis.window;
