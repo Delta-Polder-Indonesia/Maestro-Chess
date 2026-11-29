@@ -392,16 +392,23 @@ test("terapkanLangkah applies a move and tolerates an illegal one", () => {
 
 test("module barrel exposes exactly the intended surface and stays UI-free", () => {
   const sumber = readFileSync(new URL("../src/modul/tekaTeki/index.js", import.meta.url), "utf8");
-  const ekspor = [...sumber.matchAll(/export \{([^}]+)\}/g)].flatMap((m) => m[1].split(",").map((s) => s.trim()));
+  // Blok `export { … }` boleh multi-baris, dan baris terakhir menyisakan entri
+  // kosong setelah dipisah koma — entri kosong itu dibuang, bukan dijadikan nama.
+  const ekspor = [...sumber.matchAll(/export \{([^}]+)\}/g)]
+    .flatMap((m) => m[1].split(",").map((s) => s.trim()))
+    .filter(Boolean);
   assert.deepEqual(ekspor.sort(), [
     "JENIS_SOAL", "RENTANG_RATING", "STATUS_SOAL", "VERSI_DATA",
     "buatEntri", "daftarTema", "formatWaktu", "giliranDariFen", "hitungStatistik",
     "langkahDiharapkan", "muatSoal", "normalisasiBerkas", "normalisasiSoal", "parseLangkah",
     "parseTema", "petunjukBerikutnya", "pihakPemain", "pilihSoal", "posisiAwalPemain",
     "rentangProgresif", "resetCacheSoal", "saringSoal", "nilaiLangkah", "terapkanLangkah", "uciLangkah",
+    // Rating Glicko-2 untuk mode "Soal Rating".
+    "RATING_AWAL", "RD_SOAL", "SKALA_GLICKO", "TAU", "normalkanRating", "peluangMenangGlicko",
+    "perbaruiPeriodeGlicko", "perbaruiRatingGlicko", "ratingSah", "ratingTampil", "rdSetelahJeda",
   ].sort());
   // Modul bersama tidak boleh memuat React/JSX atau menyentuh DOM langsung.
-  for (const berkas of ["soal.js", "pemilih.js", "penilai.js", "sesi.js", "pemuat.js", "index.js"]) {
+  for (const berkas of ["soal.js", "pemilih.js", "penilai.js", "sesi.js", "pemuat.js", "glicko.js", "index.js"]) {
     const isi = readFileSync(new URL(`../src/modul/tekaTeki/${berkas}`, import.meta.url), "utf8");
     assert.ok(!/from "react"/.test(isi), `${berkas} bebas React`);
     assert.ok(!/\bdocument\.|\bwindow\./.test(isi), `${berkas} bebas DOM`);

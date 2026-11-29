@@ -275,6 +275,8 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
   const RiwayatStub = (props) => { riwayatProps = props; return React.createElement("div", { "data-riwayat": true }); };
   const Komponen = kompilasi("../src/halaman/TekaTeki/TekaTeki.jsx", {
     "../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
+    // Layar membandingkan status soal dengan konstanta modul, bukan string lepas.
+    "../../modul/tekaTeki/index.js": modulTekaTeki,
     "../Analisa/komponen/nav/PanelLayar.jsx": { default: (p) => React.createElement("div", null, p.children) },
     "./logika/useSesiTekaTeki.js": { default: hook },
     "./logika/usePreferensiTekaTeki.js": {
@@ -286,6 +288,18 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
     "./logika/useUkuranPapan.js": { default: () => 320 },
     "./logika/pgnDariSoal.js": { default: () => "" },
     "./logika/jejakLangkah.js": { default: buatJejak },
+    // Rating tersimpan di penyimpanan sesi; di tes ini diganti memori kosong
+    // supaya layar tidak bergantung pada localStorage mesin uji.
+    "./logika/useRatingTekaTeki.js": {
+      default: () => ({
+        rating: { ...modulTekaTeki.RATING_AWAL, main: 0 },
+        riwayat: [],
+        deltaTerakhir: null,
+        catatHasil: () => 0,
+        lupakanDelta: () => {},
+        ratingBerlaku: modulTekaTeki.RATING_AWAL.rating,
+      }),
+    },
     "./komponen/papanTekaTeki.jsx": { default: PapanStub },
     "./komponen/panelTekaTeki.jsx": { default: PanelStub },
     "./komponen/riwayatLangkah.jsx": { default: RiwayatStub },
@@ -1885,6 +1899,8 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
   }).default;
   const Komponen = kompilasi("../src/halaman/TekaTeki/TekaTeki.jsx", {
     "../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
+    // Layar membandingkan status soal dengan konstanta modul, bukan string lepas.
+    "../../modul/tekaTeki/index.js": modulTekaTeki,
     "../Analisa/komponen/nav/PanelLayar.jsx": { default: (p) => React.createElement("div", null, p.children) },
     "./logika/useSesiTekaTeki.js": { default: hook },
     "./logika/usePreferensiTekaTeki.js": {
@@ -1896,6 +1912,18 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
     "./logika/useUkuranPapan.js": { default: () => KOTAK_PALSU * 8 },
     "./logika/pgnDariSoal.js": { default: () => "" },
     "./logika/jejakLangkah.js": { default: buatJejak },
+    // Rating tersimpan di penyimpanan sesi; di tes ini diganti memori kosong
+    // supaya layar tidak bergantung pada localStorage mesin uji.
+    "./logika/useRatingTekaTeki.js": {
+      default: () => ({
+        rating: { ...modulTekaTeki.RATING_AWAL, main: 0 },
+        riwayat: [],
+        deltaTerakhir: null,
+        catatHasil: () => 0,
+        lupakanDelta: () => {},
+        ratingBerlaku: modulTekaTeki.RATING_AWAL.rating,
+      }),
+    },
     "./komponen/papanTekaTeki.jsx": { default: PapanWrapperSpy },
     "./komponen/panelTekaTeki.jsx": { default: (p) => { panelProps = p; return React.createElement("div"); } },
     "./komponen/riwayatLangkah.jsx": { default: (p) => { riwayatProps = p; return React.createElement("div"); } },

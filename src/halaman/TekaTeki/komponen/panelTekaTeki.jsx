@@ -50,7 +50,7 @@ function TombolAksi({ label, onClick, disabled, children, aktif = false, kecil =
 }
 
 export default function PanelTekaTeki({
-  t, sesi, sumber, onSumber, prefs, bukaPengaturan, onTogglePengaturan, onAnalisa, pilihanSumber,
+  t, sesi, sumber, onSumber, prefs, rating, bukaPengaturan, onTogglePengaturan, onAnalisa, pilihanSumber,
 }) {
   const { soal, statistik, waktu, status, belumSelesai, solusiBerjalan, riwayat, aktif } = sesi;
   const ratingTerlihat = soal?.rating ?? null;
@@ -95,6 +95,31 @@ export default function PanelTekaTeki({
         <Kartu label={t("tekaTeki.panel.akurasi")} nilai={statistik.akurasi === null ? "-" : `${statistik.akurasi}%`} nada={nadaAkurasi} />
         <KartuRantai label={t("tekaTeki.panel.streak")} nilai={String(statistik.streak)} />
       </div>
+
+      {/*
+       * Rating pemain (Glicko-2) — dasar mode "Soal Rating". Ditampilkan
+       * terpisah dari kartu di atas karena angkanya BERBEDA: kartu "Rating"
+       * adalah rating SOAL yang sedang dibuka, sedangkan ini rating PEMAIN.
+       * Selisih hasil soal terakhir ikut tampil sekali (+12 / −7).
+       */}
+      {rating ? (
+        <div className="flex items-center justify-between gap-2 rounded-[5px] border border-border bg-backgroundBox px-3 py-2">
+          <span className="truncate text-[11px] text-foregroundGrey">{t("tekaTeki.panel.ratingPemain")}</span>
+          <span className="flex shrink-0 items-baseline gap-2">
+            <span className="font-mono text-[15px] font-semibold tabular-nums text-foreground">{rating.rating.rating}</span>
+            {rating.deltaTerakhir ? (
+              <span
+                aria-live="polite"
+                className={`font-mono text-[11.5px] font-semibold tabular-nums ${
+                  rating.deltaTerakhir > 0 ? "text-winGreen" : "text-lossRed"
+                }`}
+              >
+                {rating.deltaTerakhir > 0 ? "+" : "\u2212"}{Math.abs(rating.deltaTerakhir)}
+              </span>
+            ) : null}
+          </span>
+        </div>
+      ) : null}
 
       {status !== "belum" && temaSoal.length ? (
         <div className="flex flex-wrap gap-1" aria-label={t("tekaTeki.panel.temaSoal")}>

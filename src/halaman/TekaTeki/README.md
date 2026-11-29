@@ -22,6 +22,8 @@ src/halaman/TekaTeki/
 └── logika/
     ├── modeTekaTeki.js           # daftar mode latihan + urutan tahapnya
     ├── useSesiTekaTeki.js        # orkestrasi sesi (memuat, menilai, statistik)
+    ├── ratingPemain.js           # baca/simpan rating Glicko-2 + riwayat selisih
+    ├── useRatingTekaTeki.js      # state rating per sesi (catat hasil sekali per soal)
     ├── usePreferensiTekaTeki.js  # preferensi milik fitur (bukan config umum)
     ├── useUkuranPapan.js         # papan persegi mengikuti wadah
     ├── jejakLangkah.js           # posisi + SAN jalur yang benar-benar dimainkan
@@ -200,6 +202,12 @@ tombol gigi di kepala panel membuka panel pengaturan (pola En Croissant).
   tidak lagi mengirim balasan ilegal dan daftar langkah menampilkan jalur nyata;
   pewaktu tidak menghitung jeda saat pencatatan mati dan bisa dinyalakan di
   tengah soal; dialog promosi ditutup saat posisi berganti/papan terkunci.
+- **Tahap 2 (rating Glicko-2)** (selesai): rating pemain dihitung dengan
+  Glicko-2 dan disimpan di perangkat. Panel menampilkan **Rating Anda** beserta
+  selisih hasil terakhir (+/−); hasil dicatat **sekali per soal** (id soal,
+  bukan status, penjaganya) sehingga meninjau riwayat atau memutar solusi tidak
+  menghitung dua kali. Soal tanpa rating tidak menggerakkan rating.
+  Rumusnya di `src/modul/tekaTeki/glicko.js`; penyimpanan dan hook di fitur ini.
 - **Tahap 1 (mode latihan)** (selesai): kartu latihan di beranda Papan dipisah
   per mode — `komponen/kartuModeTekaTeki.jsx` + `logika/modeTekaTeki.js`, dengan
   kelompok sendiri di bawah grid kartu alat. Hanya mode `review` yang hidup;

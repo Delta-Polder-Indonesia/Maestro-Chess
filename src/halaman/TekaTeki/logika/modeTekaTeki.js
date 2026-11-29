@@ -37,6 +37,9 @@ export const MODE_TEKA_TEKI = Object.freeze([
     kunci: "rating",
     ikon: "rating",
     tahap: 2,
+    // Alat ratingnya (Glicko-2) sudah ada dan aktif di layar latihan; kartu
+    // mode "Soal Rating" sebagai pintu masuk terpisah baru dibuka pada tahap
+    // berikutnya. Teks kartunya muncul sesuai status ini.
     segera: true,
   }),
   Object.freeze({

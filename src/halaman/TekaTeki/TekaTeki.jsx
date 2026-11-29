@@ -12,6 +12,8 @@ import { useI18n } from "../../lib/i18n.jsx";
 import PanelLayar from "../Analisa/komponen/nav/PanelLayar.jsx";
 import useSesiTekaTeki from "./logika/useSesiTekaTeki.js";
 import usePreferensiTekaTeki from "./logika/usePreferensiTekaTeki.js";
+import useRatingTekaTeki from "./logika/useRatingTekaTeki.js";
+import { STATUS_SOAL } from "../../modul/tekaTeki/index.js";
 import useUkuranPapan from "./logika/useUkuranPapan.js";
 import pgnDariSoal from "./logika/pgnDariSoal.js";
 import buatJejak from "./logika/jejakLangkah.js";
@@ -22,6 +24,7 @@ import RiwayatLangkah from "./komponen/riwayatLangkah.jsx";
 export default function TekaTeki({ onAnalisa }) {
   const { t } = useI18n();
   const prefs = usePreferensiTekaTeki();
+  const rating = useRatingTekaTeki();
   const [sumber, setSumber] = useState("skakmat");
   const [bukaPengaturan, setBukaPengaturan] = useState(false);
   // Indeks jejak yang sedang ditinjau; null = posisi live (langkah terakhir).
@@ -32,7 +35,9 @@ export default function TekaTeki({ onAnalisa }) {
   const sesi = useSesiTekaTeki({
     sumber,
     ratingMin: prefs.ratingMin, ratingMax: prefs.ratingMax, tema: prefs.tema,
-    progresif: prefs.progresif, lompatCepat: prefs.lompatCepat, catatWaktu: prefs.catatWaktu,
+    progresif: prefs.progresif,
+    lompatCepat: prefs.lompatCepat,
+    catatWaktu: prefs.catatWaktu,
   });
   const pilihanSumber = useMemo(() => [
     { id: "skakmat", label: t("tekaTeki.sumber.skakmat") },
@@ -44,6 +49,28 @@ export default function TekaTeki({ onAnalisa }) {
     () => buatJejak(sesi.soal, sesi.indeks, sesi.langkahNyata),
     [sesi.soal, sesi.indeks, sesi.langkahNyata],
   );
+  /*
+   * Rating hanya dicatat SEKALI untuk tiap soal: begitu soal dinilai (benar atau
+   * salah), hasilnya menggeser rating; soal baru mengosongkan penanda ini.
+   * Penjaga `soalTercatat` memakai id soal, bukan status, supaya meninjau
+   * riwayat atau memutar solusi tidak menghitung soal yang sama dua kali.
+   */
+  const soalTercatat = useRef(null);
+  useEffect(() => {
+    const soal = sesi.soal;
+    if (!soal || sesi.status === STATUS_SOAL.BELUM) return;
+    if (soalTercatat.current === soal.id) return;
+    soalTercatat.current = soal.id;
+    rating.catatHasil(soal, sesi.status === STATUS_SOAL.BENAR);
+    // `rating` sengaja tidak jadi dependensi: objeknya berubah tiap render,
+    // sedangkan yang menentukan pencatatan hanya soal dan statusnya.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sesi.soal?.id, sesi.status]);
+  // Soal baru membuka kembali pencatatan dan menyembunyikan selisih lama.
+  useEffect(() => {
+    rating.lupakanDelta();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sesi.soal?.id]);
   const lastIndex = Math.max(0, jejak.length - 1);
   // Setiap soal/jalur maju kembali ke tampilan live.
   useEffect(() => { setTinjau(null); }, [sesi.soal, sesi.indeks]);
@@ -108,6 +135,7 @@ export default function TekaTeki({ onAnalisa }) {
             sumber={sumber}
             onSumber={setSumber}
             prefs={prefs}
+            rating={rating}
             bukaPengaturan={bukaPengaturan}
             onTogglePengaturan={() => setBukaPengaturan((b) => !b)}
             pilihanSumber={pilihanSumber}

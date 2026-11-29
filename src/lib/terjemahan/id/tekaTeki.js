@@ -8,6 +8,7 @@ export const tekaTeki = {
     soalBaru: "Soal baru", petunjuk: "Petunjuk", lihatSolusi: "Lihat solusi",
     bersihkanSesi: "Bersihkan sesi", analisaPosisi: "Analisa posisi ini", temaSoal: "Tema soal",
     pengaturan: "Pengaturan latihan", ulangSoal: "Ulangi soal ini",
+    ratingPemain: "Rating Anda",
   },
   langkah: {
     judul: "Daftar langkah", kosong: "Belum ada langkah dimainkan.",
