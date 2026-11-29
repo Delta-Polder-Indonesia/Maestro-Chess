@@ -79,6 +79,19 @@
   --analisa-backgroundSlanted: #2c2d30;
   --analisa-borderSlanted: #52555a;
 
+  /*
+   * Kartu "Tinjau partai Anda" (layar Akun): permukaan khusus yang lebih gelap
+   * dari halaman, dengan garis tipis yang nyaris tak terlihat. Nilai gelapnya
+   * diambil dari desain asli (#111111 / #161616 / #1b1b1b / #2b2b2b / #222222)
+   * supaya tampilan gelap tetap sama; pemetaan tema terang di bawah membuatnya
+   * tidak terkunci gelap.
+   */
+  --analisa-backgroundKartu: #111111;
+  --analisa-backgroundKartuDasar: #161616;
+  --analisa-backgroundKartuIsi: #1b1b1b;
+  --analisa-backgroundKartuIsian: #222222;
+  --analisa-borderKartu: #2b2b2b;
+
   --analisa-borderRoundness: 0.25rem;
   --analisa-borderExtraRoundness: 0.5rem;
 
@@ -144,6 +157,11 @@
   --foregroundDestructive: var(--analisa-foregroundDestructive);
   --backgroundSlanted: var(--analisa-backgroundSlanted);
   --borderSlanted: var(--analisa-borderSlanted);
+  --backgroundKartu: var(--analisa-backgroundKartu);
+  --backgroundKartuDasar: var(--analisa-backgroundKartuDasar);
+  --backgroundKartuIsi: var(--analisa-backgroundKartuIsi);
+  --backgroundKartuIsian: var(--analisa-backgroundKartuIsian);
+  --borderKartu: var(--analisa-borderKartu);
   --scrollbarColor: #494949;
   --scrollbarSize: 8px;
 
@@ -188,6 +206,12 @@
   --analisa-foregroundDestructive: #b3261e;
   --analisa-backgroundSlanted: #e4e3e0;
   --analisa-borderSlanted: #c5c3bf;
+
+  --analisa-backgroundKartu: #ffffff;
+  --analisa-backgroundKartuDasar: #f7f6f4;
+  --analisa-backgroundKartuIsi: #efeeec;
+  --analisa-backgroundKartuIsian: #e9e8e5;
+  --analisa-borderKartu: #dcdad6;
 
   --scrollbarColor: #c9c7c3;
 }

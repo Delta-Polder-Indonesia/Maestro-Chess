@@ -1,5 +1,5 @@
 /*
- * Layar "Akun" — daftar akun di kiri, panel tarik partai di kanan.
+ * Layar "Akun" — daftar akun.
  */
 import { useContext, useEffect, useRef, useState } from "react";
 import { useI18n } from "../../../../lib/i18n.jsx";
@@ -177,7 +177,7 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
   }
 
   return (
-    <PanelLayar>
+    <PanelLayar kelasKonten="pt-3 pl-3 pr-0 pb-4 sm:pt-4 sm:pl-5 sm:pr-0 sm:pb-5">
       <h1 className="sr-only">{t("analisa.nav.akun")}</h1>
       {galatHapus ? <p role="alert" data-uji="hapus-akun-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed">{t("analisa.akun.hapusGagal")}</p> : null}
       <div className="relative flex min-h-0 flex-1 flex-col gap-3 sm:gap-4 lg:flex-row">
@@ -193,7 +193,7 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
           </p>
         ) : null}
         {/* Kolom kiri: daftar akun - di HP max 45vh biar statistik tetap kelihatan */}
-        <div className="flex w-full shrink-0 flex-col gap-3 lg:w-1/2 lg:min-h-0 max-h-[45vh] sm:max-h-[38vh] lg:max-h-none overflow-y-auto lg:overflow-visible">
+        <div className="flex w-full min-w-0 flex-col gap-3 lg:flex-1 lg:basis-0 lg:min-h-0 max-h-[45vh] sm:max-h-[38vh] lg:max-h-none overflow-y-auto lg:overflow-visible">
           <DaftarAkun
             daftar={daftar}
             aktif={username}
@@ -207,18 +207,14 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
         </div>
 
         {/* Kolom kanan: tarik partai akun aktif */}
-        <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col gap-2 overflow-y-auto lg:w-1/2">
-          <div className="min-h-0 min-w-0 flex-1 flex flex-col">
-            <div className="flex h-full w-full flex-col" data-uji="akun-kartu-kanan">
-              <div className="flex min-h-48 lg:min-h-0 flex-1 flex-col overflow-hidden rounded-[6px] border-2 border-border bg-backgroundBox">
-                <PanelTarikPartai
-                  akun={username}
-                  disabled={sedangHapus}
-                  abortRef={kendaliTarikRef}
-                  onSelesai={() => setRevisiBasis(bacaRevisiBasis())}
-                />
-              </div>
-            </div>
+        <div className="flex min-h-0 min-w-0 w-full flex-1 basis-0 flex-col gap-2 overflow-y-auto">
+          <div className="min-h-0 min-w-0 flex-1 flex flex-col" data-uji="akun-kartu-kanan">
+            <PanelTarikPartai
+              akun={username}
+              disabled={sedangHapus}
+              abortRef={kendaliTarikRef}
+              onSelesai={() => setRevisiBasis(bacaRevisiBasis())}
+            />
           </div>
         </div>
       </div>

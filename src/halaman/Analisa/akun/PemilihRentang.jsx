@@ -51,25 +51,7 @@ function posisiDalamRentang(kunci, dari, sampai) {
   return kunci > dari && kunci < sampai ? "tengah" : null;
 }
 
-/*
- * Kelas latar sel. Pin diwujudkan dengan `after:` pada SEL, bukan pada
- * tombolnya: tombol diposisikan (`relative z-10`) sehingga angkanya selalu
- * di atas balok pin, sementara sel awal diberi `z-20` agar baloknya tidak
- * tertutup latar sel tengah yang datang kemudian.
- */
-const KELAS_POSISI = {
-  tunggal: "z-20 rounded-md bg-backgroundBoxBoxHighlighted shadow-sm",
-  awal: "z-20 rounded-l-md bg-backgroundBoxBoxHighlighted shadow-sm after:absolute after:inset-y-0 after:right-0 after:w-3 after:bg-backgroundBoxBoxHighlighted/25",
-  akhir: "z-10 rounded-r-md bg-backgroundBoxBoxHighlighted shadow-sm after:absolute after:inset-y-0 after:left-0 after:w-3 after:bg-backgroundBoxBoxHighlighted/25",
-  tengah: "z-0 bg-backgroundBoxBoxHighlighted/25",
-};
 
-const KELAS_ANGKA = {
-  tunggal: "text-foregroundBlackDark",
-  awal: "text-foregroundBlackDark",
-  akhir: "text-foregroundBlackDark",
-  tengah: "text-foreground",
-};
 
 export default function PemilihRentang({ preset, dari, sampai, onPilih }) {
   const { t, bahasa } = useI18n();
@@ -207,22 +189,16 @@ export default function PemilihRentang({ preset, dari, sampai, onPilih }) {
     }
   }
 
-  const ringkasan =
-    preset === "semua"
+  const ringkasan = preset === "semua"
       ? t("analisa.akun.tarik.semuaArsip")
       : dari && sampai
-        ? `${formatTanggal(lokal, dari)} – ${formatTanggal(lokal, sampai)}`
+        ? `${formatTanggal(lokal, dari)} - ${formatTanggal(lokal, sampai)}`
         : t("analisa.akun.tarik.pilihRentang");
 
   return (
-    <div className="mt-0" data-uji="pemilih-rentang">
-      {/*
-       grid md:grid-cols-12: preset menempati 4 kolom dan kalender 8 kolom,
-       seperti contoh. Di layar sempit keduanya bertumpuk dan preset bisa
-       digeser horizontal supaya kalender tetap mendapat lebar penuh.
-      */}
-      <div className="grid grid-cols-1 overflow-hidden rounded-b-lg border border-t-0 border-borderSlanted bg-backgroundBoxBox md:grid-cols-12">
-        <div className="flex flex-row gap-1 overflow-x-auto border-b border-border p-3 md:col-span-4 md:flex-col md:overflow-visible md:border-b-0 md:border-r">
+    <div className="mt-0 h-full" data-uji="pemilih-rentang">
+      <div className="grid h-full grid-cols-1 overflow-hidden rounded-[10px] border border-borderKartu bg-backgroundKartuDasar md:grid-cols-[185px_minmax(0,1fr)]">
+        <div className="flex flex-row gap-1 overflow-x-auto border-b border-borderKartu bg-backgroundKartuDasar p-[10px] md:h-full md:flex-col md:justify-center md:overflow-visible md:border-b-0 md:border-r">
           {PRESET_RENTANG.map((nilai) => (
             <button
               key={nilai}
@@ -230,10 +206,10 @@ export default function PemilihRentang({ preset, dari, sampai, onPilih }) {
               onClick={() => pilihPreset(nilai)}
               aria-pressed={preset === nilai}
               data-uji={`preset-${nilai}`}
-              className={`cursor-pointer whitespace-nowrap rounded-md px-3 py-2 text-left text-xs font-semibold transition-colors sm:text-sm md:w-full ${
+              className={`cursor-pointer whitespace-nowrap rounded-[6px] px-3 py-2 text-left text-[13px] font-medium transition-all duration-150 md:w-full ${
                 preset === nilai
-                  ? "bg-backgroundBoxBoxHighlighted text-foregroundBlackDark"
-                  : "text-foregroundGrey hover:bg-backgroundBoxBoxHover hover:text-foregroundHighlighted"
+                  ? "bg-backgroundBoxBoxHighlighted font-semibold text-foregroundBlackDark"
+                  : "bg-transparent text-foregroundGrey hover:bg-backgroundKartuIsian hover:text-foregroundHighlighted"
               }`}
             >
               {t(`analisa.akun.tarik.${nilai === "semua" ? "semuaArsip" : nilai}`)}
@@ -241,18 +217,18 @@ export default function PemilihRentang({ preset, dari, sampai, onPilih }) {
           ))}
         </div>
 
-        <div className="min-w-0 p-4 md:col-span-8" ref={wadahRef}>
-          <div className="flex items-center justify-between gap-2">
+        <div className="flex min-h-0 min-w-0 flex-col bg-backgroundKartuIsi p-4" ref={wadahRef}>
+          <div className="mb-3 flex items-center justify-between px-1.5">
             <button
               type="button"
               onClick={() => pindahBulan(-1)}
               aria-label={t("analisa.akun.tarik.bulanMundur")}
               data-uji="bulan-mundur"
-              className="cursor-pointer rounded-md p-1.5 text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foregroundHighlighted"
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-foregroundGrey transition-all duration-150 hover:bg-backgroundKartuIsian hover:text-foregroundHighlighted"
             >
-              <span aria-hidden="true">‹</span>
+              <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7"/></svg>
             </button>
-            <p className="text-center text-sm font-semibold text-foreground" data-uji="nama-bulan">
+            <p className="text-center text-[14px] font-semibold text-foregroundHighlighted" data-uji="nama-bulan">
               {namaBulan(lokal, bulan.tahun, bulan.bulan)}
             </p>
             <button
@@ -260,31 +236,36 @@ export default function PemilihRentang({ preset, dari, sampai, onPilih }) {
               onClick={() => pindahBulan(1)}
               aria-label={t("analisa.akun.tarik.bulanMaju")}
               data-uji="bulan-maju"
-              className="cursor-pointer rounded-md p-1.5 text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foregroundHighlighted"
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-foregroundGrey transition-all duration-150 hover:bg-backgroundKartuIsian hover:text-foregroundHighlighted"
             >
-              <span aria-hidden="true">›</span>
+              <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7"/></svg>
             </button>
           </div>
 
-          <div role="grid" aria-label={t("analisa.akun.tarik.rentang")} className="mt-2">
-            <div role="row" className="grid grid-cols-7">
+          <div role="grid" aria-label={t("analisa.akun.tarik.rentang")} className="flex min-h-0 flex-1 select-none flex-col">
+            <div role="row" className="mb-2 grid grid-cols-7 text-center">
               {namaHari.map((nama) => (
                 <div
                   key={nama}
                   role="columnheader"
                   aria-label={nama}
-                  className="pb-2 text-center text-[11px] font-semibold uppercase tracking-wide text-foregroundGrey"
+                  className="text-[11px] font-semibold text-foregroundGrey"
                 >
                   {nama}
                 </div>
               ))}
             </div>
 
-            {pekan.map((baris, indeksBaris) => (
-              <div role="row" key={indeksBaris} className="mb-1 grid grid-cols-7">
+            <div className="flex min-h-0 flex-1 flex-col gap-[6px]">
+            {pekan.map((baris, indeksBaris) => {
+              const adaRentangBaris = baris.some((h) => !h.luar && posisiDalamRentang(h.kunci, dari, sampai));
+              return (
+              <div role="row" key={indeksBaris} className={`grid min-h-9 flex-1 grid-cols-7 items-center text-center text-[12px] font-semibold ${adaRentangBaris ? "" : ""}`}>
                 {baris.map((hari) => {
                   const posisi = posisiDalamRentang(hari.kunci, dari, sampai);
                   const lewat = hari.kunci > hariIni;
+                  const tengah = posisi === "tengah";
+                  const ujung = posisi === "awal" || posisi === "akhir" || posisi === "tunggal";
                   return (
                     <div
                       key={hari.kunci}
@@ -293,10 +274,12 @@ export default function PemilihRentang({ preset, dari, sampai, onPilih }) {
                       data-uji="sel-hari"
                       data-tanggal={hari.kunci}
                       data-posisi={posisi ?? ""}
-                      className={`relative ${posisi ? KELAS_POSISI[posisi] : ""}`}
+                      className={`relative flex h-full items-center justify-center ${
+                        tengah ? "bg-backgroundBoxBoxHighlighted/25" : ""
+                      } ${posisi === "awal" && sampai && dari !== sampai ? "bg-backgroundBoxBoxHighlighted/25 rounded-l-[6px]" : ""} ${posisi === "akhir" && sampai && dari !== sampai ? "bg-backgroundBoxBoxHighlighted/25 rounded-r-[6px]" : ""}`}
                     >
                       {hari.luar ? (
-                        <span className="block h-9" aria-hidden="true" />
+                        <span className="block h-full w-full" aria-hidden="true" />
                       ) : (
                         <button
                           type="button"
@@ -313,10 +296,14 @@ export default function PemilihRentang({ preset, dari, sampai, onPilih }) {
                           }}
                           onKeyDown={(acara) => tekanTombol(acara, hari.kunci)}
                           onFocus={() => setFokus(hari.kunci)}
-                          className={`relative z-10 h-9 w-full cursor-pointer rounded-md text-xs font-semibold tabular-nums transition-colors disabled:cursor-not-allowed disabled:text-foregroundGrey disabled:opacity-100 sm:text-sm ${
-                            posisi
-                              ? KELAS_ANGKA[posisi]
-                              : "text-foreground hover:bg-backgroundBoxBoxHover"
+                          className={`relative z-10 flex h-full w-full cursor-pointer items-center justify-center rounded-[6px] transition-colors duration-150 disabled:cursor-default disabled:text-foregroundGrey ${
+                            ujung
+                              ? "bg-backgroundBoxBoxHighlighted font-bold text-foregroundBlackDark"
+                              : tengah
+                                ? "bg-transparent text-foregroundHighlighted hover:bg-backgroundKartuIsian"
+                                : lewat
+                                  ? "text-foregroundGrey"
+                                  : "text-foregroundHighlighted hover:bg-backgroundKartuIsian"
                           }`}
                         >
                           {hari.hari}
@@ -326,12 +313,14 @@ export default function PemilihRentang({ preset, dari, sampai, onPilih }) {
                   );
                 })}
               </div>
-            ))}
+              );
+            })}
+            </div>
           </div>
         </div>
       </div>
 
-      <p className="mt-2 text-xs text-foregroundGrey" data-uji="ringkasan-rentang">
+      <p className="sr-only" data-uji="ringkasan-rentang">
         {ringkasan}
       </p>
     </div>

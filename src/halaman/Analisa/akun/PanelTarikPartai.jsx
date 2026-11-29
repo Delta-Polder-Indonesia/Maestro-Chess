@@ -8,16 +8,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../components/ui/tabs.jsx";
 import { useI18n } from "../../../lib/i18n.jsx";
-import { bacaTeks, tulis } from "../../../modul/sesi/preferensi.js";
 import { muatPartaiChessCom, muatPartaiLichess } from "./muatPartaiAkun.js";
 import { pesanPenyimpananPartai } from "../database/statusSimpan.js";
 import PemilihRentang from "./PemilihRentang.jsx";
-import { PRESET_RENTANG, rentangPreset } from "./rentangTanggal.js";
+import { PRESET_RENTANG, formatTanggal, rentangPreset } from "./rentangTanggal.js";
 
-const KUNCI_TERSIMPAN = "tarik-terakhir";
 const MAKS_BAWAAN = 500;
 const BATAS_MAKS = 5000;
 const KELAS_WAKTU = ["bullet", "blitz", "rapid", "classical", "daily"];
+
 function tanggalSah(nilai) {
   const s = String(nilai || "").trim();
   return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : "";
@@ -34,19 +33,8 @@ function pesanArsipGagal(t, hasil) {
   });
 }
 
-function bacaTersimpan() {
-  try {
-    const mentah = bacaTeks(KUNCI_TERSIMPAN, "");
-    if (!mentah) return null;
-    const obj = JSON.parse(mentah);
-    return obj && typeof obj === "object" ? obj : null;
-  } catch {
-    return null;
-  }
-}
-
 export default function PanelTarikPartai({ akun, abortRef, onSelesai, disabled = false }) {
-  const { t } = useI18n();
+  const { t, bahasa: locale } = useI18n();
   const akunAktif = akun?.platform && akun?.username ? akun : null;
   const awalPreset = rentangPreset("30hari");
 
@@ -61,7 +49,6 @@ export default function PanelTarikPartai({ akun, abortRef, onSelesai, disabled =
   const [progres, setProgres] = useState(null);
   const [pesan, setPesan] = useState(null);
   const [perluKonfirmasi, setPerluKonfirmasi] = useState(false);
-  const [tersimpan, setTersimpan] = useState(bacaTersimpan);
 
   const opsiRef = useRef(null);
   opsiRef.current = { preset, dari, sampai, maks, waktu, warna, status };
@@ -147,19 +134,6 @@ export default function PanelTarikPartai({ akun, abortRef, onSelesai, disabled =
           teks: [arsipParsial, ringkasan].filter(Boolean).join(" "),
         });
 
-        const simpan = {
-          platform: akunAktif.platform,
-          username: akunAktif.username,
-          preset: opsi.preset,
-          dari: dariNilai,
-          sampai: sampaiNilai,
-          maks: maksAngka,
-          waktu: kelasWaktu,
-          warna: opsi.warna || "",
-          status: statusDipilih || "semua",
-        };
-        tulis(KUNCI_TERSIMPAN, JSON.stringify(simpan));
-        setTersimpan(simpan);
         onSelesai?.(jumlah);
       } catch (e) {
         if (e?.name === "AbortError" || kendali.signal.aborted) return;
@@ -196,214 +170,177 @@ export default function PanelTarikPartai({ akun, abortRef, onSelesai, disabled =
     setWaktu((lama) => (lama.includes(kelas) ? lama.filter((x) => x !== kelas) : [...lama, kelas]));
   }
 
-  function pakaiTersimpan() {
-    if (!tersimpan) return;
-    const nilaiPreset = PRESET_RENTANG.includes(tersimpan.preset) ? tersimpan.preset : "kustom";
-    const nilaiMaks = String(Math.min(BATAS_MAKS, Math.max(1, Number(tersimpan.maks) || MAKS_BAWAAN)));
-    const nilaiWaktu = Array.isArray(tersimpan.waktu)
-      ? tersimpan.waktu.filter((x) => KELAS_WAKTU.includes(x))
-      : [];
-    const nilaiWarna = tersimpan.warna === "putih" || tersimpan.warna === "hitam" ? tersimpan.warna : "";
 
-    setPreset(nilaiPreset);
-    setDari(tanggalSah(tersimpan.dari));
-    setSampai(tanggalSah(tersimpan.sampai));
-    setMaks(nilaiMaks);
-    setWaktu(nilaiWaktu);
-    setWarna(nilaiWarna);
-    setStatus(tersimpan.status === "rated" || tersimpan.status === "unrated" ? tersimpan.status : "semua");
-    setPesan(null);
-    jalankan({
-      nilai: {
-        ...tersimpan,
-        preset: nilaiPreset,
-        dari: tanggalSah(tersimpan.dari),
-        sampai: tanggalSah(tersimpan.sampai),
-        maks: nilaiMaks,
-        waktu: nilaiWaktu,
-        warna: nilaiWarna,
-        status: tersimpan.status === "rated" || tersimpan.status === "unrated" ? tersimpan.status : "semua",
-      },
-      konfirmasi: true,
-    });
-  }
-
-  const tersimpanCocok =
-    tersimpan &&
-    akunAktif &&
-    tersimpan.platform === akunAktif.platform &&
-    String(tersimpan.username || "").toLowerCase() === String(akunAktif.username || "").toLowerCase();
+  const ringkasanRentang = preset === "semua"
+    ? t("analisa.akun.tarik.semuaArsip")
+    : dari && sampai
+      ? `${formatTanggal(locale, dari)} - ${formatTanggal(locale, sampai)}`
+      : t("analisa.akun.tarik.pilihRentang");
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col gap-4 overflow-y-auto [scrollbar-gutter:stable] p-3 sm:p-4">
-      <Tabs defaultValue="rentang" className="w-full">
-        <div className="slanted-header-wrapper">
-          <div className="slanted-border-overlay">
-            <TabsList className="slanted-tabs-container">
-              <TabsTrigger
-                value="rentang"
-                className="slanted-tab flex-1 cursor-pointer !transition-none px-3 py-2 text-xs data-[state=active]:!bg-backgroundBoxBoxHighlighted data-[state=active]:!text-foregroundBlackDark data-[state=active]:!shadow-none data-[state=inactive]:!bg-transparent data-[state=inactive]:!text-foregroundGrey sm:flex-initial sm:px-4 sm:text-sm"
-              >
-                Tanggal
-              </TabsTrigger>
-              <div className="h-5 w-[1px] shrink-0 bg-borderSlanted" aria-hidden="true" />
-              <TabsTrigger
-                value="filter"
-                className="slanted-tab flex-1 cursor-pointer !transition-none px-3 py-2 text-xs data-[state=active]:!bg-backgroundBoxBoxHighlighted data-[state=active]:!text-foregroundBlackDark data-[state=active]:!shadow-none data-[state=inactive]:!bg-transparent data-[state=inactive]:!text-foregroundGrey sm:flex-initial sm:px-4 sm:text-sm"
-              >
-                Filter
-              </TabsTrigger>
+    <div className="flex h-full min-h-0 w-full flex-col gap-3 overflow-y-auto [scrollbar-gutter:stable] pt-2 pl-3 pr-0 pb-3 sm:pt-3 sm:pl-4 sm:pr-0 sm:pb-4">
+      <Tabs defaultValue="rentang" className="flex min-h-0 w-full max-w-full flex-1 flex-col">
+        <div className="relative flex min-h-0 w-full flex-1 flex-col">
+          <svg className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[56px] w-full" viewBox="0 0 660 56" preserveAspectRatio="none" aria-hidden="true">
+            <path
+              d="M16,0 H176 C194,0 198,38 216,38 H434 C452,38 456,0 474,0 H644 A16,16 0 0 1 660,16 V56 H0 V16 A16,16 0 0 1 16,0 Z"
+              fill="var(--backgroundKartu)"
+              stroke="var(--borderKartu)"
+              strokeWidth="4"
+              vectorEffect="non-scaling-stroke"
+            />
+            <path
+              d="M454,48 H618 C632,48 634,34 648,34 H659"
+              fill="none"
+              stroke="var(--borderKartu)"
+              strokeWidth="1.2"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+
+          <div className="relative z-10 flex h-[56px] items-center justify-between px-5">
+            <TabsList className="flex h-auto items-center gap-[6px] bg-transparent p-0">
+              <TabsTrigger value="rentang" className="slanted-tab cursor-pointer rounded-[6px] border-none px-[14px] py-[7px] text-[13px] font-semibold !shadow-none outline-none transition-all duration-150 data-[state=active]:!bg-backgroundBoxBoxHighlighted data-[state=active]:!text-foregroundBlackDark data-[state=inactive]:bg-transparent data-[state=inactive]:text-foregroundGrey data-[state=inactive]:hover:text-foreground">Tanggal</TabsTrigger>
+              <TabsTrigger value="filter" className="slanted-tab cursor-pointer rounded-[6px] border-none px-[14px] py-[7px] text-[13px] font-semibold !shadow-none outline-none transition-all duration-150 data-[state=active]:!bg-backgroundBoxBoxHighlighted data-[state=active]:!text-foregroundBlackDark data-[state=inactive]:bg-transparent data-[state=inactive]:text-foregroundGrey data-[state=inactive]:hover:text-foreground">Filter</TabsTrigger>
             </TabsList>
+
+            <h2 className="min-w-0 max-w-[42%] truncate pr-8 text-[17px] font-bold tracking-[-0.01em] text-foregroundHighlighted" title={akunAktif ? akunAktif.username : t("analisa.akun.tarik.pilihAkun")}>
+              {akunAktif ? akunAktif.username : t("analisa.akun.tarik.pilihAkun")}
+            </h2>
           </div>
 
-          <div className="user-title-section">
-            <div className="flex max-w-full items-center text-center">
-              <h2
-                className="mx-auto min-w-0 break-words text-[25px] font-bold leading-tight tracking-tight text-foregroundHighlighted [overflow-wrap:anywhere]"
-                title={akunAktif ? akunAktif.username : t("analisa.akun.tarik.pilihAkun")}
+          <div className="-mt-0.5 flex min-h-0 flex-1 flex-col overflow-hidden rounded-b-[16px] border-2 border-t-0 border-borderKartu bg-backgroundKartu px-5 pb-5 pt-[14px]">
+            <TabsContent value="rentang" forceMount className="mt-0 min-h-0 flex-1 data-[state=inactive]:hidden">
+              <PemilihRentang preset={preset} dari={dari} sampai={sampai} onPilih={ubahRentang} />
+            </TabsContent>
+
+            <TabsContent value="filter" forceMount className="mt-0 min-h-0 flex-1 data-[state=inactive]:hidden">
+              <div className="flex h-full min-h-[320px] flex-col items-center justify-center gap-[14px] rounded-[10px] border border-borderKartu bg-backgroundKartuDasar p-6 text-center">
+                <label className="flex w-full max-w-[280px] flex-col gap-1 text-left">
+                  <span className="text-[10px] font-bold uppercase tracking-wide text-foregroundGrey">
+                    {t("analisa.akun.tarik.maksPartai")}
+                  </span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={BATAS_MAKS}
+                    step={50}
+                    value={maks}
+                    onChange={(e) => setMaks(e.currentTarget.value)}
+                    className="w-full rounded-[6px] border border-borderKartu bg-backgroundKartuIsian px-3 py-2 text-xs text-foreground outline-none transition-colors hover:border-borderHighlighted focus:border-backgroundBoxBoxHighlighted"
+                  />
+                </label>
+
+                <div className="w-full">
+                  <p className="text-[13px] text-foregroundGrey">{t("analisa.akun.tarik.waktu")}</p>
+                  <div className="mt-3 flex flex-wrap justify-center gap-2">
+                    {KELAS_WAKTU.map((kelas) => (
+                      <button
+                        key={kelas}
+                        type="button"
+                        onClick={() => toggleWaktu(kelas)}
+                        aria-pressed={waktu.includes(kelas)}
+                        className={`cursor-pointer rounded-[6px] border px-[14px] py-[6px] text-[12px] transition-colors ${
+                          waktu.includes(kelas)
+                            ? "border-backgroundBoxBoxHighlighted bg-backgroundBoxBoxHighlighted font-semibold text-foregroundBlackDark"
+                            : "border-borderKartu bg-backgroundKartuIsian text-foreground hover:border-borderHighlighted"
+                        }`}
+                      >
+                        {t(`analisa.akun.tarik.waktu_${kelas}`)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="w-full">
+                  <p className="text-[13px] text-foregroundGrey">{t("analisa.akun.tarik.warna")}</p>
+                  <div className="mt-3 flex flex-wrap justify-center gap-2">
+                    {[
+                      { nilai: "", label: t("analisa.akun.tarik.semua") },
+                      { nilai: "putih", label: t("analisa.akun.tarik.putih") },
+                      { nilai: "hitam", label: t("analisa.akun.tarik.hitam") },
+                    ].map((pilihan) => (
+                      <button
+                        key={pilihan.nilai || "semua"}
+                        type="button"
+                        onClick={() => setWarna(pilihan.nilai)}
+                        aria-pressed={warna === pilihan.nilai}
+                        className={`cursor-pointer rounded-[6px] border px-[14px] py-[6px] text-[12px] transition-colors ${
+                          warna === pilihan.nilai
+                            ? "border-backgroundBoxBoxHighlighted bg-backgroundBoxBoxHighlighted font-semibold text-foregroundBlackDark"
+                            : "border-borderKartu bg-backgroundKartuIsian text-foreground hover:border-borderHighlighted"
+                        }`}
+                      >
+                        {pilihan.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="w-full">
+                  <p className="text-[13px] text-foregroundGrey">{t("analisa.akun.tarik.status")}</p>
+                  <div className="mt-3 flex flex-wrap justify-center gap-2">
+                    {[
+                      { nilai: "semua", label: t("analisa.akun.tarik.semua") },
+                      { nilai: "rated", label: t("analisa.akun.tarik.rated") },
+                      { nilai: "unrated", label: t("analisa.akun.tarik.unrated") },
+                    ].map((pilihan) => (
+                      <button
+                        key={pilihan.nilai}
+                        type="button"
+                        onClick={() => setStatus(pilihan.nilai)}
+                        aria-pressed={status === pilihan.nilai}
+                        className={`cursor-pointer rounded-[6px] border px-[14px] py-[6px] text-[12px] transition-colors ${
+                          status === pilihan.nilai
+                            ? "border-backgroundBoxBoxHighlighted bg-backgroundBoxBoxHighlighted font-semibold text-foregroundBlackDark"
+                            : "border-borderKartu bg-backgroundKartuIsian text-foreground hover:border-borderHighlighted"
+                        }`}
+                      >
+                        {pilihan.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </TabsContent>
+
+            <div className="mt-[14px] flex flex-col gap-[10px]">
+              <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                <p className="min-w-0 pl-[2px] text-[12px] font-medium text-foregroundGrey" data-uji="ringkasan-rentang-panel">
+                  {ringkasanRentang}
+                </p>
+                {pesan ? (
+                  <p
+                    role={pesan.jenis === "gagal" ? "alert" : "status"}
+                    className={`min-w-0 text-[12px] leading-4 sm:text-right ${
+                      pesan.jenis === "gagal"
+                        ? "text-lossRed"
+                        : pesan.jenis === "sukses"
+                          ? "text-foreground"
+                          : "text-foregroundGrey"
+                    }`}
+                  >
+                    {pesan.teks}
+                  </p>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                disabled={!akunAktif || sedang}
+                onClick={() => { if (perluKonfirmasi) { setPerluKonfirmasi(false); jalankan({ konfirmasi: true }); } else { jalankan(); } }}
+                className="w-full cursor-pointer rounded-[8px] bg-backgroundBoxBoxHighlighted px-4 py-[11px] text-[14px] font-semibold text-foregroundBlackDark transition-all duration-150 hover:bg-backgroundBoxBoxHighlightedHover active:scale-[0.995] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {akunAktif ? akunAktif.username : t("analisa.akun.tarik.pilihAkun")}
-              </h2>
+                {perluKonfirmasi ? t("analisa.akun.tarik.muatLagi") : t("analisa.akun.tarik.muat")}
+              </button>
             </div>
           </div>
         </div>
-
-        <TabsContent value="rentang" forceMount className="mt-0 data-[state=inactive]:hidden">
-          <PemilihRentang
-            preset={preset}
-            dari={dari}
-            sampai={sampai}
-            onPilih={ubahRentang}
-          />
-        </TabsContent>
-
-        <TabsContent value="filter" forceMount className="mt-0 data-[state=inactive]:hidden">
-          <div className="flex flex-col gap-3 rounded-b-lg border border-t-0 border-borderSlanted bg-backgroundBoxBox px-4 py-4">
-            <label className="flex flex-col gap-1">
-              <span className="text-[10px] font-bold uppercase tracking-wide text-foregroundGrey">
-                {t("analisa.akun.tarik.maksPartai")}
-              </span>
-              <input
-                type="number"
-                min={1}
-                max={BATAS_MAKS}
-                step={50}
-                value={maks}
-                onChange={(e) => setMaks(e.currentTarget.value)}
-                className="w-full rounded-borderRoundness border border-border bg-backgroundBox px-2.5 py-1.5 text-xs text-foreground outline-none transition-colors hover:border-borderHighlighted focus:border-borderHighlighted"
-              />
-            </label>
-
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-wide text-foregroundGrey">
-                {t("analisa.akun.tarik.waktu")}
-              </p>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {KELAS_WAKTU.map((kelas) => (
-                  <button
-                    key={kelas}
-                    type="button"
-                    onClick={() => toggleWaktu(kelas)}
-                    aria-pressed={waktu.includes(kelas)}
-                    className={`cursor-pointer rounded-borderRoundness border px-2 py-1 text-[11px] font-semibold transition-colors ${
-                      waktu.includes(kelas)
-                        ? "border-backgroundBoxBoxHighlighted bg-backgroundBoxBoxHighlighted text-foregroundBlackDark"
-                        : "border-border bg-backgroundBox text-foregroundGrey hover:border-borderHighlighted hover:text-foregroundHighlighted"
-                    }`}
-                  >
-                    {t(`analisa.akun.tarik.waktu_${kelas}`)}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-wide text-foregroundGrey">
-                {t("analisa.akun.tarik.warna")}
-              </p>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {[
-                  { nilai: "", label: t("analisa.akun.tarik.semua") },
-                  { nilai: "putih", label: t("analisa.akun.tarik.putih") },
-                  { nilai: "hitam", label: t("analisa.akun.tarik.hitam") },
-                ].map((pilihan) => (
-                  <button
-                    key={pilihan.nilai || "semua"}
-                    type="button"
-                    onClick={() => setWarna(pilihan.nilai)}
-                    aria-pressed={warna === pilihan.nilai}
-                    className={`cursor-pointer rounded-borderRoundness border px-2 py-1 text-[11px] font-semibold transition-colors ${
-                      warna === pilihan.nilai
-                        ? "border-backgroundBoxBoxHighlighted bg-backgroundBoxBoxHighlighted text-foregroundBlackDark"
-                        : "border-border bg-backgroundBox text-foregroundGrey hover:border-borderHighlighted hover:text-foregroundHighlighted"
-                    }`}
-                  >
-                    {pilihan.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-wide text-foregroundGrey">
-                {t("analisa.akun.tarik.status")}
-              </p>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {[
-                  { nilai: "semua", label: t("analisa.akun.tarik.semua") },
-                  { nilai: "rated", label: t("analisa.akun.tarik.rated") },
-                  { nilai: "unrated", label: t("analisa.akun.tarik.unrated") },
-                ].map((pilihan) => (
-                  <button
-                    key={pilihan.nilai}
-                    type="button"
-                    onClick={() => setStatus(pilihan.nilai)}
-                    aria-pressed={status === pilihan.nilai}
-                    className={`cursor-pointer rounded-borderRoundness border px-2 py-1 text-[11px] font-semibold transition-colors ${
-                      status === pilihan.nilai
-                        ? "border-backgroundBoxBoxHighlighted bg-backgroundBoxBoxHighlighted text-foregroundBlackDark"
-                        : "border-border bg-backgroundBox text-foregroundGrey hover:border-borderHighlighted hover:text-foregroundHighlighted"
-                    }`}
-                  >
-                    {pilihan.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </TabsContent>
       </Tabs>
 
-      <div className="flex flex-col gap-2">
-        <button
-          type="button"
-          disabled={!akunAktif || sedang}
-          onClick={() => {
-            if (perluKonfirmasi) {
-              setPerluKonfirmasi(false);
-              jalankan({ konfirmasi: true });
-            } else {
-              jalankan();
-            }
-          }}
-          className="cursor-pointer rounded-borderRoundness bg-backgroundBoxBoxHighlighted px-3.5 py-2.5 text-sm font-bold text-foregroundBlackDark transition-colors hover:bg-backgroundBoxBoxHighlightedHover disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {perluKonfirmasi ? t("analisa.akun.tarik.muatLagi") : t("analisa.akun.tarik.muat")}
-        </button>
-        {tersimpanCocok ? (
-          <button
-            type="button"
-            disabled={sedang || disabled}
-            onClick={pakaiTersimpan}
-            className="cursor-pointer rounded-borderRoundness border border-border bg-backgroundBoxBox px-3.5 py-2 text-xs font-semibold text-foregroundGrey transition-colors hover:border-borderHighlighted hover:text-foregroundHighlighted disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {t("analisa.akun.tarik.muatTersimpan", { nama: tersimpan.username })}
-          </button>
-        ) : null}
-      </div>
+
 
       {sedang ? (
-        <div className="rounded-borderRoundness border border-border bg-backgroundBoxBox px-3 py-2">
+        <div className="w-full rounded-borderRoundness border border-border bg-backgroundBoxBox px-3 py-2">
           <p className="text-xs font-bold text-foreground">{t("analisa.akun.tarik.sedang")}</p>
           {progres?.total > 0 ? (
             <p className="text-xs tabular-nums text-foregroundGrey">
@@ -418,20 +355,7 @@ export default function PanelTarikPartai({ akun, abortRef, onSelesai, disabled =
         </div>
       ) : null}
 
-      {pesan ? (
-        <p
-          role={pesan.jenis === "gagal" ? "alert" : "status"}
-          className={`text-xs leading-4 ${
-            pesan.jenis === "gagal"
-              ? "text-lossRed"
-              : pesan.jenis === "sukses"
-                ? "text-foreground"
-                : "text-foregroundGrey"
-          }`}
-        >
-          {pesan.teks}
-        </p>
-      ) : null}
+
     </div>
   );
 }
