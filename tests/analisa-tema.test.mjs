@@ -50,6 +50,11 @@ const TOKEN_BARU = {
   foregroundDestructive: "#ffaaa2",
   backgroundSlanted: "#2c2d30",
   borderSlanted: "#52555a",
+  backgroundKartu: "#111111",
+  backgroundKartuDasar: "#161616",
+  backgroundKartuIsi: "#1b1b1b",
+  backgroundKartuIsian: "#222222",
+  borderKartu: "#2b2b2b",
 };
 
 // Variabel yang TIDAK boleh dipetakan ulang oleh tema terang: identitas catur
@@ -188,6 +193,39 @@ test("panel tarik partai & pemilih rentang tidak mengunci palet gelap", () => {
   const pemilih = baca("../src/halaman/Analisa/akun/PemilihRentang.jsx");
   assert.ok(panel.includes("bg-backgroundBoxBoxHighlighted"), "panel memakai token aksen");
   assert.ok(pemilih.includes("bg-backgroundBoxBoxHighlighted"), "pemilih memakai token aksen");
+  // Permukaan kartu memakai token khusus kartu, bukan token permukaan umum:
+  // token umum membuat kartu melebur ke latar halaman (kontras 1.39 -> 1.06).
+  assert.ok(panel.includes("bg-backgroundKartu"), "panel memakai token kartu");
+  assert.ok(pemilih.includes("bg-backgroundKartuDasar"), "pemilih memakai token kartu");
+});
+
+test("kartu Akun tetap gelap pekat dan terbaca, di kedua tema", () => {
+  // Nilai gelap harus persis desain asli supaya tampilan gelap tidak berubah.
+  const harapan = { backgroundKartu: "#111111", backgroundKartuDasar: "#161616", backgroundKartuIsi: "#1b1b1b", backgroundKartuIsian: "#222222", borderKartu: "#2b2b2b" };
+  const css = baca("../src/halaman/Analisa/analisa.css");
+  for (const [nama, nilai] of Object.entries(harapan)) {
+    assert.ok(css.includes(`--analisa-${nama}: ${nilai};`), `gelap: ${nama} = ${nilai}`);
+  }
+  // Tema terang wajib memetakan ulang, bukan mewarisi gelap.
+  const blok = blokTerang();
+  for (const nama of Object.keys(harapan)) {
+    assert.ok(new RegExp(`--analisa-${nama}:`).test(blok), `terang memetakan --analisa-${nama}`);
+  }
+  // Kontras kartu terhadap latar halaman harus kembali terpisah, bukan melebur.
+  const nilai = (nama) => css.match(new RegExp(`--analisa-${nama}:\\s*(#[0-9a-fA-F]{6})`))?.[1];
+  const luminance = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const lin = (v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  };
+  const kontras = (a, b) => {
+    const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+    return (x + 0.05) / (y + 0.05);
+  };
+  assert.ok(kontras(nilai("backgroundKartu"), nilai("background")) >= 1.3, "kartu terpisah dari latar halaman");
+  for (const teks of ["foreground", "foregroundGrey"]) {
+    assert.ok(kontras(nilai(teks), nilai("backgroundKartu")) >= 4.5, `${teks} di kartu lolos WCAG AA`);
+  }
 });
 
 /* ------------------------------ UI tema ------------------------------ */

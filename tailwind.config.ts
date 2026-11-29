@@ -92,6 +92,11 @@ export default {
         foregroundDestructive: variableColor("foregroundDestructive"),
         backgroundSlanted: variableColor("backgroundSlanted"),
         borderSlanted: variableColor("borderSlanted"),
+        backgroundKartu: variableColor("backgroundKartu"),
+        backgroundKartuDasar: variableColor("backgroundKartuDasar"),
+        backgroundKartuIsi: variableColor("backgroundKartuIsi"),
+        backgroundKartuIsian: variableColor("backgroundKartuIsian"),
+        borderKartu: variableColor("borderKartu"),
       },
       borderRadius: {
         borderRoundness: "var(--borderRoundness)",

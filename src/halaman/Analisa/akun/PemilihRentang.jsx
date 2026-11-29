@@ -197,8 +197,8 @@ export default function PemilihRentang({ preset, dari, sampai, onPilih }) {
 
   return (
     <div className="mt-0 h-full" data-uji="pemilih-rentang">
-      <div className="grid h-full grid-cols-1 overflow-hidden rounded-[10px] border border-borderSlanted bg-backgroundPanel md:grid-cols-[185px_minmax(0,1fr)]">
-        <div className="flex flex-row gap-1 overflow-x-auto border-b border-borderSlanted bg-backgroundPanel p-[10px] md:h-full md:flex-col md:justify-center md:overflow-visible md:border-b-0 md:border-r">
+      <div className="grid h-full grid-cols-1 overflow-hidden rounded-[10px] border border-borderKartu bg-backgroundKartuDasar md:grid-cols-[185px_minmax(0,1fr)]">
+        <div className="flex flex-row gap-1 overflow-x-auto border-b border-borderKartu bg-backgroundKartuDasar p-[10px] md:h-full md:flex-col md:justify-center md:overflow-visible md:border-b-0 md:border-r">
           {PRESET_RENTANG.map((nilai) => (
             <button
               key={nilai}
@@ -209,7 +209,7 @@ export default function PemilihRentang({ preset, dari, sampai, onPilih }) {
               className={`cursor-pointer whitespace-nowrap rounded-[6px] px-3 py-2 text-left text-[13px] font-medium transition-all duration-150 md:w-full ${
                 preset === nilai
                   ? "bg-backgroundBoxBoxHighlighted font-semibold text-foregroundBlackDark"
-                  : "bg-transparent text-foregroundGrey hover:bg-backgroundBoxBox hover:text-foregroundHighlighted"
+                  : "bg-transparent text-foregroundGrey hover:bg-backgroundKartuIsian hover:text-foregroundHighlighted"
               }`}
             >
               {t(`analisa.akun.tarik.${nilai === "semua" ? "semuaArsip" : nilai}`)}
@@ -217,14 +217,14 @@ export default function PemilihRentang({ preset, dari, sampai, onPilih }) {
           ))}
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-col bg-backgroundPanelHover p-4" ref={wadahRef}>
+        <div className="flex min-h-0 min-w-0 flex-col bg-backgroundKartuIsi p-4" ref={wadahRef}>
           <div className="mb-3 flex items-center justify-between px-1.5">
             <button
               type="button"
               onClick={() => pindahBulan(-1)}
               aria-label={t("analisa.akun.tarik.bulanMundur")}
               data-uji="bulan-mundur"
-              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-foregroundGrey transition-all duration-150 hover:bg-backgroundBoxBox hover:text-foregroundHighlighted"
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-foregroundGrey transition-all duration-150 hover:bg-backgroundKartuIsian hover:text-foregroundHighlighted"
             >
               <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7"/></svg>
             </button>
@@ -236,7 +236,7 @@ export default function PemilihRentang({ preset, dari, sampai, onPilih }) {
               onClick={() => pindahBulan(1)}
               aria-label={t("analisa.akun.tarik.bulanMaju")}
               data-uji="bulan-maju"
-              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-foregroundGrey transition-all duration-150 hover:bg-backgroundBoxBox hover:text-foregroundHighlighted"
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-foregroundGrey transition-all duration-150 hover:bg-backgroundKartuIsian hover:text-foregroundHighlighted"
             >
               <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7"/></svg>
             </button>
@@ -300,10 +300,10 @@ export default function PemilihRentang({ preset, dari, sampai, onPilih }) {
                             ujung
                               ? "bg-backgroundBoxBoxHighlighted font-bold text-foregroundBlackDark"
                               : tengah
-                                ? "bg-transparent text-foregroundHighlighted hover:bg-backgroundBoxBoxHover"
+                                ? "bg-transparent text-foregroundHighlighted hover:bg-backgroundKartuIsian"
                                 : lewat
                                   ? "text-foregroundGrey"
-                                  : "text-foregroundHighlighted hover:bg-backgroundBoxBox"
+                                  : "text-foregroundHighlighted hover:bg-backgroundKartuIsian"
                           }`}
                         >
                           {hari.hari}

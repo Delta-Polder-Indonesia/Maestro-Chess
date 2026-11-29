@@ -80,6 +80,11 @@
   --foregroundDestructive: #ffaaa2;
   --backgroundSlanted: #2c2d30;
   --borderSlanted: #52555a;
+  --backgroundKartu: #111111;
+  --backgroundKartuDasar: #161616;
+  --backgroundKartuIsi: #1b1b1b;
+  --backgroundKartuIsian: #222222;
+  --borderKartu: #2b2b2b;
 
   --shadowBoxBoxHighlighted: 0 0 8px;
 

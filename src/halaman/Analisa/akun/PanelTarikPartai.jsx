@@ -184,15 +184,15 @@ export default function PanelTarikPartai({ akun, abortRef, onSelesai, disabled =
           <svg className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[56px] w-full" viewBox="0 0 660 56" preserveAspectRatio="none" aria-hidden="true">
             <path
               d="M16,0 H176 C194,0 198,38 216,38 H434 C452,38 456,0 474,0 H644 A16,16 0 0 1 660,16 V56 H0 V16 A16,16 0 0 1 16,0 Z"
-              fill="var(--backgroundPanel)"
-              stroke="var(--borderSlanted)"
+              fill="var(--backgroundKartu)"
+              stroke="var(--borderKartu)"
               strokeWidth="1.2"
               vectorEffect="non-scaling-stroke"
             />
             <path
               d="M454,48 H618 C632,48 634,34 648,34 H659"
               fill="none"
-              stroke="var(--borderSlanted)"
+              stroke="var(--borderKartu)"
               strokeWidth="1.2"
               vectorEffect="non-scaling-stroke"
             />
@@ -209,13 +209,13 @@ export default function PanelTarikPartai({ akun, abortRef, onSelesai, disabled =
             </h2>
           </div>
 
-          <div className="-mt-px flex min-h-0 flex-1 flex-col overflow-hidden rounded-b-[16px] border border-t-0 border-borderSlanted bg-backgroundPanel px-5 pb-5 pt-[14px]">
+          <div className="-mt-px flex min-h-0 flex-1 flex-col overflow-hidden rounded-b-[16px] border border-t-0 border-borderKartu bg-backgroundKartu px-5 pb-5 pt-[14px]">
             <TabsContent value="rentang" forceMount className="mt-0 min-h-0 flex-1 data-[state=inactive]:hidden">
               <PemilihRentang preset={preset} dari={dari} sampai={sampai} onPilih={ubahRentang} />
             </TabsContent>
 
             <TabsContent value="filter" forceMount className="mt-0 min-h-0 flex-1 data-[state=inactive]:hidden">
-              <div className="flex h-full min-h-[320px] flex-col items-center justify-center gap-[14px] rounded-[10px] border border-borderSlanted bg-backgroundPanel p-6 text-center">
+              <div className="flex h-full min-h-[320px] flex-col items-center justify-center gap-[14px] rounded-[10px] border border-borderKartu bg-backgroundKartuDasar p-6 text-center">
                 <label className="flex w-full max-w-[280px] flex-col gap-1 text-left">
                   <span className="text-[10px] font-bold uppercase tracking-wide text-foregroundGrey">
                     {t("analisa.akun.tarik.maksPartai")}
@@ -227,7 +227,7 @@ export default function PanelTarikPartai({ akun, abortRef, onSelesai, disabled =
                     step={50}
                     value={maks}
                     onChange={(e) => setMaks(e.currentTarget.value)}
-                    className="w-full rounded-[6px] border border-borderSlanted bg-backgroundBoxBox px-3 py-2 text-xs text-foreground outline-none transition-colors hover:border-borderHighlighted focus:border-backgroundBoxBoxHighlighted"
+                    className="w-full rounded-[6px] border border-borderKartu bg-backgroundKartuIsian px-3 py-2 text-xs text-foreground outline-none transition-colors hover:border-borderHighlighted focus:border-backgroundBoxBoxHighlighted"
                   />
                 </label>
 
@@ -243,7 +243,7 @@ export default function PanelTarikPartai({ akun, abortRef, onSelesai, disabled =
                         className={`cursor-pointer rounded-[6px] border px-[14px] py-[6px] text-[12px] transition-colors ${
                           waktu.includes(kelas)
                             ? "border-backgroundBoxBoxHighlighted bg-backgroundBoxBoxHighlighted font-semibold text-foregroundBlackDark"
-                            : "border-borderSlanted bg-backgroundBoxBox text-foreground hover:border-borderHighlighted"
+                            : "border-borderKartu bg-backgroundKartuIsian text-foreground hover:border-borderHighlighted"
                         }`}
                       >
                         {t(`analisa.akun.tarik.waktu_${kelas}`)}
@@ -268,7 +268,7 @@ export default function PanelTarikPartai({ akun, abortRef, onSelesai, disabled =
                         className={`cursor-pointer rounded-[6px] border px-[14px] py-[6px] text-[12px] transition-colors ${
                           warna === pilihan.nilai
                             ? "border-backgroundBoxBoxHighlighted bg-backgroundBoxBoxHighlighted font-semibold text-foregroundBlackDark"
-                            : "border-borderSlanted bg-backgroundBoxBox text-foreground hover:border-borderHighlighted"
+                            : "border-borderKartu bg-backgroundKartuIsian text-foreground hover:border-borderHighlighted"
                         }`}
                       >
                         {pilihan.label}
@@ -293,7 +293,7 @@ export default function PanelTarikPartai({ akun, abortRef, onSelesai, disabled =
                         className={`cursor-pointer rounded-[6px] border px-[14px] py-[6px] text-[12px] transition-colors ${
                           status === pilihan.nilai
                             ? "border-backgroundBoxBoxHighlighted bg-backgroundBoxBoxHighlighted font-semibold text-foregroundBlackDark"
-                            : "border-borderSlanted bg-backgroundBoxBox text-foreground hover:border-borderHighlighted"
+                            : "border-borderKartu bg-backgroundKartuIsian text-foreground hover:border-borderHighlighted"
                         }`}
                       >
                         {pilihan.label}
