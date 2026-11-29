@@ -107,6 +107,10 @@ export default function Nav() {
   const [tampilan, setTampilan] = useTampilan();
   const { bukaPapan, perluPulih } = useTabKerja();
   const [navTerbuka, setNavTerbuka] = useState(() => bacaBoolean("navTerbuka", true));
+  // Hover-peek: saat bilah dipin tertutup, arahkan kursor ke nav untuk membuka
+  // overlay sementara; menjauhkan kursor menutupnya kembali. Konten tidak bergeser.
+  const [navHover, setNavHover] = useState(false);
+  const tampilTerbuka = navTerbuka || navHover;
   const [navDiAtas, setNavDiAtas] = useState(() => typeof window !== "undefined" && window.innerWidth < navTop);
   const papanRef = useRef(null);
   const berandaRef = useRef(null);
@@ -183,11 +187,11 @@ export default function Nav() {
    * Di rail 32px: 7px + ikon 18px + 7px = 32px pas.
    * Mode ponsel tetap memakai target sentuh setinggi 40px.
    */
-  const kelasTombol = `flex flex-row gap-2.5 h-full min-h-10 navTop:min-h-0 navTop:h-9 navTop:min-w-0 navTop:justify-start justify-center items-center navTop:py-0 p-2 navTop:px-[7px] group hover:bg-backgroundBoxHover text-foregroundGrey hover:text-foregroundHighlighted transition-colors cursor-pointer navTop:w-full ${navTerbuka ? "" : "navTop:gap-0"}`;
+  const kelasTombol = `flex flex-row gap-2.5 h-full min-h-10 navTop:min-h-0 navTop:h-9 navTop:min-w-0 navTop:justify-start justify-center items-center navTop:py-0 p-2 navTop:px-[7px] group hover:bg-backgroundBoxHover text-foregroundGrey hover:text-foregroundHighlighted transition-colors cursor-pointer navTop:w-full ${tampilTerbuka ? "" : "navTop:gap-0"}`;
 
   /** Perubahan lebar label seketika; hanya opacity yang ditransisikan. */
   const kelasLabelNav = `overflow-hidden whitespace-nowrap transition-opacity duration-150 motion-reduce:transition-none hidden navTop:block text-[15px] leading-5 font-bold ${
-    navTerbuka ? "navTop:max-w-[116px] navTop:opacity-100" : "navTop:max-w-0 navTop:opacity-0"
+    tampilTerbuka ? "navTop:max-w-[116px] navTop:opacity-100" : "navTop:max-w-0 navTop:opacity-0"
   }`;
 
   /** Tombol menu dipakai ulang untuk grup atas dan grup bawah (Pengaturan). */
@@ -197,7 +201,7 @@ export default function Nav() {
     const aktif = Boolean(item.tampilan) && (tampilan === item.tampilan ||
       (item.tampilan === TAMPILAN_ANALISA.PAPAN && tampilan === TAMPILAN_ANALISA.BERMAIN));
     return (
-      <TooltipLabel key={item.kunci} stabil label={!navTerbuka || navDiAtas ? item.label : undefined} side="right">
+      <TooltipLabel key={item.kunci} stabil label={!tampilTerbuka || navDiAtas ? item.label : undefined} side="right">
         <button
           ref={item.kunci === "papan" ? papanRef : undefined}
           type="button"
@@ -225,7 +229,11 @@ export default function Nav() {
   return (
     /* Lebar 188px membuat tepi kanan bilah (garis pemisah area kerja)
        duduk dekat wordmark tanpa memotong huruf terakhir "Chess". */
-    <nav className={`flex flex-col navTop:h-full w-full relative ${navTerbuka ? "navTop:w-[188px]" : "navTop:w-12"} navTop:shrink-0`}>
+    <nav
+      onMouseEnter={() => { if (!navDiAtas) setNavHover(true); }}
+      onMouseLeave={() => setNavHover(false)}
+      className={`flex flex-col navTop:h-full w-full relative navTop:w-12 navTop:shrink-0 ${tampilTerbuka ? "navTop:z-[950]" : ""}`}
+    >
       {/*
         `navTop:px-2` = bantalan 8px lajur: 3rem rail = 8 + 2rem + 8
         (sama dengan bantalan SidebarContent + SidebarMenuButton di
@@ -233,8 +241,10 @@ export default function Nav() {
         `navTop:overflow-x-hidden`: `overflow-y-auto` menurut spesifikasi
         memaksa overflow-x jadi auto juga. Sembunyikan limpahan agar label
         yang panjang tidak memunculkan scrollbar horizontal pada rail kecil.
+        Saat terbuka (dipin atau hover-peek), bilah jadi overlay absolute
+        selebar 188px agar konten di kanan tidak bergeser.
       */}
-      <div className="navTop:pt-1 navTop:pb-6 navTop:px-2 navTop:h-full w-full overflow-y-auto navTop:overflow-x-hidden bg-backgroundBox flex navTop:flex-col flex-row justify-between select-none navTop:items-start items-stretch">
+      <div className={`navTop:pt-1 navTop:pb-6 navTop:px-2 navTop:h-full w-full overflow-y-auto navTop:overflow-x-hidden bg-backgroundBox flex navTop:flex-col flex-row justify-between select-none navTop:items-start items-stretch ${tampilTerbuka ? "navTop:absolute navTop:left-0 navTop:top-0 navTop:w-[188px] navTop:z-[950] navTop:bg-backgroundBoxDarker navTop:shadow-xl" : ""}`}>
         <div className="flex navTop:flex-col flex-row navTop:w-full navTop:min-w-0">
           {/*
             Baris kepala: burger + wordmark. Burger hanya ada di bilah tegak
@@ -271,12 +281,12 @@ export default function Nav() {
                */
               aria-label={t("analisa.nav.beranda")}
               className={`min-w-0 min-h-10 navTop:min-h-0 flex-row items-center navTop:py-1 p-1.5 transition-colors hover:bg-backgroundBoxHover ${
-                navTerbuka ? "flex" : "navTop:hidden"
+                tampilTerbuka ? "flex" : "navTop:hidden"
               }`}
             >
               <span
                 className={`hidden navTop:block leading-none font-bold text-[17px] tracking-tight text-foreground overflow-hidden whitespace-nowrap transition-opacity duration-150 motion-reduce:transition-none ${
-                  navTerbuka ? "max-w-[124px] opacity-100" : "max-w-0 opacity-0"
+                  tampilTerbuka ? "max-w-[124px] opacity-100" : "max-w-0 opacity-0"
                 }`}
               >
                 Maestro<span className="text-backgroundBoxBoxHighlighted"> Chess</span>

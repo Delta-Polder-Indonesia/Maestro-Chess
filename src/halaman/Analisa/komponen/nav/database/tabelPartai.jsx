@@ -8,7 +8,7 @@ import SquareFillEqual from "../../svg/square-fill-equal.jsx";
 import Trash from "../../svg/trash.jsx";
 import { TooltipLabel } from "../../../../../components/ui/tooltip.jsx";
 import { flexRender } from "@tanstack/react-table";
-import { ArrowUpDown, ChevronDown } from "lucide-react";
+import { ArrowUpDown } from "lucide-react";
 /*
  * Potongan tabel Partai untuk layar Basis Data: header yang bisa diurutkan,
  * satu baris partai, skeleton pemuatan, menu pilihan kolom, dan dropdown
@@ -360,7 +360,7 @@ export function HeaderKolom({ kolom, t: _t }) {
 }
 
 export function MenuKolom({ t, nilai, onPilih }) {
-  const { terbuka, wadahRef, pemicuRef, idDaftar, tekanPemicu, toggle, keluarFokus, tutupDanFokus } = useDropdown();
+  const { terbuka, setTerbuka, wadahRef, pemicuRef, idDaftar, tekanPemicu, toggle, keluarFokus, tutupDanFokus } = useDropdown();
 
   const opsi = [
     { nilai: "mingguan", label: t("analisa.basisData.periodeMingguan") },
@@ -369,33 +369,75 @@ export function MenuKolom({ t, nilai, onPilih }) {
     { nilai: "semua", label: t("analisa.basisData.periodeSemua") },
   ];
 
+  // Stepper naik/turun mengikuti perilaku PilihRingkas di pengaturan: memilih
+  // opsi sebelumnya/berikutnya dengan bungkus di ujung daftar, tanpa membuka
+  // listbox. Tombol diberi data-stepper agar bukan kontrol utama dropdown.
+  function geser(delta) {
+    if (!opsi.length) return;
+    const indeks = opsi.findIndex((o) => o.nilai === nilai);
+    const dasar = indeks < 0 ? 0 : indeks;
+    onPilih(opsi[(dasar + delta + opsi.length) % opsi.length].nilai);
+    setTerbuka(false);
+  }
+
+  // Geometri, warna, dan label stepper disamakan persis dengan PilihRingkas
+  // pada Pengaturan → Papan/Engine (kotak h-8/h-14 coarse, latar dropdown,
+  // kolom chevron w-6/w-9 coarse, serta SVG size-3/size-4 coarse). Lebar root
+  // juga ikut 160px supaya kotak tidak berubah saat label pendek/panjang.
+  // Perilaku dropdown tetap memakai useDropdown milik layar Basis Data.
+  const kelasStepper = "flex w-6 [@media(pointer:coarse)]:w-9 flex-1 items-center justify-center text-foregroundGrey transition-colors hover:bg-backgroundBoxBox hover:text-foreground focus-visible:bg-backgroundBoxBox focus-visible:text-foreground focus-visible:outline-none";
+  const kelasChevron = "size-3 [@media(pointer:coarse)]:size-4";
+  // Opsi dropdown ini adalah periode, bukan nama kolom. Teks tombol mengikuti
+  // nilai terpilih seperti DropdownPilih; "Periode" hanya dipakai sebagai nama
+  // aksesibel agar pembaca layar tahu konteksnya.
+  const labelPeriode = t("analisa.basisData.periode");
+  const labelTerpilih = opsi.find((o) => o.nilai === nilai)?.label ?? "";
+
   return (
-    <div ref={wadahRef} onBlur={keluarFokus} className="relative">
-      <button
-        type="button"
-        ref={pemicuRef}
-        aria-label={`${t("analisa.basisData.kolom")}: ${opsi.find((o) => o.nilai === nilai)?.label ?? ""}`}
-        aria-haspopup="listbox"
-        aria-controls={terbuka ? idDaftar : undefined}
-        aria-expanded={terbuka}
-        onKeyDown={tekanPemicu}
-        onClick={toggle}
-        className="flex cursor-pointer items-center gap-1.5 rounded-borderRoundness border border-border bg-backgroundBoxBox px-3 py-1.5 text-xs text-foreground outline-none transition-colors hover:border-borderHighlighted"
-      >
-        {t("analisa.basisData.kolom")}
-        <ChevronDown
-          className={`h-3 w-3 shrink-0 text-foregroundGrey transition-transform ${terbuka ? "rotate-180" : ""}`}
-          aria-hidden="true"
-        />
-      </button>
+    <div ref={wadahRef} onBlur={keluarFokus} className="relative w-[160px]">
+      <div className="flex h-8 [@media(pointer:coarse)]:h-14 items-stretch overflow-hidden rounded-borderRoundness border border-border bg-backgroundDropdown transition-colors hover:border-foregroundGrey focus-within:border-backgroundBoxBoxHighlightedHover">
+        <button
+          type="button"
+          ref={pemicuRef}
+          aria-label={`${labelPeriode}: ${labelTerpilih}`}
+          aria-haspopup="listbox"
+          aria-controls={terbuka ? idDaftar : undefined}
+          aria-expanded={terbuka}
+          onKeyDown={tekanPemicu}
+          onClick={toggle}
+          className="flex min-w-0 flex-1 items-center gap-2 px-2.5 text-left text-foreground [@media(pointer:coarse)]:text-[15px] focus-visible:outline-none"
+        >
+          <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{labelTerpilih}</span>
+        </button>
+        <div className="m-px flex shrink-0 flex-col overflow-hidden rounded-[3px] border border-border bg-backgroundBoxBox">
+          <button
+            type="button"
+            data-stepper="true"
+            aria-label={t("analisa.pengaturan.opsiSebelumnya")}
+            onClick={() => geser(-1)}
+            className={`${kelasStepper} border-b border-border`}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={kelasChevron} aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg>
+          </button>
+          <button
+            type="button"
+            data-stepper="true"
+            aria-label={t("analisa.pengaturan.opsiBerikutnya")}
+            onClick={() => geser(1)}
+            className={kelasStepper}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={kelasChevron} aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </button>
+        </div>
+      </div>
 
       {terbuka ? (
         <ul
           id={idDaftar}
           role="listbox"
-          aria-label={t("analisa.basisData.kolom")}
+          aria-label={labelPeriode}
           onKeyDown={tekanPanahOpsi}
-          className="absolute right-0 top-full z-[1200] mt-1 w-max min-w-[140px] overflow-hidden rounded-borderRoundness border border-border bg-backgroundPanel py-1 shadow-2xl"
+          className="absolute right-0 top-full z-[1200] mt-1 w-full overflow-y-auto rounded-[6px] border border-border bg-backgroundDropdown py-1 shadow-lg focus:outline-none"
         >
           {opsi.map((o) => {
             const dipilih = o.nilai === nilai;
@@ -410,13 +452,13 @@ export function MenuKolom({ t, nilai, onPilih }) {
                     onPilih(o.nilai);
                     tutupDanFokus();
                   }}
-                  className={`flex w-full cursor-pointer items-center justify-between gap-3 whitespace-nowrap px-3 py-1.5 text-left text-xs transition-colors hover:bg-backgroundDropdownHover hover:text-foregroundHighlighted ${
-                    dipilih ? "bg-backgroundDropdownHover font-semibold text-foregroundHighlighted" : "text-foreground"
+                  className={`flex w-full cursor-pointer items-center gap-2.5 px-2.5 py-1.5 text-left text-[13px] hover:bg-backgroundDropdownHover ${
+                    dipilih ? "bg-backgroundDropdownHover font-semibold text-foreground" : "text-foregroundGrey"
                   }`}
                 >
-                  <span>{o.label}</span>
+                  <span className="min-w-0 flex-1 truncate">{o.label}</span>
                   {dipilih ? (
-                    <Check className="h-3 w-3 shrink-0 text-foregroundHighlighted" />
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 shrink-0 text-backgroundBoxBoxHighlightedHover" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
                   ) : null}
                 </button>
               </li>

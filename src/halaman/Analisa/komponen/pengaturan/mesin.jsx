@@ -9,8 +9,15 @@ import { AnalyzeContext } from "../../../../modul/sesi/analisa.js";
 
 import { tulis } from "../../../../modul/sesi/preferensi.js";
 import Gambar from "../Gambar.jsx";
-import SakelarPengaturan from "./sakelarPengaturan.jsx";
 import PilihRingkas from "./pilihRingkas.jsx";
+
+function ChevronElo({ arah }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="size-3" aria-hidden="true">
+      {arah === "atas" ? <path d="m18 15-6-6-6 6" /> : <path d="m6 9 6 6 6-6" />}
+    </svg>
+  );
+}
 
 /**
  * Pilihan engine + kedalaman analisis.
@@ -39,6 +46,7 @@ const IsiPengaturanMesin = memo(function IsiPengaturanMesin({ idEngine, status, 
   const modeId = useId();
   const nodeId = useId();
   const eloId = useId();
+  const eloNilaiId = useId();
 
   const aktif = cariEngine(idEngine) ?? cariEngine(undefined);
   const siapDipakai = status === "siap";
@@ -91,7 +99,11 @@ const IsiPengaturanMesin = memo(function IsiPengaturanMesin({ idEngine, status, 
   useEffect(() => setEloMentah(String(elo)), [elo]);
   function simpanElo(angka) {
     const n = Math.min(RENTANG_ELO.max, Math.max(RENTANG_ELO.min, Math.round(Number(angka))));
+    setEloMentah(String(n));
     ubahOpsi?.({ elo: n });
+  }
+  function geserElo(selisih) {
+    simpanElo((Number.isFinite(elo) ? elo : RENTANG_ELO.bawaan) + selisih);
   }
 
   /* Ganti mode pencarian. Mode "waktu" memastikan ada nilai batas waktu
@@ -309,36 +321,66 @@ const IsiPengaturanMesin = memo(function IsiPengaturanMesin({ idEngine, status, 
             />
           </div>
         </div>
-        <div className="mt-3 flex flex-col gap-2 rounded-borderRoundness border border-border bg-backgroundBoxBox p-3">
-          <div className="flex items-center justify-between gap-3">
-            <label htmlFor={eloId} className="text-xs font-bold text-foregroundGrey">{t("analisa.pengaturan.batasiElo")}</label>
-            <SakelarPengaturan checked={limitStrength} onCheckedChange={(v) => ubahOpsi?.({ limitStrength: v })} aria-label={t("analisa.pengaturan.batasiElo")} />
-          </div>
-          <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-2">
+          <label htmlFor={eloId} className="text-xs font-bold text-foregroundGrey">{t("analisa.pengaturan.batasiElo")}</label>
+          {/* Checkbox di depan input dan sejajar horizontal. Total baris tetap
+              selebar satu kolom grid Kedalaman. */}
+          <div className="flex w-[calc(50%-6px)] items-center gap-2">
             <input
               id={eloId}
-              type="number"
-              min={RENTANG_ELO.min}
-              max={RENTANG_ELO.max}
-              step={10}
-              disabled={!limitStrength}
-              value={eloMentah}
-              onChange={(e) => {
-                setEloMentah(e.target.value);
-                const n = Number(e.target.value);
-                if (e.target.value !== "" && Number.isFinite(n) && n >= RENTANG_ELO.min && n <= RENTANG_ELO.max) simpanElo(n);
-              }}
-              onBlur={() => {
-                const n = Number(eloMentah);
-                const sah = eloMentah !== "" && Number.isFinite(n) ? Math.min(RENTANG_ELO.max, Math.max(RENTANG_ELO.min, Math.round(n))) : elo;
-                setEloMentah(String(sah));
-                simpanElo(sah);
-              }}
-              className={`${kelasKontrol} disabled:opacity-50`}
+              type="checkbox"
+              checked={limitStrength}
+              onChange={(e) => ubahOpsi?.({ limitStrength: e.target.checked })}
+              aria-label={t("analisa.pengaturan.batasiElo")}
+              className="h-[30px] w-[30px] shrink-0 cursor-pointer rounded-borderRoundness border border-border bg-backgroundDropdown accent-backgroundBoxBoxHighlighted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-backgroundBoxBoxHighlighted"
             />
-            <span className="shrink-0 text-xs text-foregroundGrey">{RENTANG_ELO.min}–{RENTANG_ELO.max}</span>
+            <div className="flex h-[30px] min-w-0 flex-1 items-stretch overflow-hidden rounded-borderRoundness border border-border bg-backgroundDropdown transition-colors focus-within:border-backgroundBoxBoxHighlightedHover">
+              <input
+                id={eloNilaiId}
+                type="number"
+                min={RENTANG_ELO.min}
+                max={RENTANG_ELO.max}
+                step={10}
+                disabled={!limitStrength}
+                value={eloMentah}
+                aria-label={t("analisa.pengaturan.elo")}
+                onChange={(e) => {
+                  setEloMentah(e.target.value);
+                  const n = Number(e.target.value);
+                  if (e.target.value !== "" && Number.isFinite(n) && n >= RENTANG_ELO.min && n <= RENTANG_ELO.max) simpanElo(n);
+                }}
+                onBlur={() => {
+                  const n = Number(eloMentah);
+                  const sah = eloMentah !== "" && Number.isFinite(n) ? Math.min(RENTANG_ELO.max, Math.max(RENTANG_ELO.min, Math.round(n))) : elo;
+                  setEloMentah(String(sah));
+                  simpanElo(sah);
+                }}
+                className="angka-input min-w-0 flex-1 bg-transparent px-2 text-sm tabular-nums text-foreground outline-none disabled:cursor-not-allowed disabled:opacity-50"
+              />
+              <div className="m-px flex w-6 shrink-0 flex-col overflow-hidden rounded-[3px] border border-border bg-backgroundBoxBox">
+                <button
+                  type="button"
+                  data-stepper="true"
+                  aria-label={t("analisa.pengaturan.naikkan")}
+                  disabled={!limitStrength}
+                  onClick={() => geserElo(10)}
+                  className="flex flex-1 items-center justify-center border-b border-border text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foreground focus-visible:bg-backgroundBoxBoxHover focus-visible:text-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronElo arah="atas" />
+                </button>
+                <button
+                  type="button"
+                  data-stepper="true"
+                  aria-label={t("analisa.pengaturan.turunkan")}
+                  disabled={!limitStrength}
+                  onClick={() => geserElo(-10)}
+                  className="flex flex-1 items-center justify-center text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foreground focus-visible:bg-backgroundBoxBoxHover focus-visible:text-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronElo arah="bawah" />
+                </button>
+              </div>
+            </div>
           </div>
-          <p className="text-[11px] leading-4 text-foregroundGrey">{t(limitStrength ? "analisa.pengaturan.batasiEloAktif" : "analisa.pengaturan.batasiEloDeskripsi")}</p>
         </div>
         <div className="mt-2 flex justify-end">
           <button

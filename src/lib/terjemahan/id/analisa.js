@@ -1077,8 +1077,6 @@ export const analisa = {
       skill: "Skill Level",
       skillBawaan: "Bawaan",
       batasiElo: "Batasi kekuatan (Elo)",
-      batasiEloDeskripsi: "Mainkan engine mendekati Elo target. Saat aktif, Skill Level diabaikan dan kualitas analisis ikut menurun — gunakan untuk latihan, bukan analisis serius.",
-      batasiEloAktif: "Aktif: engine bermain mendekati Elo target dan Skill Level diabaikan. Matikan untuk analisis kekuatan penuh.",
       batasWaktu: "Batas waktu",
       tanpaBatas: "Nonaktif",
       reset: "Reset",
