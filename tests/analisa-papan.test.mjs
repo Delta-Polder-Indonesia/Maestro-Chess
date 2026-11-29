@@ -103,12 +103,14 @@ test("navigation wordmark keeps the visible brand in its accessible name in both
   }
 });
 
-test("navigation saves the user's choice and exposes clear toggle labels in both languages", () => {
+test("navigation starts collapsed and saves the user's choice with clear toggle labels in both languages", () => {
   for (const [dictionary, tutup, buka] of [
     [indonesia, "Perkecil bilah navigasi", "Perluas bilah navigasi"],
     [english, "Collapse navigation", "Expand navigation"],
   ]) {
-    let tersimpan;
+    // Tanpa pilihan tersimpan (`null`), nav WAJIB mulai menciut: membuka bilah
+    // adalah tindakan pengguna, bukan keadaan awal halaman.
+    let tersimpan = null;
     const storage = {
       bacaBoolean: (_key, fallback) => tersimpan ?? fallback,
       tulisBoolean: (key, value) => { assert.equal(key, "navTerbuka"); tersimpan = value; },
@@ -116,16 +118,25 @@ test("navigation saves the user's choice and exposes clear toggle labels in both
     let renderer;
     TestRenderer.act(() => { renderer = renderNav(dictionary, storage); });
     const toggle = () => byTestId(renderer, "nav-tutup");
-    assert.equal(toggle().props["aria-label"], tutup);
-    assert.equal(toggle().props["aria-expanded"], true);
-    TestRenderer.act(() => { toggle().props.onClick(); });
+    // Merender halaman TIDAK boleh menulis apa pun: kalau menulis, pengunjung
+    // yang belum memilih akan tercatat "memilih" dan bilah melebar selamanya.
+    assert.equal(tersimpan, null, "mount must not persist a choice the user never made");
+    assert.equal(toggle().props["aria-expanded"], false, "fresh visit starts collapsed");
     assert.equal(toggle().props["aria-label"], buka);
-    assert.equal(toggle().props["aria-expanded"], false);
-    assert.equal(tersimpan, false);
     assert.match(byTestId(renderer, "nav-akun").props.className, /navTop:gap-0/);
     assert.match(byTestId(renderer, "nav-akun").props.className, /navTop:px-\[7px\]/);
+
+    TestRenderer.act(() => { toggle().props.onClick(); });
+    assert.equal(toggle().props["aria-expanded"], true);
+    assert.equal(toggle().props["aria-label"], tutup);
+    assert.equal(tersimpan, true);
+
     TestRenderer.act(() => { renderer.unmount(); renderer = renderNav(dictionary, storage); });
-    assert.equal(toggle().props["aria-expanded"], false, "the collapsed choice survives remount");
+    assert.equal(toggle().props["aria-expanded"], true, "the expanded choice survives remount");
+    TestRenderer.act(() => { toggle().props.onClick(); });
+    assert.equal(toggle().props["aria-expanded"], false);
+    assert.equal(tersimpan, false);
+    // Tiga klik dari keadaan tertutup: buka → tutup → buka.
     TestRenderer.act(() => { toggle().props.onClick(); toggle().props.onClick(); toggle().props.onClick(); });
     assert.equal(toggle().props["aria-expanded"], true, "batched clicks use the latest state");
     assert.equal(tersimpan, true);
