@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircleIcon, CheckCircle2Icon, InfoIcon } from "lucide-react";
 import PanelLayar from "./PanelLayar.jsx";
-import Database from "../svg/database.jsx";
+
 import Back from "../svg/back.jsx";
 import { Alert, Alertjudul } from "../../../../components/ui/alert.jsx";
 import { TooltipLabel } from "../../../../components/ui/tooltip.jsx";
@@ -772,35 +772,7 @@ export default function LayarDatabase({
           t("analisa.basisData.judul")
         )
       }
-      bawahJudul={
-        mode === "data" ? (
-          <div className={`flex flex-wrap items-center gap-2.5 text-xs text-foregroundGrey ${!stats || stats.totalPartai === 0 ? "hidden" : ""}`}>
-            <span className="font-bold text-foreground flex items-center gap-1.5">
-              <Database
-                width={14}
-                height={14}
-                className="fill-foregroundHighlighted"
-              />
-              {t("analisa.basisData.jumlahPartai", {
-                jumlah: stats?.totalPartai ?? 0,
-              })}
-            </span>
-            <span className="text-border">/</span>
-            <span className="flex items-center gap-1 text-winGreen font-medium">
-              <span className="inline-block h-1.5 w-1.5 rounded-full bg-winGreen" />
-              {stats?.putihMenang ?? 0} {t("analisa.basisData.menangPutih")}
-            </span>
-            <span className="flex items-center gap-1 text-lossRed font-medium">
-              <span className="inline-block h-1.5 w-1.5 rounded-full bg-lossRed" />
-              {stats?.hitamMenang ?? 0} {t("analisa.basisData.menangHitam")}
-            </span>
-            <span className="flex items-center gap-1 text-foregroundGrey font-medium">
-              <span className="inline-block h-1.5 w-1.5 rounded-full bg-foregroundGrey" />
-              {stats?.seri ?? 0} {t("analisa.basisData.seri")}
-            </span>
-          </div>
-        ) : null
-      }
+      bawahJudul={null}
       headerKanan={
         <>
           {notifikasi ? (
@@ -880,6 +852,7 @@ export default function LayarDatabase({
                 tanganiAnalisa={tanganiAnalisa}
                 tanganiKosongkanSemua={tanganiKosongkanSemua}
                 totalPartai={stats?.totalPartai ?? 0}
+                statsRingkasan={stats}
               />
             ) : (
               <PanelTabelData

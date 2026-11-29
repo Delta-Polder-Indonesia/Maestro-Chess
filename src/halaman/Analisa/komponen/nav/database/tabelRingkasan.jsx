@@ -30,7 +30,7 @@ const PERIODE_MUNDUR = [
   { nilai: "semua", hari: 0 },
 ];
 
-export function TabelRingkasan({ koleksiId, t, locale, revisi, username, totalKoleksi, tanganiAnalisa }) {
+export function TabelRingkasan({ koleksiId, t, locale, revisi, username, totalKoleksi: _totalKoleksi, tanganiAnalisa, stats }) {
   /* null = masih memuat; [] = sudah dimuat tapi kosong */
   const [daftar, setDaftar] = useState(null);
   const [galat, setGalat] = useState(false);
@@ -318,12 +318,33 @@ export function TabelRingkasan({ koleksiId, t, locale, revisi, username, totalKo
 
           {/* Paginasi ringkas */}
           <div className="flex shrink-0 items-center justify-between gap-2 text-xs">
-            <span className="text-foregroundGrey">
-              {t("analisa.basisData.baris", {
-                jumlah: totalCocok,
-                total: Math.max(totalCocok, Number(totalKoleksi) || 0),
-              })}
-            </span>
+            {stats?.totalPartai > 0 ? (
+              <div className="flex min-w-0 flex-wrap items-center gap-2.5 text-foregroundGrey">
+                <span className="flex items-center gap-1.5 font-bold text-foreground">
+                  <Database
+                    width={14}
+                    height={14}
+                    className="fill-foregroundHighlighted"
+                  />
+                  {t("analisa.basisData.jumlahPartai", {
+                    jumlah: stats?.totalPartai ?? 0,
+                  })}
+                </span>
+                <span className="text-border">/</span>
+                <span className="flex items-center gap-1 font-medium text-winGreen">
+                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-winGreen" />
+                  {stats?.putihMenang ?? 0} {t("analisa.basisData.menangPutih")}
+                </span>
+                <span className="flex items-center gap-1 font-medium text-lossRed">
+                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-lossRed" />
+                  {stats?.hitamMenang ?? 0} {t("analisa.basisData.menangHitam")}
+                </span>
+                <span className="flex items-center gap-1 font-medium text-foregroundGrey">
+                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-foregroundGrey" />
+                  {stats?.seri ?? 0} {t("analisa.basisData.seri")}
+                </span>
+              </div>
+            ) : <span />}
             <div className="flex items-center gap-2">
               {totalHal > 1 ? (
                 <span className="text-foregroundGrey">
