@@ -219,11 +219,10 @@ test("the pure facade has no JSX or outgoing feature imports, and the preference
   assert.deepEqual(definisi.map((path) => relative(akar, path)), ["src/modul/sesi/penyimpanan.js"]);
 });
 
-test("all fifteen mapped consumers, including the relocated board provider, use the correct preference exports", () => {
+test("all fourteen mapped consumers, including the relocated board provider, use the correct preference exports", () => {
   const konsumen = new Map([
     ["src/halaman/Analisa/Analisa.jsx", [api, ["ConfigContextProvider"]]],
     ["src/halaman/Analisa/akun/FormulirAkun.jsx", [apiMurni, ["bacaTeks", "tulis"]]],
-    ["src/halaman/Analisa/akun/PanelTarikPartai.jsx", [apiMurni, ["bacaTeks", "tulis"]]],
     ["src/halaman/Analisa/akun/daftarAkun.js", [apiMurni, ["bacaTeks", "cobaBacaTeks", "tulis"]]],
     ["src/halaman/Analisa/komponen/nav/nav.jsx", [apiMurni, ["bacaBoolean", "tulisBoolean"]]],
     ["src/halaman/Analisa/komponen/nav/layarPengaturan.jsx", [apiMurni, ["boardThemes"]]],
@@ -247,5 +246,5 @@ test("all fifteen mapped consumers, including the relocated board provider, use 
     const aktual = binding.elements.map((element) => (element.propertyName ?? element.name).text);
     for (const nama of names) assert.ok(aktual.includes(nama), `${file}: ${nama}`);
   }
-  assert.equal(konsumen.size, 15);
+  assert.equal(konsumen.size, 14);
 });

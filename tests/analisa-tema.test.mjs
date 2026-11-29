@@ -170,6 +170,26 @@ test("palette pass: migrated surfaces use tokens; semantic colours keep their li
   assert.ok(sakelar.includes("bg-backgroundTrack") && sakelar.includes("bg-white"), "track bertema, knob putih");
 });
 
+test("panel tarik partai & pemilih rentang tidak mengunci palet gelap", () => {
+  /*
+   * Kedua berkas ini sempat ditulis penuh dengan hex gelap (#111111, #2b2b2b,
+   * #84b84c, …). Akibatnya tema terang tidak berlaku dan warna aksen yang
+   * dipilih pengguna diabaikan. Hex permukaan, hijau aksen, dan putih lepas
+   * sekarang dilarang di sini; token tema wajib dipakai.
+   */
+  for (const berkas of ["akun/PanelTarikPartai.jsx", "akun/PemilihRentang.jsx"]) {
+    const isi = baca(`../src/halaman/Analisa/${berkas}`);
+    assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(isi.replace(/<svg[\s\S]*?<\/svg>/g, "")), `${berkas} tanpa hex lepas`);
+    assert.ok(!/text-white/.test(isi), `${berkas} tanpa text-white lepas`);
+    assert.ok(/text-foreground/.test(isi), `${berkas} memakai token foreground`);
+  }
+  // Aksen harus lewat token supaya preferensi warna aksen ikut berlaku.
+  const panel = baca("../src/halaman/Analisa/akun/PanelTarikPartai.jsx");
+  const pemilih = baca("../src/halaman/Analisa/akun/PemilihRentang.jsx");
+  assert.ok(panel.includes("bg-backgroundBoxBoxHighlighted"), "panel memakai token aksen");
+  assert.ok(pemilih.includes("bg-backgroundBoxBoxHighlighted"), "pemilih memakai token aksen");
+});
+
 /* ------------------------------ UI tema ------------------------------ */
 
 const PILIHAN = [{ id: "auto", label: "Auto" }, { id: "light", label: "Light" }, { id: "dark", label: "Dark" }];

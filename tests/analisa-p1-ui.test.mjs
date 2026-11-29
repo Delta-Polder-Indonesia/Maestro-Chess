@@ -211,7 +211,7 @@ test("account fetch panel distinguishes committed, temporary, and failed storage
   let penyimpanan = { tersimpan: 1, sementara: 0, media: "indexedDB" };
   const Panel = kompilasi("../src/halaman/Analisa/akun/PanelTarikPartai.jsx", {
     "../../../components/ui/tabs.jsx": { Tabs: wrapper, TabsContent: wrapper, TabsList: wrapper, TabsTrigger: wrapper },
-    "../../../lib/i18n.jsx": { useI18n: () => ({ t }) },
+    "../../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
     "../../../modul/sesi/preferensi.js": { bacaTeks: () => "", tulis: () => true },
     "./muatPartaiAkun.js": {
       muatPartaiChessCom: async () => ({ partai: [{}], penyimpanan }),
@@ -219,7 +219,7 @@ test("account fetch panel distinguishes committed, temporary, and failed storage
     },
     "../database/statusSimpan.js": { pesanPenyimpananPartai },
     "./PemilihRentang.jsx": { default: kosong },
-    "./rentangTanggal.js": { PRESET_RENTANG: ["30hari"], rentangPreset: () => ({ dari: "2026-01-01", sampai: "2026-01-31" }) },
+    "./rentangTanggal.js": { PRESET_RENTANG: ["30hari"], rentangPreset: () => ({ dari: "2026-01-01", sampai: "2026-01-31" }), formatTanggal: (lokal, kunci) => kunci },
   });
   let renderer;
   await act(async () => { renderer = TestRenderer.create(React.createElement(Panel, { akun: { platform: "chessCom", username: "Alice" }, abortRef: { current: null } })); });
