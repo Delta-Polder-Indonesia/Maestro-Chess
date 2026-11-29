@@ -228,19 +228,22 @@ test("kartu Akun tetap gelap pekat dan terbaca, di kedua tema", () => {
   }
 });
 
-test("kartu kalender Akun memakai ketebalan garis 2px seperti kartu Database", () => {
+test("kartu pembungkus panel Akun memakai ketebalan garis 2px seperti kartu Database", () => {
   /*
-   * Kartu panel Database memakai `border-2`. Kartu kalender Akun sempat 1px
-   * sehingga garisnya terlihat lebih tipis dari kartu lain di halaman yang
-   * sama. Ketebalannya dikunci di sini supaya tidak melenceng lagi.
+   * Pembungkus kartu panel kanan (yang mengurung tab Tanggal/Filter, kalender,
+   * dan tombol Muat) harus bergaris 2px seperti kartu panel Database. Kontur
+   * atasnya digambar SVG; SVG memotong isi di luar kotaknya sehingga hanya
+   * setengah lebar goresan yang terlihat — strokeWidth 4 menghasilkan 2px
+   * tampak, setara `border-2`.
    */
+  const panel = baca("../src/halaman/Analisa/akun/PanelTarikPartai.jsx");
+  assert.match(panel, /strokeWidth="4"/, "kontur atas SVG = 2px tampak");
+  assert.match(panel, /rounded-b-\[16px\] border-2 border-t-0 border-borderKartu/, "sisi lain kartu 2px");
+  assert.match(panel, /-mt-0\.5 /, "sambungan kontur atas tetap rapat");
+  // Kartu kalender DI DALAM pembungkus tetap 1px supaya tidak menyaingi bingkai.
   const pemilih = baca("../src/halaman/Analisa/akun/PemilihRentang.jsx");
-  assert.match(pemilih, /rounded-\[10px\] border-2 border-borderKartu/, "bingkai kartu 2px");
-  assert.match(pemilih, /border-b-2 border-borderKartu/, "pemutus preset/kalender 2px");
-  assert.match(pemilih, /md:border-r-2/, "garis kiri kolom kalender 2px");
-  // Jangan ada lagi bingkai kartu yang tertinggal 1px.
-  const bingkai = pemilih.match(/rounded-\[10px\] border(?!-2)[^\s]*/g) ?? [];
-  assert.deepEqual(bingkai.filter((kelas) => !kelas.includes("border-2")), [], "tidak ada bingkai kartu 1px");
+  assert.match(pemilih, /rounded-\[10px\] border border-borderKartu/, "kalender dalam 1px");
+  assert.ok(!/border-2/.test(pemilih), "kalender dalam tidak memakai 2px");
   // Acuan: kartu Database memang 2px.
   const database = baca("../src/halaman/Analisa/komponen/nav/database/panelRingkasanDatabase.jsx");
   assert.match(database, /border-2 border-border/, "acuan Database 2px");

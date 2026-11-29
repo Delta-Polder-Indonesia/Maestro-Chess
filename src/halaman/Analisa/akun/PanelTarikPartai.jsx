@@ -186,7 +186,7 @@ export default function PanelTarikPartai({ akun, abortRef, onSelesai, disabled =
               d="M16,0 H176 C194,0 198,38 216,38 H434 C452,38 456,0 474,0 H644 A16,16 0 0 1 660,16 V56 H0 V16 A16,16 0 0 1 16,0 Z"
               fill="var(--backgroundKartu)"
               stroke="var(--borderKartu)"
-              strokeWidth="1.2"
+              strokeWidth="4"
               vectorEffect="non-scaling-stroke"
             />
             <path
@@ -209,7 +209,7 @@ export default function PanelTarikPartai({ akun, abortRef, onSelesai, disabled =
             </h2>
           </div>
 
-          <div className="-mt-px flex min-h-0 flex-1 flex-col overflow-hidden rounded-b-[16px] border border-t-0 border-borderKartu bg-backgroundKartu px-5 pb-5 pt-[14px]">
+          <div className="-mt-0.5 flex min-h-0 flex-1 flex-col overflow-hidden rounded-b-[16px] border-2 border-t-0 border-borderKartu bg-backgroundKartu px-5 pb-5 pt-[14px]">
             <TabsContent value="rentang" forceMount className="mt-0 min-h-0 flex-1 data-[state=inactive]:hidden">
               <PemilihRentang preset={preset} dari={dari} sampai={sampai} onPilih={ubahRentang} />
             </TabsContent>
