@@ -740,6 +740,16 @@ export const analisa = {
         streak: "Rentetan",
         akurasi: "Akurasi Rata-rata",
         ratingPuncak: "Rating Puncak",
+        // Keterangan pendukung di bawah angka besar tiap kartu KPI.
+        singkatanMenang: "M",
+        singkatanSeri: "S",
+        singkatanKalah: "K",
+        dariPartai: "dari {n} partai",
+        rentetanAktif: "masih berjalan",
+        blunderPerPartai: "{n} blunder/partai",
+        belumDinilai: "belum ada partai dinilai",
+        dariPartaiRating: "dari {n} partai berating",
+        belumAdaRating: "belum ada rating",
       },
       tidakAda: "Tidak ada",
       streak: {
