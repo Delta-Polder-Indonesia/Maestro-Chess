@@ -60,12 +60,12 @@ function RatingCount(props) {
     // penilaian tetap memakai angka partai PERTAMA yang pernah dianalisis
     // dan tidak pernah diperbarui untuk partai berikutnya.
   }, [moves]);
-  return <div className="w-[85%] flex flex-col gap-3 justify-center reduceSummary:pr-[35px] pr-[26px]">
+  return <div className="w-[85%] flex flex-col gap-3 justify-center">
             {ratings.map((rating) => {
     const titleRating = t(`analisa.penilaian.${rating}`);
     return <div key={rating} className="flex flex-row items-center justify-between">
                         <span className="text-sm font-semibold text-foregroundGrey">{titleRating}</span>
-                        <div className="flex flex-row text-sm font-bold w-fit items-center">
+                        <div className="flex flex-row text-sm font-bold reduceSummary:w-[262px] w-[160px] items-center justify-between">
                             <span className={`reduceSummary:w-[72px] w-[36px] text-left ${kelasHitung(rating)}`}>{counter.w[rating] ?? 0}</span>
                             <RatingSVG draggable className="select-none" rating={rating} size={18} />
                             <span className={`reduceSummary:w-[72px] w-[36px] text-right ${kelasHitung(rating)}`}>{counter.b[rating] ?? 0}</span>

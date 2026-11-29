@@ -219,6 +219,18 @@ test("the board and report panel use overflow-safe centering only when the works
   const grupPapan = wrapper.find((node) => node.type === "div" && node.props.className?.split(" ").includes("w-min"));
   assert.ok(grupPapan.props.className.split(" ").includes("min-h-fit"), "short screens must scroll rather than overlap the panel");
 
+  /*
+   * Jarak papan -> panel adalah jumlah dua celah ditambah lebar strip ikon
+   * (BoardMenu, 17px): A + 17 + B. Dulu A=10 dan B=8 sehingga hanya 35px,
+   * terlihat menempel dibanding ruang kosong kiri/kanan (~70px). Kedua celah
+   * wajib sama besar supaya papan tidak justru bergeser ke arah strip ikon
+   * dan jarak tengah tetap seimbang dengan tepi.
+   */
+  const celahGrup = grupPapan.props.className.split(" ").find((nama) => nama.startsWith("group-data-[panel-sejajar=true]/papan:gap-"));
+  const celahPanel = kelas.find((nama) => nama.startsWith("data-[panel-sejajar=true]:gap-"));
+  assert.equal(celahGrup, "group-data-[panel-sejajar=true]/papan:gap-4", "celah papan -> strip ikon 16px");
+  assert.equal(celahPanel, "data-[panel-sejajar=true]:gap-4", "celah strip ikon -> panel 16px");
+
   // Compile the actual classes with the project config: an unsupported
   // Tailwind utility would otherwise pass a class-name-only test.
   const postcss = require("postcss");

@@ -26,7 +26,7 @@ function Summary(props) {
     // tanpa disconnect() observer menumpuk memantau node yang sudah lepas.
     return () => observer.disconnect();
   }, []);
-  return <div ref={componentRef} className="flex flex-col gap-3 items-center">
+  return <div ref={componentRef} className="flex flex-col gap-4 items-center">
             <PlayersAccuracy reducedSummary={reducedSummary} setAccuracyPhases={setAccuracyPhases} accuracy={[accuracy, setAccuracy]} players={players2} moves={moves} />
             <hr className="border-border w-[85%]" />
             <RatingCount moves={moves} />

@@ -692,8 +692,8 @@ const IsiPapan = memo(function IsiPapan({ wadahRef }) {
   const isiRef = useRef(null);
   const ukuran = useUkuranArea(wadahRef, isiRef);
   return (
-    <div ref={isiRef} data-panel-sejajar={Boolean(ukuran?.sejajar)} className="group/papan flex h-full w-full flex-col items-center justify-start gap-3 overflow-y-auto p-2 pb-1 data-[panel-sejajar=true]:flex-row data-[panel-sejajar=true]:[justify-content:safe_center] data-[panel-sejajar=true]:gap-2 data-[panel-sejajar=true]:overflow-visible data-[panel-sejajar=true]:p-3 data-[panel-sejajar=true]:pb-1">
-      <div className="flex h-full min-h-fit w-min flex-col navTop:flex-row group-data-[panel-sejajar=true]/papan:gap-[10px] gap-[6px]">
+    <div ref={isiRef} data-panel-sejajar={Boolean(ukuran?.sejajar)} className="group/papan flex h-full w-full flex-col items-center justify-start gap-3 overflow-y-auto p-2 pb-1 data-[panel-sejajar=true]:flex-row data-[panel-sejajar=true]:[justify-content:safe_center] data-[panel-sejajar=true]:gap-4 data-[panel-sejajar=true]:overflow-visible data-[panel-sejajar=true]:p-3 data-[panel-sejajar=true]:pb-1">
+      <div className="flex h-full min-h-fit w-min flex-col navTop:flex-row group-data-[panel-sejajar=true]/papan:gap-4 gap-[6px]">
         <Game wadah={wadahRef} ukuranWadah={ukuran} />
         <BoardMenu />
         <div className="bg-backgroundBox flex-row justify-center rounded-borderRoundness w-full navTop:hidden flex h-12">

@@ -177,6 +177,21 @@ export default function PanelTarikPartai({ akun, abortRef, onSelesai, disabled =
       ? `${formatTanggal(locale, dari)} - ${formatTanggal(locale, sampai)}`
       : t("analisa.akun.tarik.pilihRentang");
 
+  /*
+   * Satu tempat untuk seluruh kabar tarik partai, di kanan ringkasan rentang.
+   * Sebelumnya kabar berpindah posisi: "Menarik data..." tampil di kotak
+   * progres di BAWAH tombol Muat, sedangkan "Berhasil tarik..." tampil di
+   * ATAS tombol — jadi mata pembaca harus melompat saat tarikan selesai.
+   * Urutannya: sedang menarik -> berhasil/gagal.
+   */
+  const teksStatus = sedang
+    ? progres?.total > 0
+      ? `${t("analisa.akun.tarik.sedang")} ${progres.current}/${progres.total}${progres.bulan ? ` ${progres.bulan.tahun}-${progres.bulan.bulan}` : ""}`
+      : progres?.current > 0
+        ? `${t("analisa.akun.tarik.sedang")} ${t("analisa.akun.tarik.progresPartai", { n: progres.current })}`
+        : t("analisa.akun.tarik.sedang")
+    : (pesan?.teks ?? "");
+
   return (
     <div className="flex h-full min-h-0 w-full flex-col gap-3 overflow-y-auto [scrollbar-gutter:stable] pt-2 pl-3 pr-0 pb-3 sm:pt-3 sm:pl-4 sm:pr-0 sm:pb-4">
       <Tabs defaultValue="rentang" className="flex min-h-0 w-full max-w-full flex-1 flex-col">
@@ -309,20 +324,20 @@ export default function PanelTarikPartai({ akun, abortRef, onSelesai, disabled =
                 <p className="min-w-0 pl-[2px] text-[12px] font-medium text-foregroundGrey" data-uji="ringkasan-rentang-panel">
                   {ringkasanRentang}
                 </p>
-                {pesan ? (
-                  <p
-                    role={pesan.jenis === "gagal" ? "alert" : "status"}
-                    className={`min-w-0 text-[12px] leading-4 sm:text-right ${
-                      pesan.jenis === "gagal"
-                        ? "text-lossRed"
-                        : pesan.jenis === "sukses"
-                          ? "text-foreground"
-                          : "text-foregroundGrey"
-                    }`}
-                  >
-                    {pesan.teks}
-                  </p>
-                ) : null}
+                <p
+                  role={pesan?.jenis === "gagal" ? "alert" : "status"}
+                  aria-live="polite"
+                  data-uji="status-tarik"
+                  className={`min-w-0 text-[12px] leading-4 sm:text-right ${
+                    pesan?.jenis === "gagal"
+                      ? "text-lossRed"
+                      : pesan?.jenis === "sukses"
+                        ? "text-foreground"
+                        : "text-foregroundGrey"
+                  }`}
+                >
+                  {teksStatus}
+                </p>
               </div>
               <button
                 type="button"
@@ -339,21 +354,6 @@ export default function PanelTarikPartai({ akun, abortRef, onSelesai, disabled =
 
 
 
-      {sedang ? (
-        <div className="w-full rounded-borderRoundness border border-border bg-backgroundBoxBox px-3 py-2">
-          <p className="text-xs font-bold text-foreground">{t("analisa.akun.tarik.sedang")}</p>
-          {progres?.total > 0 ? (
-            <p className="text-xs tabular-nums text-foregroundGrey">
-              {progres.current}/{progres.total}
-              {progres.bulan ? ` ${progres.bulan.tahun}-${progres.bulan.bulan}` : ""}
-            </p>
-          ) : progres?.current > 0 ? (
-            <p className="text-xs tabular-nums text-foregroundGrey">
-              {t("analisa.akun.tarik.progresPartai", { n: progres.current })}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
 
 
     </div>

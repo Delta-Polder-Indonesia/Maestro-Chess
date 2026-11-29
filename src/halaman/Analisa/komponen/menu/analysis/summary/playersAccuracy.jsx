@@ -102,8 +102,8 @@ function PlayersAccuracy(props) {
   }, [moves, setAccuracy, setAccuracyPhases]);
   return <div className="w-[85%] flex flex-col items-end gap-3">
             <div className="reduceSummary:w-[262px] w-[160px] flex flex-row justify-between font-semibold text-sm">
-                <div className="reduceSummary:w-20 w-16 min-w-0 break-words text-center leading-4 [overflow-wrap:anywhere]">{players2[0].name || t("analisa.pemain.putih")}</div>
-                <div className="reduceSummary:w-20 w-16 min-w-0 break-words text-center leading-4 [overflow-wrap:anywhere]">{players2[1].name || t("analisa.pemain.hitam")}</div>
+                <div className="reduceSummary:w-20 w-16 text-center leading-4 whitespace-nowrap">{players2[0].name || t("analisa.pemain.putih")}</div>
+                <div className="reduceSummary:w-20 w-16 text-center leading-4 whitespace-nowrap">{players2[1].name || t("analisa.pemain.hitam")}</div>
             </div>
             <div className="flex flex-row w-full justify-between items-center">
                 <span className="text-sm font-semibold text-foregroundGrey">{t("analisa.ringkasan.pemain")}</span>
