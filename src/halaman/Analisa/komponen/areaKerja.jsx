@@ -692,7 +692,7 @@ const IsiPapan = memo(function IsiPapan({ wadahRef }) {
   const isiRef = useRef(null);
   const ukuran = useUkuranArea(wadahRef, isiRef);
   return (
-    <div ref={isiRef} data-panel-sejajar={Boolean(ukuran?.sejajar)} className="group/papan flex h-full w-full flex-col items-center justify-start gap-4 overflow-y-auto p-2 data-[panel-sejajar=true]:flex-row data-[panel-sejajar=true]:[justify-content:safe_center] data-[panel-sejajar=true]:gap-2 data-[panel-sejajar=true]:overflow-visible data-[panel-sejajar=true]:p-4">
+    <div ref={isiRef} data-panel-sejajar={Boolean(ukuran?.sejajar)} className="group/papan flex h-full w-full flex-col items-center justify-start gap-3 overflow-y-auto p-2 pb-1 data-[panel-sejajar=true]:flex-row data-[panel-sejajar=true]:[justify-content:safe_center] data-[panel-sejajar=true]:gap-2 data-[panel-sejajar=true]:overflow-visible data-[panel-sejajar=true]:p-3 data-[panel-sejajar=true]:pb-1">
       <div className="flex h-full min-h-fit w-min flex-col navTop:flex-row group-data-[panel-sejajar=true]/papan:gap-[10px] gap-[6px]">
         <Game wadah={wadahRef} ukuranWadah={ukuran} />
         <BoardMenu />
@@ -778,7 +778,7 @@ export default function AreaKerja() {
           ref={wadahRef}
           data-wadah-papan=""
           aria-hidden={papanAktif && !perluPulih ? undefined : true}
-          className={`relative h-full min-w-0 w-full overflow-y-auto overflow-x-hidden ${papanAktif && !perluPulih ? "" : "invisible"}`}
+          className={`relative h-full min-w-0 w-full overflow-x-hidden ${papanAktif && !perluPulih ? "overflow-y-auto" : "invisible overflow-hidden"}`}
         >
           <h1 className="sr-only">{t("analisa.nav.play")}</h1>
           <IsiPapan wadahRef={wadahRef} />
