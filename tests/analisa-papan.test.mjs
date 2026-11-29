@@ -41,9 +41,32 @@ function renderPapan(dictionary, handlers = {}, work = { siap: true, tersedia: t
     "../../../../lib/i18n.jsx": i18n,
     "../../../../modul/pekerjaan/index.js": { daftarRiwayat, KUNCI_FITUR, usePekerjaan: () => work },
   });
+  // Kartu mode latihan dan daftar modenya milik fitur TekaTeki; di sini
+  // keduanya diganti tiruan supaya tes beranda tidak ikut menguji fitur lain.
+  const KartuMode = ({ kunci, judul, labelTombol, segera, onClick }) =>
+    React.createElement(
+      "div",
+      { "data-uji": `teka-kartu-${kunci}` },
+      React.createElement("h3", null, judul),
+      React.createElement("button", { type: "button", "data-uji": `teka-tombol-${kunci}`, disabled: segera, onClick }, labelTombol),
+    );
+  const MODE_TEKA_TEKI = [
+    { kunci: "review", ikon: "review", segera: false, sumber: "skakmat" },
+    { kunci: "rating", ikon: "rating", segera: true, tahap: 2 },
+    { kunci: "kilat", ikon: "kilat", segera: true, tahap: 3 },
+  ];
   const Papan = compile("../src/halaman/Analisa/komponen/nav/layarPapan.jsx", {
     "./PanelLayar.jsx": { default: ({ children }) => React.createElement("section", null, children) },
     "./daftarPekerjaan.jsx": { default: Daftar },
+    "../../../TekaTeki/komponen/kartuModeTekaTeki.jsx": { default: KartuMode },
+    "../../../TekaTeki/logika/modeTekaTeki.js": {
+      MODE_TEKA_TEKI,
+      adaModeSiap: (daftar = MODE_TEKA_TEKI) => daftar.some((m) => !m.segera),
+      KUNCI_GRUP_TEKA_TEKI: {
+        judul: "analisa.papan.grup.tekaTeki.judul",
+        deskripsi: "analisa.papan.grup.tekaTeki.deskripsi",
+      },
+    },
     "../../../../lib/i18n.jsx": i18n,
   });
   return TestRenderer.create(React.createElement(Papan, handlers));
@@ -266,8 +289,11 @@ test("dashboard has one report button and opens recent features or saved work", 
     onWawasan: () => calls.push("wawasan"),
     onBukaPekerjaan: (record) => calls.push(`buka:${record.id}`),
   }, work);
+  // Tujuh kartu alat; kartu puzzle pindah ke kelompok latihan di bawah.
   const cards = renderer.root.findAll((node) => node.props["data-uji"]?.startsWith("papan-kartu-"));
-  assert.equal(cards.length, 8);
+  assert.equal(cards.length, 7);
+  const kartuLatihan = renderer.root.findAll((node) => node.props["data-uji"]?.startsWith("teka-kartu-"));
+  assert.equal(kartuLatihan.length, 3, "kartu latihan dirender sebagai kelompok sendiri");
   const grid = renderer.root.findAll((node) => typeof node.props.className === "string" && /grid grid-cols-1.*xl:grid-cols-5/.test(node.props.className));
   assert.equal(grid.length, 1);
   const report = byTestId(renderer, "papan-kartu-report");
@@ -286,7 +312,7 @@ test("dashboard has one report button and opens recent features or saved work", 
   TestRenderer.act(() => {
     byTestId(renderer, "papan-tombol-report").props.onClick();
     byTestId(renderer, "papan-tombol-impor").props.onClick();
-    byTestId(renderer, "papan-tombol-puzzle").props.onClick();
+    byTestId(renderer, "teka-tombol-review").props.onClick();
     byTestId(renderer, "papan-tombol-deteksi-engine").props.onClick();
     byTestId(renderer, "papan-tombol-wawasan").props.onClick();
     for (const id of ["draft", "done", "interrupted", "previous", "running", "fitur:wawasan"]) {
@@ -294,8 +320,11 @@ test("dashboard has one report button and opens recent features or saved work", 
     }
   });
   assert.deepEqual(calls, ["report", "impor", "teka-teki", "deteksi-engine", "wawasan", "buka:draft", "buka:done", "buka:interrupted", "buka:previous", "buka:running", "buka:fitur:wawasan"]);
-  // Kartu teka-teki sudah hidup: tombol aktif dan membuka layar puzzle.
-  assert.ok(!byTestId(renderer, "papan-tombol-puzzle").props.disabled, "tombol puzzle tidak dinonaktifkan");
+  // Mode latihan yang sudah jadi: tombol aktif dan membuka layar teka-teki.
+  assert.ok(!byTestId(renderer, "teka-tombol-review").props.disabled, "tombol mode review tidak dinonaktifkan");
+  // Mode yang belum dibangun tetap tampil, tetapi tombolnya mati.
+  assert.equal(byTestId(renderer, "teka-tombol-rating").props.disabled, true);
+  assert.equal(byTestId(renderer, "teka-tombol-kilat").props.disabled, true);
   for (const key of ["main", "analisa", "repertoar"]) {
     assert.equal(byTestId(renderer, `papan-tombol-${key}`).props.disabled, true);
   }
@@ -502,5 +531,91 @@ test("see all expands only the work history, including entries beyond the first 
   assert.equal(byTestId(renderer, "pekerjaan-lihat-semua").children.join(""), "Lihat lebih sedikit");
   TestRenderer.act(() => byTestId(renderer, "pekerjaan-lihat-semua").props.onClick());
   assert.equal(rows().length, 10);
+  renderer.unmount();
+});
+
+/* ==========================================================================
+ * Kelompok kartu latihan Teka-Teki (tahap 1: kartu dipisah per mode).
+ *
+ * Yang diuji adalah kontrak nyata, bukan tiruan: daftar mode dan komponen
+ * kartu asli milik fitur TekaTeki dirender di dalam beranda Papan sungguhan.
+ * Karena modul asli memakai JSX, ia dikompilasi seperti komponen lain di tes
+ * ini, lalu dipasang sebagai dependensi — beranda tetap satu-satunya pintu
+ * masuk, dan tiap mode tetap punya kartunya sendiri.
+ * ========================================================================== */
+
+function renderPapanAsli(dictionary, handlers = {}) {
+  const translate = (key) => key.split(".").reduce((value, part) => value?.[part], { analisa: dictionary }) ?? key;
+  const i18n = { useI18n: () => ({ t: translate, bahasa: dictionary === english ? "en" : "id" }) };
+  const Daftar = compile("../src/halaman/Analisa/komponen/nav/daftarPekerjaan.jsx", {
+    "../../../../lib/i18n.jsx": i18n,
+    "../../../../modul/pekerjaan/index.js": { daftarRiwayat, KUNCI_FITUR, usePekerjaan: () => ({ siap: true, tersedia: true, menyimpan: false, daftar: [], aktif: {} }) },
+  });
+  const Kartu = compile("../src/halaman/TekaTeki/komponen/kartuModeTekaTeki.jsx", {});
+  const daftarMode = compile("../src/halaman/TekaTeki/logika/modeTekaTeki.js", {}, "MODE_TEKA_TEKI");
+  const siap = compile("../src/halaman/TekaTeki/logika/modeTekaTeki.js", {}, "adaModeSiap");
+  const kunciGrup = compile("../src/halaman/TekaTeki/logika/modeTekaTeki.js", {}, "KUNCI_GRUP_TEKA_TEKI");
+  const Papan = compile("../src/halaman/Analisa/komponen/nav/layarPapan.jsx", {
+    "./PanelLayar.jsx": { default: ({ children }) => React.createElement("section", null, children) },
+    "./daftarPekerjaan.jsx": { default: Daftar },
+    "../../../TekaTeki/komponen/kartuModeTekaTeki.jsx": { default: Kartu },
+    "../../../TekaTeki/logika/modeTekaTeki.js": { MODE_TEKA_TEKI: daftarMode, adaModeSiap: siap, KUNCI_GRUP_TEKA_TEKI: kunciGrup },
+    "../../../../lib/i18n.jsx": i18n,
+  });
+  return TestRenderer.create(React.createElement(Papan, handlers));
+}
+
+test("kartu latihan teka-teki jadi kelompok mode sendiri, bukan satu kartu campur", () => {
+  const calls = [];
+  const renderer = renderPapanAsli(indonesia, { onTekaTeki: () => calls.push("teka-teki") });
+
+  // Kelompok punya judul sendiri sebagai pemisah dari kartu alat.
+  const grup = renderer.root.find((node) => node.props.id === "papan-grup-tekataki");
+  assert.equal(grup.children.join(""), "Latihan Teka-Teki");
+
+  // Tujuh mode, masing-masing kartunya sendiri (bukan satu kartu gabungan).
+  const kartu = renderer.root.findAll((node) => node.props["data-uji"]?.startsWith("teka-kartu-"));
+  assert.deepEqual(kartu.map((k) => k.props["data-uji"].replace("teka-kartu-", "")), [
+    "review", "rating", "kilat", "bertahan", "rentetan", "harian", "kesalahan",
+  ]);
+
+  // Kartu alat tidak lagi memuat kartu teka-teki gabungan.
+  const kartuAlat = renderer.root.findAll((node) => node.props["data-uji"]?.startsWith("papan-kartu-"));
+  assert.equal(kartuAlat.length, 7);
+  assert.ok(!kartuAlat.some((k) => k.props["data-uji"] === "papan-kartu-puzzle"));
+
+  // Tiap kartu punya judul dan tombol berlabel bahasa aktif, bukan kunci mentah.
+  for (const mode of ["review", "rating", "kilat", "bertahan", "rentetan", "harian", "kesalahan"]) {
+    const judul = byTestId(renderer, `teka-kartu-${mode}`).findByType("h3").children.join("");
+    const tombol = byTestId(renderer, `teka-tombol-${mode}`).children.join("");
+    assert.ok(judul && !judul.startsWith("analisa."), `judul ${mode} diterjemahkan`);
+    assert.ok(tombol && !tombol.startsWith("analisa."), `tombol ${mode} diterjemahkan`);
+  }
+
+  // Tahap 1: hanya mode yang sudah hidup bisa dibuka; sisanya tampil sebagai "segera".
+  assert.equal(byTestId(renderer, "teka-tombol-review").props.disabled, false);
+  for (const mode of ["rating", "kilat", "bertahan", "rentetan", "harian", "kesalahan"]) {
+    assert.equal(byTestId(renderer, "teka-tombol-" + mode).props.disabled, true, `${mode} belum aktif`);
+  }
+  const lencana = byTestId(renderer, "teka-kartu-rating").findAll((node) => node.children?.join?.("") === "Segera hadir");
+  assert.equal(lencana.length, 1, "kartu yang belum jadi diberi lencana");
+
+  TestRenderer.act(() => byTestId(renderer, "teka-tombol-review").props.onClick());
+  assert.deepEqual(calls, ["teka-teki"]);
+  renderer.unmount();
+});
+
+test("kelompok latihan mengikuti bahasa aktif", () => {
+  const renderer = renderPapanAsli(english, { onTekaTeki: () => {} });
+  assert.equal(renderer.root.find((node) => node.props.id === "papan-grup-tekataki").children.join(""), "Puzzle Training");
+  assert.equal(byTestId(renderer, "teka-kartu-rating").findByType("h3").children.join(""), "Rated Puzzles");
+  assert.equal(byTestId(renderer, "teka-tombol-kilat").children.join(""), "Start");
+  renderer.unmount();
+});
+
+test("kelompok latihan disembunyikan bila belum ada mode yang bisa dibuka", () => {
+  const renderer = renderPapanAsli(indonesia, {});
+  assert.equal(renderer.root.findAll((node) => node.props["data-uji"]?.startsWith("teka-kartu-")).length, 0);
+  assert.equal(renderer.root.findAll((node) => node.props.id === "papan-grup-tekataki").length, 0);
   renderer.unmount();
 });

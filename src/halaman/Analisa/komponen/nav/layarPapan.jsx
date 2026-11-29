@@ -17,6 +17,8 @@
  */
 import PanelLayar from "./PanelLayar.jsx";
 import DaftarPekerjaan from "./daftarPekerjaan.jsx";
+import KartuModeTekaTeki from "../../../TekaTeki/komponen/kartuModeTekaTeki.jsx";
+import { MODE_TEKA_TEKI, adaModeSiap, KUNCI_GRUP_TEKA_TEKI } from "../../../TekaTeki/logika/modeTekaTeki.js";
 import { useI18n } from "../../../../lib/i18n.jsx";
 
 /* ── Ikon kartu (monokrom, ikut warna teks kartu) ───────────────────── */
@@ -81,14 +83,6 @@ function Ikon({ nama }) {
         <path d="M5 13V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2h-5.5" />
         <path d="M2 19h7" />
         <path d="M6 16l3 3-3 3" />
-      </svg>
-    );
-  }
-
-  if (nama === "puzzle") {
-    return (
-      <svg {...umum}>
-        <path d="M4 7h3a1 1 0 0 0 1-1V5a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-1a2 2 0 0 0-4 0v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a2 2 0 0 0 0-4H5a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z" />
       </svg>
     );
   }
@@ -213,14 +207,6 @@ export default function LayarPapan({ onReport, onImpor, onTekaTeki, onDeteksiEng
       onClick: onImpor,
     },
     {
-      kunci: "puzzle",
-      ikon: "puzzle",
-      judul: t("analisa.papan.kartu.puzzle.judul"),
-      deskripsi: t("analisa.papan.kartu.puzzle.deskripsi"),
-      labelTombol: t("analisa.papan.kartu.puzzle.tombol"),
-      onClick: onTekaTeki,
-    },
-    {
       kunci: "deteksi-engine",
       ikon: "deteksi",
       judul: t("analisa.papan.kartu.deteksiEngine.judul"),
@@ -238,6 +224,13 @@ export default function LayarPapan({ onReport, onImpor, onTekaTeki, onDeteksiEng
     },
   ];
 
+  /*
+   * Kelompok latihan hanya dirender kalau ada mode yang benar-benar bisa
+   * dibuka. Tujuh tombol mati tanpa satu pun latihan hidup hanya jadi
+   * kebisingan, dan `onTekaTeki` bisa saja tidak diberikan pemanggil.
+   */
+  const tampilkanTekaTeki = Boolean(onTekaTeki) && adaModeSiap(MODE_TEKA_TEKI);
+
   return (
     <PanelLayar lebarMaks="max-w-[1400px]">
       <h1 className="sr-only">{t("analisa.papan.judul")}</h1>
@@ -247,6 +240,40 @@ export default function LayarPapan({ onReport, onImpor, onTekaTeki, onDeteksiEng
             <Kartu key={k.kunci} t={t} {...k} />
           ))}
         </div>
+
+        {/*
+         * Kelompok latihan Teka-Teki dipisah dari kartu alat di atas: satu grid
+         * sendiri, dengan judul kecil sebagai pemisah, supaya mode latihan tidak
+         * tercampur dengan kartu alat (Report, Impor, Deteksi, Wawasan).
+         * Daftar mode dan bentuk kartunya milik fitur TekaTeki; beranda hanya
+         * merender.
+         */}
+        {tampilkanTekaTeki ? (
+          <section aria-labelledby="papan-grup-tekataki" className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1">
+              <h2 id="papan-grup-tekataki" className="text-lg font-semibold text-foreground">
+                {t(KUNCI_GRUP_TEKA_TEKI.judul)}
+              </h2>
+              <p className="text-sm text-foregroundGrey">{t(KUNCI_GRUP_TEKA_TEKI.deskripsi)}</p>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {MODE_TEKA_TEKI.map((mode) => (
+                <KartuModeTekaTeki
+                  key={mode.kunci}
+                  kunci={mode.kunci}
+                  ikon={mode.ikon}
+                  judul={t(`analisa.papan.kartu.tekaTeki.${mode.kunci}.judul`)}
+                  deskripsi={t(`analisa.papan.kartu.tekaTeki.${mode.kunci}.deskripsi`)}
+                  labelTombol={t(`analisa.papan.kartu.tekaTeki.${mode.kunci}.tombol`)}
+                  labelSegera={t("analisa.papan.segera")}
+                  segera={mode.segera}
+                  onClick={onTekaTeki}
+                />
+              ))}
+            </div>
+          </section>
+        ) : null}
+
         <DaftarPekerjaan onBuka={onBukaPekerjaan} />
       </div>
     </PanelLayar>

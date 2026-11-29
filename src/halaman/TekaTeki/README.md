@@ -10,6 +10,7 @@ src/halaman/TekaTeki/
 ├── TekaTeki.jsx                  # entry layar: papan kiri, panel + daftar langkah kanan
 ├── README.md                     # berkas ini
 ├── komponen/
+│   ├── kartuModeTekaTeki.jsx     # kartu pintu masuk per mode di beranda Papan
 │   ├── papanTekaTeki.jsx         # pembungkus: terpilih/sasaran/promosi/tanda → sesi
 │   ├── papanInteraktif.jsx       # papan drag/klik adopsi ChessClub (bidak hantu, pointer capture)
 │   ├── dialogPromosi.jsx         # pilih bidak promosi (wajib) saat pion ke baris akhir
@@ -19,6 +20,7 @@ src/halaman/TekaTeki/
 │   ├── sakelarRingkas.jsx        # sakelar 38x20 gaya Mantine untuk grid 2x2
 │   └── riwayatLangkah.jsx        # daftar langkah SAN + navigasi << < > >>
 └── logika/
+    ├── modeTekaTeki.js           # daftar mode latihan + urutan tahapnya
     ├── useSesiTekaTeki.js        # orkestrasi sesi (memuat, menilai, statistik)
     ├── usePreferensiTekaTeki.js  # preferensi milik fitur (bukan config umum)
     ├── useUkuranPapan.js         # papan persegi mengikuti wadah
@@ -63,9 +65,31 @@ bidak/koordinat dari ConfigContext (Pengaturan umum); aturan main tetap di sesi.
 Kolom kanan dapat digulir; meninjau langkah lama mengunci papan sampai kembali
 ke langkah terakhir (live). Di layar sempit semuanya menumpuk vertikal.
 
-**Pintu masuk hanya kartu "Teka-Teki" di beranda Papan** — tidak ada item di
-bilah nav kiri, persis En Croissant yang membuka puzzle dari beranda, bukan
-menaruhnya sebagai menu terpisah.
+**Pintu masuk hanya di beranda Papan** — tidak ada item di bilah nav kiri,
+persis En Croissant yang membuka puzzle dari beranda, bukan menaruhnya sebagai
+menu terpisah.
+
+## Kartu per mode (beranda Papan)
+
+Latihan dipecah per mode, dan **tiap mode punya kartunya sendiri** — tidak lagi
+satu kartu besar yang mewakili seluruh latihan.
+
+- Kartu tampil sebagai **kelompok terpisah** di bawah grid kartu alat (Report,
+  Impor, Deteksi, Wawasan), dengan judul "Latihan Teka-Teki" sebagai pemisah.
+- Daftar mode tinggal di **`logika/modeTekaTeki.js`** dan komponennya di
+  **`komponen/kartuModeTekaTeki.jsx`** — keduanya milik fitur ini. Beranda Papan
+  hanya merender daftar yang diterima lewat prop, jadi menambah mode baru tidak
+  perlu menyentuh beranda.
+- Urutan array = urutan tahap pembangunan: `review` (sudah hidup), lalu
+  `rating`, `kilat`, `bertahan`, `rentetan`, `harian`, `kesalahan`.
+- Mode yang belum dibangun tetap tampil dengan lencana "Segera hadir" dan
+  **tombol mati**, jadi tidak ada tombol yang membuka layar kosong. Kelompok
+  disembunyikan seluruhnya bila tidak ada satu pun mode yang bisa dibuka.
+- Semua kartu memakai `onClick` pembuka layar teka-teki yang sama; tahap
+  berikutnya cukup mengganti `segera` menjadi `false` dan menyambungkan mode ke
+  layar.
+- Gaya kartu sengaja mengikuti kartu beranda Papan (padding 24px, ikon 60px,
+  tombol 42px, aksen hijau) agar kedua kelompok terbaca sebagai satu halaman.
 
 Begitu dibuka, layar ini menempati **tab bernama "Teka-Teki" di bilah tab atas**
 dan bilah itu tetap tampil (lihat `tampilkanBilahTab` di `areaKerja.jsx`). Tidak
@@ -144,7 +168,7 @@ tombol gigi di kepala panel membuka panel pengaturan (pola En Croissant).
 - **Analisa posisi**: `pgnDariSoal()` menghasilkan PGN ber-header FEN, lalu
   `areaKerja` memuatnya lewat `muatPartai` (papan Analisa terbuka).
 - **Terjemahan**: rak sendiri `src/lib/terjemahan/{id,en}/tekaTeki.js`, kunci
-  `tekaTeki.*`. Kartu beranda memakai `analisa.papan.kartu.puzzle.*`.
+  `tekaTeki.*`. Kartu beranda memakai `analisa.papan.kartu.tekaTeki.<mode>.*`.
 - **Beranda Papan**: `layarPapan.jsx` meneruskan `onTekaTeki` yang membuka layar
   ini; satu-satunya pintu masuk fitur.
 
@@ -176,6 +200,10 @@ tombol gigi di kepala panel membuka panel pengaturan (pola En Croissant).
   tidak lagi mengirim balasan ilegal dan daftar langkah menampilkan jalur nyata;
   pewaktu tidak menghitung jeda saat pencatatan mati dan bisa dinyalakan di
   tengah soal; dialog promosi ditutup saat posisi berganti/papan terkunci.
+- **Tahap 1 (mode latihan)** (selesai): kartu latihan di beranda Papan dipisah
+  per mode — `komponen/kartuModeTekaTeki.jsx` + `logika/modeTekaTeki.js`, dengan
+  kelompok sendiri di bawah grid kartu alat. Hanya mode `review` yang hidup;
+  enam mode lain tampil sebagai "Segera hadir".
 - **Tahap 3** (rencana): pemilih tahun untuk soal harian, penanda video, penyaring
   tema dari data aktif, dan penyimpanan sesi antar kunjungan.
 

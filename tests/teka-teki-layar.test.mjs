@@ -1637,9 +1637,15 @@ test("puzzle enters only via the Papan card; its settings live in-screen, not in
   assert.ok(area.includes("onAnalisa="), "jalur analisa posisi diteruskan");
   assert.ok(area.includes("onTekaTeki="), "beranda Papan meneruskan pembuka layar teka-teki");
   const papan = baca("../src/halaman/Analisa/komponen/nav/layarPapan.jsx");
-  const kartuPuzzle = papan.slice(papan.indexOf('kunci: "puzzle"'), papan.indexOf('kunci: "deteksi-engine"'));
-  assert.ok(kartuPuzzle.includes("onClick: onTekaTeki"), "kartu puzzle memakai onClick");
-  assert.ok(!kartuPuzzle.includes("segera: true"), "kartu puzzle tidak lagi ditandai segera hadir");
+  // Pintu masuk tetap beranda Papan, tetapi kartunya tidak lagi menumpang di grid
+  // alat: beranda merender kelompok kartu mode milik fitur ini dan meneruskan
+  // pembuka layarnya ke tiap kartu.
+  assert.ok(!papan.includes('kunci: "puzzle"'), "kartu puzzle tidak lagi dicampur di grid alat");
+  assert.ok(papan.includes("<KartuModeTekaTeki"), "beranda merender kartu mode milik fitur");
+  assert.ok(papan.includes("onClick={onTekaTeki}"), "kartu mode memakai pembuka layar teka-teki");
+  const daftarMode = baca("../src/halaman/TekaTeki/logika/modeTekaTeki.js");
+  assert.ok(daftarMode.includes('kunci: "review"'), "mode review terdaftar di daftar mode");
+  assert.ok(daftarMode.includes("segera: false"), "ada mode yang sudah hidup, bukan semua segera hadir");
   // Katalog & layar Pengaturan umum TIDAK memuat teka-teki (pengaturan personal fitur).
   const katalog = baca("../src/halaman/Analisa/komponen/pengaturan/katalogPengaturan.js");
   assert.ok(!katalog.includes('id: "teka-teki"'), "katalog tanpa tab teka-teki");

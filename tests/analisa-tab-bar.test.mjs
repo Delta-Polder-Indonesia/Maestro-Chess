@@ -21,7 +21,7 @@ function komponenTab() {
     "analisa.tabKerja.tutup": "Tutup tab {nama}",
     "analisa.papan.kartu.report.judul": "Report Analisa",
     "analisa.papan.kartu.impor.judul": "Impor Permainan",
-    "analisa.papan.kartu.puzzle.judul": "Teka-Teki",
+    "analisa.papan.kartu.tekaTeki.review.judul": "Teka-Teki",
     "analisa.nav.deteksiEngine": "Deteksi Engine",
     "analisa.nav.wawasan": "Wawasan",
   };
