@@ -853,6 +853,7 @@ export default function LayarDatabase({
                 tanganiKosongkanSemua={tanganiKosongkanSemua}
                 totalPartai={stats?.totalPartai ?? 0}
                 statsRingkasan={stats}
+                statKoleksi={koleksiTerpilih ? statMap[koleksiTerpilih] : null}
               />
             ) : (
               <PanelTabelData

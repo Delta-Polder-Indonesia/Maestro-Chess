@@ -52,11 +52,17 @@ export async function hitungStatistikKoleksiRingan(koleksiId) {
   const eventSet = new Set();
   let ukuran = 0;
   let adaWarisan = false;
+  let putihMenang = 0;
+  let hitamMenang = 0;
+  let seri = 0;
 
   for (const p of partai) {
     pemain.add(p.whiteName);
     pemain.add(p.blackName);
     if (p.event) eventSet.add(p.event);
+    if (p.result === "white") putihMenang++;
+    else if (p.result === "black") hitamMenang++;
+    else if (p.result === "draw") seri++;
     if (typeof p.ukuranPgn === "number" && p.ukuranPgn > 0) {
       ukuran += p.ukuranPgn;
     } else {
@@ -94,6 +100,9 @@ export async function hitungStatistikKoleksiRingan(koleksiId) {
     pemain: pemain.size,
     event: eventSet.size,
     ukuran,
+    putihMenang,
+    hitamMenang,
+    seri,
     revisi: revisiBasis,
   };
   cacheStatistikKoleksi.set(koleksiId, statistik);
@@ -102,6 +111,9 @@ export async function hitungStatistikKoleksiRingan(koleksiId) {
     pemain: statistik.pemain,
     event: statistik.event,
     ukuran: statistik.ukuran,
+    putihMenang: statistik.putihMenang,
+    hitamMenang: statistik.hitamMenang,
+    seri: statistik.seri,
   };
 }
 

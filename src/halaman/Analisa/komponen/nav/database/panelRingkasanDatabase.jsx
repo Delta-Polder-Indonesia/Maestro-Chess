@@ -18,6 +18,7 @@ export default function PanelRingkasanDatabase({
   tanganiKosongkanSemua,
   totalPartai,
   statsRingkasan,
+  statKoleksi,
 }) {
   const { t } = useI18n();
 
@@ -33,7 +34,7 @@ export default function PanelRingkasanDatabase({
         username={koleksi?.username || ""}
         totalKoleksi={koleksiTerpilih ? koleksi?.jumlahPartai : totalPartai}
         tanganiAnalisa={tanganiAnalisa}
-        stats={koleksiTerpilih ? koleksi?.stats : statsRingkasan}
+        stats={koleksiTerpilih ? (statKoleksi || koleksi?.stats) : statsRingkasan}
       />
 
       {!koleksiTerpilih && totalPartai > 0 ? (
