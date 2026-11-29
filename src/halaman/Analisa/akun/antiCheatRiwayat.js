@@ -31,7 +31,14 @@ import { hashPgn } from "../../../lib/pgnRingan.js";
 import { GALAT_BATAL, parsePGN } from "../mesin/engine.js";
 import { MULTI_PV } from "../../../modul/analisis/multiPv.js";
 import { cariNamaPembukaan } from "../../../modul/analisis/buku.js";
-import { agregatSkorPemain, hitungSkorKecurigaan, ratingDariMetadata, warnaPemainDariMetadata } from "../mesin/antiCheat.js";
+import {
+  agregatSidikAlatBantu,
+  agregatSkorPemain,
+  hitungSidikAlatBantu,
+  hitungSkorKecurigaan,
+  ratingDariMetadata,
+  warnaPemainDariMetadata,
+} from "../mesin/antiCheat.js";
 import { denganKunciAkun, langgananPenghapusanAkun, periksaSinyalAkun } from "./koordinasiAkun.js";
 
 /**
@@ -234,7 +241,24 @@ export async function analisisRiwayatAntiCheat({
         periksaSinyalAkun(sinyal);
         if (sinyal?.aborted) break;
         const rating = ratingDariMetadata(metadata);
-        hasil = { metadata, hasil: hitungSkorKecurigaan(moves, { rating }) };
+        /*
+         * `sidikWarna` menyimpan warna tersangka, karena sidik dihitung HANYA
+         * dari langkah orang itu. Tanpa ini, partai yang di-cache lalu dibaca
+         * untuk akun lain (mis. lawannya) akan membawa sidik pemain yang salah.
+         */
+        const sidikWarna = warna === "w" || warna === "b" ? warna : null;
+        hasil = {
+          metadata,
+          hasil: hitungSkorKecurigaan(moves, { rating }),
+          /*
+           * Sidik alat bantu live BUTUH `moves`, jadi disimpan bersama hasil
+           * (satu objek cache, satu hitungan). Sinyalnya terpisah dari skor
+           * inti dan tidak mengubahnya sama sekali. Ukurannya ringkas: yang
+           * disimpan hanya keluaran `hitungSidikAlatBantu`, bukan `moves`.
+           */
+          sidikWarna,
+          sidik: hitungSidikAlatBantu(moves, { warna: sidikWarna }),
+        };
         const ms = Date.now() - mulai;
         durasiPerPartai.push({ id: p.id, ms });
         totalDurasiMs += ms;
@@ -265,9 +289,18 @@ export async function analisisRiwayatAntiCheat({
       id: p.id,
       timestamp: p.timestamp,
       timeClass: p.timeClass,
+      url: p.url ?? null,
       warna: warna ?? warnaPemainDariMetadata(hasil.metadata, username),
       metadata: hasil.metadata,
       hasil: hasil.hasil,
+      // Sidik hanya sah untuk warna yang dihitung; cache milik pemain lain
+      // (warna berbeda) tidak dipakai supaya bukti tidak tertukar. Sidik
+      // `null` (dihitung untuk kedua sisi) atau warna tak diketahui tetap
+      // diteruskan apa adanya.
+      sidik:
+        hasil.sidik && (hasil.sidikWarna == null || warna == null || hasil.sidikWarna === warna)
+          ? hasil.sidik
+          : null,
     });
     progres?.({
       jenis: "progres",
@@ -282,6 +315,18 @@ export async function analisisRiwayatAntiCheat({
 
   return {
     agregat: agregatSkorPemain(hasilPartai, username),
+    // Sinyal tinjauan tambahan, dihitung dari sidik per partai yang sama.
+    // `agregatSkorPemain` tidak diubah sama sekali; UI menampilkannya terpisah.
+    sidik: agregatSidikAlatBantu(
+      hasilPartai.map((p) => ({
+        id: p.id,
+        timestamp: p.timestamp,
+        timeClass: p.timeClass,
+        url: p.url,
+        warna: p.warna,
+        sidik: p.sidik,
+      }))
+    ),
     dianalisis: hasilPartai.length,
     total: daftar.length,
     dariCache,

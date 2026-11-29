@@ -59,6 +59,16 @@ Pada tabel di atas, panah (`→`) menunjukkan commit tes karakterisasi pra-migra
 - Setelah pembaruan HTTP Security Headers & CSP strict (`1bfdbe3`): `npm run lint` (`0` warning), `npm run typecheck` (`0` error), `npm test` (**723/723 tes top-level / 731/731 subtes lulus**), `npm audit` (`0` kerentanan), build root & subpath `/Maestro-Chess` + eksternalisasi inline script CSP, `npm run test:build`, `npm run test:vercel`, dan paritas SHA-256 **320/320 aset publik (`public/**`)** seluruhnya lulus. Periksa status GitHub Actions terbaru pada head branch di PR #16.
 - Pengujian berjalan di Node.js menggunakan React Test Renderer dan mock terjemahan/provider/buku/fetch/basisData/engine/Worker; ini **bukan** bukti pengujian browser Worker nyata, tampilan visual, jaringan nyata, screen reader, atau data IndexedDB pengguna nyata. `typecheck` memakai `allowJs` tanpa `checkJs`.
 
+## Tambahan: sidik alat bantu live (di luar penomoran Tahap)
+
+Ditambahkan tanpa memulai Tahap 26 dan tanpa menyentuh kebijakan skor inti:
+
+- `src/modul/analisis/sidikAntiCheat.js` (implementasi murni) + `antiCheatSidik.js` (fasad publik, 7 ekspor). Barrel `src/modul/analisis/index.js` **tetap 34 ekspor**.
+- `src/halaman/Analisa/mesin/antiCheat.js` mengekspor ulang 7 simbol sidik; `akun/antiCheatRiwayat.js` menghitung sidik per partai (hanya warna tersangka, disimpan bersama cache) lalu mengembalikan `sidik` di samping `agregat`; `komponen/nav/ringkasanSidikAlat.jsx` menampilkannya sebagai kartu terpisah di layar Deteksi Engine.
+- Sinyal: jam nyaris seragam (`movetime` tetap), pilihan selalu peringkat-1 termasuk di posisi sulit, dan langkah instan sempurna di posisi sulit. `tanpaPenurunanSulit` dimatikan bila kecocokan peringkat-1 rendah agar pemain lemah jujur tidak tertandai.
+- Tes: `tests/analisa-sidik-alat-bantu.test.mjs` (22 kasus) dan `tests/analisa-sidik-alat-bantu-batas.test.mjs` (7 kasus); peta pemanggil `MULTI_PV`/`antiCheatDasar` serta dua tes UI (`analisa-p1-ui`, `analisa-tab-panel`) diperbarui mengikuti dependensi baru.
+- Status gerbang pada perubahan ini: `npm run lint` 0 warning, `npm run typecheck` 0 error, `npm test` 995/998 lulus. Tiga kegagalan yang tersisa sudah ada pada basis `c6e2163` (dibuktikan dengan `git stash`) dan berada di luar cakupan perubahan ini: pemetaan pemanggil fasad `evaluasi`/`kalibrasi` serta tes riwayat kalibrasi. Build produksi dan verifikasi Vercel belum dijalankan.
+
 ## Daftar pekerjaan todo (status sampai Tahap 25)
 
 ### Selesai sampai Tahap 25

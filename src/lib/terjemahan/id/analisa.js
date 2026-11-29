@@ -596,6 +596,48 @@ export const analisa = {
         catatan:
           "Membandingkan kecocokan engine dan ACPL dengan harapan untuk Elo ini. Pemain ber-Elo rendah yang konsisten bermain setara Grandmaster patut ditinjau. Ini sinyal tinjauan, bukan bukti; jalur buku, lawan lemah, dan akhirpartai sederhana dapat tampak anomali secara alami.",
       },
+      sidik: {
+        judul: "Sidik alat bantu live",
+        sampel: "{partai} partai · {langkah} langkah dinilai",
+        caraKerja:
+          "Membaca pola yang ditinggalkan overlay saran langkah saat partai berjalan: jeda pikir yang menggerombol di sekitar batas waktu mesin, pilihan yang selalu peringkat-1 termasuk di posisi sulit, dan langkah instan yang sempurna. Tidak semua alat memakai batas waktu yang sama, jadi pola waktu saja tidak cukup.",
+        polaJudul: "Pola yang menyala",
+        pola: {
+          jedaKhas: "Waktu pikir menggerombol di sekitar batas waktu mesin (movetime).",
+          puncakJeda: "Satu rentang waktu pikir sangat dominan — ciri pencarian berbatas waktu tetap.",
+          top1: "Pilihan langkah hampir selalu peringkat-1 kandidat engine.",
+          tanpaPenurunanSulit: "Kecocokan tidak menurun di posisi sulit, padahal manusia biasanya menyimpang di sana.",
+          instanSulit: "Langkah terbaik dimainkan hampir tanpa berpikir di posisi sulit (pola antrean/pra-analisis).",
+        },
+        metrik: {
+          jedaKhas: "Langkah di sekitar jeda khas",
+          puncakJeda: "Porsi rentang waktu terbesar",
+          top1: "Kecocokan peringkat-1",
+          selisihSulit: "Kecocokan sulit − mudah",
+          instan: "Instan & sempurna di posisi sulit",
+        },
+        jejakJudul: "Langkah untuk ditinjau",
+        jejakLangkah: "Langkah",
+        jejakWaktu: "Waktu",
+        jejakPeringkat: "Peringkat",
+        jejakAlasan: "Alasan",
+        alasan: {
+          instanSempurna: "Instan + peringkat-1 di posisi sulit",
+          sulitPeringkat1: "Peringkat-1 di posisi sulit",
+          jedaModus: "Tepat di rentang waktu tersering",
+        },
+        catatan: {
+          partaiKurang: "Kurang dari 3 partai dinilai — gambaran masih terlalu tipis untuk disimpulkan.",
+          sampelKecil: "Jumlah langkah yang dinilai masih kecil; sinyal mudah berubah bila sampel ditambah.",
+          tanpaLangkah: "Belum ada langkah yang bisa dinilai — langkah paksa dan langkah buku tidak dihitung.",
+          tanpaJam: "PGN ini tidak memuat data jam ([%clk]), jadi pola waktu pikir tidak bisa dibaca.",
+          tanpaKandidat: "Partai ini dianalisis tanpa kandidat MultiPV (analisis lama); pola pemilihan langkah dilewati.",
+          tanpaKeranjangSulitMudah: "Posisi sulit dan mudah belum keduanya terwakili, jadi perbandingannya belum bisa dipakai.",
+          cakupanTerbatas: "Sinyal yang tersedia masih sedikit, jadi tingkatnya ditandai sementara.",
+        },
+        catatan:
+          "PGN tidak pernah memuat bukti bahwa ekstensi terpasang — alat overlay menyuntik ke tampilan, bukan ke notasi. Angka di atas adalah indikasi statistik, bukan bukti atau tuduhan. Pemain cepat, premove, teori hafalan, lawan lemah, dan langkah buku juga dapat membentuk pola serupa. Konfirmasi hanya lewat bukti lain: rekaman layar, pemeriksaan perangkat saat turnamen, atau laporan platform.",
+      },
       riwayat: {
         judul: "Indikasi engine lintas riwayat",
         pengaturan: "Pengaturan",

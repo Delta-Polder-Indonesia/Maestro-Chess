@@ -272,6 +272,7 @@ test("the visible 'analyze again' action bypasses the cache and changing engine 
     "../../mesin/laporanPeninjauan.js": { unduhLaporanPeninjauan() {} },
     "./PanelLayar.jsx": { default: wrapper },
     "./ringkasanAntiCheat.jsx": { default: kosong },
+    "./ringkasanSidikAlat.jsx": { default: kosong },
     "./SelectDaftar.jsx": { default: kosong },
     "../Gambar.jsx": { default: kosong },
     "../../../../components/ui/alert-dialog.jsx": {
