@@ -61,7 +61,7 @@ export default function PanelTarikPartai({ akun, abortRef, onSelesai, disabled =
   const [progres, setProgres] = useState(null);
   const [pesan, setPesan] = useState(null);
   const [perluKonfirmasi, setPerluKonfirmasi] = useState(false);
-  const [tersimpan, setTersimpan] = useState(bacaTersimpan);
+  const [, setTersimpan] = useState(bacaTersimpan);
 
   const opsiRef = useRef(null);
   opsiRef.current = { preset, dari, sampai, maks, waktu, warna, status };

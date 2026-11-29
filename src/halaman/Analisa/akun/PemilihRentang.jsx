@@ -51,25 +51,7 @@ function posisiDalamRentang(kunci, dari, sampai) {
   return kunci > dari && kunci < sampai ? "tengah" : null;
 }
 
-/*
- * Kelas latar sel. Pin diwujudkan dengan `after:` pada SEL, bukan pada
- * tombolnya: tombol diposisikan (`relative z-10`) sehingga angkanya selalu
- * di atas balok pin, sementara sel awal diberi `z-20` agar baloknya tidak
- * tertutup latar sel tengah yang datang kemudian.
- */
-const KELAS_POSISI = {
-  tunggal: "z-20 rounded-md bg-backgroundBoxBoxHighlighted shadow-sm",
-  awal: "z-20 rounded-l-md bg-backgroundBoxBoxHighlighted shadow-sm after:absolute after:inset-y-0 after:right-0 after:w-3 after:bg-backgroundBoxBoxHighlighted/25",
-  akhir: "z-10 rounded-r-md bg-backgroundBoxBoxHighlighted shadow-sm after:absolute after:inset-y-0 after:left-0 after:w-3 after:bg-backgroundBoxBoxHighlighted/25",
-  tengah: "z-0 bg-backgroundBoxBoxHighlighted/25",
-};
 
-const KELAS_ANGKA = {
-  tunggal: "text-foregroundBlackDark",
-  awal: "text-foregroundBlackDark",
-  akhir: "text-foregroundBlackDark",
-  tengah: "text-foreground",
-};
 
 export default function PemilihRentang({ preset, dari, sampai, onPilih }) {
   const { t, bahasa } = useI18n();
