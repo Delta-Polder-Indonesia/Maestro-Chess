@@ -106,7 +106,13 @@ export default function Nav() {
    */
   const [tampilan, setTampilan] = useTampilan();
   const { bukaPapan, perluPulih } = useTabKerja();
-  const [navTerbuka, setNavTerbuka] = useState(() => bacaBoolean("navTerbuka", true));
+  /*
+   * Bawaan TERTUTUP (`false`): saat halaman pertama dibuka, bilah menciut dan
+   * papan tetap lega. Membukanya adalah tindakan pengguna (tombol burger atau
+   * hover-peek), bukan keadaan awal. Pilihan pengguna tetap diingat setelah
+   * itu lewat `bacaBoolean("navTerbuka", …)`.
+   */
+  const [navTerbuka, setNavTerbuka] = useState(() => bacaBoolean("navTerbuka", false));
   // Hover-peek: saat bilah dipin tertutup, arahkan kursor ke nav untuk membuka
   // overlay sementara; menjauhkan kursor menutupnya kembali. Konten tidak bergeser.
   const [navHover, setNavHover] = useState(false);
@@ -116,7 +122,20 @@ export default function Nav() {
   const berandaRef = useRef(null);
   const toggleRef = useRef(null);
 
-  useEffect(() => { tulisBoolean("navTerbuka", navTerbuka); }, [navTerbuka]);
+  /*
+   * Simpan pilihan HANYA saat pengguna benar-benar menekan tombol. Efek yang
+   * menulis setiap perubahan akan menulis nilai bawaan saat mount, dan itu
+   * membuat pengunjung yang belum pernah memilih terlihat seperti "memilih
+   * terbuka" — persis bug yang membuat bilah langsung melebar di kunjungan
+   * pertama (dan menetap di `1` bagi pengguna lama).
+   */
+  const ubahNavTerbuka = () => {
+    setNavTerbuka((sebelumnya) => {
+      const berikutnya = !sebelumnya;
+      tulisBoolean("navTerbuka", berikutnya);
+      return berikutnya;
+    });
+  };
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
     const ukur = () => setNavDiAtas(window.innerWidth < navTop);
@@ -258,7 +277,7 @@ export default function Nav() {
                 ref={toggleRef}
                 type="button"
                 data-uji="nav-tutup"
-                onClick={() => setNavTerbuka((t) => !t)}
+                onClick={ubahNavTerbuka}
                 onBlur={pulihkanFokus}
                 aria-label={navTerbuka ? t("analisa.nav.tutupBilah") : t("analisa.nav.bukaBilah")}
                 aria-expanded={navTerbuka}
