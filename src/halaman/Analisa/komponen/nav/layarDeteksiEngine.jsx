@@ -17,6 +17,7 @@ import { MULTI_PV } from "../../../../modul/analisis/multiPv.js";
 import { unduhLaporanPeninjauan } from "../../mesin/laporanPeninjauan.js";
 import PanelLayar from "./PanelLayar.jsx";
 import RingkasanAntiCheat from "./ringkasanAntiCheat.jsx";
+import RingkasanSidikAlat from "./ringkasanSidikAlat.jsx";
 import SelectDaftar from "./SelectDaftar.jsx";
 import Gambar from "../Gambar.jsx";
 import {
@@ -527,6 +528,13 @@ export default function LayarDeteksiEngine({ onBukaAkun, akunTab, aktif = true }
               {ac.status === "tanpaLangkah" ? <p className="text-xs leading-4 text-foregroundGrey">{t("analisa.antiCheat.riwayat.tanpaLangkah")}</p> : null}
               {ac.status === "kosong" ? <p className="text-xs leading-4 text-foregroundGrey">{t(username ? "analisa.antiCheat.riwayat.hasilKosong" : "analisa.antiCheat.riwayat.pilihAkunPetunjuk")}</p> : null}
               {adaHasil ? <RingkasanAntiCheat agregat={ac.hasil.agregat} /> : null}
+              {/*
+                Sidik alat bantu live — kartu terpisah dari skor inti. Sinyal
+                ini hanya membaca pola waktu pikir + pemilihan langkah; PGN
+                tidak memuat bukti ekstensi terpasang, jadi kartunya selalu
+                membawa sanggahan sendiri (lihat ringkasanSidikAlat.jsx).
+              */}
+              {adaHasil ? <RingkasanSidikAlat sidik={ac.hasil.sidik} /> : null}
               {adaHasil && Number.isFinite(ac.hasil.durasi?.totalMs) ? (
                 <p className="text-xs leading-4 text-foregroundGrey">{t("analisa.antiCheat.riwayat.waktu", { detik: Math.max(1, Math.round(ac.hasil.durasi.totalMs / 1000)), ms: ac.hasil.durasi.rataMs ?? 0 })}</p>
               ) : null}

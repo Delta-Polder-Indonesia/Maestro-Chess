@@ -125,4 +125,19 @@ export {
   tingkatDariSkor,
 } from "../../../modul/analisis/antiCheatKalibrasi.js";
 export { hitungSkorKecurigaan, skorKecurigaan } from "../../../modul/analisis/antiCheatSkor.js";
+/*
+ * Sidik alat bantu live (overlay saran langkah seperti Titan Chess). Sinyal
+ * tinjauan TAMBAHAN di samping skor inti di atas — bukan masukan skornya dan
+ * bukan vonis. Lihat `../../../modul/analisis/sidikAntiCheat.js` untuk batas
+ * kemampuannya (PGN tidak memuat bukti ekstensi terpasang).
+ */
+export {
+  AMBANG_SIDIK,
+  SIDIK_TIDAK_ADA,
+  agregatSidikAlatBantu,
+  deteksiJedaKhas,
+  deteksiLangkahInstan,
+  deteksiPemilihanSulit,
+  hitungSidikAlatBantu,
+} from "../../../modul/analisis/antiCheatSidik.js";
 export * from "./antiCheat/agregat.js";

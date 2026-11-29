@@ -344,6 +344,13 @@ test("only mapped application callers import or re-export MULTI_PV and antiCheat
     ["src/halaman/Analisa/mesin/antiCheat/agregat.js", [
       "AMBANG", "MIN_LANGKAH_AGGREGAT", "MIN_PARTAI_AGGREGAT", "bulat1", "pemainLangkah", "rataRata",
     ]],
+    // Sidik alat bantu live membaca metrik mentah yang sama (waktu pikir,
+    // peringkat kandidat, ketajaman posisi) lewat fasad, bukan deep-import.
+    // Pemetaan level kini dipinjam dari fasad kalibrasi (satu definisi).
+    ["src/modul/analisis/sidikAntiCheat.js", [
+      "AMBANG", "LEVEL_SEMENTARA",
+      "ketajamanKandidat", "peringkatLangkahDalam", "statistikWaktu", "waktuBerpikir",
+    ]],
   ]);
   for (const path of berkasKode(src)) {
     const nodes = astBerkas(path).statements.filter((node) =>

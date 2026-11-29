@@ -596,6 +596,48 @@ export const analisa = {
         catatan:
           "Compares engine agreement and ACPL against the expectation for this Elo. A low-rated player consistently performing at Grandmaster level warrants review. This is a review signal, not evidence; opening books, weak opponents, and simple endgames can look anomalous naturally.",
       },
+      sidik: {
+        judul: "Live helper fingerprint",
+        sampel: "{partai} games · {langkah} moves evaluated",
+        caraKerja:
+          "Reads the pattern a move-suggestion overlay leaves behind while the game is being played: think times clustering around the engine's time limit, choices that are always rank 1 even in hard positions, and perfect instant moves. Not every tool uses the same time limit, so timing alone is not enough.",
+        polaJudul: "Signals that fired",
+        pola: {
+          jedaKhas: "Think times cluster around the engine's time limit (movetime).",
+          puncakJeda: "One think-time bucket dominates — the mark of a fixed time cap.",
+          top1: "Chosen moves are almost always the engine's rank-1 candidate.",
+          tanpaPenurunanSulit: "Agreement does not drop in hard positions, where humans usually deviate.",
+          instanSulit: "The best move is played almost instantly in hard positions (queue/pre-analysis pattern).",
+        },
+        metrik: {
+          jedaKhas: "Moves near the typical delay",
+          puncakJeda: "Largest think-time bucket",
+          top1: "Rank-1 agreement",
+          selisihSulit: "Hard − easy agreement",
+          instan: "Instant & perfect in hard spots",
+        },
+        jejakJudul: "Moves to review",
+        jejakLangkah: "Move",
+        jejakWaktu: "Time",
+        jejakPeringkat: "Rank",
+        jejakAlasan: "Reason",
+        alasan: {
+          instanSempurna: "Instant + rank 1 in a hard position",
+          sulitPeringkat1: "Rank 1 in a hard position",
+          jedaModus: "Right in the most common think-time bucket",
+        },
+        catatan: {
+          partaiKurang: "Fewer than 3 games evaluated — far too thin to conclude anything.",
+          sampelKecil: "The number of evaluated moves is still small; signals shift easily as the sample grows.",
+          tanpaLangkah: "No move can be evaluated yet — forced and book moves are not counted.",
+          tanpaJam: "This PGN carries no clock data ([%clk]), so think-time patterns cannot be read.",
+          tanpaKandidat: "This game was analyzed without MultiPV candidates (older analysis); move-choice patterns are skipped.",
+          tanpaKeranjangSulitMudah: "Hard and easy positions are not both represented yet, so the comparison cannot be used.",
+          cakupanTerbatas: "Too few signals are available, so the level is marked provisional.",
+        },
+        catatan:
+          "A PGN never carries proof that an extension was installed — an overlay injects into the display, not into the notation. These numbers are a statistical indication, not evidence or an accusation. Fast players, premoves, memorized theory, weak opponents, and book moves can produce a similar shape. Confirm only through other evidence: screen recordings, device checks during the event, or platform reports.",
+      },
       riwayat: {
         judul: "Engine indications across history",
         pengaturan: "Settings",

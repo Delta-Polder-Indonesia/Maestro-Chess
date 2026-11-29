@@ -237,12 +237,13 @@ test("kalibrasi symbols have exactly one source definition in kalibrasiAntiCheat
   }
 });
 
-test("only the four mapped application callers import or re-export kalibrasi symbols through the internal facade", () => {
+test("only the five mapped application callers import or re-export kalibrasi symbols through the internal facade", () => {
   const callers = new Map([
     ["src/halaman/Analisa/mesin/antiCheat.js", namaKalibrasi],
     ["src/halaman/Analisa/mesin/antiCheat/agregat.js", ["ratingDariMetadata"]],
     ["src/halaman/Analisa/mesin/antiCheat/anomaliKekuatan.js", ["KALIBRASI_RATING", "pilihKalibrasi"]],
     ["src/modul/analisis/skorAntiCheat.js", ["komponenAcpl", "komponenKecocokan", "komponenPeringkat", "komponenWaktu", "tingkatDariSkor"]],
+    ["src/modul/analisis/sidikAntiCheat.js", ["tingkatDariSkor"]],
   ]);
   for (const path of berkasKode(src)) {
     const nodes = astBerkas(path).statements.filter((node) =>

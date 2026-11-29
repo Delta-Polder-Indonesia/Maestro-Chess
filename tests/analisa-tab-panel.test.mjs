@@ -180,6 +180,7 @@ test("a hidden detection tab closes its portal and aborts its engine search with
     "../../mesin/laporanPeninjauan.js": { unduhLaporanPeninjauan() {} },
     "./PanelLayar.jsx": { default: wrapper },
     "./ringkasanAntiCheat.jsx": { default: kosong },
+    "./ringkasanSidikAlat.jsx": { default: kosong },
     "./SelectDaftar.jsx": { default: kosong },
     "../Gambar.jsx": { default: kosong },
     "../../../../components/ui/alert-dialog.jsx": dialogMock(),

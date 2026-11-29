@@ -59,6 +59,19 @@ Pada tabel di atas, panah (`→`) menunjukkan commit tes karakterisasi pra-migra
 - Setelah pembaruan HTTP Security Headers & CSP strict (`1bfdbe3`): `npm run lint` (`0` warning), `npm run typecheck` (`0` error), `npm test` (**723/723 tes top-level / 731/731 subtes lulus**), `npm audit` (`0` kerentanan), build root & subpath `/Maestro-Chess` + eksternalisasi inline script CSP, `npm run test:build`, `npm run test:vercel`, dan paritas SHA-256 **320/320 aset publik (`public/**`)** seluruhnya lulus. Periksa status GitHub Actions terbaru pada head branch di PR #16.
 - Pengujian berjalan di Node.js menggunakan React Test Renderer dan mock terjemahan/provider/buku/fetch/basisData/engine/Worker; ini **bukan** bukti pengujian browser Worker nyata, tampilan visual, jaringan nyata, screen reader, atau data IndexedDB pengguna nyata. `typecheck` memakai `allowJs` tanpa `checkJs`.
 
+## Tambahan: sidik alat bantu live (di luar penomoran Tahap)
+
+Ditambahkan tanpa memulai Tahap 26 dan tanpa menyentuh kebijakan skor inti:
+
+- `src/modul/analisis/sidikAntiCheat.js` (implementasi murni) + `antiCheatSidik.js` (fasad publik, 7 ekspor). Barrel `src/modul/analisis/index.js` **tetap 34 ekspor**.
+- `src/halaman/Analisa/mesin/antiCheat.js` mengekspor ulang 7 simbol sidik; `akun/antiCheatRiwayat.js` menghitung sidik per partai (hanya warna tersangka, disimpan bersama cache) lalu mengembalikan `sidik` di samping `agregat`; `komponen/nav/ringkasanSidikAlat.jsx` menampilkannya sebagai kartu terpisah di layar Deteksi Engine.
+- Sinyal: jam nyaris seragam (`movetime` tetap), pilihan selalu peringkat-1 termasuk di posisi sulit, dan langkah instan sempurna di posisi sulit. `tanpaPenurunanSulit` dimatikan bila kecocokan peringkat-1 rendah agar pemain lemah jujur tidak tertandai.
+- Tes: `tests/analisa-sidik-alat-bantu.test.mjs` (22 kasus) dan `tests/analisa-sidik-alat-bantu-batas.test.mjs` (7 kasus); peta pemanggil `MULTI_PV`/`antiCheatDasar` serta dua tes UI (`analisa-p1-ui`, `analisa-tab-panel`) diperbarui mengikuti dependensi baru.
+- Pemetaan level skor memakai `tingkatDariSkor` dari fasad `antiCheatKalibrasi.js` (satu definisi), bukan salinan lokal; ambang `sedang`/`tinggi` dijaga tes agar sama dengan `AMBANG` skor inti.
+- **Sinkronisasi PR #25** ("Rapikan kontrol pengaturan analisa dan batas Elo engine", branch `arena/36d60180-maestro-chess`) di-merge ke branch ini tanpa konflik; nol perubahan isi dari kedua sisi karena berkas terjemahan yang disentuh keduanya berada di baris berbeda.
+- **Rapikan temuan basis:** pemanggil `sidikAntiCheat.js` didaftarkan pada tes batas fasad `evaluasi` dan `kalibrasi`, sehingga dua kegagalan lama di `c6e2163` selesai sebagai efek samping yang benar (bukan dengan melonggarkan tes).
+- Status gerbang setelah sinkronisasi + perapian: `npm run lint` 0 warning, `npm run typecheck` 0 error, `npm test` **1002/1002 lulus (nol kegagalan)**, `npm run build`, `npm run test:build`, dan `npm run test:vercel` lulus. Seluruh temuan basis yang tersisa sudah bersih.
+
 ## Daftar pekerjaan todo (status sampai Tahap 25)
 
 ### Selesai sampai Tahap 25
