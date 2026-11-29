@@ -465,9 +465,14 @@ test("real MenuKolom uses the same dropdown lifecycle and reports its selected p
   const view = renderKomponen(ling, MenuKolom, PanelAktifContext, props);
   const trigger = () => view.root.findByProps({ "aria-haspopup": "listbox" });
   assert.equal(trigger().props["aria-expanded"], false);
-  assert.equal(trigger().props["aria-label"], "analisa.basisData.kolom: analisa.basisData.periodeBulanan");
+  assert.equal(trigger().props["aria-label"], "analisa.basisData.periode: analisa.basisData.periodeBulanan");
+  const labelTerlihat = view.root.findAllByType("span")
+    .find((node) => node.props.children === "analisa.basisData.periodeBulanan");
+  assert.ok(labelTerlihat);
   act(() => trigger().props.onClick({ detail: 1 }));
   const daftar = view.root.findByProps({ role: "listbox" });
+  assert.ok(daftar.props.className.includes("w-full"));
+  assert.ok(!daftar.props.className.includes("w-max"));
   assert.equal(trigger().props["aria-controls"], daftar.props.id);
   const opsi = view.root.findAllByProps({ role: "option" });
   assert.equal(opsi.length, 4);
@@ -476,4 +481,30 @@ test("real MenuKolom uses the same dropdown lifecycle and reports its selected p
   assert.deepEqual(pilihan, ["tahunan"]);
   assert.equal(trigger().props["aria-expanded"], false);
   assert.deepEqual(view.item.fokus, ["pemicu"]);
+});
+
+test("real MenuKolom has up/down steppers that cycle the period without opening the list", (tes) => {
+  const ling = lingkungan(tes);
+  const muat = muatKomponen();
+  const { PanelAktifContext } = muat("src/halaman/Analisa/konteks/panelAktif.js");
+  const { MenuKolom } = muat("src/halaman/Analisa/komponen/nav/database/tabelPartai.jsx");
+  const pilihan = [];
+  const props = { t: (key) => key, nilai: "bulanan", onPilih: (nilai) => pilihan.push(nilai) };
+  const view = renderKomponen(ling, MenuKolom, PanelAktifContext, props);
+  const stepper = (kunci) => view.root.findAllByProps({ "data-stepper": "true" })
+    .find((node) => node.props["aria-label"] === kunci);
+  const naik = stepper("analisa.pengaturan.opsiSebelumnya");
+  const turun = stepper("analisa.pengaturan.opsiBerikutnya");
+
+  assert.equal(view.root.findAllByProps({ "data-stepper": "true" }).length, 2);
+  act(() => naik.props.onClick());
+  assert.deepEqual(pilihan, ["mingguan"]);
+  view.update(true, { ...props, nilai: "mingguan" });
+  act(() => naik.props.onClick());
+  assert.deepEqual(pilihan, ["mingguan", "semua"]);
+  view.update(true, { ...props, nilai: "semua" });
+  act(() => turun.props.onClick());
+  assert.deepEqual(pilihan, ["mingguan", "semua", "mingguan"]);
+  assert.equal(view.root.findAllByProps({ role: "listbox" }).length, 0);
+  assert.equal(view.root.findByProps({ "aria-haspopup": "listbox" }).props["aria-expanded"], false);
 });

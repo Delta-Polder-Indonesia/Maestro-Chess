@@ -3,8 +3,8 @@
  * area teks (pratinjau opsional + label pilihan) dan kolom chevron ▲/▼ bertumpuk.
  * Chevron memindahkan pilihan sebelumnya/berikutnya (membungkus) TANPA membuka
  * daftar; klik area teks membuka popover listbox ber-scroll (maks 200px) berisi
- * nama-nama pilihan. Lebar bisa diatur per pemakaian (set bidak 10rem, tema
- * papan 12rem).
+ * nama-nama pilihan. Lebar bisa diatur per pemakaian (tema papan, koordinat,
+ * dan set bidak sama-sama 10rem).
  *
  * Aksesibel: area teks `aria-haspopup="listbox"` + `aria-expanded` +
  * `aria-controls`, daftar `role="listbox"`, tiap pilihan `role="option"` +

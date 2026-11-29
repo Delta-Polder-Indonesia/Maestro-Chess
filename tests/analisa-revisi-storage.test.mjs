@@ -41,7 +41,7 @@ test("database name, version, stores, key paths and indexes remain unchanged", a
 
 test("committed writes notify before resolving and invalidate cached statistics", async (t) => {
   const koleksiId = "chessCom:alice";
-  assert.deepEqual(await basis.hitungStatistikKoleksiRingan(koleksiId), { jumlah: 0, pemain: 0, event: 0, ukuran: 0 });
+  assert.deepEqual(await basis.hitungStatistikKoleksiRingan(koleksiId), { jumlah: 0, pemain: 0, event: 0, ukuran: 0, putihMenang: 0, hitamMenang: 0, seri: 0 });
   const awal = basis.bacaRevisiBasis();
   const urutan = [];
   const transaksiAsli = IDBDatabase.prototype.transaction;
@@ -71,7 +71,7 @@ test("committed writes notify before resolving and invalidate cached statistics"
   const tersimpan = await basis.ambilPartai("committed");
   assert.equal(tersimpan.koleksiId, koleksiId);
   assert.equal(tersimpan.pgn, pgn);
-  assert.deepEqual(await basis.hitungStatistikKoleksiRingan(koleksiId), { jumlah: 1, pemain: 2, event: 1, ukuran: pgn.length });
+  assert.deepEqual(await basis.hitungStatistikKoleksiRingan(koleksiId), { jumlah: 1, pemain: 2, event: 1, ukuran: pgn.length, putihMenang: 0, hitamMenang: 0, seri: 0 });
 });
 
 test("an aborted write neither persists data nor notifies a revision", async (t) => {

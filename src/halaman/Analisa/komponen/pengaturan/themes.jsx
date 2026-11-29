@@ -88,7 +88,7 @@ const IsiThemes = memo(function IsiThemes({ boardTheme, setBoardTheme, pieceSet,
           judul={<span className="text-[13.5px] font-medium text-foreground">{labelTema}</span>}
           deskripsi={deskripsi("temaPapan")}
         >
-          <PilihRingkas ariaLabel={labelTema} lebar="w-[192px]" nilai={String(boardTheme)} pilihan={pilihanTema} onChange={(id) => changeBoardTheme(Number(id))} labelNaik={t("analisa.pengaturan.opsiSebelumnya")} labelTurun={t("analisa.pengaturan.opsiBerikutnya")} />
+          <PilihRingkas ariaLabel={labelTema} lebar="w-[160px]" nilai={String(boardTheme)} pilihan={pilihanTema} onChange={(id) => changeBoardTheme(Number(id))} labelNaik={t("analisa.pengaturan.opsiSebelumnya")} labelTurun={t("analisa.pengaturan.opsiBerikutnya")} />
         </BarisPengaturan>
       ) : null}
       {tampilKoordinat ? (

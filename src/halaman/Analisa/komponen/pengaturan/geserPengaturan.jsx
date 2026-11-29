@@ -9,6 +9,7 @@
  * tombol chevron berlabel, nilai dijepit ke rentang [min,max]. onChange menerima
  * angka. Mengetik memakai pola draft hybrid seperti input kedalaman/Elo: angka
  * sah dalam rentang langsung disimpan, teks parsial ditunggu sampai blur.
+ * Lebar 160px sengaja mengikuti PilihRingkas agar baris kontrol sejajar.
  *
  * Bebas impor selain react agar kontrak deps-map pengaturan tetap sederhana;
  * chevron memakai SVG inline (bukan lucide) supaya komponen tetap mandiri.
@@ -132,7 +133,7 @@ export default function GeserPengaturan({
   const kelasChevron = "flex w-6 [@media(pointer:coarse)]:w-9 flex-1 items-center justify-center text-foregroundGrey transition-colors hover:bg-backgroundBoxBox hover:text-foreground focus-visible:bg-backgroundBoxBox focus-visible:text-foreground focus-visible:outline-none";
 
   return (
-    <div className="flex w-[132px] flex-col gap-1">
+    <div className="flex w-[160px] flex-col gap-1">
       <span
         aria-hidden="true"
         title={hintSeret ?? ariaLabel}
