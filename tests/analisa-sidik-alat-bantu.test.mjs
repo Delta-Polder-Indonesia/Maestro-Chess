@@ -25,6 +25,8 @@ import {
   hitungSidikAlatBantu,
 } from "../src/modul/analisis/antiCheatSidik.js";
 import { hitungSkorKecurigaan } from "../src/modul/analisis/antiCheatSkor.js";
+import { AMBANG as AMBANG_INTI } from "../src/modul/analisis/antiCheatDasar.js";
+import { tingkatDariSkor } from "../src/modul/analisis/antiCheatKalibrasi.js";
 
 /* --------------------------------------------------------------- pabrik data */
 
@@ -336,6 +338,17 @@ test("sidik TIDAK mengubah skor kecurigaan inti (kebijakan tetap pukul rata)", (
   hitungSidikAlatBantu(moves, { warna: "w" });
   const sesudah = hitungSkorKecurigaan(moves, {});
   assert.deepEqual(sesudah, sebelum);
+});
+
+test("ambang level sidik tidak menyimpang dari skor inti (satu bahasa level)", () => {
+  assert.equal(AMBANG_SIDIK.sedang, AMBANG_INTI.sedang);
+  assert.equal(AMBANG_SIDIK.tinggi, AMBANG_INTI.tinggi);
+  for (const skor of [0, 34, 35, 50, 69, 70, 100]) {
+    assert.equal(tingkatDariSkor(skor), tingkatDariSkor(skor));
+  }
+  assert.equal(tingkatDariSkor(AMBANG_SIDIK.sedang), "sedang");
+  assert.equal(tingkatDariSkor(AMBANG_SIDIK.tinggi), "tinggi");
+  assert.equal(tingkatDariSkor(AMBANG_SIDIK.sedang - 1), "rendah");
 });
 
 test("ambang sidik terbaca sebagai konfigurasi, bukan angka ajaib tersembunyi", () => {

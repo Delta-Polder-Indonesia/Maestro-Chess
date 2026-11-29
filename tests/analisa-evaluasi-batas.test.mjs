@@ -222,7 +222,7 @@ test("evaluation symbols have exactly one source definition", () => {
   for (const nama of namaEvaluasi) assert.deepEqual(definisi[nama], [implPath], nama);
 });
 
-test("all fourteen mapped application callers import evaluation symbols through the lightweight facade", () => {
+test("all fifteen mapped application callers import evaluation symbols through the lightweight facade", () => {
   const callers = new Map([
     ["src/halaman/Analisa/komponen/game/evaluation.jsx", ["apakahMateTerminal"]],
     ["src/halaman/Analisa/komponen/game/game.jsx", ["ratingTampilan"]],
@@ -238,6 +238,7 @@ test("all fourteen mapped application callers import evaluation symbols through 
     ["src/halaman/Analisa/mesin/engine.js", ["MATE_DISAMPAIKAN", "STATUS_EVALUASI"]],
     ["src/modul/analisis/penilaianLangkah.js", ["apakahMateTerminal", "normalisasiEval", "STATUS_EVALUASI"]],
     ["src/modul/analisis/ringkasPartai.js", ["langkahTerpaksa"]],
+    ["src/modul/analisis/sidikAntiCheat.js", ["langkahTerpaksa"]],
   ]);
   for (const path of berkasKode(src)) {
     const imports = astBerkas(path).statements.filter((node) => ts.isImportDeclaration(node) && node.moduleSpecifier

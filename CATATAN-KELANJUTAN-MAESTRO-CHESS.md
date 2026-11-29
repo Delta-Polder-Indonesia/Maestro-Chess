@@ -67,7 +67,10 @@ Ditambahkan tanpa memulai Tahap 26 dan tanpa menyentuh kebijakan skor inti:
 - `src/halaman/Analisa/mesin/antiCheat.js` mengekspor ulang 7 simbol sidik; `akun/antiCheatRiwayat.js` menghitung sidik per partai (hanya warna tersangka, disimpan bersama cache) lalu mengembalikan `sidik` di samping `agregat`; `komponen/nav/ringkasanSidikAlat.jsx` menampilkannya sebagai kartu terpisah di layar Deteksi Engine.
 - Sinyal: jam nyaris seragam (`movetime` tetap), pilihan selalu peringkat-1 termasuk di posisi sulit, dan langkah instan sempurna di posisi sulit. `tanpaPenurunanSulit` dimatikan bila kecocokan peringkat-1 rendah agar pemain lemah jujur tidak tertandai.
 - Tes: `tests/analisa-sidik-alat-bantu.test.mjs` (22 kasus) dan `tests/analisa-sidik-alat-bantu-batas.test.mjs` (7 kasus); peta pemanggil `MULTI_PV`/`antiCheatDasar` serta dua tes UI (`analisa-p1-ui`, `analisa-tab-panel`) diperbarui mengikuti dependensi baru.
-- Status gerbang pada perubahan ini: `npm run lint` 0 warning, `npm run typecheck` 0 error, `npm test` 995/998 lulus. Tiga kegagalan yang tersisa sudah ada pada basis `c6e2163` (dibuktikan dengan `git stash`) dan berada di luar cakupan perubahan ini: pemetaan pemanggil fasad `evaluasi`/`kalibrasi` serta tes riwayat kalibrasi. Build produksi dan verifikasi Vercel belum dijalankan.
+- Pemetaan level skor memakai `tingkatDariSkor` dari fasad `antiCheatKalibrasi.js` (satu definisi), bukan salinan lokal; ambang `sedang`/`tinggi` dijaga tes agar sama dengan `AMBANG` skor inti.
+- **Sinkronisasi PR #25** ("Rapikan kontrol pengaturan analisa dan batas Elo engine", branch `arena/36d60180-maestro-chess`) di-merge ke branch ini tanpa konflik; nol perubahan isi dari kedua sisi karena berkas terjemahan yang disentuh keduanya berada di baris berbeda.
+- **Rapikan temuan basis:** pemanggil `sidikAntiCheat.js` didaftarkan pada tes batas fasad `evaluasi` dan `kalibrasi`, sehingga dua kegagalan lama di `c6e2163` selesai sebagai efek samping yang benar (bukan dengan melonggarkan tes).
+- Status gerbang setelah sinkronisasi + perapian: `npm run lint` 0 warning, `npm run typecheck` 0 error, `npm test` **1002/1002 lulus (nol kegagalan)**, `npm run build`, `npm run test:build`, dan `npm run test:vercel` lulus. Seluruh temuan basis yang tersisa sudah bersih.
 
 ## Daftar pekerjaan todo (status sampai Tahap 25)
 

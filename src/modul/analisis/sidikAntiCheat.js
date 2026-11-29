@@ -48,15 +48,15 @@
  */
 import {
   AMBANG,
-  LEVEL_RENDAH,
-  LEVEL_SEDANG,
   LEVEL_SEMENTARA,
-  LEVEL_TINGGI,
   ketajamanKandidat,
   peringkatLangkahDalam,
   statistikWaktu,
   waktuBerpikir,
 } from "./antiCheatDasar.js";
+// Pemetaan skor 0–100 → level memakai DEFINISI TUNGGAL modul bersama, bukan
+// salinan kedua yang bisa menyimpang dari skor inti.
+import { tingkatDariSkor } from "./antiCheatKalibrasi.js";
 import { langkahTerpaksa } from "./evaluasi.js";
 
 /**
@@ -133,7 +133,11 @@ export const AMBANG_SIDIK = Object.freeze({
   langkahMinimum: 20,
   /** Sinyal sah minimum; di bawah ini level `sementara`. */
   sinyalMinimum: 2,
-  /** Batas bawah level `sedang`/`tinggi` pada skor 0–100. */
+  /**
+   * Batas bawah level `sedang`/`tinggi` pada skor 0–100. Sengaja SAMA dengan
+   * `AMBANG` skor inti dan dipakai lewat `tingkatDariSkor` (satu definisi
+   * pemetaan level di modul ini); tes menjaga keduanya tidak menyimpang.
+   */
   sedang: 35,
   tinggi: 70,
   /** Jumlah maksimum jejak bukti untuk ditinjau manusia. */
@@ -204,14 +208,6 @@ function variasiDariJumlah(n, jumlah, jumlahKuadrat) {
   if (!(rata > 0)) return null;
   const varian = Math.max(0, jumlahKuadrat / n - rata * rata);
   return Math.sqrt(varian) / rata;
-}
-
-/** Tingkat kategoris dari skor 0–100; `null` bila skor tidak ada. */
-function tingkatDariSkor(skor) {
-  if (!Number.isFinite(skor)) return null;
-  if (skor >= AMBANG_SIDIK.tinggi) return LEVEL_TINGGI;
-  if (skor >= AMBANG_SIDIK.sedang) return LEVEL_SEDANG;
-  return LEVEL_RENDAH;
 }
 
 /** Komponen 0–1 untuk jam yang nyaris seragam (variasi rendah = komponen tinggi). */

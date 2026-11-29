@@ -30,6 +30,7 @@ const fasadPath = "src/modul/analisis/antiCheatSidik.js";
 const pintuPath = "src/halaman/Analisa/mesin/antiCheat.js";
 const utamaPath = "src/modul/analisis/index.js";
 const dasarFasadPath = "src/modul/analisis/antiCheatDasar.js";
+const kalibrasiFasadPath = "src/modul/analisis/antiCheatKalibrasi.js";
 
 const namaSidik = [
   "AMBANG_SIDIK",
@@ -129,7 +130,7 @@ test("setiap simbol sidik punya tepat satu sumber definisi", () => {
 
 test("hanya pemanggil terpetakan yang menyentuh fasad dasar/evaluasi (tanpa deep-import)", () => {
   const izinDasar = new Map([
-    [implPath, ["AMBANG", "LEVEL_RENDAH", "LEVEL_SEDANG", "LEVEL_SEMENTARA", "LEVEL_TINGGI", "ketajamanKandidat", "peringkatLangkahDalam", "statistikWaktu", "waktuBerpikir"]],
+    [implPath, ["AMBANG", "LEVEL_SEMENTARA", "ketajamanKandidat", "peringkatLangkahDalam", "statistikWaktu", "waktuBerpikir"]],
     [pintuPath, null], // pintu boleh me-re-export seluruh fasad dasar
   ]);
   for (const path of berkasKode(src)) {
@@ -152,6 +153,17 @@ test("hanya pemanggil terpetakan yang menyentuh fasad dasar/evaluasi (tanpa deep
     [...izinDasar.get(implPath)].sort()
   );
   assert.ok(izinDasar.has(pintuPath));
+
+  // Pemetaan level dipinjam dari fasad kalibrasi — satu definisi, bukan salinan.
+  const importKalibrasi = astBerkas(resolve(akar, implPath)).statements.filter(
+    (node) => ts.isImportDeclaration(node) && node.moduleSpecifier
+      && tujuan(resolve(akar, implPath), node.moduleSpecifier.text) === resolve(akar, kalibrasiFasadPath)
+  );
+  assert.equal(importKalibrasi.length, 1);
+  assert.deepEqual(
+    importKalibrasi[0].importClause?.namedBindings?.elements.map((el) => (el.propertyName ?? el.name).text),
+    ["tingkatDariSkor"]
+  );
 });
 
 test("graf sidik bebas React, DOM, halaman, penyimpanan, dan engine", () => {
@@ -173,6 +185,7 @@ test("graf sidik bebas React, DOM, halaman, penyimpanan, dan engine", () => {
   // (dasar → konvensiEvaluasi → penilaian/peluang) tanpa satu pun berkas
   // halaman, komponen, React, atau penyimpanan.
   assert.ok(berkas.includes(implPath));
+  assert.equal(berkas.includes("src/modul/analisis/kalibrasiAntiCheat.js"), true);
   for (const file of berkas) {
     assert.ok(file.startsWith("src/modul/analisis/"), `Berkas di luar modul: ${file}`);
   }

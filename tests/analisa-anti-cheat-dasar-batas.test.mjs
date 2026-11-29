@@ -346,8 +346,9 @@ test("only mapped application callers import or re-export MULTI_PV and antiCheat
     ]],
     // Sidik alat bantu live membaca metrik mentah yang sama (waktu pikir,
     // peringkat kandidat, ketajaman posisi) lewat fasad, bukan deep-import.
+    // Pemetaan level kini dipinjam dari fasad kalibrasi (satu definisi).
     ["src/modul/analisis/sidikAntiCheat.js", [
-      "AMBANG", "LEVEL_RENDAH", "LEVEL_SEDANG", "LEVEL_SEMENTARA", "LEVEL_TINGGI",
+      "AMBANG", "LEVEL_SEMENTARA",
       "ketajamanKandidat", "peringkatLangkahDalam", "statistikWaktu", "waktuBerpikir",
     ]],
   ]);
