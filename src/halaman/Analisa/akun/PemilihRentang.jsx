@@ -197,8 +197,8 @@ export default function PemilihRentang({ preset, dari, sampai, onPilih }) {
 
   return (
     <div className="mt-0 h-full" data-uji="pemilih-rentang">
-      <div className="grid h-full grid-cols-1 overflow-hidden rounded-[10px] border border-borderKartu bg-backgroundKartuDasar md:grid-cols-[185px_minmax(0,1fr)]">
-        <div className="flex flex-row gap-1 overflow-x-auto border-b border-borderKartu bg-backgroundKartuDasar p-[10px] md:h-full md:flex-col md:justify-center md:overflow-visible md:border-b-0 md:border-r">
+      <div className="grid h-full grid-cols-1 overflow-hidden rounded-[10px] border-2 border-borderKartu bg-backgroundKartuDasar md:grid-cols-[185px_minmax(0,1fr)]">
+        <div className="flex flex-row gap-1 overflow-x-auto border-b-2 border-borderKartu bg-backgroundKartuDasar p-[10px] md:h-full md:flex-col md:justify-center md:overflow-visible md:border-b-0 md:border-r-2">
           {PRESET_RENTANG.map((nilai) => (
             <button
               key={nilai}

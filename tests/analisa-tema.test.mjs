@@ -228,6 +228,24 @@ test("kartu Akun tetap gelap pekat dan terbaca, di kedua tema", () => {
   }
 });
 
+test("kartu kalender Akun memakai ketebalan garis 2px seperti kartu Database", () => {
+  /*
+   * Kartu panel Database memakai `border-2`. Kartu kalender Akun sempat 1px
+   * sehingga garisnya terlihat lebih tipis dari kartu lain di halaman yang
+   * sama. Ketebalannya dikunci di sini supaya tidak melenceng lagi.
+   */
+  const pemilih = baca("../src/halaman/Analisa/akun/PemilihRentang.jsx");
+  assert.match(pemilih, /rounded-\[10px\] border-2 border-borderKartu/, "bingkai kartu 2px");
+  assert.match(pemilih, /border-b-2 border-borderKartu/, "pemutus preset/kalender 2px");
+  assert.match(pemilih, /md:border-r-2/, "garis kiri kolom kalender 2px");
+  // Jangan ada lagi bingkai kartu yang tertinggal 1px.
+  const bingkai = pemilih.match(/rounded-\[10px\] border(?!-2)[^\s]*/g) ?? [];
+  assert.deepEqual(bingkai.filter((kelas) => !kelas.includes("border-2")), [], "tidak ada bingkai kartu 1px");
+  // Acuan: kartu Database memang 2px.
+  const database = baca("../src/halaman/Analisa/komponen/nav/database/panelRingkasanDatabase.jsx");
+  assert.match(database, /border-2 border-border/, "acuan Database 2px");
+});
+
 /* ------------------------------ UI tema ------------------------------ */
 
 const PILIHAN = [{ id: "auto", label: "Auto" }, { id: "light", label: "Light" }, { id: "dark", label: "Dark" }];
