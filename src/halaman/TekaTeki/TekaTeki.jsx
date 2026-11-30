@@ -386,8 +386,8 @@ export default function TekaTeki({ onAnalisa }) {
           ada pada panel kanan — kontainer luar tidak perlu menyisihkan ruang. */}
       <div className="-mr-3 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto sm:-mr-5 lg:flex-row lg:overflow-hidden">
         {isKilat && preGameRush ? (
-          <div className="flex min-h-screen flex-col bg-[#262421] text-gray-200 font-sans select-none lg:h-screen lg:overflow-hidden">
-            <header className="flex flex-1 items-center px-8 lg:px-12 border-b border-[#363236]">
+          <div className="flex min-h-0 flex-1 flex-col bg-[#262421] text-gray-200 font-sans select-none">
+            <header className="flex shrink-0 items-center px-8 lg:px-12 border-b border-[#363236]">
               <div className="w-full max-w-5xl mx-auto">
                 <div className="flex items-center gap-5">
                   <span className="text-4xl">🧩</span>
@@ -402,9 +402,9 @@ export default function TekaTeki({ onAnalisa }) {
                 </div>
               </div>
             </header>
-            <div className="flex-1 flex items-center justify-center p-10 lg:p-16">
-              <div className="w-full max-w-5xl mx-auto flex flex-col lg:flex-row gap-10 items-start lg:items-center">
-                <div className="flex-1 flex flex-col gap-5">
+            <div className="flex-1 flex items-center justify-center p-6 lg:p-10">
+              <div className="w-full max-w-5xl mx-auto flex flex-col lg:flex-row gap-8 items-start lg:items-center">
+                <div className="flex-1 flex flex-col gap-4">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
                     {t("tekaTeki.rush.durasiLabel")}
                   </p>
@@ -438,7 +438,7 @@ export default function TekaTeki({ onAnalisa }) {
                   <button
                     type="button"
                     onClick={mulaiRush}
-                    className="w-full rounded-xl bg-[#81b64c] py-5 text-base font-bold uppercase tracking-[0.14em] text-[#1e1c18] transition hover:bg-[#92c45f] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#81b64c]/60 disabled:opacity-50"
+                    className="w-full rounded-xl bg-[#81b64c] py-4 text-base font-bold uppercase tracking-[0.14em] text-[#1e1c18] transition hover:bg-[#92c45f] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#81b64c]/60 disabled:opacity-50"
                   >
                     {t("tekaTeki.rush.mulai")}
                   </button>
