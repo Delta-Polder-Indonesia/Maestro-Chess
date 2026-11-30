@@ -8,7 +8,7 @@
 import PilihRingkas from "../../Analisa/komponen/pengaturan/pilihRingkas.jsx";
 import SakelarRingkas from "./sakelarRingkas.jsx";
 import RentangRating from "./rentangRating.jsx";
-import { RATING_ATAS, RATING_BAWAH } from "../logika/usePreferensiTekaTeki.js";
+import { RATING_ATAS, RATING_BAWAH } from "../Teka-Teki/usePreferensiTekaTeki.js";
 
 function BarisSakelar({ label, deskripsi, checked, onChange }) {
   return (

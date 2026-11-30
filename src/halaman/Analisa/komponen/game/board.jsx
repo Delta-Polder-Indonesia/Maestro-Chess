@@ -11,7 +11,7 @@ import Image from "../Gambar.jsx";
 import { berkasPublik } from "../../../../lib/asets.js";
 // Kecepatan luncuran bidak: SATU sumber untuk semua papan (lihat penjelasan
 // panjang di animasiBidak.js). Nilai isepic-chess-ui: 300 ms, kurva `ease`.
-import { GESER_ISEPIC } from "../../../TekaTeki/animasiBidak.js";
+import { GESER_ISEPIC } from "../../../TekaTeki/komponen/animasiBidak.js";
 import { aturVolumePengguna, aturKoleksiPengguna } from "../../../../lib/suara.js";
 // Kecepatan animasi bidak (adopsi En Croissant: fast/normal/slow). "normal"
 // memakai durasi isepic-chess-ui semula; sakelar animateMoves tetap menjadi
