@@ -11,7 +11,7 @@
  * Persistensi memakai fasad penyimpanan sesi yang aman (localStorage bisa
  * diblokir); nilai tetap hidup di state layar walau penyimpanan gagal.
  */
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { bacaAngka, bacaBoolean, bacaTeks, tulis, tulisBoolean } from "../../../modul/sesi/preferensi.js";
 import { MODE_BAWAAN, modeSah } from "./modeTekaTeki.js";
 
@@ -50,6 +50,16 @@ export default function usePreferensiTekaTeki() {
   // Cermin untuk penjepitan min/max tanpa closure basi saat seret cepat.
   const ref = useRef(prefs);
   ref.current = prefs;
+
+  // Sinkronkan mode dari penyimpanan saat berubah (mis. pemain memilih mode
+  // lain di beranda Papan lalu membuka layar Teka-Teki yang masih terpasang).
+  const tersimpanMode = bacaTeks("puzzleMode", MODE_BAWAAN);
+  const modeBaru = modeSah(tersimpanMode) ? tersimpanMode : MODE_BAWAAN;
+  useEffect(() => {
+    if (modeBaru !== prefs.mode) {
+      setPrefs((lama) => ({ ...lama, mode: modeBaru }));
+    }
+  }, [modeBaru, prefs.mode]);
 
   const ubah = useCallback((kunci, nilai) => {
     let sah = nilai;

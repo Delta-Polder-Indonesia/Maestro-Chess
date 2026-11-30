@@ -50,6 +50,12 @@ export default function useSesiTekaTeki({
   // State mode Kilat (Rush): strikes, skor, selesai, terbaik. Hanya aktif
   // bila modeKilat = true; selainnya diam dan tidak mempengaruhi sesi biasa.
   const [rush, setRush] = useState(() => modeKilat ? buatAwalRush() : null);
+  // Jika modeKilat berubah saat komponen sudah terpasang (mis. pemain pindah
+  // dari Rating ke Kilat dalam sesi yang sama), reset state Rush supaya tidak
+  // terjebak pada state mode sebelumnya.
+  useEffect(() => {
+    setRush(modeKilat ? buatAwalRush() : null);
+  }, [modeKilat]);
   const rushRef = useRef(rush);
   rushRef.current = rush;
   // Waktu yang sudah dikumpulkan SEBELUM segmen berjalan sekarang. Pewaktu
