@@ -19,7 +19,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import PieceSVG from "../../Analisa/komponen/svg/piece.jsx";
 import { urlBidak } from "../../Analisa/komponen/pengaturan/setBidak.js";
 import { boardThemes } from "../../../modul/sesi/preferensi.js";
-import { GESER_ISEPIC, geseranDenganAsalEksplisit, petaBidak } from "../animasiBidak.js";
+import { GESER_ISEPIC, geseranDenganAsalEksplisit, petaBidak } from "./animasiBidak.js";
 import { useI18n } from "../../../lib/i18n.jsx";
 
 const FILE = ["a", "b", "c", "d", "e", "f", "g", "h"];
