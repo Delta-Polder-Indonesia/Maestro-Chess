@@ -105,6 +105,14 @@ function pasangHook(tes, { daftar = DAFTAR_UJI, ...opsi } = {}) {
       targetRatingHarianState: (s) => s.targetRating,
       indeksHarian: () => 0,
     },
+    "./modeKesalahan.js": {
+      buatAwalKesalahan: () => ({ daftar: [], skor: 0, selesai: false, terbaik: 0, indeks: 0 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1, indeks: s.indeks + 1 }),
+      resetKesalahan: () => ({ daftar: [], skor: 0, selesai: false, terbaik: 0, indeks: 0 }),
+      kesalahanSaatIni: (s) => s.daftar[s.indeks] ?? null,
+      kesalahanSelesai: (s) => s.selesai,
+    },
   }).default;
   const keluaran = { current: null };
   const props = { current: { catatWaktu: false, ...opsi } };
@@ -355,6 +363,14 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
       hariDalamTahun: () => 1,
       targetRatingHarianState: (s) => s.targetRating,
       indeksHarian: () => 0,
+    },
+    "./modeKesalahan.js": {
+      buatAwalKesalahan: () => ({ daftar: [], skor: 0, selesai: false, terbaik: 0, indeks: 0 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1, indeks: s.indeks + 1 }),
+      resetKesalahan: () => ({ daftar: [], skor: 0, selesai: false, terbaik: 0, indeks: 0 }),
+      kesalahanSaatIni: (s) => s.daftar[s.indeks] ?? null,
+      kesalahanSelesai: (s) => s.selesai,
     },
   }).default;
   let papanProps = null;
@@ -2037,6 +2053,14 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
       hariDalamTahun: () => 1,
       targetRatingHarianState: (s) => s.targetRating,
       indeksHarian: () => 0,
+    },
+    "./modeKesalahan.js": {
+      buatAwalKesalahan: () => ({ daftar: [], skor: 0, selesai: false, terbaik: 0, indeks: 0 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1, indeks: s.indeks + 1 }),
+      resetKesalahan: () => ({ daftar: [], skor: 0, selesai: false, terbaik: 0, indeks: 0 }),
+      kesalahanSaatIni: (s) => s.daftar[s.indeks] ?? null,
+      kesalahanSelesai: (s) => s.selesai,
     },
   }).default;
   const Komponen = kompilasi("../src/halaman/TekaTeki/TekaTeki.jsx", {

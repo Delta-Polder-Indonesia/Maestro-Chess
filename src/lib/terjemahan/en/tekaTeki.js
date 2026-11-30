@@ -9,6 +9,7 @@ export const tekaTeki = {
     bertahan: "Survival",
     rentetan: "Streak",
     harian: "Daily",
+    kesalahan: "Mistakes",
     rentangRating: "Puzzles are picked around {min}\u2013{max}, following your rating.",
   },
   panel: {
@@ -16,6 +17,8 @@ export const tekaTeki = {
     skor: "Score", pukulan: "Strikes", terbaik: "Best", rushSelesai: "Rush over",
     target: "Target", bertahanSelesai: "Survival over", rentetanSelesai: "Streak over",
     harianSelesai: "Daily over",
+    kesalahanSelesai: "Mistakes over",
+    jumlah: "Count",
     giliranPutih: "White to move", giliranHitam: "Black to move",
     soalBaru: "New puzzle", petunjuk: "Get a hint", lihatSolusi: "View solution",
     bersihkanSesi: "Clear session", analisaPosisi: "Analyse this position", temaSoal: "Puzzle themes",

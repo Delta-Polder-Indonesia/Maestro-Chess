@@ -55,6 +55,9 @@ export default function TekaTeki({ onAnalisa }) {
   const isRentetan = modeAktif?.kunci === "rentetan";
   // Mode Harian (Daily): satu soal per hari berdasarkan tanggal kalender.
   const isHarian = modeAktif?.kunci === "harian";
+  // Mode Kesalahan (My Mistakes): posisi 2 ply sebelum kesalahan lama, cari
+  // langkah terbaik (bukan ulangi kesalahan), satu salah = game over.
+  const isKesalahan = modeAktif?.kunci === "kesalahan";
   const tanggalHariIni = new Date().toISOString().slice(0, 10);
 
   const sesi = useSesiTekaTeki({
@@ -67,6 +70,7 @@ export default function TekaTeki({ onAnalisa }) {
     modeBertahan: isBertahan,
     modeRentetan: isRentetan,
     modeHarian: isHarian,
+    modeKesalahan: isKesalahan,
     tanggalHarian: isHarian ? tanggalHariIni : "",
     ratingPemain: rating.rating.rating,
   });
