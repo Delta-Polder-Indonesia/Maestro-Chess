@@ -13,6 +13,8 @@ import PanelLayar from "../Analisa/komponen/nav/PanelLayar.jsx";
 import useSesiTekaTeki from "./logika/useSesiTekaTeki.js";
 import usePreferensiTekaTeki from "./logika/usePreferensiTekaTeki.js";
 import useRatingTekaTeki from "./logika/useRatingTekaTeki.js";
+import { rentangEfektif } from "./logika/modeLatihan.js";
+import { cariMode } from "./logika/modeTekaTeki.js";
 import { STATUS_SOAL } from "../../modul/tekaTeki/index.js";
 import useUkuranPapan from "./logika/useUkuranPapan.js";
 import pgnDariSoal from "./logika/pgnDariSoal.js";
@@ -32,10 +34,24 @@ export default function TekaTeki({ onAnalisa }) {
   const wadahPapan = useRef(null);
   const ukuran = useUkuranPapan(wadahPapan);
 
+  /*
+   * Mode yang dipilih di beranda Papan menentukan rentang soal. Mode "Soal
+   * Rating" memakai jendela di sekitar rating pemain — itulah yang membuat
+   * latihan ini berguna untuk rating: soal yang jauh lebih mudah atau jauh
+   * lebih sulit tidak memberi informasi apa pun. Mode lain memakai rentang
+   * tersimpan, dan pengaturan di dalam layar tetap bisa menimpanya (pemain
+   * tidak terkunci pada pintu masuk yang dipilihnya).
+   */
+  const modeAktif = useMemo(() => cariMode(prefs.mode) ?? null, [prefs.mode]);
+  const rentang = useMemo(
+    () => rentangEfektif({ mode: modeAktif, ratingPemain: rating.rating.rating, prefs }),
+    [modeAktif, rating.rating.rating, prefs],
+  );
+
   const sesi = useSesiTekaTeki({
     sumber,
-    ratingMin: prefs.ratingMin, ratingMax: prefs.ratingMax, tema: prefs.tema,
-    progresif: prefs.progresif,
+    ratingMin: rentang.ratingMin, ratingMax: rentang.ratingMax, tema: prefs.tema,
+    progresif: rentang.progresif,
     lompatCepat: prefs.lompatCepat,
     catatWaktu: prefs.catatWaktu,
   });
@@ -136,6 +152,9 @@ export default function TekaTeki({ onAnalisa }) {
             onSumber={setSumber}
             prefs={prefs}
             rating={rating}
+            // Hanya mode yang menentukan rentangnya sendiri yang diberi
+            // keterangan; mode biasa cukup memakai pengaturan pemain.
+            modeInfo={rentang.dariMode ? rentang : null}
             bukaPengaturan={bukaPengaturan}
             onTogglePengaturan={() => setBukaPengaturan((b) => !b)}
             pilihanSumber={pilihanSumber}

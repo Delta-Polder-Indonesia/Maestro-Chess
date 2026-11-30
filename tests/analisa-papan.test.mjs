@@ -567,7 +567,7 @@ function renderPapanAsli(dictionary, handlers = {}) {
 
 test("kartu latihan teka-teki jadi kelompok mode sendiri, bukan satu kartu campur", () => {
   const calls = [];
-  const renderer = renderPapanAsli(indonesia, { onTekaTeki: () => calls.push("teka-teki") });
+  const renderer = renderPapanAsli(indonesia, { onTekaTeki: (mode) => calls.push(`teka-teki:${mode}`) });
 
   // Kelompok punya judul sendiri sebagai pemisah dari kartu alat.
   const grup = renderer.root.find((node) => node.props.id === "papan-grup-tekataki");
@@ -592,16 +592,24 @@ test("kartu latihan teka-teki jadi kelompok mode sendiri, bukan satu kartu campu
     assert.ok(tombol && !tombol.startsWith("analisa."), `tombol ${mode} diterjemahkan`);
   }
 
-  // Tahap 1: hanya mode yang sudah hidup bisa dibuka; sisanya tampil sebagai "segera".
+  // Tahap 1 + 2: mode yang sudah hidup bisa dibuka; sisanya tampil "segera".
   assert.equal(byTestId(renderer, "teka-tombol-review").props.disabled, false);
-  for (const mode of ["rating", "kilat", "bertahan", "rentetan", "harian", "kesalahan"]) {
+  assert.equal(byTestId(renderer, "teka-tombol-rating").props.disabled, false, "mode Soal Rating sudah aktif");
+  for (const mode of ["kilat", "bertahan", "rentetan", "harian", "kesalahan"]) {
     assert.equal(byTestId(renderer, "teka-tombol-" + mode).props.disabled, true, `${mode} belum aktif`);
   }
-  const lencana = byTestId(renderer, "teka-kartu-rating").findAll((node) => node.children?.join?.("") === "Segera hadir");
+  const lencana = byTestId(renderer, "teka-kartu-kilat").findAll((node) => node.children?.join?.("") === "Segera hadir");
   assert.equal(lencana.length, 1, "kartu yang belum jadi diberi lencana");
+  assert.equal(
+    byTestId(renderer, "teka-kartu-rating").findAll((node) => node.children?.join?.("") === "Segera hadir").length,
+    0,
+    "kartu yang sudah hidup tidak berlencana",
+  );
 
+  // Kunci mode ikut dikirim supaya layar tahu sifat sesi yang diminta.
   TestRenderer.act(() => byTestId(renderer, "teka-tombol-review").props.onClick());
-  assert.deepEqual(calls, ["teka-teki"]);
+  TestRenderer.act(() => byTestId(renderer, "teka-tombol-rating").props.onClick());
+  assert.deepEqual(calls, ["teka-teki:review", "teka-teki:rating"]);
   renderer.unmount();
 });
 

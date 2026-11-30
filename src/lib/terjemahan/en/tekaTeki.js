@@ -2,6 +2,11 @@
 export const tekaTeki = {
   judul: "Puzzles",
   sumber: { label: "Puzzle source", skakmat: "Checkmates", video: "Tactics + video", harian: "Daily" },
+  mode: {
+    review: "Free practice",
+    rating: "Rated puzzles",
+    rentangRating: "Puzzles are picked around {min}\u2013{max}, following your rating.",
+  },
   panel: {
     rating: "Rating", waktu: "Time", akurasi: "Accuracy", streak: "Streak", rataWaktu: "Avg time",
     giliranPutih: "White to move", giliranHitam: "Black to move",

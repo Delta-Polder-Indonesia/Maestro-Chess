@@ -267,7 +267,11 @@ export default function LayarPapan({ onReport, onImpor, onTekaTeki, onDeteksiEng
                   labelTombol={t(`analisa.papan.kartu.tekaTeki.${mode.kunci}.tombol`)}
                   labelSegera={t("analisa.papan.segera")}
                   segera={mode.segera}
-                  onClick={onTekaTeki}
+                  // Kunci mode ikut dikirim. Pemanggil boleh mengabaikannya
+                  // (beranda tetap bekerja seperti biasa), tetapi layar latihan
+                  // memakainya untuk menentukan sifat sesi, mis. rentang soal
+                  // pada mode "Soal Rating".
+                  onClick={() => onTekaTeki?.(mode.kunci)}
                 />
               ))}
             </div>

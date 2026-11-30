@@ -13,6 +13,8 @@ import ts from "typescript";
 
 import { Chess } from "chess.js";
 import * as modulTekaTeki from "../src/modul/tekaTeki/index.js";
+import * as pilihanMode from "../src/halaman/TekaTeki/logika/modeLatihan.js";
+import * as modeTekaTeki from "../src/halaman/TekaTeki/logika/modeTekaTeki.js";
 import buatJejak from "../src/halaman/TekaTeki/logika/jejakLangkah.js";
 import * as tandaBantu from "../src/halaman/TekaTeki/logika/tandaBantu.js";
 import * as animasiBidak from "../src/halaman/TekaTeki/animasiBidak.js";
@@ -290,6 +292,9 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
     "./logika/jejakLangkah.js": { default: buatJejak },
     // Rating tersimpan di penyimpanan sesi; di tes ini diganti memori kosong
     // supaya layar tidak bergantung pada localStorage mesin uji.
+    // Rentang dari mode: import asli dipakai agar tes melihat perilaku nyata.
+    "./logika/modeLatihan.js": pilihanMode,
+    "./logika/modeTekaTeki.js": modeTekaTeki,
     "./logika/useRatingTekaTeki.js": {
       default: () => ({
         rating: { ...modulTekaTeki.RATING_AWAL, main: 0 },
@@ -794,6 +799,8 @@ function pasangPrefs(tes, baca = {}) {
       tulis: (k, v) => tulisan.push([k, v]),
       tulisBoolean: (k, v) => tulisan.push([k, v ? "1" : "0"]),
     },
+    // Mode latihan adalah pengetahuan fitur ini, bukan modul bersama.
+    "./modeTekaTeki.js": modeTekaTeki,
   }).default;
   const keluaran = { current: null };
   function Harness() { keluaran.current = hook(); return null; }
@@ -1656,7 +1663,10 @@ test("puzzle enters only via the Papan card; its settings live in-screen, not in
   // pembuka layarnya ke tiap kartu.
   assert.ok(!papan.includes('kunci: "puzzle"'), "kartu puzzle tidak lagi dicampur di grid alat");
   assert.ok(papan.includes("<KartuModeTekaTeki"), "beranda merender kartu mode milik fitur");
-  assert.ok(papan.includes("onClick={onTekaTeki}"), "kartu mode memakai pembuka layar teka-teki");
+  assert.ok(
+    papan.includes("onClick={() => onTekaTeki?.(mode.kunci)}"),
+    "kartu mode memakai pembuka layar teka-teki dan mengirim kunci modenya",
+  );
   const daftarMode = baca("../src/halaman/TekaTeki/logika/modeTekaTeki.js");
   assert.ok(daftarMode.includes('kunci: "review"'), "mode review terdaftar di daftar mode");
   assert.ok(daftarMode.includes("segera: false"), "ada mode yang sudah hidup, bukan semua segera hadir");
@@ -1914,6 +1924,9 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
     "./logika/jejakLangkah.js": { default: buatJejak },
     // Rating tersimpan di penyimpanan sesi; di tes ini diganti memori kosong
     // supaya layar tidak bergantung pada localStorage mesin uji.
+    // Rentang dari mode: import asli dipakai agar tes melihat perilaku nyata.
+    "./logika/modeLatihan.js": pilihanMode,
+    "./logika/modeTekaTeki.js": modeTekaTeki,
     "./logika/useRatingTekaTeki.js": {
       default: () => ({
         rating: { ...modulTekaTeki.RATING_AWAL, main: 0 },

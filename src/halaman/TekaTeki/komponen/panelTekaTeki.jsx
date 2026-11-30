@@ -50,7 +50,7 @@ function TombolAksi({ label, onClick, disabled, children, aktif = false, kecil =
 }
 
 export default function PanelTekaTeki({
-  t, sesi, sumber, onSumber, prefs, rating, bukaPengaturan, onTogglePengaturan, onAnalisa, pilihanSumber,
+  t, sesi, sumber, onSumber, prefs, rating, modeInfo, bukaPengaturan, onTogglePengaturan, onAnalisa, pilihanSumber,
 }) {
   const { soal, statistik, waktu, status, belumSelesai, solusiBerjalan, riwayat, aktif } = sesi;
   const ratingTerlihat = soal?.rating ?? null;
@@ -95,6 +95,17 @@ export default function PanelTekaTeki({
         <Kartu label={t("tekaTeki.panel.akurasi")} nilai={statistik.akurasi === null ? "-" : `${statistik.akurasi}%`} nada={nadaAkurasi} />
         <KartuRantai label={t("tekaTeki.panel.streak")} nilai={String(statistik.streak)} />
       </div>
+
+      {/*
+       * Keterangan mode: menjelaskan DASAR pemilihan soal yang sedang berlaku.
+       * Hanya tampil bila mode membawa rentangnya sendiri (mis. "Soal Rating"),
+       * karena hanya di situ pemain perlu tahu kenapa soalnya begini.
+       */}
+      {modeInfo ? (
+        <p className="text-[11px] leading-4 text-foregroundGrey">
+          {t("tekaTeki.mode.rentangRating", { min: modeInfo.ratingMin, max: modeInfo.ratingMax })}
+        </p>
+      ) : null}
 
       {/*
        * Rating pemain (Glicko-2) — dasar mode "Soal Rating". Ditampilkan

@@ -23,6 +23,8 @@
  *
  * `sumber` menentukan soal mana yang dipakai layar Teka-Teki saat dibuka
  * (lihat `TekaTeki.jsx`); mode yang belum punya latihan tidak dipakai dulu.
+ * `rentangDariRating: true` berarti rentang soal mengikuti rating pemain, bukan
+ * angka tetap yang tersimpan di preferensi.
  */
 export const MODE_TEKA_TEKI = Object.freeze([
   Object.freeze({
@@ -37,10 +39,12 @@ export const MODE_TEKA_TEKI = Object.freeze([
     kunci: "rating",
     ikon: "rating",
     tahap: 2,
-    // Alat ratingnya (Glicko-2) sudah ada dan aktif di layar latihan; kartu
-    // mode "Soal Rating" sebagai pintu masuk terpisah baru dibuka pada tahap
-    // berikutnya. Teks kartunya muncul sesuai status ini.
-    segera: true,
+    // Soal diambil dari sumber yang sama, tetapi rentangnya mengikuti rating
+    // pemain (Glicko-2): soal yang terlalu mudah atau terlalu sulit tidak
+    // memberi informasi apa pun untuk rating.
+    sumber: "skakmat",
+    rentangDariRating: true,
+    segera: false,
   }),
   Object.freeze({
     kunci: "kilat",
@@ -92,3 +96,12 @@ export const KUNCI_GRUP_TEKA_TEKI = Object.freeze({
   judul: "analisa.papan.grup.tekaTeki.judul",
   deskripsi: "analisa.papan.grup.tekaTeki.deskripsi",
 });
+
+/** Kunci mode bawaan: latihan biasa tanpa pengaturan khusus. */
+export const MODE_BAWAAN = "review";
+
+/** Apakah `kunci` adalah mode yang dikenal? Dipakai saat membaca preferensi. */
+export const modeSah = (kunci, daftar = MODE_TEKA_TEKI) => daftar.some((m) => m.kunci === kunci);
+
+/** Entri mode lengkap untuk sebuah kunci; `undefined` bila tidak dikenal. */
+export const cariMode = (kunci, daftar = MODE_TEKA_TEKI) => daftar.find((m) => m.kunci === kunci);

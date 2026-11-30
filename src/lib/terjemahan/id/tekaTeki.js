@@ -2,6 +2,12 @@
 export const tekaTeki = {
   judul: "Teka-teki",
   sumber: { label: "Sumber soal", skakmat: "Skakmat", video: "Taktik + video", harian: "Harian" },
+  mode: {
+    review: "Latihan bebas",
+    rating: "Soal Rating",
+    // Keterangan singkat di samping nama mode: menjelaskan dasar pemilihan soal.
+    rentangRating: "Soal dipilih di sekitar {min}\u2013{max}, mengikuti rating Anda.",
+  },
   panel: {
     rating: "Rating", waktu: "Waktu", akurasi: "Akurasi", streak: "Rantai", rataWaktu: "Rata-rata",
     giliranPutih: "Putih jalan", giliranHitam: "Hitam jalan",

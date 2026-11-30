@@ -13,6 +13,7 @@
  */
 import { useCallback, useRef, useState } from "react";
 import { bacaAngka, bacaBoolean, bacaTeks, tulis, tulisBoolean } from "../../../modul/sesi/preferensi.js";
+import { MODE_BAWAAN, modeSah } from "./modeTekaTeki.js";
 
 export const RATING_BAWAH = 600;
 export const RATING_ATAS = 2800;
@@ -36,6 +37,15 @@ export default function usePreferensiTekaTeki() {
     sembunyiRating: bacaBoolean("puzzleSembunyiRating", false),
     lompatCepat: bacaBoolean("puzzleLompatCepat", true),
     catatWaktu: bacaBoolean("puzzleCatatWaktu", true),
+    /*
+     * Mode latihan terakhir dipilih di beranda Papan. Disimpan di sini (bukan di
+     * komponen beranda) karena mode adalah sifat kerja sesi latihan, dan layar
+     * bisa ditutup-buka tanpa kehilangan pilihan itu.
+     */
+    mode: (() => {
+      const tersimpan = bacaTeks("puzzleMode", MODE_BAWAAN);
+      return modeSah(tersimpan) ? tersimpan : MODE_BAWAAN;
+    })(),
   }));
   // Cermin untuk penjepitan min/max tanpa closure basi saat seret cepat.
   const ref = useRef(prefs);

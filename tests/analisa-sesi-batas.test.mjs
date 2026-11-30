@@ -276,6 +276,7 @@ test("application consumers use the public facade, never legacy or private sessi
     "src/halaman/Analisa/komponen/areaKerja.jsx -> src/modul/sesi/impor.js",
     "src/halaman/Analisa/komponen/areaKerja.jsx -> src/modul/sesi/index.js",
     "src/halaman/Analisa/komponen/areaKerja.jsx -> src/modul/sesi/panel.js",
+    "src/halaman/Analisa/komponen/areaKerja.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/Analisa/komponen/areaKerja.jsx -> src/modul/sesi/papan.js",
     "src/halaman/Analisa/komponen/areaKerja.jsx -> src/modul/sesi/titipan.js",
     "src/halaman/Analisa/komponen/boardMenu/boardMenu.jsx -> src/modul/sesi/analisa.js",
