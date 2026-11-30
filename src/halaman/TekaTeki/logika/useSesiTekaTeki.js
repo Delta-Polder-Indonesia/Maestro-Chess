@@ -21,12 +21,16 @@ import {
   petunjukBerikutnya, langkahDiharapkan, buatEntri, hitungStatistik, STATUS_SOAL,
 } from "../../../modul/tekaTeki/index.js";
 import { GESER_ISEPIC } from "../animasiBidak.js";
+import {
+  buatAwalRush, catatBenar, catatSalah, resetRush, sisaPukulan,
+} from "./modeKilat.js";
 
 const JEDA_SOLUSI = 450;
 
 export default function useSesiTekaTeki({
   sumber = "skakmat", ratingMin = 1000, ratingMax = 1500, tema = "",
   progresif = false, lompatCepat = true, catatWaktu = true,
+  modeKilat = false, onTandai,
 } = {}) {
   const [daftar, setDaftar] = useState([]);
   const [memuat, setMemuat] = useState(true);
@@ -43,6 +47,11 @@ export default function useSesiTekaTeki({
   const [petunjuk, setPetunjuk] = useState({ tingkat: "kosong", petak: null, panah: null });
   const [mulai, setMulai] = useState(null);
   const [waktu, setWaktu] = useState(0);
+  // State mode Kilat (Rush): strikes, skor, selesai, terbaik. Hanya aktif
+  // bila modeKilat = true; selainnya diam dan tidak mempengaruhi sesi biasa.
+  const [rush, setRush] = useState(() => modeKilat ? buatAwalRush() : null);
+  const rushRef = useRef(rush);
+  rushRef.current = rush;
   // Waktu yang sudah dikumpulkan SEBELUM segmen berjalan sekarang. Pewaktu
   // dijumlahkan dari sini, bukan dari satu timestamp tunggal: saat pencatatan
   // dimatikan lalu dinyalakan lagi, jeda itu tidak boleh ikut terhitung.
@@ -192,7 +201,8 @@ export default function useSesiTekaTeki({
   // soal yang sudah ditandai salah tetap bisa dilanjutkan (paritas En Croissant).
   // Tanpa soal aktif tidak ada sesi yang "belum selesai": keadaan kosong tidak
   // boleh menghidupkan pewaktu maupun menyatakan sesi lama masih berjalan.
-  const belumSelesai = !!soal && !jalurSelesai && status !== STATUS_SOAL.BENAR;
+  const belumSelesai = !!soal && !jalurSelesai && status !== STATUS_SOAL.BENAR
+    && !(modeKilat && rush?.selesai);
 
   // Nyalakan/matikan pencatatan di tengah soal. Mematikan membekukan waktu yang
   // sudah terkumpul; menyalakan melanjutkan dari angka itu. Tanpa ini, mematikan
@@ -227,7 +237,16 @@ export default function useSesiTekaTeki({
     setRiwayat((lama) => lama.map((entri, i) => (
       i === aktif ? { ...entri, status, waktu: dipakai, tema: soal?.tema ?? [] } : entri
     )));
-  }, [aktif, mulai, soal]);
+    // Mode Kilat: salah = satu pukulan, benar = satu poin.
+    if (modeKilat && rush) {
+      if (status === STATUS_SOAL.SALAH) {
+        setRush((lama) => catatSalah(lama));
+      } else if (status === STATUS_SOAL.BENAR) {
+        setRush((lama) => catatBenar(lama));
+      }
+    }
+    onTandai?.(status, dipakai);
+  }, [aktif, mulai, soal, modeKilat, rush, onTandai]);
 
   /**
    * Dipanggil papan saat pemain melepas bidak/klik tujuan: ({from,to,promotion}).
@@ -322,7 +341,7 @@ export default function useSesiTekaTeki({
   }, [soal, belumSelesai, solusiBerjalan, balasanBerjalan, indeks, status, tandai]);
 
   const lihatSolusi = useCallback(async () => {
-    if (!soal || solusiBerjalan || balasanBerjalan) return;
+    if (!soal || solusiBerjalan || balasanBerjalan || (modeKilat && rush?.selesai)) return;
     if (status === STATUS_SOAL.BELUM) tandai(STATUS_SOAL.SALAH);
     setJalurSelesai(true);
     const pengendali = new AbortController();
@@ -373,6 +392,13 @@ export default function useSesiTekaTeki({
     bukaSoal(soal, entri);
   }, [soal, aktif, bukaSoal]);
 
+  // Mulai ulang Rush: reset strikes/skor, simpan terbaik, bersihkan sesi.
+  const mulaiUlangRush = useCallback(() => {
+    if (!modeKilat) return;
+    setRush((lama) => resetRush(lama));
+    bersihkanSesi();
+  }, [modeKilat, bersihkanSesi]);
+
   return {
     memuat, soal, fen, indeks, langkahNyata, riwayat, aktif, pesan, petunjuk, waktu, solusiBerjalan,
     // Rangkaian balasan otomatis masih meluncur → papan dikunci sebentar.
@@ -382,5 +408,9 @@ export default function useSesiTekaTeki({
     status, belumSelesai,
     mainkan, ambilPetunjuk, lihatSolusi, soalBaru: () => soalBaru(daftar, soal?.rating ?? null),
     bersihkanSesi, pilihRiwayat, ulangSoal,
+    // Mode Kilat: hanya ada bila modeKilat = true.
+    rush: modeKilat ? rush : null,
+    sisaPukulan: modeKilat ? sisaPukulan(rush) : null,
+    mulaiUlangRush: modeKilat ? mulaiUlangRush : null,
   };
 }

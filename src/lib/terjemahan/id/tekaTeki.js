@@ -5,11 +5,13 @@ export const tekaTeki = {
   mode: {
     review: "Latihan bebas",
     rating: "Soal Rating",
+    kilat: "Kilat",
     // Keterangan singkat di samping nama mode: menjelaskan dasar pemilihan soal.
     rentangRating: "Soal dipilih di sekitar {min}\u2013{max}, mengikuti rating Anda.",
   },
   panel: {
     rating: "Rating", waktu: "Waktu", akurasi: "Akurasi", streak: "Rantai", rataWaktu: "Rata-rata",
+    skor: "Skor", pukulan: "Pukulan", terbaik: "Terbaik", rushSelesai: "Rush selesai",
     giliranPutih: "Putih jalan", giliranHitam: "Hitam jalan",
     soalBaru: "Soal baru", petunjuk: "Petunjuk", lihatSolusi: "Lihat solusi",
     bersihkanSesi: "Bersihkan sesi", analisaPosisi: "Analisa posisi ini", temaSoal: "Tema soal",

@@ -21,6 +21,7 @@ src/halaman/TekaTeki/
 │   └── riwayatLangkah.jsx        # daftar langkah SAN + navigasi << < > >>
 └── logika/
     ├── modeTekaTeki.js           # daftar mode latihan + urutan tahapnya
+    ├── modeKilat.js              # logika murni Rush: 3 pukulan, skor, terbaik
     ├── useSesiTekaTeki.js        # orkestrasi sesi (memuat, menilai, statistik)
     ├── ratingPemain.js           # baca/simpan rating Glicko-2 + riwayat selisih
     ├── useRatingTekaTeki.js      # state rating per sesi (catat hasil sekali per soal)
@@ -62,7 +63,7 @@ bidak/koordinat dari ConfigContext (Pengaturan umum); aturan main tetap di sesi.
 | Wilayah | Isi |
 | --- | --- |
 | Kiri | Papan persegi, orientasi mengikuti pihak pemain |
-| Kanan atas | Pemilih sumber + **sampah** (bersihkan sesi) + **gigi** (pengaturan buka/tutup di tempat), empat kartu statistik mono **Rating/Waktu/Akurasi/Rantai** (rantai berikon api), tema soal, toolbar (soal baru · analisa posisi · ulangi soal), tombol **Petunjuk** dan **Lihat solusi** |
+| Kanan atas | Pemilih sumber + **sampah** (bersihkan sesi) + **gigi** (pengaturan buka/tutup di tempat), empat kartu statistik mono **Rating/Waktu/Akurasi/Rantai** (rantai berikon api); mode **Kilat** menampilkan **Skor/Pukulan/Terbaik/Rating** alih-alih, tema soal, toolbar (soal baru · analisa posisi · ulangi soal), tombol **Petunjuk** dan **Lihat solusi** |
 | Kanan bawah | Kotak status (pesan + id soal), daftar langkah SAN yang bisa diklik untuk meninjau posisi, baris navigasi **« ‹ › »** |
 
 Kolom kanan dapat digulir; meninjau langkah lama mengunci papan sampai kembali
@@ -204,14 +205,16 @@ tombol gigi di kepala panel membuka panel pengaturan (pola En Croissant).
   pewaktu tidak menghitung jeda saat pencatatan mati dan bisa dinyalakan di
   tengah soal; dialog promosi ditutup saat posisi berganti/papan terkunci.
 - **Pintu masuk mode** (selesai): kartu mode di beranda Papan sudah hidup untuk
-  `review` dan `rating`. Kunci mode ikut dikirim saat kartu diklik, diingat di
-  preferensi fitur (`puzzleMode`, divalidasi `modeSah`), dan dibaca layar untuk
-  menentukan sifat sesi. Mode `rating` memakai jendela ±150 di sekitar rating
-  pemain (`logika/modeLatihan.js`), digeser utuh saat menabrak batas dan dijepit
-  ke `RATING_SOAL_TERTINGGI` agar pemain berating sangat tinggi tetap mendapat
-  soal. Panel menjelaskan dasar pemilihan itu hanya untuk mode yang menentukan
-  rentangnya sendiri. Mode lain memakai rentang tersimpan seperti biasa, dan
-  pengaturan di dalam layar tetap bisa menimpa pilihan mode.
+  `review`, `rating`, dan `kilat`. Kunci mode ikut dikirim saat kartu diklik,
+  diingat di preferensi fitur (`puzzleMode`, divalidasi `modeSah`), dan dibaca
+  layar untuk menentukan sifat sesi. Mode `rating` memakai jendela ±150 di
+  sekitar rating pemain (`logika/modeLatihan.js`), digeser utuh saat menabrak
+  batas dan dijepit ke `RATING_SOAL_TERTINGGI` agar pemain berating sangat
+  tinggi tetap mendapat soal. Mode `kilat` (Rush): 3 pukulan, skor = jawaban
+  benar, skor terbaik disimpan (`logika/modeKilat.js`). Panel menunjukkan
+  skor/pukulan/terbaik alih-alih akurasi/streak saat mode ini aktif. Mode lain
+  memakai rentang tersimpan seperti biasa, dan pengaturan di dalam layar tetap
+  bisa menimpa pilihan mode.
 - **Tahap 2 (rating Glicko-2)** (selesai): rating pemain dihitung dengan
   Glicko-2 dan disimpan di perangkat. Panel menampilkan **Rating Anda** beserta
   selisih hasil terakhir (+/−); hasil dicatat **sekali per soal** (id soal,

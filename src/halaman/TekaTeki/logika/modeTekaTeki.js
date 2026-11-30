@@ -50,7 +50,8 @@ export const MODE_TEKA_TEKI = Object.freeze([
     kunci: "kilat",
     ikon: "kilat",
     tahap: 3,
-    segera: true,
+    // Rush: 3 pukulan, skor = jawaban benar, skor terbaik tersimpan.
+    segera: false,
   }),
   Object.freeze({
     kunci: "bertahan",

@@ -47,6 +47,8 @@ export default function TekaTeki({ onAnalisa }) {
     () => rentangEfektif({ mode: modeAktif, ratingPemain: rating.rating.rating, prefs }),
     [modeAktif, rating.rating.rating, prefs],
   );
+  // Mode Kilat (Rush): 3 pukulan, skor = jawaban benar, skor terbaik tersimpan.
+  const isKilat = modeAktif?.kunci === "kilat";
 
   const sesi = useSesiTekaTeki({
     sumber,
@@ -54,6 +56,7 @@ export default function TekaTeki({ onAnalisa }) {
     progresif: rentang.progresif,
     lompatCepat: prefs.lompatCepat,
     catatWaktu: prefs.catatWaktu,
+    modeKilat: isKilat,
   });
   const pilihanSumber = useMemo(() => [
     { id: "skakmat", label: t("tekaTeki.sumber.skakmat") },

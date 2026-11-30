@@ -1,0 +1,108 @@
+/**
+ * Mode Kilat (Rush): 3 pukulan, skor = jawaban benar, skor terbaik tersimpan.
+ *
+ * Yang diuji di sini adalah inti gunanya mode ini: hitung pukulan pada jawaban
+ * salah, hitung poin pada jawaban benar, dan game over setelah pukulan ketiga.
+ */
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  buatAwalRush, catatBenar, catatSalah, resetRush, rushSelesai, sisaPukulan,
+  JUMLAH_PUKULAN,
+} from "../src/halaman/TekaTeki/logika/modeKilat.js";
+
+test("konstanta: 3 pukulan sebelum game over", () => {
+  assert.equal(JUMLAH_PUKULAN, 3);
+});
+
+test("state awal: nol strike, nol skor, belum selesai, terbaik dari penyimpanan", () => {
+  const awal = buatAwalRush();
+  assert.equal(awal.strikes, 0);
+  assert.equal(awal.skor, 0);
+  assert.equal(awal.selesai, false);
+  assert.equal(awal.terbaik, 0);
+});
+
+test("catatBenar: skor bertambah, strike tidak berubah", () => {
+  let state = buatAwalRush();
+  state = catatBenar(state);
+  assert.equal(state.skor, 1);
+  assert.equal(state.strikes, 0);
+  assert.equal(state.selesai, false);
+
+  state = catatBenar(state);
+  assert.equal(state.skor, 2);
+});
+
+test("catatSalah: strike bertambah, game over pada pukulan ketiga", () => {
+  let state = buatAwalRush();
+
+  state = catatSalah(state);
+  assert.equal(state.strikes, 1);
+  assert.equal(state.selesai, false);
+
+  state = catatSalah(state);
+  assert.equal(state.strikes, 2);
+  assert.equal(state.selesai, false);
+
+  state = catatSalah(state);
+  assert.equal(state.strikes, 3);
+  assert.equal(state.selesai, true);
+});
+
+test("rushSelesai: true setelah pukulan ketiga", () => {
+  let state = buatAwalRush();
+  assert.equal(rushSelesai(state), false);
+
+  state = catatSalah(state);
+  state = catatSalah(state);
+  assert.equal(rushSelesai(state), false);
+
+  state = catatSalah(state);
+  assert.equal(rushSelesai(state), true);
+});
+
+test("sisaPukulan: berkurang setiap strike, nol saat game over", () => {
+  let state = buatAwalRush();
+  assert.equal(sisaPukulan(state), 3);
+
+  state = catatSalah(state);
+  assert.equal(sisaPukulan(state), 2);
+
+  state = catatSalah(state);
+  assert.equal(sisaPukulan(state), 1);
+
+  state = catatSalah(state);
+  assert.equal(sisaPukulan(state), 0);
+});
+
+test("resetRush: reset strike dan skor, simpan terbaik jika lebih tinggi", () => {
+  let state = buatAwalRush();
+  state = catatBenar(state);
+  state = catatBenar(state);
+  state = catatBenar(state); // skor = 3
+
+  const baru = resetRush(state);
+  assert.equal(baru.strikes, 0);
+  assert.equal(baru.skor, 0);
+  assert.equal(baru.selesai, false);
+  assert.equal(baru.terbaik, 3);
+  state = baru; // lanjut dari state yang sudah direset
+
+  // Skor lebih rendah tidak mengganti terbaik.
+  state = catatBenar(state); // skor = 1
+  const baru2 = resetRush(state);
+  assert.equal(baru2.terbaik, 3);
+});
+
+test("catatSalah tidak bertindak lanjut setelah game over", () => {
+  let state = buatAwalRush();
+  state = catatSalah(state);
+  state = catatSalah(state);
+  state = catatSalah(state); // selesai = true
+
+  const setelah = catatSalah(state);
+  assert.equal(setelah.strikes, 3);
+  assert.equal(setelah.selesai, true);
+});

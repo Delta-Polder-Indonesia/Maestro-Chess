@@ -5,10 +5,12 @@ export const tekaTeki = {
   mode: {
     review: "Free practice",
     rating: "Rated puzzles",
+    kilat: "Rush",
     rentangRating: "Puzzles are picked around {min}\u2013{max}, following your rating.",
   },
   panel: {
     rating: "Rating", waktu: "Time", akurasi: "Accuracy", streak: "Streak", rataWaktu: "Avg time",
+    skor: "Score", pukulan: "Strikes", terbaik: "Best", rushSelesai: "Rush over",
     giliranPutih: "White to move", giliranHitam: "Black to move",
     soalBaru: "New puzzle", petunjuk: "Get a hint", lihatSolusi: "View solution",
     bersihkanSesi: "Clear session", analisaPosisi: "Analyse this position", temaSoal: "Puzzle themes",

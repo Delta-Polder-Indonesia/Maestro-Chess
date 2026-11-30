@@ -61,6 +61,14 @@ function pasangHook(tes, { daftar = DAFTAR_UJI, ...opsi } = {}) {
   const hook = kompilasi("../src/halaman/TekaTeki/logika/useSesiTekaTeki.js", {
     "../../../modul/tekaTeki/index.js": { ...modulTekaTeki, muatSoal: async () => daftar },
     "../animasiBidak.js": animasiBidak,
+    "./modeKilat.js": {
+      JUMLAH_PUKULAN: 3,
+      buatAwalRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
+      catatSalah: (s) => ({ ...s, strikes: s.strikes + 1, selesai: s.strikes + 1 >= 3 }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1 }),
+      resetRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
+      sisaPukulan: () => 3,
+    },
   }).default;
   const keluaran = { current: null };
   const props = { current: { catatWaktu: false, ...opsi } };
@@ -268,6 +276,14 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
       muatSoal: muat ?? (async () => daftar),
     },
     "../animasiBidak.js": animasiBidak,
+    "./modeKilat.js": {
+      JUMLAH_PUKULAN: 3,
+      buatAwalRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
+      catatSalah: (s) => ({ ...s, strikes: s.strikes + 1, selesai: s.strikes + 1 >= 3 }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1 }),
+      resetRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
+      sisaPukulan: () => 3,
+    },
   }).default;
   let papanProps = null;
   let panelProps = null;
@@ -1906,6 +1922,14 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
   const hook = kompilasi("../src/halaman/TekaTeki/logika/useSesiTekaTeki.js", {
     "../../../modul/tekaTeki/index.js": { ...modulTekaTeki, muatSoal: muat ?? (async () => daftar) },
     "../animasiBidak.js": animasiBidak,
+    "./modeKilat.js": {
+      JUMLAH_PUKULAN: 3,
+      buatAwalRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
+      catatSalah: (s) => ({ ...s, strikes: s.strikes + 1, selesai: s.strikes + 1 >= 3 }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1 }),
+      resetRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
+      sisaPukulan: () => 3,
+    },
   }).default;
   const Komponen = kompilasi("../src/halaman/TekaTeki/TekaTeki.jsx", {
     "../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
