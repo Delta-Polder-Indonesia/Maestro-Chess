@@ -203,7 +203,9 @@ export default function useSesiTekaTeki({
   }, [catatWaktu, batalkanBalasan]);
 
   const soalBaru = useCallback((kolam = daftar, dasarRating = null) => {
-    if (!kolam.length) return null;
+    // Mode Kesalahan tidak pakai kolam puzzle (entri dari puzzleKesalahan di
+    // localStorage), jadi tidak diblokir oleh kolam kosong.
+    if (!kolam.length && !modeKesalahan) return null;
     // Mode Harian: satu soal per hari berdasarkan tanggal kalender.
     // Cari soal yang tanggalnya cocok; jika tidak ada, gunakan indeks deterministik.
     if (modeHarian && harian) {
@@ -270,7 +272,7 @@ export default function useSesiTekaTeki({
     setAktif(riwayatRef.current.length);
     bukaSoal(dipilih, entri);
     return dipilih;
-  }, [daftar, progresif, ratingMin, ratingMax, temaAktif, bukaSoal, kosongkanSesi]);
+  }, [daftar, progresif, ratingMin, ratingMax, temaAktif, bukaSoal, kosongkanSesi, kesalahan]);
 
   // Muat sumber lalu buka soal pertama. Pergantian sumber memulai sesi baru.
   useEffect(() => {
@@ -466,7 +468,10 @@ export default function useSesiTekaTeki({
       setIndeks(indeks + 1);
       setLangkahNyata((lama) => [...lama, langkahPemain]);
       tandaiSelesai();
-      if (hasil.selesai && lompatCepat) soalBaru(daftar, soal.rating);
+      // Mode Kesalahan tidak auto-advance lewat soalBaru (entri dari
+      // puzzleKesalahan, bukan kolam; soalBaru bisa tangkap kesalahan lama).
+      // Pemain klik "Soal baru" untuk entri berikutnya.
+      if (hasil.selesai && lompatCepat && !modeKesalahan) soalBaru(daftar, soal.rating);
       return;
     }
 
@@ -597,12 +602,33 @@ export default function useSesiTekaTeki({
     bersihkanSesi();
   }, [modeHarian, bersihkanSesi]);
 
-  // Mulai ulang Kesalahan: reset skor/selesai/indeks, simpan terbaik, bersihkan sesi.
+  // Mulai ulang Kesalahan: reset skor/selesai/indeks, simpan terbaik, muat ulang
+  // entri pertama langsung (soalBaru tidak boleh dipakai karena daftar kosong
+  // untuk mode Kesalahan — entri berasal dari puzzleKesalahan di localStorage).
   const mulaiUlangKesalahan = useCallback(() => {
     if (!modeKesalahan) return;
-    setKesalahan((lama) => resetKesalahan(lama));
-    bersihkanSesi();
-  }, [modeKesalahan, bersihkanSesi]);
+    const baru = resetKesalahan(kesalahan);
+    setKesalahan(baru);
+    kosongkanSesi();
+    const entri = kesalahanSaatIni(baru);
+    if (!entri) {
+      setPesan("kosong");
+      return;
+    }
+    const dipilih = {
+      id: entri.id,
+      fen: entri.fen,
+      langkah: [entri.langkahTerbaik],
+      rating: null,
+      tema: [],
+      jenis: "kesalahan",
+    };
+    const entriSoal = buatEntri(dipilih);
+    setRiwayat([entriSoal]);
+    riwayatRef.current = [entriSoal];
+    setAktif(0);
+    bukaSoal(dipilih, entriSoal);
+  }, [kesalahan, modeKesalahan, kosongkanSesi, bukaSoal]);
 
   return {
     memuat, soal, fen, indeks, langkahNyata, riwayat, aktif, pesan, petunjuk, waktu, solusiBerjalan,
