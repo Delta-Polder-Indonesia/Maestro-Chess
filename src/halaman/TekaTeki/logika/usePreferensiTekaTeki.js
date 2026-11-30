@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { bacaAngka, bacaBoolean, bacaTeks, tulis, tulisBoolean } from "../../../modul/sesi/preferensi.js";
 import { MODE_BAWAAN, modeSah } from "./modeTekaTeki.js";
+import { DURASI_BAWAAN, durasiSah } from "./modeKilat.js";
 
 export const RATING_BAWAH = 600;
 export const RATING_ATAS = 2800;
@@ -37,6 +38,12 @@ export default function usePreferensiTekaTeki() {
     sembunyiRating: bacaBoolean("puzzleSembunyiRating", false),
     lompatCepat: bacaBoolean("puzzleLompatCepat", true),
     catatWaktu: bacaBoolean("puzzleCatatWaktu", true),
+    // Durasi Kilat memakai kunci Rush tersendiri (bukan "puzzleDurasiKilat")
+    // agar nilai lamanya tetap terbaca. Hanya 3 atau 5 yang diterima.
+    durasiKilat: (() => {
+      const tersimpan = bacaAngka("puzzleRushDurasi", DURASI_BAWAAN);
+      return durasiSah(tersimpan) ? Number(tersimpan) : DURASI_BAWAAN;
+    })(),
     /*
      * Mode latihan terakhir dipilih di beranda Papan. Disimpan di sini (bukan di
      * komponen beranda) karena mode adalah sifat kerja sesi latihan, dan layar
@@ -65,9 +72,11 @@ export default function usePreferensiTekaTeki() {
     let sah = nilai;
     if (kunci === "ratingMin") sah = Math.min(Math.round(nilai), ref.current.ratingMax);
     if (kunci === "ratingMax") sah = Math.max(Math.round(nilai), ref.current.ratingMin);
+    if (kunci === "durasiKilat") sah = durasiSah(nilai) ? Number(nilai) : DURASI_BAWAAN;
     setPrefs((lama) => (lama[kunci] === sah ? lama : { ...lama, [kunci]: sah }));
-    if (typeof sah === "boolean") tulisBoolean(kunciSimpan(kunci), sah);
-    else tulis(kunciSimpan(kunci), String(sah));
+    const kunciTulis = kunci === "durasiKilat" ? "puzzleRushDurasi" : kunciSimpan(kunci);
+    if (typeof sah === "boolean") tulisBoolean(kunciTulis, sah);
+    else tulis(kunciTulis, String(sah));
   }, []);
 
   return { ...prefs, ubah };

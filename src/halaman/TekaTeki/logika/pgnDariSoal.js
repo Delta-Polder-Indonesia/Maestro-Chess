@@ -6,7 +6,10 @@ export default function pgnDariSoal(soal) {
   try {
     const papan = new Chess(soal.fen);
     papan.header("Event", "Teka-teki", "FEN", soal.fen, "SetUp", "1");
-    for (const langkah of soal.langkah) papan.move({ from: langkah.from, to: langkah.to, promotion: langkah.promotion });
+    // Sumber rating menyimpan pembuka lawan terpisah; sertakan agar papan
+    // Analisa menampilkan jalur yang sama dengan jalur yang dimainkan pemain.
+    const jalur = soal.pembuka ? [soal.pembuka, ...soal.langkah] : soal.langkah;
+    for (const langkah of jalur) papan.move({ from: langkah.from, to: langkah.to, promotion: langkah.promotion });
     return papan.pgn();
   } catch {
     return "";

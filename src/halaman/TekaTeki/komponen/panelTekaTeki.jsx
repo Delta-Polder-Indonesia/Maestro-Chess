@@ -8,8 +8,10 @@
  * umum — tombol gigi membuka panel rentang rating/tema/sakelar.
  */
 import { formatWaktu } from "../../../modul/tekaTeki/index.js";
+import { formatSisaWaktu } from "../logika/modeKilat.js";
 import PilihRingkas from "../../Analisa/komponen/pengaturan/pilihRingkas.jsx";
 import PengaturanTekaTeki from "./pengaturanTekaTeki.jsx";
+import PemilihDurasiKilat from "./pemilihDurasiKilat.jsx";
 
 function Kartu({ label, nilai, nada = "text-foreground" }) {
   return (
@@ -50,7 +52,8 @@ function TombolAksi({ label, onClick, disabled, children, aktif = false, kecil =
 }
 
 export default function PanelTekaTeki({
-  t, sesi, sumber, onSumber, prefs, rating, modeInfo, bukaPengaturan, onTogglePengaturan, onAnalisa, pilihanSumber,
+  t, sesi, sumber, onSumber, prefs, rating, modeInfo, bukaPengaturan, onTogglePengaturan,
+  onAnalisa, pilihanSumber, onDurasiKilat,
 }) {
   const { soal, statistik, waktu, status, belumSelesai, solusiBerjalan, riwayat, aktif } = sesi;
   const ratingTerlihat = soal?.rating ?? null;
@@ -86,6 +89,16 @@ export default function PanelTekaTeki({
         </TombolAksi>
       </div>
 
+      {/* Tampilan depan Kilat dari WebCatur/ChessClub: kartu radio 3/5 menit.
+          Hanya tampilan yang diambil; jam dan penilaian tetap dari open-chess. */}
+      {sesi.rush ? (
+        <PemilihDurasiKilat
+          t={t}
+          durasi={sesi.rush.durasi}
+          onUbah={(menit) => onDurasiKilat?.(menit)}
+        />
+      ) : null}
+
       {bukaPengaturan ? <PengaturanTekaTeki prefs={prefs} t={t} temaTersedia={sesi.temaTersedia} /> : null}
 
       {/* Empat kartu statistik (mono) — rantai memakai ikon api.
@@ -100,7 +113,13 @@ export default function PanelTekaTeki({
               nada={sesi.sisaPukulan === 0 ? "text-lossRed" : "text-foreground"}
             />
             <Kartu label={t("tekaTeki.panel.terbaik")} nilai={String(sesi.rush.terbaik)} />
-            <Kartu label={t("tekaTeki.panel.rating")} nilai={ratingTampil} />
+            {/* Jam sesi menggantikan rating soal: yang dikejar pemain adalah
+                waktu, bukan rating soal seperti di latihan biasa. */}
+            <Kartu
+              label={t("tekaTeki.panel.waktu")}
+              nilai={formatSisaWaktu(sesi.rush.sisaDetik)}
+              nada={sesi.rush.sisaDetik <= 15 ? "text-lossRed" : "text-foreground"}
+            />
           </>
         ) : sesi.bertahan ? (
           <>

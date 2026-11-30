@@ -80,14 +80,31 @@ Mode `rating` tidak memakai `panelTekaTeki.jsx`: ia punya panel sendiri di
 rating pemain + delta di header, satu blok status, metadata soal (rating/tema),
 riwayat ringkas, serta tombol yang berganti menurut tahap (Petunjuk/Lihat solusi
 saat bermain; Soal berikutnya/Ulangi/Analisa saat selesai). Sumber soal dikunci
-ke `skakmat` oleh mode, jadi tidak bisa berpindah ke harian yang tanpa rating.
+ke `rating` oleh mode (`teka-teki-rating.json`), jadi tidak bisa berpindah ke
+harian yang tanpa rating.
+
+Perilaku yang diadopsi dari `usePuzzle.ts`/`PuzzleRated.tsx`:
+
+- Lawan membuka langkah pertama (`soal.pembuka`) setelah jeda 550 ms sebelum
+  pewaktu pemain dimulai. Konvensi ini hanya berlaku untuk sumber `rating`;
+  tiga sumber lain tetap "pemain jalan lebih dulu".
+- Langkah salah ditampilkan merah di petak tujuan selama 650 ms, lalu FEN
+  dikembalikan (snap back). Riwayat tetap mencatat `failed`, tetapi tombol
+  Next/Retry/Analyze **tidak** muncul: soal belum selesai dan pemain boleh
+  mencoba lagi.
+- Langkah benar disorot hijau, balasan lawan mengikuti setelah 380 ms, dan
+  soal selesai **tidak** berpindah otomatis — pemain memilih sendiri tombol
+  Next/Retry/Analyze.
+- Hasil rating baru dicatat saat soal tuntas (`finish()`), bukan saat bidak
+  salah tampil. Bila pemain salah lalu tetap menyelesaikan jalur, panel tetap
+  menampilkan "Selesai!" tetapi rating menilainya gagal (`failed=true`).
 
 Aturan ratingnya: satu soal hanya menggerakkan rating sekali — id soal disimpan
 di `riwayatRating.js` dan dipakai sebagai daftar `seenIds` saat memilih soal,
-termasuk setelah layar dibuka ulang. Petunjuk/lihat solusi menandai soal salah
-tetapi **tidak** dihitung sebagai hasil rated. Bila jendela ±150 tidak punya
-soal, `pilihSoalRating` melebarkannya bertahap (±300, ±600, lalu seluruh
-rentang) sambil tetap melewati soal lama.
+termasuk setelah layar dibuka ulang. Petunjuk/lihat solusi menandai soal terbantu
+dan **tidak** menggerakkan rating. Bila jendela ±150 tidak punya soal,
+`pilihSoalRating` melebarkannya bertahap (±300, ±600, lalu seluruh rentang)
+sambil tetap melewati soal lama.
 
 **Pintu masuk hanya di beranda Papan** — tidak ada item di bilah nav kiri,
 persis En Croissant yang membuka puzzle dari beranda, bukan menaruhnya sebagai
@@ -158,6 +175,7 @@ oleh `muatSoal()` (skema lengkap: `public/data/README.md`):
 | Sumber | Berkas | Jumlah | Filter rating/tema |
 | --- | --- | --- | --- |
 | Skakmat | `teka-teki.json` | 5.486 soal | diterapkan penuh (rating 600–2567, 50 tema) |
+| Rating | `teka-teki-rating.json` | 240 soal | dikunci mode Soal Rating; tidak ada di pemilih sumber |
 | Video | `teka-teki-video.json` | 6.551 soal (1.681 bertautan video) | diterapkan penuh (rating 700–2380, 9 tema) |
 | Harian | `teka-teki-harian/<tahun>.json` | 7.097 soal 2007–2026 | **dilewati** — data harian tidak punya rating/tema |
 
@@ -216,9 +234,11 @@ tombol gigi di kepala panel membuka panel pengaturan (pola En Croissant).
   Wawasan). Kepala penjelasan di dalam layar dihapus — pemain sudah paham main,
   jadi cukup tab; judul tetap ada sebagai `h1 sr-only` untuk pembaca layar.
   Kunjungan fitur kini dicatat ke "File Terbaru" (`FITUR_DICATAT`).
-- **Perbaikan pihak pemain** (selesai): pihak pemain = giliran FEN dan
-  `langkah[0]` milik pemain; sebelumnya langkah pertama dimainkan otomatis
-  sebagai "pembuka lawan" sehingga soal "Mate in One" tampil sudah skakmat.
+- **Perbaikan pihak pemain** (selesai): pada sumber `skakmat`/`video`/`harian`,
+  pihak pemain = giliran FEN dan `langkah[0]` milik pemain; sebelumnya langkah
+  pertama dimainkan otomatis sebagai "pembuka lawan" sehingga soal "Mate in One"
+  tampil sudah skakmat. Pengecualian disengaja untuk sumber `rating`, yang
+  memang berkonvensi FEN sebelum langkah lawan (lihat bagian panel rating).
 - **Perbaikan audit** (selesai): filter rating/tema dilewati untuk sumber harian
   (sebelumnya sumber Harian kosong pada rentang bawaan); skakmat alternatif
   tidak lagi mengirim balasan ilegal dan daftar langkah menampilkan jalur nyata;

@@ -62,8 +62,14 @@ function IkonStatus({ nama }) {
  * sama persis untuk semua latihan.
  */
 function PanelSoalRating({ t, sesi, rating, attempts, onAnalisa, onSertakanSeen, bisaSertakanSeen }) {
-  const { soal, status, belumSelesai, dibantu, pesan, memuat, solusiBerjalan } = sesi;
-  const selesai = !!soal && (status !== STATUS_SOAL.BELUM || !belumSelesai || solusiBerjalan);
+  const {
+    soal, status, belumSelesai, dibantu, pesan, memuat, solusiBerjalan,
+    pembukaBerjalan, salahSementara, indeks,
+  } = sesi;
+  // Tombol akhir (Next/Retry/Analyze) hanya muncul setelah soal benar-benar
+  // tuntas. Salah langkah pada Rated puzzles bersifat sementara: bidak kembali
+  // ke posisi semula dan pemain boleh mencoba lagi, jadi belum "selesai".
+  const selesai = !!soal && !belumSelesai;
   const delta = rating.deltaTerakhir;
   const giliran = soal?.pihak === "b" ? t("tekaTeki.panel.giliranHitam") : t("tekaTeki.panel.giliranPutih");
 
@@ -85,10 +91,25 @@ function PanelSoalRating({ t, sesi, rating, attempts, onAnalisa, onSertakanSeen,
     statusJudul = !belumSelesai ? t("tekaTeki.rating.status.selesai") : t("tekaTeki.rating.status.benar");
     statusDetail = !belumSelesai ? t("tekaTeki.rating.status.selesaiDetail") : giliran;
     statusIkon = "check";
-  } else if (status === STATUS_SOAL.SALAH) {
-    statusJudul = dibantu ? t("tekaTeki.rating.status.terbantu") : t("tekaTeki.rating.status.salah");
-    statusDetail = dibantu ? t("tekaTeki.rating.status.terbantuDetail") : t("tekaTeki.pesan.salah");
+  } else if (pembukaBerjalan) {
+    statusJudul = t("tekaTeki.rating.status.menunggu");
+    statusDetail = t("tekaTeki.rating.status.menungguDetail");
+  } else if (status === STATUS_SOAL.SALAH && dibantu) {
+    statusJudul = t("tekaTeki.rating.status.terbantu");
+    statusDetail = t("tekaTeki.rating.status.terbantuDetail");
     statusIkon = "cross";
+  } else if (status === STATUS_SOAL.SALAH && salahSementara) {
+    statusJudul = t("tekaTeki.rating.status.salah");
+    statusDetail = t("tekaTeki.pesan.salah");
+    statusIkon = "cross";
+  } else if (status === STATUS_SOAL.SALAH) {
+    // Riwayat tetap salah, tetapi bidak sudah kembali: panel membuka giliran
+    // lagi seperti `status: 'playing'` pada usePuzzle.ts. Pesan "coba lagi"
+    // hanya berlaku sebelum langkah benar pertama — setelah itu jalur sudah
+    // maju dan pesannya kembali menjadi "temukan langkah terbaik".
+    const sebelumLangkah = indeks <= (soal?.pembuka ? 1 : 0);
+    statusJudul = t("tekaTeki.rating.status.giliran");
+    statusDetail = sebelumLangkah ? t("tekaTeki.rating.status.cobaLagi") : t("tekaTeki.rating.status.cari");
   }
 
   const tombolSekunder =
@@ -245,6 +266,7 @@ export default function TekaTeki({ onAnalisa }) {
     modeRentetan: isRentetan,
     modeHarian: isHarian,
     modeKesalahan: isKesalahan,
+    modeRating: isRating,
     tanggalHarian: isHarian ? tanggalHariIni : "",
     ratingPemain: rating.rating.rating,
   });
@@ -255,14 +277,18 @@ export default function TekaTeki({ onAnalisa }) {
   ], [t]);
 
   const jejak = useMemo(
-    () => buatJejak(sesi.soal, sesi.indeks, sesi.langkahNyata),
-    [sesi.soal, sesi.indeks, sesi.langkahNyata],
+    () => buatJejak(sesi.soal, sesi.indeks, sesi.langkahNyata, {
+      pembukaDimainkan: sesi.pembukaSelesai,
+    }),
+    [sesi.soal, sesi.indeks, sesi.langkahNyata, sesi.pembukaSelesai],
   );
   /*
-   * Rating hanya dicatat SEKALI untuk tiap soal: begitu soal dinilai (benar atau
-   * salah), hasilnya menggeser rating; soal baru mengosongkan penanda ini.
-   * Penjaga `soalTercatat` memakai id soal, bukan status, supaya meninjau
-   * riwayat atau memutar solusi tidak menghitung soal yang sama dua kali.
+   * Rating hanya dicatat SEKALI untuk tiap soal, dan pada mode rating baru
+   * setelah soal benar-benar tuntas (paritas `finish()` pada Rated puzzles).
+   * Salah langkah hanya memutar bidak kembali: belum ada hasil rating sampai
+   * pemain menuntaskan jalur atau memakai solusi. Penjaga `soalTercatat`
+   * memakai id soal, bukan status, supaya meninjau riwayat atau memutar solusi
+   * tidak menghitung soal yang sama dua kali.
    */
   const soalTercatat = useRef(null);
   // Cermin riwayat permanen. Mode rating memakainya sebagai sumber kebenaran:
@@ -272,15 +298,22 @@ export default function TekaTeki({ onAnalisa }) {
   useEffect(() => {
     const soal = sesi.soal;
     if (!soal || sesi.status === STATUS_SOAL.BELUM) return;
+    // Rated puzzles merekam saat `finish`, bukan begitu langkah salah tampil.
+    // Snapback mengembalikan bidak dan status ke giliran, jadi rating masih
+    // menunggu: hanya jalur tuntas / solusi yang mengakhiri soal.
+    if (isRating && sesi.belumSelesai) return;
     if (isRating) {
       if (attemptsRef.current.some((entri) => entri.id === soal.id)) return;
     } else if (soalTercatat.current === soal.id) return;
     soalTercatat.current = soal.id;
-    const benar = sesi.status === STATUS_SOAL.BENAR;
+    // `pernahSalah` menggantikan failed=true pada usePuzzle.ts: menyelesaikan
+    // jalur setelah satu kesalahan tetap dinilai gagal untuk rating.
+    const gagal = isRating && (sesi.pernahSalah || sesi.dibantu);
+    const benar = sesi.status === STATUS_SOAL.BENAR && !gagal;
     const sebelum = rating.rating.rating;
-    // Petunjuk / lihat solusi menandai soal sebagai salah, tetapi bukan hasil
-    // bersih: rating tidak bergerak (paritas Rated puzzles). Attempt tetap
-    // disimpan supaya soalnya tidak muncul lagi sebagai soal baru.
+    // Petunjuk / lihat solusi menandai soal terbantu dan rating tidak bergerak.
+    // Kesalahan biasa TETAP berating: bila pemain salah lalu menuntaskan jalur,
+    // hasilnya gagal dan rating turun (paritas failed=true pada Rated puzzles).
     const terhitung = !isRating || !sesi.dibantu;
     const delta = terhitung ? rating.catatHasil(soal, benar) : 0;
     if (isRating) {
@@ -294,10 +327,10 @@ export default function TekaTeki({ onAnalisa }) {
         waktuTanda: Date.now(),
       }));
     }
-    // `rating` dan `sesi` sengaja tidak jadi dependensi: objeknya berubah tiap
-    // render, sedangkan yang menentukan pencatatan hanya soal dan statusnya.
+    // Objek `rating`/`sesi` berubah tiap render, jadi yang dipakai sebagai
+    // dependensi hanya field penentu hasil — bukan objeknya.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sesi.soal?.id, sesi.status, isRating]);
+  }, [sesi.soal?.id, sesi.status, sesi.belumSelesai, sesi.pernahSalah, sesi.dibantu, isRating]);
   // Soal baru membuka kembali pencatatan dan menyembunyikan selisih lama.
   useEffect(() => {
     rating.lupakanDelta();
@@ -352,6 +385,8 @@ export default function TekaTeki({ onAnalisa }) {
             ukuran={ukuran}
             onLangkah={sesi.mainkan}
             petunjuk={sesi.petunjuk}
+            kesalahan={sesi.sorotSalah}
+            sorotBenar={sesi.sorotBenar}
             langkahAkhir={langkahAkhir}
             terkunci={terkunci}
           />

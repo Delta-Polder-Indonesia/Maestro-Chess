@@ -34,6 +34,9 @@ export const tekaTeki = {
     status: {
       giliran: "Your turn",
       cari: "Find the best move.",
+      cobaLagi: "The piece is back where it started — try another move.",
+      menunggu: "Opponent opens the puzzle…",
+      menungguDetail: "Wait for the first move, then find the answer.",
       benar: "Good, keep going",
       selesai: "Solved!",
       selesaiDetail: "Puzzle finished. Move on to the next one.",

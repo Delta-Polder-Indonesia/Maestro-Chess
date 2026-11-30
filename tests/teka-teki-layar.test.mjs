@@ -25,6 +25,14 @@ const require = createRequire(import.meta.url);
 const { act } = TestRenderer;
 const baca = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 
+// Riwayat Soal Rating diganti memori kosong: layar tidak boleh bergantung pada
+// localStorage mesin uji, dan tes ini tidak menguji penilaian rating.
+const riwayatRatingKosong = {
+  bacaAttempts: () => [],
+  catatAttempt: (lama) => lama,
+  seenIds: () => [],
+};
+
 function kompilasi(path, dependencies = {}) {
   const filename = new URL(path, import.meta.url);
   const out = ts.transpileModule(readFileSync(filename, "utf8"), {
@@ -33,9 +41,16 @@ function kompilasi(path, dependencies = {}) {
   }).outputText;
   const factory = runInThisContext(`(function (require, module, exports) {\n${out}\n})`);
   const result = { exports: {} };
+  // Pemilih soal rating dipakai hook walau mode rating tidak aktif: modul itu
+  // sudah diimpor sebagai ESM di atas, jadi cukup disuntikkan ke semua kompilasi.
+  const semuaDependencies = {
+    "./modeLatihan.js": pilihanMode,
+    "./logika/riwayatRating.js": riwayatRatingKosong,
+    ...dependencies,
+  };
   factory((id) => {
     if (id === "react" || id === "react/jsx-runtime") return require(id);
-    if (id in dependencies) return dependencies[id];
+    if (id in semuaDependencies) return semuaDependencies[id];
     throw new Error(`Unexpected dependency: ${id}`);
   }, result, result.exports);
   return result.exports;

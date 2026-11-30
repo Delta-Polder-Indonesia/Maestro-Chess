@@ -26,6 +26,10 @@ export const tekaTeki = {
     pengaturan: "Pengaturan latihan", ulangSoal: "Ulangi soal ini",
     ratingPemain: "Rating Anda",
   },
+  kilat: {
+    durasiLabel: "Durasi permainan",
+    menitSingkat: "menit",
+  },
   // Panel khusus "Soal Rating": status dan tombolnya mengikuti alur Rated
   // puzzles, berbeda dari panel generik enam mode lainnya.
   rating: {
@@ -35,6 +39,9 @@ export const tekaTeki = {
     status: {
       giliran: "Giliran Anda",
       cari: "Temukan langkah terbaik.",
+      cobaLagi: "Bidak kembali ke posisi semula — coba langkah lain.",
+      menunggu: "Lawan membuka soal…",
+      menungguDetail: "Tunggu langkah pertama, lalu temukan jawabannya.",
       benar: "Bagus, lanjutkan",
       selesai: "Selesai!",
       selesaiDetail: "Soal ini selesai. Lanjut ke soal berikutnya.",
