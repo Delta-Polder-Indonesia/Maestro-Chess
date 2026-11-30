@@ -387,57 +387,62 @@ export default function TekaTeki({ onAnalisa }) {
       <div className="-mr-3 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto sm:-mr-5 lg:flex-row lg:overflow-hidden">
         {isKilat && preGameRush ? (
           <div className="flex min-h-screen flex-col bg-[#262421] text-gray-200 font-sans select-none lg:h-screen lg:overflow-hidden">
-            <div className="flex flex-1 items-center justify-center p-6">
-              <div className="w-full max-w-md">
-                <div className="flex items-center gap-3">
-                  <span className="text-2xl">🧩</span>
-                    <div>
-                    <div className="text-2xl font-extrabold text-white">
+            <header className="flex flex-1 items-center px-8 lg:px-12 border-b border-[#363236]">
+              <div className="w-full max-w-5xl mx-auto">
+                <div className="flex items-center gap-5">
+                  <span className="text-4xl">🧩</span>
+                  <div>
+                    <div className="text-4xl font-extrabold text-white tracking-tight">
                       {t("tekaTeki.rush.judul")}
                     </div>
-                    <p className="text-sm text-slate-400">
+                    <p className="text-lg text-slate-400 mt-1">
                       {t("tekaTeki.rush.tagline")}
                     </p>
                   </div>
                 </div>
-                <p className="mt-8 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-                  {t("tekaTeki.rush.durasiLabel")}
-                </p>
-                <div className="mt-3 flex gap-3">
-                  {[3, 5].map((menit) => {
-                    const aktif = durasiRush === menit;
-                    return (
-                      <label
-                        key={menit}
-                        className={`flex-1 cursor-pointer rounded-md border-2 px-4 py-3 text-center text-2xl font-extrabold tabular-nums transition ${
-                          aktif
-                            ? "border-[#81b64c] text-[#b8dc8e]"
-                            : "border-[#363236] text-slate-300 hover:border-slate-500"
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="durasiRush"
-                          value={menit}
-                          checked={aktif}
-                          onChange={() => setDurasiRush(menit)}
-                          className="sr-only"
-                        />
-                        {menit}
-                        <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                          {t("tekaTeki.rush.menitSingkat")}
-                        </span>
-                      </label>
-                    );
-                  })}
+              </div>
+            </header>
+            <div className="flex-1 flex items-center justify-center p-10 lg:p-16">
+              <div className="w-full max-w-5xl mx-auto flex flex-col lg:flex-row gap-10 items-start lg:items-center">
+                <div className="flex-1 flex flex-col gap-5">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                    {t("tekaTeki.rush.durasiLabel")}
+                  </p>
+                  <div className="flex gap-5">
+                    {[3, 5].map((menit) => {
+                      const aktif = durasiRush === menit;
+                      const kelasDasar = "cursor-pointer rounded-md border-2 px-8 py-5 text-center text-3xl font-extrabold tabular-nums";
+                      const kelas = aktif
+                        ? kelasDasar + " border-[#81b64c] text-[#b8dc8e]"
+                        : kelasDasar + " border-[#363236] text-slate-300 hover:border-slate-500";
+                      return (
+                        <label key={menit} className={kelas}>
+                          <input
+                            type="radio"
+                            name="durasiRush"
+                            value={menit}
+                            checked={aktif}
+                            onChange={() => setDurasiRush(menit)}
+                            className="sr-only"
+                          />
+                          {menit}
+                          <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                            {t("tekaTeki.rush.menitSingkat")}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={mulaiRush}
-                  className="mt-6 w-full rounded-lg bg-[#81b64c] py-3.5 text-sm font-bold uppercase tracking-[0.14em] text-[#1e1c18] transition hover:bg-[#92c45f] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#81b64c]/60 disabled:opacity-50"
-                >
-                  {t("tekaTeki.rush.mulai")}
-                </button>
+                <div className="flex-1">
+                  <button
+                    type="button"
+                    onClick={mulaiRush}
+                    className="w-full rounded-xl bg-[#81b64c] py-5 text-base font-bold uppercase tracking-[0.14em] text-[#1e1c18] transition hover:bg-[#92c45f] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#81b64c]/60 disabled:opacity-50"
+                  >
+                    {t("tekaTeki.rush.mulai")}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
