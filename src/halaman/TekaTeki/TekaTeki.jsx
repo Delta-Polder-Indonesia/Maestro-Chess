@@ -387,34 +387,45 @@ export default function TekaTeki({ onAnalisa }) {
       <div className="-mr-3 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto sm:-mr-5 lg:flex-row lg:overflow-hidden">
         {isKilat && preGameRush ? (
           <div className="flex min-h-0 flex-1 flex-col bg-[#262421] text-gray-200 font-sans select-none">
-            <header className="flex shrink-0 items-center px-8 lg:px-12 border-b border-[#363236]">
-              <div className="w-full max-w-5xl mx-auto">
-                <div className="flex items-center gap-5">
-                  <span className="text-4xl">🧩</span>
-                  <div>
-                    <div className="text-4xl font-extrabold text-white tracking-tight">
-                      {t("tekaTeki.rush.judul")}
-                    </div>
-                    <p className="text-lg text-slate-400 mt-1">
-                      {t("tekaTeki.rush.tagline")}
-                    </p>
-                  </div>
+            <header className="flex shrink-0 items-center gap-5 sm:gap-7 mb-8 sm:mb-12 px-6 sm:px-10">
+              <div className="flex-shrink-0 w-16 h-16 sm:w-24 sm:h-24 flex items-center justify-center">
+                <svg viewBox="0 0 64 64" className="w-full h-full drop-shadow-lg" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M10 34L32 48L54 34V40L32 54L10 40V34Z" fill="#B84B14"/>
+                  <path d="M32 48L54 34V40L32 54V48Z" fill="#9A3B0C"/>
+                  <path d="M32 16L54 30L32 44L10 30L32 16Z" fill="#F27927"/>
+                  <ellipse cx="21" cy="37" rx="4.5" ry="3" transform="rotate(32 21 37)" fill="#262421"/>
+                  <ellipse cx="44" cy="22" rx="4.5" ry="3.2" transform="rotate(32 44 22)" fill="#FF9442"/>
+                  <path d="M39.8 22.8C40.5 24.5 43.2 25.6 45.8 25.1C47.2 24.8 48.2 23.8 48.2 22.6V24.5C48.2 26.2 46.2 27.5 43.8 27.3C41.5 27.1 39.8 25.7 39.8 24V22.8Z" fill="#C95618"/>
+                  <ellipse cx="21" cy="21.5" rx="4.5" ry="3.2" transform="rotate(-32 21 21.5)" fill="#FF9442"/>
+                  <path d="M16.8 22.2C17.2 24.1 19.5 25.3 22.1 24.9C23.8 24.6 25.1 23.6 25.2 22.3V24.2C25.2 25.9 23.2 27.2 20.8 27C18.5 26.8 16.8 25.4 16.8 23.7V22.2Z" fill="#C95618"/>
+                  <path d="M11 30L32 16.8L53 30" stroke="#FFA159" strokeWidth={1} strokeOpacity={0.6}/>
+                </svg>
+              </div>
+              <div className="flex flex-col">
+                <div className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
+                  {t("tekaTeki.rush.judul")}
                 </div>
+                <p className="text-base sm:text-xl text-[#9e9b95] mt-1.5 sm:mt-2 leading-snug">
+                  {t("tekaTeki.rush.tagline")}
+                </p>
               </div>
             </header>
-            <div className="flex-1 flex items-center justify-center p-6 lg:p-10">
-              <div className="w-full max-w-5xl mx-auto flex flex-col lg:flex-row gap-8 items-start lg:items-center">
-                <div className="flex-1 flex flex-col gap-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+            <div className="flex-1 flex items-center justify-center p-6 sm:p-10">
+              <div className="w-full max-w-3xl mx-auto">
+                <section className="mb-8 sm:mb-12">
+                  <h2 className="text-xs sm:text-sm font-bold uppercase tracking-[0.1em] text-[#9e9b95] mb-4 sm:mb-5">
                     {t("tekaTeki.rush.durasiLabel")}
-                  </p>
-                  <div className="flex gap-5">
+                  </h2>
+                  <div className="grid grid-cols-2 gap-4 sm:gap-7" role="radiogroup" aria-label={t("tekaTeki.rush.durasiLabel")}>
                     {[3, 5].map((menit) => {
                       const aktif = durasiRush === menit;
-                      const kelasDasar = "cursor-pointer rounded-md border-2 px-8 py-5 text-center text-3xl font-extrabold tabular-nums";
+                      const kelasDasar = "cursor-pointer rounded-xl border-2 px-6 py-8 sm:py-12 flex flex-col items-center justify-center transition-colors duration-150";
                       const kelas = aktif
-                        ? kelasDasar + " border-[#81b64c] text-[#b8dc8e]"
-                        : kelasDasar + " border-[#363236] text-slate-300 hover:border-slate-500";
+                        ? kelasDasar + " border-[#81b64c] bg-[#2e3229] text-[#81b64c]"
+                        : kelasDasar + " border-[#3c3a36] bg-[#302e2b] text-white hover:border-[#4d4b46] hover:bg-[#363430]";
+                      const kelasAngka = aktif
+                        ? "text-4xl sm:text-6xl font-extrabold leading-none mb-2 sm:mb-3 text-[#81b64c]"
+                        : "text-4xl sm:text-6xl font-extrabold leading-none mb-2 sm:mb-3 text-white";
                       return (
                         <label key={menit} className={kelas}>
                           <input
@@ -425,24 +436,24 @@ export default function TekaTeki({ onAnalisa }) {
                             onChange={() => setDurasiRush(menit)}
                             className="sr-only"
                           />
-                          {menit}
-                          <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                          <span className={kelasAngka}>
+                            {menit}
+                          </span>
+                          <span className="text-xs sm:text-sm font-bold uppercase tracking-[0.08em] text-[#9e9b95]">
                             {t("tekaTeki.rush.menitSingkat")}
                           </span>
                         </label>
                       );
                     })}
                   </div>
-                </div>
-                <div className="flex-1">
-                  <button
-                    type="button"
-                    onClick={mulaiRush}
-                    className="w-full rounded-xl bg-[#81b64c] py-4 text-base font-bold uppercase tracking-[0.14em] text-[#1e1c18] transition hover:bg-[#92c45f] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#81b64c]/60 disabled:opacity-50"
-                  >
-                    {t("tekaTeki.rush.mulai")}
-                  </button>
-                </div>
+                </section>
+                <button
+                  type="button"
+                  onClick={mulaiRush}
+                  className="w-full py-5 sm:py-6 px-8 rounded-xl font-extrabold text-lg sm:text-2xl tracking-[0.05em] uppercase bg-[#81b64c] text-[#1e1c18] shadow-[0_6px_0_#5d8734] transition-all duration-120 ease-in hover:bg-[#8ec456] active:translate-y-[3px] active:shadow-[0_3px_0_#5d8734] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#81b64c]/60 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {t("tekaTeki.rush.mulai")}
+                </button>
               </div>
             </div>
           </div>
