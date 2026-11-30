@@ -26,6 +26,26 @@ export const tekaTeki = {
     pengaturan: "Pengaturan latihan", ulangSoal: "Ulangi soal ini",
     ratingPemain: "Rating Anda",
   },
+  // Panel khusus "Soal Rating": status dan tombolnya mengikuti alur Rated
+  // puzzles, berbeda dari panel generik enam mode lainnya.
+  rating: {
+    judul: "Soal Rating",
+    keterangan: "Soal mengikuti rating Anda; hasilnya mengubah rating.",
+    ratingSoal: "Rating soal",
+    status: {
+      giliran: "Giliran Anda",
+      cari: "Temukan langkah terbaik.",
+      benar: "Bagus, lanjutkan",
+      selesai: "Selesai!",
+      selesaiDetail: "Soal ini selesai. Lanjut ke soal berikutnya.",
+      salah: "Belum tepat",
+      terbantu: "Terbantu",
+      terbantuDetail: "Petunjuk atau solusi dipakai — rating tidak berubah.",
+    },
+    riwayat: "Riwayat rating",
+    sertakanSeen: "Sertakan soal yang sudah pernah dikerjakan",
+    soalBerikutnya: "Soal berikutnya",
+  },
   langkah: {
     judul: "Daftar langkah", kosong: "Belum ada langkah dimainkan.",
     awal: "Ke awal", sebelum: "Langkah sebelumnya", berikut: "Langkah berikutnya", akhir: "Ke akhir",
