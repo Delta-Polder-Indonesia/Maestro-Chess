@@ -59,7 +59,7 @@ function renderPapan(dictionary, handlers = {}, work = { siap: true, tersedia: t
     "./PanelLayar.jsx": { default: ({ children }) => React.createElement("section", null, children) },
     "./daftarPekerjaan.jsx": { default: Daftar },
     "../../../TekaTeki/komponen/kartuModeTekaTeki.jsx": { default: KartuMode },
-    "../../../TekaTeki/logika/modeTekaTeki.js": {
+    "../../../TekaTeki/Teka-Teki/modeTekaTeki.js": {
       MODE_TEKA_TEKI,
       adaModeSiap: (daftar = MODE_TEKA_TEKI) => daftar.some((m) => !m.segera),
       KUNCI_GRUP_TEKA_TEKI: {
@@ -552,14 +552,14 @@ function renderPapanAsli(dictionary, handlers = {}) {
     "../../../../modul/pekerjaan/index.js": { daftarRiwayat, KUNCI_FITUR, usePekerjaan: () => ({ siap: true, tersedia: true, menyimpan: false, daftar: [], aktif: {} }) },
   });
   const Kartu = compile("../src/halaman/TekaTeki/komponen/kartuModeTekaTeki.jsx", {});
-  const daftarMode = compile("../src/halaman/TekaTeki/logika/modeTekaTeki.js", {}, "MODE_TEKA_TEKI");
-  const siap = compile("../src/halaman/TekaTeki/logika/modeTekaTeki.js", {}, "adaModeSiap");
-  const kunciGrup = compile("../src/halaman/TekaTeki/logika/modeTekaTeki.js", {}, "KUNCI_GRUP_TEKA_TEKI");
+  const daftarMode = compile("../src/halaman/TekaTeki/Teka-Teki/modeTekaTeki.js", {}, "MODE_TEKA_TEKI");
+  const siap = compile("../src/halaman/TekaTeki/Teka-Teki/modeTekaTeki.js", {}, "adaModeSiap");
+  const kunciGrup = compile("../src/halaman/TekaTeki/Teka-Teki/modeTekaTeki.js", {}, "KUNCI_GRUP_TEKA_TEKI");
   const Papan = compile("../src/halaman/Analisa/komponen/nav/layarPapan.jsx", {
     "./PanelLayar.jsx": { default: ({ children }) => React.createElement("section", null, children) },
     "./daftarPekerjaan.jsx": { default: Daftar },
     "../../../TekaTeki/komponen/kartuModeTekaTeki.jsx": { default: Kartu },
-    "../../../TekaTeki/logika/modeTekaTeki.js": { MODE_TEKA_TEKI: daftarMode, adaModeSiap: siap, KUNCI_GRUP_TEKA_TEKI: kunciGrup },
+    "../../../TekaTeki/Teka-Teki/modeTekaTeki.js": { MODE_TEKA_TEKI: daftarMode, adaModeSiap: siap, KUNCI_GRUP_TEKA_TEKI: kunciGrup },
     "../../../../lib/i18n.jsx": i18n,
   });
   return TestRenderer.create(React.createElement(Papan, handlers));

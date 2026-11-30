@@ -10,7 +10,7 @@ import test from "node:test";
 import {
   buatAwalRush, catatBenar, catatSalah, resetRush, rushSelesai, sisaPukulan,
   JUMLAH_PUKULAN,
-} from "../src/halaman/TekaTeki/logika/modeKilat.js";
+} from "../src/halaman/TekaTeki/Teka-Teki Kilat/modeKilat.js";
 
 test("konstanta: 3 pukulan sebelum game over", () => {
   assert.equal(JUMLAH_PUKULAN, 3);

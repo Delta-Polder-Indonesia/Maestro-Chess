@@ -210,7 +210,7 @@ test("modul rating tetap murni: tanpa React, DOM, atau jaringan", () => {
 
 test("rating tersimpan dibaca kembali, dan data rusak jatuh ke rating awal", async () => {
   const { bacaRatingPemain, simpanRatingPemain, ratingAwal } = await import(
-    "../src/halaman/TekaTeki/logika/ratingPemain.js"
+"../src/halaman/TekaTeki/Soal Rating/ratingPemain.js"
   );
   const simpan = new Map();
   const tulisKe = (k, v) => simpan.set(k, v);
@@ -234,14 +234,14 @@ test("rating tersimpan dibaca kembali, dan data rusak jatuh ke rating awal", asy
 });
 
 test("penyimpanan yang diblokir tidak menghentikan latihan", async () => {
-  const { simpanRatingPemain, catatDelta } = await import("../src/halaman/TekaTeki/logika/ratingPemain.js");
+  const { simpanRatingPemain, catatDelta } = await import("../src/halaman/TekaTeki/Soal Rating/ratingPemain.js");
   const gagal = () => { throw new Error("storage diblokir"); };
   assert.doesNotThrow(() => simpanRatingPemain({ rating: 1500, rd: 80, vol: 0.06 }, gagal));
   assert.doesNotThrow(() => catatDelta([], { delta: 5, dari: 1500, ke: 1505 }, gagal));
 });
 
 test("soal tanpa rating tidak menggerakkan rating pemain", async () => {
-  const { hitungRatingSetelahSoal } = await import("../src/halaman/TekaTeki/logika/ratingPemain.js");
+  const { hitungRatingSetelahSoal } = await import("../src/halaman/TekaTeki/Soal Rating/ratingPemain.js");
   const awal = { rating: 1500, rd: 100, vol: 0.06, main: 3 };
   for (const soal of [{}, { rating: null }, { rating: 0 }, { rating: "abc" }]) {
     const hasil = hitungRatingSetelahSoal(awal, soal, true);
@@ -254,7 +254,7 @@ test("soal tanpa rating tidak menggerakkan rating pemain", async () => {
 });
 
 test("riwayat perubahan rating dipotong dan diurutkan terbaru dulu", async () => {
-  const { catatDelta, bacaDelta, MAKS_DELTA } = await import("../src/halaman/TekaTeki/logika/ratingPemain.js");
+  const { catatDelta, bacaDelta, MAKS_DELTA } = await import("../src/halaman/TekaTeki/Soal Rating/ratingPemain.js");
   const simpan = new Map();
   const tulisKe = (k, v) => simpan.set(k, v);
   let riwayat = [];
@@ -308,11 +308,11 @@ test("setiap hasil menampilkan selisih rating, bukan hanya yang pertama", async 
   };
 
   const simpan = { bacaTeks: (k, b) => (berkas.has(k) ? berkas.get(k) : b), tulis: (k, v) => berkas.set(k, String(v)) };
-  const ratingPemain = kompilasi("../src/halaman/TekaTeki/logika/ratingPemain.js", {
+  const ratingPemain = kompilasi("../src/halaman/TekaTeki/Soal Rating/ratingPemain.js", {
     "../../../modul/sesi/preferensi.js": simpan,
     "../../../modul/tekaTeki/index.js": modul,
   });
-  const hook = kompilasi("../src/halaman/TekaTeki/logika/useRatingTekaTeki.js", {
+  const hook = kompilasi("../src/halaman/TekaTeki/Soal Rating/useRatingTekaTeki.js", {
     "./ratingPemain.js": ratingPemain,
   }).default;
 
