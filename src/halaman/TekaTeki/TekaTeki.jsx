@@ -386,50 +386,60 @@ export default function TekaTeki({ onAnalisa }) {
           ada pada panel kanan — kontainer luar tidak perlu menyisihkan ruang. */}
       <div className="-mr-3 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto sm:-mr-5 lg:flex-row lg:overflow-hidden">
         {isKilat && preGameRush ? (
-          <div className="flex flex-col items-center justify-center min-h-[560px] gap-6 lg:min-h-0 lg:flex-1 px-4 lg:px-0">
-            <div className="flex flex-col items-center text-center gap-2">
-              <div className="flex items-center gap-2">
-                <span className="text-2xl">🧩</span>
-                <h2 className="text-xl font-bold text-foreground">{t("tekaTeki.rush.judul")}</h2>
-              </div>
-              <p className="text-[12px] text-foregroundGrey max-w-xs">
-                Berapa banyak soal skakmat yang bisa kamu pecahkan?
-              </p>
-            </div>
-            <div className="flex flex-col items-center gap-3 w-full max-w-xs">
-              <span className="text-[10px] uppercase tracking-wider text-foregroundGrey">
-                Durasi permainan
-              </span>
-              <div className="flex gap-2 w-full">
+          <div className="flex min-h-screen flex-col bg-[#262421] text-gray-200 font-sans select-none lg:h-screen lg:overflow-hidden">
+            <div className="flex flex-1 items-center justify-center p-6">
+              <div className="w-full max-w-md">
+                <div className="flex items-center gap-3">
+                  <span className="text-2xl">🧩</span>
+                    <div>
+                    <div className="text-2xl font-extrabold text-white">
+                      {t("tekaTeki.rush.judul")}
+                    </div>
+                    <p className="text-sm text-slate-400">
+                      {t("tekaTeki.rush.tagline")}
+                    </p>
+                  </div>
+                </div>
+                <p className="mt-8 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                  {t("tekaTeki.rush.durasiLabel")}
+                </p>
+                <div className="mt-3 flex gap-3">
+                  {[3, 5].map((menit) => {
+                    const aktif = durasiRush === menit;
+                    return (
+                      <label
+                        key={menit}
+                        className={`flex-1 cursor-pointer rounded-md border-2 px-4 py-3 text-center text-2xl font-extrabold tabular-nums transition ${
+                          aktif
+                            ? "border-[#81b64c] text-[#b8dc8e]"
+                            : "border-[#363236] text-slate-300 hover:border-slate-500"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="durasiRush"
+                          value={menit}
+                          checked={aktif}
+                          onChange={() => setDurasiRush(menit)}
+                          className="sr-only"
+                        />
+                        {menit}
+                        <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                          {t("tekaTeki.rush.menitSingkat")}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
                 <button
-                  onClick={() => setDurasiRush(3)}
-                  className={`flex-1 py-3 rounded-lg border text-[13px] font-medium transition-all duration-200 ${
-                    durasiRush === 3
-                      ? "border-emerald-500 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
-                      : "border-border text-foregroundGrey hover:border-border hover:bg-backgroundBoxBoxHover"
-                  }`}
+                  type="button"
+                  onClick={mulaiRush}
+                  className="mt-6 w-full rounded-lg bg-[#81b64c] py-3.5 text-sm font-bold uppercase tracking-[0.14em] text-[#1e1c18] transition hover:bg-[#92c45f] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#81b64c]/60 disabled:opacity-50"
                 >
-                  3 Menit
-                </button>
-                <button
-                  onClick={() => setDurasiRush(5)}
-                  className={`flex-1 py-3 rounded-lg border text-[13px] font-medium transition-all duration-200 ${
-                    durasiRush === 5
-                      ? "border-emerald-500 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
-                      : "border-border text-foregroundGrey hover:border-border hover:bg-backgroundBoxBoxHover"
-                  }`}
-                >
-                  5 Menit
+                  {t("tekaTeki.rush.mulai")}
                 </button>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={mulaiRush}
-              className="w-full max-w-xs py-3 rounded-lg bg-emerald-500 text-[13px] font-bold text-white transition-all duration-200 hover:bg-emerald-600 hover:shadow-lg hover:shadow-emerald-500/30 active:scale-95"
-            >
-              {t("tekaTeki.rush.mulai")}
-            </button>
           </div>
         ) : (
           <>

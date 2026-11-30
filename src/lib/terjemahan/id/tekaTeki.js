@@ -32,7 +32,9 @@ export const tekaTeki = {
   },
   rush: {
     judul: "Rush Teka-teki",
-    durasi: "Durasi permainan",
+    tagline: "Berapa banyak soal skakmat yang bisa kamu pecahkan?",
+    durasiLabel: "Durasi permainan",
+    menitSingkat: "menit",
     mulai: "Mulai Rush",
   },
   // Panel khusus "Soal Rating": status dan tombolnya mengikuti alur Rated

@@ -31,7 +31,9 @@ export const tekaTeki = {
   },
   rush: {
     judul: "Rush Puzzles",
-    durasi: "Game duration",
+    tagline: "How many mate puzzles can you solve?",
+    durasiLabel: "Game duration",
+    menitSingkat: "min",
     mulai: "Start Rush",
   },
   // Dedicated Rated puzzles panel: states and buttons follow the rated flow,
