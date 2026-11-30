@@ -386,35 +386,47 @@ export default function TekaTeki({ onAnalisa }) {
           ada pada panel kanan — kontainer luar tidak perlu menyisihkan ruang. */}
       <div className="-mr-3 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto sm:-mr-5 lg:flex-row lg:overflow-hidden">
         {isKilat && preGameRush ? (
-          <div className="flex flex-col items-center justify-center min-h-[500px] gap-4 lg:min-h-0 lg:flex-1">
-            <h2 className="text-xl font-bold">{t("tekaTeki.rush.judul")}</h2>
-            <div className="flex items-center gap-3">
-              <span className="text-[11px] text-foregroundGrey">{t("tekaTeki.rush.durasi")}</span>
-              <button
-                onClick={() => setDurasiRush(3)}
-                className={`px-4 py-2 rounded-lg border border-border text-[13px] font-medium transition-colors ${
-                  durasiRush === 3
-                    ? "bg-backgroundBoxBoxHover text-backgroundBoxBoxHighlighted"
-                    : "bg-backgroundDropdown text-foregroundGrey hover:bg-backgroundBoxBoxHover hover:text-foreground"
-                }`}
-              >
-                3 Menit
-              </button>
-              <button
-                onClick={() => setDurasiRush(5)}
-                className={`px-4 py-2 rounded-lg border border-border text-[13px] font-medium transition-colors ${
-                  durasiRush === 5
-                    ? "bg-backgroundBoxBoxHover text-backgroundBoxBoxHighlighted"
-                    : "bg-backgroundDropdown text-foregroundGrey hover:bg-backgroundBoxBoxHover hover:text-foreground"
-                }`}
-              >
-                5 Menit
-              </button>
+          <div className="flex flex-col items-center justify-center min-h-[560px] gap-6 lg:min-h-0 lg:flex-1 px-4 lg:px-0">
+            <div className="flex flex-col items-center text-center gap-2">
+              <div className="flex items-center gap-2">
+                <span className="text-2xl">🧩</span>
+                <h2 className="text-xl font-bold text-foreground">{t("tekaTeki.rush.judul")}</h2>
+              </div>
+              <p className="text-[12px] text-foregroundGrey max-w-xs">
+                Berapa banyak soal skakmat yang bisa kamu pecahkan?
+              </p>
+            </div>
+            <div className="flex flex-col items-center gap-3 w-full max-w-xs">
+              <span className="text-[10px] uppercase tracking-wider text-foregroundGrey">
+                Durasi permainan
+              </span>
+              <div className="flex gap-2 w-full">
+                <button
+                  onClick={() => setDurasiRush(3)}
+                  className={`flex-1 py-3 rounded-lg border text-[13px] font-medium transition-all duration-200 ${
+                    durasiRush === 3
+                      ? "border-emerald-500 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
+                      : "border-border text-foregroundGrey hover:border-border hover:bg-backgroundBoxBoxHover"
+                  }`}
+                >
+                  3 Menit
+                </button>
+                <button
+                  onClick={() => setDurasiRush(5)}
+                  className={`flex-1 py-3 rounded-lg border text-[13px] font-medium transition-all duration-200 ${
+                    durasiRush === 5
+                      ? "border-emerald-500 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
+                      : "border-border text-foregroundGrey hover:border-border hover:bg-backgroundBoxBoxHover"
+                  }`}
+                >
+                  5 Menit
+                </button>
+              </div>
             </div>
             <button
               type="button"
               onClick={mulaiRush}
-              className="bg-backgroundBoxBoxHover text-backgroundBoxBoxHighlighted px-8 py-3 rounded-lg text-[13px] font-bold transition-colors hover:opacity-90"
+              className="w-full max-w-xs py-3 rounded-lg bg-emerald-500 text-[13px] font-bold text-white transition-all duration-200 hover:bg-emerald-600 hover:shadow-lg hover:shadow-emerald-500/30 active:scale-95"
             >
               {t("tekaTeki.rush.mulai")}
             </button>
