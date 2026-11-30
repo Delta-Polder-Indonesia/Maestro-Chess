@@ -387,7 +387,7 @@ export default function TekaTeki({ onAnalisa }) {
       <div className="-mr-3 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto sm:-mr-5 lg:flex-row lg:overflow-hidden">
         {isKilat && preGameRush ? (
           <div className="flex min-h-0 flex-1 flex-col bg-[#262421] text-gray-200 font-sans select-none">
-            <header className="flex shrink-0 items-center gap-5 sm:gap-7 mb-8 sm:mb-12 px-6 sm:px-10">
+            <header className="flex shrink-0 flex-row items-center justify-center gap-5 sm:gap-7 mb-8 sm:mb-12 px-6 sm:px-10">
               <div className="flex-shrink-0 w-16 h-16 sm:w-24 sm:h-24 flex items-center justify-center">
                 <svg viewBox="0 0 64 64" className="w-full h-full drop-shadow-lg" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M10 34L32 48L54 34V40L32 54L10 40V34Z" fill="#B84B14"/>
