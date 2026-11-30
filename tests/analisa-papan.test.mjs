@@ -592,17 +592,15 @@ test("kartu latihan teka-teki jadi kelompok mode sendiri, bukan satu kartu campu
     assert.ok(tombol && !tombol.startsWith("analisa."), `tombol ${mode} diterjemahkan`);
   }
 
-  // Tahap 1 + 2: review, rating, kilat (Rush), dan bertahan (Survival) sudah aktif,
-  // sisanya (harian, kesalahan) tampil "segera".
+  // Tahap 1 + 2 + 7: review, rating, kilat (Rush), bertahan (Survival),
+  // rentetan, harian (Daily), dan kesalahan (My Mistakes) sudah aktif.
   assert.equal(byTestId(renderer, "teka-tombol-review").props.disabled, false);
   assert.equal(byTestId(renderer, "teka-tombol-rating").props.disabled, false, "mode Soal Rating sudah aktif");
   assert.equal(byTestId(renderer, "teka-tombol-kilat").props.disabled, false, "mode Kilat sudah aktif");
   assert.equal(byTestId(renderer, "teka-tombol-bertahan").props.disabled, false, "mode Bertahan sudah aktif");
   assert.equal(byTestId(renderer, "teka-tombol-rentetan").props.disabled, false, "mode Rentetan sudah aktif");
   assert.equal(byTestId(renderer, "teka-tombol-harian").props.disabled, false, "mode Harian sudah aktif");
-  for (const mode of ["kesalahan"]) {
-    assert.equal(byTestId(renderer, "teka-tombol-" + mode).props.disabled, true, `${mode} belum aktif`);
-  }
+  assert.equal(byTestId(renderer, "teka-tombol-kesalahan").props.disabled, false, "mode Kesalahan sudah aktif");
   assert.equal(
     byTestId(renderer, "teka-kartu-kilat").findAll((node) => node.children?.join?.("") === "Segera hadir").length,
     0,
