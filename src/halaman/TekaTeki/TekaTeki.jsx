@@ -15,6 +15,7 @@ import usePreferensiTekaTeki from "./logika/usePreferensiTekaTeki.js";
 import useRatingTekaTeki from "./logika/useRatingTekaTeki.js";
 import { rentangEfektif } from "./logika/modeLatihan.js";
 import { cariMode } from "./logika/modeTekaTeki.js";
+import { bacaAttempts, catatAttempt, seenIds } from "./logika/riwayatRating.js";
 import { STATUS_SOAL } from "../../modul/tekaTeki/index.js";
 import useUkuranPapan from "./logika/useUkuranPapan.js";
 import pgnDariSoal from "./logika/pgnDariSoal.js";
@@ -23,12 +24,169 @@ import PapanTekaTeki from "./komponen/papanTekaTeki.jsx";
 import PanelTekaTeki from "./komponen/panelTekaTeki.jsx";
 import RiwayatLangkah from "./komponen/riwayatLangkah.jsx";
 
+/** Ikon status: centang, silang, raja, atau spinner — satu gaya goresan. */
+function IkonStatus({ nama }) {
+  const bingkai = "h-6 w-6 shrink-0";
+  if (nama === "check") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`${bingkai} text-winGreen`} aria-hidden="true">
+        <circle cx="12" cy="12" r="9" /><path d="m8 12 2.7 2.7L16 9.5" />
+      </svg>
+    );
+  }
+  if (nama === "cross") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`${bingkai} text-lossRed`} aria-hidden="true">
+        <circle cx="12" cy="12" r="9" /><path d="m9 9 6 6M15 9l-6 6" />
+      </svg>
+    );
+  }
+  if (nama === "spinner") {
+    return <span className={`${bingkai} animate-spin rounded-full border-2 border-border border-t-foregroundGrey`} aria-hidden="true" />;
+  }
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={`${bingkai} text-foregroundGrey`} aria-hidden="true">
+      <path d="M5 18h14M7 18v-4h10v4M9 14V8l3-3 3 3v6M9.5 9.5h5" />
+    </svg>
+  );
+}
+
+/**
+ * Panel khusus "Soal Rating", mengikuti Rated puzzles (`open-chess-main`):
+ * rating pemain + delta di header, satu blok status yang jelas, metadata soal,
+ * riwayat ringkas, dan tombol yang berubah sesuai tahap (Petunjuk/Lihat
+ * solusi saat bermain; Soal berikutnya/Ulangi/Analisa saat selesai).
+ *
+ * Panel ini sengaja berbeda dari `PanelTekaTeki` yang dipakai lima mode lain —
+ * justru itu yang membuat mode rating mudah dikenali, bukan panel generik yang
+ * sama persis untuk semua latihan.
+ */
+function PanelSoalRating({ t, sesi, rating, attempts, onAnalisa, onSertakanSeen, bisaSertakanSeen }) {
+  const { soal, status, belumSelesai, dibantu, pesan, memuat, solusiBerjalan } = sesi;
+  const selesai = !!soal && (status !== STATUS_SOAL.BELUM || !belumSelesai || solusiBerjalan);
+  const delta = rating.deltaTerakhir;
+  const giliran = soal?.pihak === "b" ? t("tekaTeki.panel.giliranHitam") : t("tekaTeki.panel.giliranPutih");
+
+  let statusJudul = t("tekaTeki.rating.status.giliran");
+  let statusDetail = t("tekaTeki.rating.status.cari");
+  let statusIkon = "raja";
+  if (memuat) {
+    statusJudul = t("tekaTeki.status.memuat");
+    statusDetail = "";
+    statusIkon = "spinner";
+  } else if (solusiBerjalan) {
+    statusJudul = t("tekaTeki.pesan.solusi");
+    statusDetail = "";
+  } else if (!soal) {
+    statusJudul = t(`tekaTeki.status.${pesan === "gagal" ? "gagal" : "kosong"}`);
+    statusDetail = "";
+    statusIkon = "cross";
+  } else if (status === STATUS_SOAL.BENAR) {
+    statusJudul = !belumSelesai ? t("tekaTeki.rating.status.selesai") : t("tekaTeki.rating.status.benar");
+    statusDetail = !belumSelesai ? t("tekaTeki.rating.status.selesaiDetail") : giliran;
+    statusIkon = "check";
+  } else if (status === STATUS_SOAL.SALAH) {
+    statusJudul = dibantu ? t("tekaTeki.rating.status.terbantu") : t("tekaTeki.rating.status.salah");
+    statusDetail = dibantu ? t("tekaTeki.rating.status.terbantuDetail") : t("tekaTeki.pesan.salah");
+    statusIkon = "cross";
+  }
+
+  const tombolSekunder =
+    "h-9 rounded-borderRoundness border border-border bg-backgroundDropdown text-[13px] font-medium text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40";
+
+  return (
+    <div className="flex shrink-0 flex-col gap-3.5 rounded-borderRoundness border border-border bg-backgroundBoxDarker p-3.5">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[13px] font-semibold text-foreground">{t("tekaTeki.rating.judul")}</p>
+          <p className="mt-0.5 text-[11px] leading-4 text-foregroundGrey">{t("tekaTeki.rating.keterangan")}</p>
+        </div>
+        <div className="flex shrink-0 items-baseline gap-1.5 rounded-full border border-border bg-backgroundBox px-2.5 py-1" aria-label={t("tekaTeki.panel.ratingPemain")}>
+          <span className="font-mono text-[15px] font-semibold tabular-nums text-foreground">{rating.rating.rating}</span>
+          {delta ? (
+            <span aria-live="polite" className={`font-mono text-[11px] font-semibold tabular-nums ${delta > 0 ? "text-winGreen" : "text-lossRed"}`}>
+              {delta > 0 ? "+" : "\u2212"}{Math.abs(delta)}
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="flex min-h-[76px] items-center gap-3 rounded-[5px] border border-border bg-backgroundBox px-3.5 py-3">
+        <IkonStatus nama={statusIkon} />
+        <div className="min-w-0">
+          <p aria-live="polite" className="text-[13px] font-semibold text-foreground">{statusJudul}</p>
+          {statusDetail ? <p className="mt-0.5 text-[11px] leading-4 text-foregroundGrey">{statusDetail}</p> : null}
+        </div>
+      </div>
+
+      {soal ? (
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-foregroundGrey">
+          <span>{t("tekaTeki.rating.ratingSoal")}: <span className="font-mono text-foreground">{soal.rating ?? "\u2014"}</span></span>
+          {soal.tema?.length ? <span className="truncate">{"\u00b7"} {soal.tema.slice(0, 4).join(" \u00b7 ")}</span> : null}
+        </p>
+      ) : null}
+
+      {!soal && !memuat ? (
+        <div className="flex flex-col gap-2 rounded-[5px] border border-border bg-backgroundBox px-3 py-3">
+          <button type="button" onClick={sesi.soalBaru} className={tombolSekunder}>{t("tekaTeki.panel.soalBaru")}</button>
+          {bisaSertakanSeen ? (
+            <button type="button" onClick={onSertakanSeen} className="h-9 rounded-borderRoundness border border-border bg-backgroundBox text-[12px] text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foreground">
+              {t("tekaTeki.rating.sertakanSeen")}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {attempts.length ? (
+        <div className="flex flex-col gap-1.5">
+          <p className="text-[11px] font-medium text-foregroundGrey">{t("tekaTeki.rating.riwayat")}</p>
+          {attempts.slice(0, 4).map((entri) => (
+            <div key={entri.id} className="flex items-center justify-between gap-2 rounded-[5px] border border-border bg-backgroundBox px-2.5 py-1.5 text-[11px]">
+              <span className={`font-medium ${entri.terbantu ? "text-foregroundGrey" : entri.benar ? "text-winGreen" : "text-lossRed"}`}>
+                {entri.terbantu ? "?" : entri.benar ? "\u2713" : "\u2715"} {entri.rating ?? "\u2014"}
+              </span>
+              <span className="font-mono tabular-nums text-foregroundGrey">{entri.ratingAfter ?? "\u2014"}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="border-t border-border" />
+
+      {soal && selesai ? (
+        <div className="flex flex-col gap-2.5">
+          <button
+            type="button"
+            onClick={sesi.soalBaru}
+            className="h-10 rounded-borderRoundness border border-border bg-backgroundBoxBoxHighlighted font-bold text-black transition-colors hover:bg-backgroundBoxBoxHighlightedHover"
+          >
+            {t("tekaTeki.rating.soalBerikutnya")}
+          </button>
+          <div className="grid grid-cols-2 gap-2.5">
+            <button type="button" onClick={sesi.ulangSoal} className={tombolSekunder}>{t("tekaTeki.panel.ulangSoal")}</button>
+            <button type="button" onClick={onAnalisa} className={tombolSekunder}>{t("tekaTeki.panel.analisaPosisi")}</button>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-2.5">
+          <button type="button" onClick={sesi.ambilPetunjuk} disabled={!soal || !belumSelesai || solusiBerjalan} className={tombolSekunder}>{t("tekaTeki.panel.petunjuk")}</button>
+          <button type="button" onClick={sesi.lihatSolusi} disabled={!soal || solusiBerjalan} className={tombolSekunder}>{t("tekaTeki.panel.lihatSolusi")}</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function TekaTeki({ onAnalisa }) {
   const { t } = useI18n();
   const prefs = usePreferensiTekaTeki();
   const rating = useRatingTekaTeki();
   const [sumber, setSumber] = useState("skakmat");
   const [bukaPengaturan, setBukaPengaturan] = useState(false);
+  // Riwayat hasil Soal Rating: anti-ulang lintas sesi + tampilan ringkas.
+  const [attempts, setAttempts] = useState(() => bacaAttempts());
+  const [sertakanSeen, setSertakanSeen] = useState(false);
+  const [kunciMuat, setKunciMuat] = useState(0);
   // Indeks jejak yang sedang ditinjau; null = posisi live (langkah terakhir).
   const [tinjau, setTinjau] = useState(null);
   const wadahPapan = useRef(null);
@@ -47,6 +205,17 @@ export default function TekaTeki({ onAnalisa }) {
     () => rentangEfektif({ mode: modeAktif, ratingPemain: rating.rating.rating, prefs }),
     [modeAktif, rating.rating.rating, prefs],
   );
+  const isRating = modeAktif?.kunci === "rating";
+  // Mode rating memakai sumber ber-rating yang ditetapkan mode. Ini menutup
+  // celah lama: pemilih sumber umum bisa memindahkannya ke "harian" yang tanpa
+  // rating, sehingga rating diam tanpa penjelasan.
+  const sumberEfektif = isRating ? (modeAktif?.sumber || "skakmat") : sumber;
+  // Id yang sudah pernah dijawab tidak dipilih lagi, kecuali pemain memilih
+  // tombol "sertakan soal lama" pada keadaan kosong.
+  const terpakaiTambahan = useMemo(
+    () => (isRating && !sertakanSeen ? seenIds(attempts) : []),
+    [isRating, sertakanSeen, attempts],
+  );
   // Mode Kilat (Rush): 3 pukulan, skor = jawaban benar, skor terbaik tersimpan.
   const isKilat = modeAktif?.kunci === "kilat";
   // Mode Bertahan (Survival): target rating 600 + n×70, satu salah = game over.
@@ -61,7 +230,12 @@ export default function TekaTeki({ onAnalisa }) {
   const tanggalHariIni = new Date().toISOString().slice(0, 10);
 
   const sesi = useSesiTekaTeki({
-    sumber,
+    sumber: sumberEfektif,
+    terpakaiTambahan,
+    kunciMuat,
+    // Jendela rating melebar bertahap bila tidak ada soal pas; soal lama tetap
+    // dilewati di setiap tahap perluasan.
+    perluasRating: isRating,
     ratingMin: rentang.ratingMin, ratingMax: rentang.ratingMax, tema: prefs.tema,
     progresif: rentang.progresif,
     lompatCepat: prefs.lompatCepat,
@@ -91,16 +265,39 @@ export default function TekaTeki({ onAnalisa }) {
    * riwayat atau memutar solusi tidak menghitung soal yang sama dua kali.
    */
   const soalTercatat = useRef(null);
+  // Cermin riwayat permanen. Mode rating memakainya sebagai sumber kebenaran:
+  // layar yang dibuka ulang tidak boleh menggeser rating untuk soal lama.
+  const attemptsRef = useRef(attempts);
+  attemptsRef.current = attempts;
   useEffect(() => {
     const soal = sesi.soal;
     if (!soal || sesi.status === STATUS_SOAL.BELUM) return;
-    if (soalTercatat.current === soal.id) return;
+    if (isRating) {
+      if (attemptsRef.current.some((entri) => entri.id === soal.id)) return;
+    } else if (soalTercatat.current === soal.id) return;
     soalTercatat.current = soal.id;
-    rating.catatHasil(soal, sesi.status === STATUS_SOAL.BENAR);
-    // `rating` sengaja tidak jadi dependensi: objeknya berubah tiap render,
-    // sedangkan yang menentukan pencatatan hanya soal dan statusnya.
+    const benar = sesi.status === STATUS_SOAL.BENAR;
+    const sebelum = rating.rating.rating;
+    // Petunjuk / lihat solusi menandai soal sebagai salah, tetapi bukan hasil
+    // bersih: rating tidak bergerak (paritas Rated puzzles). Attempt tetap
+    // disimpan supaya soalnya tidak muncul lagi sebagai soal baru.
+    const terhitung = !isRating || !sesi.dibantu;
+    const delta = terhitung ? rating.catatHasil(soal, benar) : 0;
+    if (isRating) {
+      setAttempts((lama) => catatAttempt(lama, {
+        id: soal.id,
+        rating: soal.rating ?? null,
+        benar: terhitung ? benar : false,
+        terbantu: !terhitung,
+        ratingAfter: terhitung ? sebelum + (delta || 0) : sebelum,
+        waktu: sesi.waktu,
+        waktuTanda: Date.now(),
+      }));
+    }
+    // `rating` dan `sesi` sengaja tidak jadi dependensi: objeknya berubah tiap
+    // render, sedangkan yang menentukan pencatatan hanya soal dan statusnya.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sesi.soal?.id, sesi.status]);
+  }, [sesi.soal?.id, sesi.status, isRating]);
   // Soal baru membuka kembali pencatatan dan menyembunyikan selisih lama.
   useEffect(() => {
     rating.lupakanDelta();
@@ -160,37 +357,54 @@ export default function TekaTeki({ onAnalisa }) {
           />
         </div>
         <div className="flex min-h-0 w-full flex-col gap-2.5 overflow-y-auto [scrollbar-gutter:stable] lg:min-w-[340px] lg:flex-1">
-          {sesi.memuat ? <p className="text-[13px] text-foregroundGrey">{t("tekaTeki.status.memuat")}</p> : null}
-          {!sesi.memuat && !sesi.soal ? (
-            <p className="text-[13px] text-foregroundGrey">{t(`tekaTeki.status.${sesi.pesan === "gagal" ? "gagal" : "kosong"}`)}</p>
-          ) : null}
-          <PanelTekaTeki
-            t={t}
-            sesi={sesi}
-            sumber={sumber}
-            onSumber={setSumber}
-            prefs={prefs}
-            rating={rating}
-            // Hanya mode yang menentukan rentangnya sendiri yang diberi
-            // keterangan; mode biasa cukup memakai pengaturan pemain.
-            modeInfo={rentang.dariMode ? rentang : null}
-            bukaPengaturan={bukaPengaturan}
-            onTogglePengaturan={() => setBukaPengaturan((b) => !b)}
-            pilihanSumber={pilihanSumber}
-            onAnalisa={() => onAnalisa?.(pgnDariSoal(sesi.soal))}
-          />
-          {/* Kotak status: pesan latihan + id soal */}
-          <div className="flex h-[52px] shrink-0 items-center justify-between gap-2 rounded-borderRoundness border border-border bg-backgroundBoxDarker px-3.5 text-[12.5px]">
-            <span aria-live="polite" className={`truncate font-medium ${statusNada}`}>{pesan || (sesi.soal ? giliran : "")}</span>
-            <span className="shrink-0 font-mono text-[11px] text-foregroundGrey">{sesi.soal?.id ?? ""}</span>
-          </div>
-          <RiwayatLangkah
-            t={t}
-            jejak={jejak}
-            tinjau={tampilIndex}
-            onTinjau={(i) => setTinjau(i >= lastIndex ? null : i)}
-            onNavigasi={navigasi}
-          />
+          {isRating ? (
+            <PanelSoalRating
+              t={t}
+              sesi={sesi}
+              rating={rating}
+              attempts={attempts}
+              bisaSertakanSeen={attempts.length > 0 && !sertakanSeen}
+              onSertakanSeen={() => {
+                setSertakanSeen(true);
+                setKunciMuat((n) => n + 1);
+              }}
+              onAnalisa={() => onAnalisa?.(pgnDariSoal(sesi.soal))}
+            />
+          ) : (
+            <>
+              {sesi.memuat ? <p className="text-[13px] text-foregroundGrey">{t("tekaTeki.status.memuat")}</p> : null}
+              {!sesi.memuat && !sesi.soal ? (
+                <p className="text-[13px] text-foregroundGrey">{t(`tekaTeki.status.${sesi.pesan === "gagal" ? "gagal" : "kosong"}`)}</p>
+              ) : null}
+              <PanelTekaTeki
+                t={t}
+                sesi={sesi}
+                sumber={sumber}
+                onSumber={setSumber}
+                prefs={prefs}
+                rating={rating}
+                // Hanya mode yang menentukan rentangnya sendiri yang diberi
+                // keterangan; mode biasa cukup memakai pengaturan pemain.
+                modeInfo={rentang.dariMode ? rentang : null}
+                bukaPengaturan={bukaPengaturan}
+                onTogglePengaturan={() => setBukaPengaturan((b) => !b)}
+                pilihanSumber={pilihanSumber}
+                onAnalisa={() => onAnalisa?.(pgnDariSoal(sesi.soal))}
+              />
+              {/* Kotak status: pesan latihan + id soal */}
+              <div className="flex h-[52px] shrink-0 items-center justify-between gap-2 rounded-borderRoundness border border-border bg-backgroundBoxDarker px-3.5 text-[12.5px]">
+                <span aria-live="polite" className={`truncate font-medium ${statusNada}`}>{pesan || (sesi.soal ? giliran : "")}</span>
+                <span className="shrink-0 font-mono text-[11px] text-foregroundGrey">{sesi.soal?.id ?? ""}</span>
+              </div>
+              <RiwayatLangkah
+                t={t}
+                jejak={jejak}
+                tinjau={tampilIndex}
+                onTinjau={(i) => setTinjau(i >= lastIndex ? null : i)}
+                onNavigasi={navigasi}
+              />
+            </>
+          )}
         </div>
       </div>
     </PanelLayar>

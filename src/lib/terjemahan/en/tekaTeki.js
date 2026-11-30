@@ -25,6 +25,26 @@ export const tekaTeki = {
     pengaturan: "Training settings", ulangSoal: "Retry this puzzle",
     ratingPemain: "Your rating",
   },
+  // Dedicated Rated puzzles panel: states and buttons follow the rated flow,
+  // deliberately different from the generic panel used by the other modes.
+  rating: {
+    judul: "Rated puzzles",
+    keterangan: "Puzzles follow your rating; the result moves it.",
+    ratingSoal: "Puzzle rating",
+    status: {
+      giliran: "Your turn",
+      cari: "Find the best move.",
+      benar: "Good, keep going",
+      selesai: "Solved!",
+      selesaiDetail: "Puzzle finished. Move on to the next one.",
+      salah: "Incorrect",
+      terbantu: "Assisted",
+      terbantuDetail: "A hint or the solution was used — rating unchanged.",
+    },
+    riwayat: "Rating history",
+    sertakanSeen: "Include puzzles already played",
+    soalBerikutnya: "Next puzzle",
+  },
   langkah: {
     judul: "Move list", kosong: "No moves played yet.",
     awal: "To start", sebelum: "Previous move", berikut: "Next move", akhir: "To end",

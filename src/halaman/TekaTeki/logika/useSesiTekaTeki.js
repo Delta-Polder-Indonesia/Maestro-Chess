@@ -21,6 +21,7 @@ import {
   petunjukBerikutnya, langkahDiharapkan, buatEntri, hitungStatistik, STATUS_SOAL,
 } from "../../../modul/tekaTeki/index.js";
 import { GESER_ISEPIC } from "../animasiBidak.js";
+import { pilihSoalRating } from "./modeLatihan.js";
 import {
   buatAwalRush, catatBenar, catatSalah, resetRush, sisaPukulan,
 } from "./modeKilat.js";
@@ -48,6 +49,11 @@ export default function useSesiTekaTeki({
   progresif = false, lompatCepat = true, catatWaktu = true,
   modeKilat = false, modeBertahan = false, modeRentetan = false,
   modeHarian = false, modeKesalahan = false, tanggalHarian = "", ratingPemain = 0, onTandai,
+  // Mode "Soal Rating": id yang sudah pernah dikerjakan (lintas sesi) ikut
+  // dihindari saat memilih soal. `kunciMuat` sengaja dipisah dari saringan:
+  // mengubah saringan berlaku untuk soal BERIKUTNYA, sedangkan menaikkan
+  // kunci ini memulai sesi baru (mis. setelah soal lama ingin disertakan).
+  terpakaiTambahan = [], kunciMuat = 0, perluasRating = false,
 } = {}) {
   const [daftar, setDaftar] = useState([]);
   const [memuat, setMemuat] = useState(true);
@@ -136,6 +142,14 @@ export default function useSesiTekaTeki({
   // Cermin riwayat untuk memilih soal tanpa menunggu render berikutnya.
   const riwayatRef = useRef([]);
   riwayatRef.current = riwayat;
+  // Cermin id dari riwayat permanen mode rating. Dibaca lewat ref supaya
+  // kedatangan hasil baru tidak memicu unduhan/soal baru di tengah pengerjaan.
+  const terpakaiRef = useRef(terpakaiTambahan);
+  terpakaiRef.current = terpakaiTambahan;
+  // Soal dikatakan terbantu bila pemain memakai petunjuk atau melihat solusi.
+  // Mode rating memakai penanda ini supaya hasil terbantu tidak menggerakkan
+  // rating (sama seperti Rated puzzles: soal terbantu bukan hasil bersih).
+  const [dibantu, setDibantu] = useState(false);
 
   // Katalog tema diambil dari kolam yang SUDAH dimuat untuk sumber aktif, jadi
   // tidak ada unduhan tambahan dan tema sumber lain tidak pernah tercampur.
@@ -176,6 +190,7 @@ export default function useSesiTekaTeki({
     setLangkahNyata([]);
     setPetunjuk({ tingkat: "kosong", petak: null, panah: null });
     setJalurSelesai(false);
+    setDibantu(false);
     setAktif(-1);
     terekam.current = 0;
     setWaktu(0);
@@ -193,6 +208,7 @@ export default function useSesiTekaTeki({
     setLangkahNyata([]);
     setPetunjuk({ tingkat: "kosong", petak: null, panah: null });
     setPesan("");
+    setDibantu(Boolean(entri?.terbantu));
     // Soal yang dibuka ulang dari riwayat mempertahankan waktu tersimpan;
     // pewaktu hanya hidup untuk soal yang belum ditandai.
     const statusEntri = entri?.status ?? STATUS_SOAL.BELUM;
@@ -257,8 +273,12 @@ export default function useSesiTekaTeki({
         : progresif && dasarRating !== null
           ? rentangProgresif(dasarRating)
         : [ratingMin, ratingMax];
-    const terpakai = riwayatRef.current.map((entri) => entri.id);
-    const dipilih = pilihSoal(kolam, { terpakai, ratingMin: bawah, ratingMax: atas, tema: temaAktif || null });
+    // Riwayat sesi ditambah riwayat permanen mode rating. Bila soal lama ingin
+    // disertakan lagi, pemanggil mengosongkan `terpakaiTambahan`.
+    const terpakai = [...riwayatRef.current.map((entri) => entri.id), ...terpakaiRef.current];
+    const dipilih = perluasRating
+      ? pilihSoalRating(kolam, { ratingPemain, terpakai, tema: temaAktif || null })
+      : pilihSoal(kolam, { terpakai, ratingMin: bawah, ratingMax: atas, tema: temaAktif || null });
     if (!dipilih) {
       // Tidak ada kandidat: sesi lama wajib dibersihkan seluruhnya. Sebelumnya
       // hanya soal/fen yang dihapus sehingga pewaktu lama terus berjalan dan
@@ -272,7 +292,7 @@ export default function useSesiTekaTeki({
     setAktif(riwayatRef.current.length);
     bukaSoal(dipilih, entri);
     return dipilih;
-  }, [daftar, progresif, ratingMin, ratingMax, temaAktif, bukaSoal, kosongkanSesi, kesalahan]);
+  }, [daftar, progresif, ratingMin, ratingMax, temaAktif, bukaSoal, kosongkanSesi, kesalahan, perluasRating, ratingPemain]);
 
   // Muat sumber lalu buka soal pertama. Pergantian sumber memulai sesi baru.
   useEffect(() => {
@@ -317,7 +337,13 @@ export default function useSesiTekaTeki({
       if (!hasil.length) { setPesan("gagal"); return; }
       // Tema dinilai terhadap sumber yang baru dimuat, bukan kolam sebelumnya.
       const temaSumber = tema && daftarTema(hasil).includes(tema) ? tema : null;
-      const dipilih = pilihSoal(hasil, { ratingMin, ratingMax, tema: temaSumber });
+      const dipilih = perluasRating
+        ? pilihSoalRating(hasil, {
+          ratingPemain, tema: temaSumber, terpakai: terpakaiRef.current,
+        })
+        : pilihSoal(hasil, {
+          ratingMin, ratingMax, tema: temaSumber, terpakai: terpakaiRef.current,
+        });
       if (!dipilih) { setPesan("kosong"); return; }
       const entri = buatEntri(dipilih);
       setRiwayat([entri]);
@@ -329,7 +355,7 @@ export default function useSesiTekaTeki({
     // Saringan sengaja tidak menjadi dependensi: mengubah rating/tema berlaku
     // untuk soal BERIKUTNYA, bukan mengganti soal yang sedang dikerjakan.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sumber]);
+  }, [sumber, kunciMuat]);
 
   // Rangkaian balasan tidak boleh hidup melewati umur komponen.
   useEffect(() => () => batalkanBalasan(), [batalkanBalasan]);
@@ -512,8 +538,14 @@ export default function useSesiTekaTeki({
     if (!soal || !belumSelesai || solusiBerjalan || balasanBerjalan) return;
     const diharapkan = langkahDiharapkan(soal.langkah, indeks);
     setPetunjuk((lama) => petunjukBerikutnya(lama.tingkat, diharapkan));
-    // Memakai petunjuk berarti soal tidak lagi dihitung benar.
-    if (status === STATUS_SOAL.BELUM) tandai(STATUS_SOAL.SALAH);
+    // Memakai petunjuk berarti soal tidak lagi dihitung benar, dan (untuk mode
+    // rating) tidak boleh dihitung sebagai hasil yang menggerakkan rating.
+    // Penanda hanya dipasang bila belum ada hasil: kalau pemain sudah salah
+    // lebih dulu, hasil itulah yang dicatat — petunjuk berikutnya tidak
+    // mengubah cerita yang ditampilkan panel.
+    const belum = status === STATUS_SOAL.BELUM;
+    if (belum) setDibantu(true);
+    if (belum) tandai(STATUS_SOAL.SALAH);
     setPesan("salah");
   }, [soal, belumSelesai, solusiBerjalan, balasanBerjalan, indeks, status, tandai]);
 
@@ -524,7 +556,9 @@ export default function useSesiTekaTeki({
       || (modeRentetan && rentetan?.selesai)
       || (modeHarian && harian?.selesai)
       || (modeKesalahan && kesalahan?.selesai)) return;
-    if (status === STATUS_SOAL.BELUM) tandai(STATUS_SOAL.SALAH);
+    const belum = status === STATUS_SOAL.BELUM;
+    if (belum) setDibantu(true);
+    if (belum) tandai(STATUS_SOAL.SALAH);
     setJalurSelesai(true);
     const pengendali = new AbortController();
     batalSolusi.current = pengendali;
@@ -636,7 +670,7 @@ export default function useSesiTekaTeki({
     balasanBerjalan,
     temaTersedia,
     statistik: hitungStatistik(riwayat),
-    status, belumSelesai,
+    status, belumSelesai, dibantu,
     mainkan, ambilPetunjuk, lihatSolusi, soalBaru: () => soalBaru(daftar, soal?.rating ?? null),
     bersihkanSesi, pilihRiwayat, ulangSoal,
     // Mode Kilat: hanya ada bila modeKilat = true.

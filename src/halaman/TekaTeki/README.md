@@ -25,7 +25,8 @@ src/halaman/TekaTeki/
     ├── modeBertahan.js         # logika murni Survival: target 600+n×70, satu salah = game over
     ├── modeRentetan.js         # logika murni Streak: target max(600, rating−300)+n×30, satu salah = game over
     ├── modeHarian.js           # logika murni Daily: satu soal per hari, target 1400+(hari%8)×100
-    ├── useSesiTekaTeki.js        # orkestrasi sesi (memuat, menilai, statistik)
+    ├── riwayatRating.js          # riwayat hasil Soal Rating: anti-ulang lintas sesi + tampilan
+│   ├── useSesiTekaTeki.js        # orkestrasi sesi (memuat, menilai, statistik)
     ├── ratingPemain.js           # baca/simpan rating Glicko-2 + riwayat selisih
     ├── useRatingTekaTeki.js      # state rating per sesi (catat hasil sekali per soal)
     ├── modeLatihan.js            # rentang soal per mode (Soal Rating = jendela rating)
@@ -71,6 +72,22 @@ bidak/koordinat dari ConfigContext (Pengaturan umum); aturan main tetap di sesi.
 
 Kolom kanan dapat digulir; meninjau langkah lama mengunci papan sampai kembali
 ke langkah terakhir (live). Di layar sempit semuanya menumpuk vertikal.
+
+## Panel khusus Soal Rating
+
+Mode `rating` tidak memakai `panelTekaTeki.jsx`: ia punya panel sendiri di
+`TekaTeki.jsx` yang mengikuti perilaku **Rated puzzles** (`open-chess-main`):
+rating pemain + delta di header, satu blok status, metadata soal (rating/tema),
+riwayat ringkas, serta tombol yang berganti menurut tahap (Petunjuk/Lihat solusi
+saat bermain; Soal berikutnya/Ulangi/Analisa saat selesai). Sumber soal dikunci
+ke `skakmat` oleh mode, jadi tidak bisa berpindah ke harian yang tanpa rating.
+
+Aturan ratingnya: satu soal hanya menggerakkan rating sekali — id soal disimpan
+di `riwayatRating.js` dan dipakai sebagai daftar `seenIds` saat memilih soal,
+termasuk setelah layar dibuka ulang. Petunjuk/lihat solusi menandai soal salah
+tetapi **tidak** dihitung sebagai hasil rated. Bila jendela ±150 tidak punya
+soal, `pilihSoalRating` melebarkannya bertahap (±300, ±600, lalu seluruh
+rentang) sambil tetap melewati soal lama.
 
 **Pintu masuk hanya di beranda Papan** — tidak ada item di bilah nav kiri,
 persis En Croissant yang membuka puzzle dari beranda, bukan menaruhnya sebagai
