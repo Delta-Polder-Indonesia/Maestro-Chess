@@ -395,7 +395,7 @@ export default function TekaTeki({ onAnalisa }) {
           />
         ) : (
           <>
-            <div ref={wadahPapan} className="flex min-h-[260px] shrink-0 items-start justify-center lg:min-h-0 lg:flex-1">
+            <div ref={wadahPapan} className="flex min-h-[260px] items-start justify-center lg:min-h-0 lg:flex-1">
               <PapanTekaTeki
                 fen={fenTampil}
                 pihak={sesi.soal?.pihak ?? "w"}

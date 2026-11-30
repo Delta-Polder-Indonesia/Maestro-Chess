@@ -5,8 +5,8 @@
  */
 import { useLayoutEffect, useState } from "react";
 
-const MINIMUM = 240;
-const MAKSIMUM = 560;
+const MINIMUM = 320;
+const MAKSIMUM = 800;
 
 export default function useUkuranPapan(wadahRef) {
   const [ukuran, setUkuran] = useState(360);
