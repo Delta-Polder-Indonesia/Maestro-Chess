@@ -57,7 +57,8 @@ export const MODE_TEKA_TEKI = Object.freeze([
     kunci: "bertahan",
     ikon: "bertahan",
     tahap: 4,
-    segera: true,
+    // Survival: target rating 600 + n×70, satu salah = game over, skor terbaik tersimpan.
+    segera: false,
   }),
   Object.freeze({
     kunci: "rentetan",

@@ -49,6 +49,8 @@ export default function TekaTeki({ onAnalisa }) {
   );
   // Mode Kilat (Rush): 3 pukulan, skor = jawaban benar, skor terbaik tersimpan.
   const isKilat = modeAktif?.kunci === "kilat";
+  // Mode Bertahan (Survival): target rating 600 + n×70, satu salah = game over.
+  const isBertahan = modeAktif?.kunci === "bertahan";
 
   const sesi = useSesiTekaTeki({
     sumber,
@@ -57,6 +59,7 @@ export default function TekaTeki({ onAnalisa }) {
     lompatCepat: prefs.lompatCepat,
     catatWaktu: prefs.catatWaktu,
     modeKilat: isKilat,
+    modeBertahan: isBertahan,
   });
   const pilihanSumber = useMemo(() => [
     { id: "skakmat", label: t("tekaTeki.sumber.skakmat") },

@@ -102,6 +102,13 @@ export default function PanelTekaTeki({
             <Kartu label={t("tekaTeki.panel.terbaik")} nilai={String(sesi.rush.terbaik)} />
             <Kartu label={t("tekaTeki.panel.rating")} nilai={ratingTampil} />
           </>
+        ) : sesi.bertahan ? (
+          <>
+            <Kartu label={t("tekaTeki.panel.skor")} nilai={String(sesi.bertahan.skor)} />
+            <Kartu label={t("tekaTeki.panel.target")} nilai={String(sesi.targetRating)} />
+            <Kartu label={t("tekaTeki.panel.terbaik")} nilai={String(sesi.bertahan.terbaik)} />
+            <Kartu label={t("tekaTeki.panel.rating")} nilai={ratingTampil} />
+          </>
         ) : (
           <>
             <Kartu label={t("tekaTeki.panel.rating")} nilai={ratingTampil} />
@@ -118,6 +125,17 @@ export default function PanelTekaTeki({
           <button
             type="button"
             onClick={sesi.mulaiUlangRush}
+            className="h-[34px] w-[34px] rounded-borderRoundness border border-border bg-backgroundDropdown text-[13px] font-medium text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foreground"
+          >
+            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" className="h-[13px] w-[13px]" aria-hidden="true"><path d="M7 2.5V11.5M2.5 7H11.5" /></svg>
+          </button>
+        </div>
+      ) : sesi.bertahan && sesi.bertahan.selesai ? (
+        <div className="flex items-center justify-between gap-2 rounded-[5px] border border-border bg-backgroundBox px-3 py-2">
+          <span className="truncate text-[11px] text-foregroundGrey">{t("tekaTeki.panel.bertahanSelesai")}</span>
+          <button
+            type="button"
+            onClick={sesi.mulaiUlangBertahan}
             className="h-[34px] w-[34px] rounded-borderRoundness border border-border bg-backgroundDropdown text-[13px] font-medium text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foreground"
           >
             <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" className="h-[13px] w-[13px]" aria-hidden="true"><path d="M7 2.5V11.5M2.5 7H11.5" /></svg>

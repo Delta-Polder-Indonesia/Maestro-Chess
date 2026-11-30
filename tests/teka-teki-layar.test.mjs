@@ -69,6 +69,17 @@ function pasangHook(tes, { daftar = DAFTAR_UJI, ...opsi } = {}) {
       resetRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
       sisaPukulan: () => 3,
     },
+    "./modeBertahan.js": {
+      KESULAN_TAMBAH: 70,
+      RATING_AWAL: 600,
+      JENDELA_DIATAS_TARGET: 100,
+      buatAwalBertahan: () => ({ skor: 0, selesai: false, terbaik: 0, targetRating: 600 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1, targetRating: 600 + (s.skor + 1) * 70 }),
+      resetBertahan: () => ({ skor: 0, selesai: false, terbaik: 0, targetRating: 600 }),
+      bertahanSelesai: (s) => s.selesai,
+      targetRatingBertahan: (s) => s.targetRating,
+    },
   }).default;
   const keluaran = { current: null };
   const props = { current: { catatWaktu: false, ...opsi } };
@@ -283,6 +294,17 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
       catatBenar: (s) => ({ ...s, skor: s.skor + 1 }),
       resetRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
       sisaPukulan: () => 3,
+    },
+    "./modeBertahan.js": {
+      KESULAN_TAMBAH: 70,
+      RATING_AWAL: 600,
+      JENDELA_DIATAS_TARGET: 100,
+      buatAwalBertahan: () => ({ skor: 0, selesai: false, terbaik: 0, targetRating: 600 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1, targetRating: 600 + (s.skor + 1) * 70 }),
+      resetBertahan: () => ({ skor: 0, selesai: false, terbaik: 0, targetRating: 600 }),
+      bertahanSelesai: (s) => s.selesai,
+      targetRatingBertahan: (s) => s.targetRating,
     },
   }).default;
   let papanProps = null;
@@ -1929,6 +1951,17 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
       catatBenar: (s) => ({ ...s, skor: s.skor + 1 }),
       resetRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
       sisaPukulan: () => 3,
+    },
+    "./modeBertahan.js": {
+      KESULAN_TAMBAH: 70,
+      RATING_AWAL: 600,
+      JENDELA_DIATAS_TARGET: 100,
+      buatAwalBertahan: () => ({ skor: 0, selesai: false, terbaik: 0, targetRating: 600 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1, targetRating: 600 + (s.skor + 1) * 70 }),
+      resetBertahan: () => ({ skor: 0, selesai: false, terbaik: 0, targetRating: 600 }),
+      bertahanSelesai: (s) => s.selesai,
+      targetRatingBertahan: (s) => s.targetRating,
     },
   }).default;
   const Komponen = kompilasi("../src/halaman/TekaTeki/TekaTeki.jsx", {
