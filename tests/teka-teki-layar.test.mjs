@@ -402,6 +402,7 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
   const PapanStub = (props) => { papanProps = props; return React.createElement("div", { "data-papan": true }); };
   const PanelStub = (props) => { panelProps = props; return React.createElement("div", { "data-panel": true }); };
   const RiwayatStub = (props) => { riwayatProps = props; return React.createElement("div", { "data-riwayat": true }); };
+  const LayarPraRushStub = () => React.createElement("div", { "data-layar-pra-rush": true });
   const Komponen = kompilasi("../src/halaman/TekaTeki/TekaTeki.jsx", {
     "../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
     // Layar membandingkan status soal dengan konstanta modul, bukan string lepas.
@@ -435,6 +436,7 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
     "./komponen/papanTekaTeki.jsx": { default: PapanStub },
     "./komponen/panelTekaTeki.jsx": { default: PanelStub },
     "./komponen/riwayatLangkah.jsx": { default: RiwayatStub },
+    "./Teka-Teki Kilat/layarPraRush.jsx": { default: LayarPraRushStub },
   }).default;
   let renderer;
   return {
@@ -928,7 +930,7 @@ function pasangPrefs(tes, baca = {}) {
     },
     // Mode latihan adalah pengetahuan fitur ini, bukan modul bersama.
     "./modeTekaTeki.js": modeTekaTeki,
-    "./modeKilat.js": {
+    "../Teka-Teki Kilat/modeKilat.js": {
       DURASI_BAWAAN: 3,
       durasiSah: (n) => [3, 5].includes(Number(n)),
     },
@@ -2090,6 +2092,7 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
       kesalahanSelesai: (s) => s.selesai,
     },
   }).default;
+  const LayarPraRushStub = () => React.createElement("div", { "data-layar-pra-rush": true });
   const Komponen = kompilasi("../src/halaman/TekaTeki/TekaTeki.jsx", {
     "../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
     // Layar membandingkan status soal dengan konstanta modul, bukan string lepas.
@@ -2123,6 +2126,7 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
     "./komponen/papanTekaTeki.jsx": { default: PapanWrapperSpy },
     "./komponen/panelTekaTeki.jsx": { default: (p) => { panelProps = p; return React.createElement("div"); } },
     "./komponen/riwayatLangkah.jsx": { default: (p) => { riwayatProps = p; return React.createElement("div"); } },
+    "./Teka-Teki Kilat/layarPraRush.jsx": { default: LayarPraRushStub },
   }).default;
 
   const nilaiConfig = { boardTheme: [0], pieceSet: ["cburnett"], coordinates: ["edge"] };
