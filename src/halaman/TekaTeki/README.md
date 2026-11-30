@@ -23,6 +23,7 @@ src/halaman/TekaTeki/
     ├── modeTekaTeki.js           # daftar mode latihan + urutan tahapnya
     ├── modeKilat.js              # logika murni Rush: 3 pukulan, skor, terbaik
     ├── modeBertahan.js         # logika murni Survival: target 600+n×70, satu salah = game over
+    ├── modeRentetan.js         # logika murni Streak: target max(600, rating−300)+n×30, satu salah = game over
     ├── useSesiTekaTeki.js        # orkestrasi sesi (memuat, menilai, statistik)
     ├── ratingPemain.js           # baca/simpan rating Glicko-2 + riwayat selisih
     ├── useRatingTekaTeki.js      # state rating per sesi (catat hasil sekali per soal)
@@ -206,17 +207,21 @@ tombol gigi di kepala panel membuka panel pengaturan (pola En Croissant).
   pewaktu tidak menghitung jeda saat pencatatan mati dan bisa dinyalakan di
   tengah soal; dialog promosi ditutup saat posisi berganti/papan terkunci.
 - **Pintu masuk mode** (selesai): kartu mode di beranda Papan sudah hidup untuk
-  `review`, `rating`, `kilat`, dan `bertahan`. Kunci mode ikut dikirim saat
-  kartu diklik, diingat di preferensi fitur (`puzzleMode`, divalidasi
-  `modeSah`), dan dibaca layar untuk menentukan sifat sesi. Mode `rating`
-  memakai jendela ±150 di sekitar rating pemain (`logika/modeLatihan.js`),
-  digeser utuh saat menabrak batas dan dijepit ke `RATING_SOAL_TERTINGGI`
-  agar pemain berating sangat tinggi tetap mendapat soal. Mode `kilat` (Rush):
-  3 pukulan, skor = jawaban benar, skor terbaik disimpan
-  (`logika/modeKilat.js`). Panel menunjukkan skor/pukulan/terbaik alih-alih
-  akurasi/streak saat mode ini aktif. Mode `bertahan` (Survival): target
-  rating 600 + n×70 (600, 670, 740, …) naik tiap soal benar, satu jawaban
-  salah = game over, skor terbaik disimpan (`logika/modeBertahan.js`).
+  `review`, `rating`, `kilat`, `bertahan`, dan `rentetan`. Kunci mode ikut
+  dikirim saat kartu diklik, diingat di preferensi fitur (`puzzleMode`,
+  divalidasi `modeSah`), dan dibaca layar untuk menentukan sifat sesi. Mode
+  `rating` memakai jendela ±150 di sekitar rating pemain
+  (`logika/modeLatihan.js`), digeser utuh saat menabrak batas dan dijepit ke
+  `RATING_SOAL_TERTINGGI` agar pemain berating sangat tinggi tetap mendapat
+  soal. Mode `kilat` (Rush): 3 pukulan, skor = jawaban benar, skor terbaik
+  disimpan (`logika/modeKilat.js`). Panel menunjukkan skor/pukulan/terbaik
+  alih-alih akurasi/streak saat mode ini aktif. Mode `bertahan` (Survival):
+  target rating 600 + n×70 (600, 670, 740, …) naik tiap soal benar, satu
+  jawaban salah = game over, skor terbaik disimpan
+  (`logika/modeBertahan.js`). Panel menunjukkan skor/target/terbaik
+  alih-alih akurasi/streak saat mode ini aktif. Mode `rentetan` (Streak):
+  target max(600, ratingPemain − 300) + n×30 naik tiap soal benar, satu jawaban
+  salah = game over, skor terbaik disimpan (`logika/modeRentetan.js`).
   Panel menunjukkan skor/target/terbaik alih-alih akurasi/streak saat mode
   ini aktif. Mode lain memakai rentang tersimpan seperti biasa, dan pengaturan
   di dalam layar tetap bisa menimpa pilihan mode.

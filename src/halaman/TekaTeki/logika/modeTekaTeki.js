@@ -64,7 +64,8 @@ export const MODE_TEKA_TEKI = Object.freeze([
     kunci: "rentetan",
     ikon: "rentetan",
     tahap: 5,
-    segera: true,
+    // Rentetan: target max(600, rating−300)+n×30, satu salah = game over, skor terbaik tersimpan.
+    segera: false,
   }),
   Object.freeze({
     kunci: "harian",

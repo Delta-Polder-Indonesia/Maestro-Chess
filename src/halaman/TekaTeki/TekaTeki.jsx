@@ -51,6 +51,8 @@ export default function TekaTeki({ onAnalisa }) {
   const isKilat = modeAktif?.kunci === "kilat";
   // Mode Bertahan (Survival): target rating 600 + n×70, satu salah = game over.
   const isBertahan = modeAktif?.kunci === "bertahan";
+  // Mode Rentetan (Streak): target max(600, rating−300)+n×30, satu salah = game over.
+  const isRentetan = modeAktif?.kunci === "rentetan";
 
   const sesi = useSesiTekaTeki({
     sumber,
@@ -60,6 +62,8 @@ export default function TekaTeki({ onAnalisa }) {
     catatWaktu: prefs.catatWaktu,
     modeKilat: isKilat,
     modeBertahan: isBertahan,
+    modeRentetan: isRentetan,
+    ratingPemain: rating.rating.rating,
   });
   const pilihanSumber = useMemo(() => [
     { id: "skakmat", label: t("tekaTeki.sumber.skakmat") },

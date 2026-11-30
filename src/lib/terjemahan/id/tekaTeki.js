@@ -7,13 +7,14 @@ export const tekaTeki = {
     rating: "Soal Rating",
     kilat: "Kilat",
     bertahan: "Bertahan",
+    rentetan: "Rentetan",
     // Keterangan singkat di samping nama mode: menjelaskan dasar pemilihan soal.
     rentangRating: "Soal dipilih di sekitar {min}\u2013{max}, mengikuti rating Anda.",
   },
   panel: {
     rating: "Rating", waktu: "Waktu", akurasi: "Akurasi", streak: "Rantai", rataWaktu: "Rata-rata",
     skor: "Skor", pukulan: "Pukulan", terbaik: "Terbaik", rushSelesai: "Rush selesai",
-    target: "Target", bertahanSelesai: "Bertahan selesai",
+    target: "Target", bertahanSelesai: "Bertahan selesai", rentetanSelesai: "Rentetan selesai",
     giliranPutih: "Putih jalan", giliranHitam: "Hitam jalan",
     soalBaru: "Soal baru", petunjuk: "Petunjuk", lihatSolusi: "Lihat solusi",
     bersihkanSesi: "Bersihkan sesi", analisaPosisi: "Analisa posisi ini", temaSoal: "Tema soal",

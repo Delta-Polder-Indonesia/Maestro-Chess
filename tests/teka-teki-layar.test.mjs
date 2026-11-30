@@ -80,6 +80,18 @@ function pasangHook(tes, { daftar = DAFTAR_UJI, ...opsi } = {}) {
       bertahanSelesai: (s) => s.selesai,
       targetRatingBertahan: (s) => s.targetRating,
     },
+    "./modeRentetan.js": {
+      KESULAN_TAMBAH: 30,
+      JARAK_DIBAWAH_RATING: 300,
+      RATING_TARGET_MINIMUM: 600,
+      buatAwalRentetan: () => ({ skor: 0, selesai: false, terbaik: 0, ratingPemain: 1200, targetRating: 900 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1, targetRating: 900 + (s.skor + 1) * 30 }),
+      resetRentetan: () => ({ skor: 0, selesai: false, terbaik: 0, ratingPemain: 1200, targetRating: 900 }),
+      rentetanSelesai: (s) => s.selesai,
+      targetRatingRentetan: (s) => s.targetRating,
+      hitungTargetRentetan: (rp, n) => Math.max(600, rp - 300) + n * 30,
+    },
   }).default;
   const keluaran = { current: null };
   const props = { current: { catatWaktu: false, ...opsi } };
@@ -305,6 +317,18 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
       resetBertahan: () => ({ skor: 0, selesai: false, terbaik: 0, targetRating: 600 }),
       bertahanSelesai: (s) => s.selesai,
       targetRatingBertahan: (s) => s.targetRating,
+    },
+    "./modeRentetan.js": {
+      KESULAN_TAMBAH: 30,
+      JARAK_DIBAWAH_RATING: 300,
+      RATING_TARGET_MINIMUM: 600,
+      buatAwalRentetan: () => ({ skor: 0, selesai: false, terbaik: 0, ratingPemain: 1200, targetRating: 900 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1, targetRating: 900 + (s.skor + 1) * 30 }),
+      resetRentetan: () => ({ skor: 0, selesai: false, terbaik: 0, ratingPemain: 1200, targetRating: 900 }),
+      rentetanSelesai: (s) => s.selesai,
+      targetRatingRentetan: (s) => s.targetRating,
+      hitungTargetRentetan: (rp, n) => Math.max(600, rp - 300) + n * 30,
     },
   }).default;
   let papanProps = null;
@@ -1962,6 +1986,18 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
       resetBertahan: () => ({ skor: 0, selesai: false, terbaik: 0, targetRating: 600 }),
       bertahanSelesai: (s) => s.selesai,
       targetRatingBertahan: (s) => s.targetRating,
+    },
+    "./modeRentetan.js": {
+      KESULAN_TAMBAH: 30,
+      JARAK_DIBAWAH_RATING: 300,
+      RATING_TARGET_MINIMUM: 600,
+      buatAwalRentetan: () => ({ skor: 0, selesai: false, terbaik: 0, ratingPemain: 1200, targetRating: 900 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1, targetRating: 900 + (s.skor + 1) * 30 }),
+      resetRentetan: () => ({ skor: 0, selesai: false, terbaik: 0, ratingPemain: 1200, targetRating: 900 }),
+      rentetanSelesai: (s) => s.selesai,
+      targetRatingRentetan: (s) => s.targetRating,
+      hitungTargetRentetan: (rp, n) => Math.max(600, rp - 300) + n * 30,
     },
   }).default;
   const Komponen = kompilasi("../src/halaman/TekaTeki/TekaTeki.jsx", {
