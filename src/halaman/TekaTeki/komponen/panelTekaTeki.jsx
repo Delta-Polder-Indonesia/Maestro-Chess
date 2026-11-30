@@ -11,7 +11,7 @@ import { formatWaktu } from "../../../modul/tekaTeki/index.js";
 import { formatSisaWaktu } from "../Teka-Teki Kilat/modeKilat.js";
 import PilihRingkas from "../../Analisa/komponen/pengaturan/pilihRingkas.jsx";
 import PengaturanTekaTeki from "./pengaturanTekaTeki.jsx";
-import PemilihDurasiKilat from "./Teka-Teki Kilat/pemilihDurasiKilat.jsx";
+import PemilihDurasiKilat from "../Teka-Teki Kilat/pemilihDurasiKilat.jsx";
 
 function Kartu({ label, nilai, nada = "text-foreground" }) {
   return (

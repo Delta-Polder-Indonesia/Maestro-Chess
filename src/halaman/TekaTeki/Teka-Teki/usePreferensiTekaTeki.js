@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { bacaAngka, bacaBoolean, bacaTeks, tulis, tulisBoolean } from "../../../modul/sesi/preferensi.js";
 import { MODE_BAWAAN, modeSah } from "./modeTekaTeki.js";
-import { DURASI_BAWAAN, durasiSah } from "./modeKilat.js";
+import { DURASI_BAWAAN, durasiSah } from "../Teka-Teki Kilat/modeKilat.js";
 
 export const RATING_BAWAH = 600;
 export const RATING_ATAS = 2800;
