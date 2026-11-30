@@ -32,6 +32,10 @@ import {
   buatAwalRentetan, catatBenar as catatBenarRentetan, catatSalah as catatSalahRentetan,
   resetRentetan, targetRatingRentetan,
 } from "./modeRentetan.js";
+import {
+  buatAwalHarian, catatBenar as catatBenarHarian, catatSalah as catatSalahHarian,
+  resetHarian, targetRatingHarianState,
+} from "./modeHarian.js";
 
 const JEDA_SOLUSI = 450;
 
@@ -39,7 +43,7 @@ export default function useSesiTekaTeki({
   sumber = "skakmat", ratingMin = 1000, ratingMax = 1500, tema = "",
   progresif = false, lompatCepat = true, catatWaktu = true,
   modeKilat = false, modeBertahan = false, modeRentetan = false,
-  ratingPemain = 0, onTandai,
+  modeHarian = false, tanggalHarian = "", ratingPemain = 0, onTandai,
 } = {}) {
   const [daftar, setDaftar] = useState([]);
   const [memuat, setMemuat] = useState(true);
@@ -88,6 +92,17 @@ export default function useSesiTekaTeki({
   }, [modeRentetan, ratingPemain]);
   const rentetanRef = useRef(rentetan);
   rentetanRef.current = rentetan;
+  // State mode Harian (Daily): skor, selesai, terbaik, tanggal, targetRating.
+  // Satu soal per hari berdasarkan tanggal kalender. Tidak menggerakkan rating.
+  // Hanya aktif bila modeHarian = true; selainnya diam.
+  const [harian, setHarian] = useState(() => modeHarian && tanggalHarian ? buatAwalHarian(tanggalHarian) : null);
+  // Jika modeHarian atau tanggalHarian berubah saat komponen sudah terpasang,
+  // reset state supaya soal harian hari baru dimuat.
+  useEffect(() => {
+    setHarian(modeHarian && tanggalHarian ? buatAwalHarian(tanggalHarian) : null);
+  }, [modeHarian, tanggalHarian]);
+  const harianRef = useRef(harian);
+  harianRef.current = harian;
   // Waktu yang sudah dikumpulkan SEBELUM segmen berjalan sekarang. Pewaktu
   // dijumlahkan dari sini, bukan dari satu timestamp tunggal: saat pencatatan
   // dimatikan lalu dinyalakan lagi, jeda itu tidak boleh ikut terhitung.
@@ -174,6 +189,22 @@ export default function useSesiTekaTeki({
 
   const soalBaru = useCallback((kolam = daftar, dasarRating = null) => {
     if (!kolam.length) return null;
+    // Mode Harian: satu soal per hari berdasarkan tanggal kalender.
+    // Cari soal yang tanggalnya cocok; jika tidak ada, gunakan indeks deterministik.
+    if (modeHarian && harian) {
+      const cocok = kolam.find((item) => item.tanggal === harian.tanggal);
+      const dipilih = cocok ?? kolam[indeksHarian(harian.tanggal, kolam.length) ?? 0];
+      if (!dipilih) {
+        kosongkanSesi();
+        setPesan("kosong");
+        return null;
+      }
+      const entri = buatEntri(dipilih);
+      setRiwayat((lama) => [...lama, entri]);
+      setAktif(riwayatRef.current.length);
+      bukaSoal(dipilih, entri);
+      return dipilih;
+    }
     // Mode Bertahan: target rating naik 70 tiap soal (600, 670, 740, …).
     // Pilih soal di jendela target sampai target+100.
     // Mode Rentetan: target = max(600, ratingPemain − 300) + n×30,
@@ -248,7 +279,8 @@ export default function useSesiTekaTeki({
   const belumSelesai = !!soal && !jalurSelesai && status !== STATUS_SOAL.BENAR
     && !(modeKilat && rush?.selesai)
     && !(modeBertahan && bertahan?.selesai)
-    && !(modeRentetan && rentetan?.selesai);
+    && !(modeRentetan && rentetan?.selesai)
+    && !(modeHarian && harian?.selesai);
 
   // Nyalakan/matikan pencatatan di tengah soal. Mematikan membekukan waktu yang
   // sudah terkumpul; menyalakan melanjutkan dari angka itu. Tanpa ini, mematikan
@@ -307,8 +339,16 @@ export default function useSesiTekaTeki({
         setRentetan((lama) => catatBenarRentetan(lama));
       }
     }
+    // Mode Harian: benar = skor 1 + selesai, salah = selesai (skor 0).
+    if (modeHarian && harian) {
+      if (status === STATUS_SOAL.SALAH) {
+        setHarian((lama) => catatSalahHarian(lama));
+      } else if (status === STATUS_SOAL.BENAR) {
+        setHarian((lama) => catatBenarHarian(lama));
+      }
+    }
     onTandai?.(status, dipakai);
-  }, [aktif, mulai, soal, modeKilat, rush, modeBertahan, bertahan, modeRentetan, rentetan, onTandai]);
+  }, [aktif, mulai, soal, modeKilat, rush, modeBertahan, bertahan, modeRentetan, rentetan, modeHarian, harian, onTandai]);
 
   /**
    * Dipanggil papan saat pemain melepas bidak/klik tujuan: ({from,to,promotion}).
@@ -406,7 +446,8 @@ export default function useSesiTekaTeki({
     if (!soal || solusiBerjalan || balasanBerjalan
       || (modeKilat && rush?.selesai)
       || (modeBertahan && bertahan?.selesai)
-      || (modeRentetan && rentetan?.selesai)) return;
+      || (modeRentetan && rentetan?.selesai)
+      || (modeHarian && harian?.selesai)) return;
     if (status === STATUS_SOAL.BELUM) tandai(STATUS_SOAL.SALAH);
     setJalurSelesai(true);
     const pengendali = new AbortController();
@@ -478,6 +519,13 @@ export default function useSesiTekaTeki({
     bersihkanSesi();
   }, [modeRentetan, bersihkanSesi]);
 
+  // Mulai ulang Harian: reset untuk tanggal baru, simpan terbaik, bersihkan sesi.
+  const mulaiUlangHarian = useCallback((tanggalBaru) => {
+    if (!modeHarian) return;
+    setHarian((lama) => resetHarian(lama, tanggalBaru));
+    bersihkanSesi();
+  }, [modeHarian, bersihkanSesi]);
+
   return {
     memuat, soal, fen, indeks, langkahNyata, riwayat, aktif, pesan, petunjuk, waktu, solusiBerjalan,
     // Rangkaian balasan otomatis masih meluncur → papan dikunci sebentar.
@@ -499,5 +547,9 @@ export default function useSesiTekaTeki({
     rentetan: modeRentetan ? rentetan : null,
     targetRatingRentetan: modeRentetan ? targetRatingRentetan(rentetan) : null,
     mulaiUlangRentetan: modeRentetan ? mulaiUlangRentetan : null,
+    // Mode Harian: hanya ada bila modeHarian = true.
+    harian: modeHarian ? harian : null,
+    targetRatingHarian: modeHarian ? targetRatingHarianState(harian) : null,
+    mulaiUlangHarian: modeHarian ? mulaiUlangHarian : null,
   };
 }

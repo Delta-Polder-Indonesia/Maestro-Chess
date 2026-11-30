@@ -71,7 +71,8 @@ export const MODE_TEKA_TEKI = Object.freeze([
     kunci: "harian",
     ikon: "harian",
     tahap: 6,
-    segera: true,
+    // Harian: satu soal per hari berdasarkan tanggal kalender, tidak ada rating.
+    segera: false,
   }),
   Object.freeze({
     kunci: "kesalahan",

@@ -53,6 +53,9 @@ export default function TekaTeki({ onAnalisa }) {
   const isBertahan = modeAktif?.kunci === "bertahan";
   // Mode Rentetan (Streak): target max(600, rating−300)+n×30, satu salah = game over.
   const isRentetan = modeAktif?.kunci === "rentetan";
+  // Mode Harian (Daily): satu soal per hari berdasarkan tanggal kalender.
+  const isHarian = modeAktif?.kunci === "harian";
+  const tanggalHariIni = new Date().toISOString().slice(0, 10);
 
   const sesi = useSesiTekaTeki({
     sumber,
@@ -63,6 +66,8 @@ export default function TekaTeki({ onAnalisa }) {
     modeKilat: isKilat,
     modeBertahan: isBertahan,
     modeRentetan: isRentetan,
+    modeHarian: isHarian,
+    tanggalHarian: isHarian ? tanggalHariIni : "",
     ratingPemain: rating.rating.rating,
   });
   const pilihanSumber = useMemo(() => [

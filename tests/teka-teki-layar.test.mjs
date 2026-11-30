@@ -92,6 +92,19 @@ function pasangHook(tes, { daftar = DAFTAR_UJI, ...opsi } = {}) {
       targetRatingRentetan: (s) => s.targetRating,
       hitungTargetRentetan: (rp, n) => Math.max(600, rp - 300) + n * 30,
     },
+    "./modeHarian.js": {
+      KESULAN_TAMBAH: 100,
+      RATING_TARGET_DASAR: 1400,
+      buatAwalHarian: () => ({ tanggal: "2026-01-01", skor: 0, selesai: false, terbaik: 0, targetRating: 1400 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: 1, selesai: true }),
+      resetHarian: (s, t) => ({ tanggal: t, skor: 0, selesai: false, terbaik: 0, targetRating: 1400 }),
+      harianSelesai: (s) => s.selesai,
+      targetRatingHarian: (s) => s.targetRating,
+      hariDalamTahun: () => 1,
+      targetRatingHarianState: (s) => s.targetRating,
+      indeksHarian: () => 0,
+    },
   }).default;
   const keluaran = { current: null };
   const props = { current: { catatWaktu: false, ...opsi } };
@@ -329,6 +342,19 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
       rentetanSelesai: (s) => s.selesai,
       targetRatingRentetan: (s) => s.targetRating,
       hitungTargetRentetan: (rp, n) => Math.max(600, rp - 300) + n * 30,
+    },
+    "./modeHarian.js": {
+      KESULAN_TAMBAH: 100,
+      RATING_TARGET_DASAR: 1400,
+      buatAwalHarian: () => ({ tanggal: "2026-01-01", skor: 0, selesai: false, terbaik: 0, targetRating: 1400 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: 1, selesai: true }),
+      resetHarian: (s, t) => ({ tanggal: t, skor: 0, selesai: false, terbaik: 0, targetRating: 1400 }),
+      harianSelesai: (s) => s.selesai,
+      targetRatingHarian: (s) => s.targetRating,
+      hariDalamTahun: () => 1,
+      targetRatingHarianState: (s) => s.targetRating,
+      indeksHarian: () => 0,
     },
   }).default;
   let papanProps = null;
@@ -1998,6 +2024,19 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
       rentetanSelesai: (s) => s.selesai,
       targetRatingRentetan: (s) => s.targetRating,
       hitungTargetRentetan: (rp, n) => Math.max(600, rp - 300) + n * 30,
+    },
+    "./modeHarian.js": {
+      KESULAN_TAMBAH: 100,
+      RATING_TARGET_DASAR: 1400,
+      buatAwalHarian: () => ({ tanggal: "2026-01-01", skor: 0, selesai: false, terbaik: 0, targetRating: 1400 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: 1, selesai: true }),
+      resetHarian: (s, t) => ({ tanggal: t, skor: 0, selesai: false, terbaik: 0, targetRating: 1400 }),
+      harianSelesai: (s) => s.selesai,
+      targetRatingHarian: (s) => s.targetRating,
+      hariDalamTahun: () => 1,
+      targetRatingHarianState: (s) => s.targetRating,
+      indeksHarian: () => 0,
     },
   }).default;
   const Komponen = kompilasi("../src/halaman/TekaTeki/TekaTeki.jsx", {
