@@ -15,19 +15,20 @@ import { Chess } from "chess.js";
 import { uciLangkah } from "./soal.js";
 
 /**
- * Posisi awal yang dilihat pemain = FEN soal apa adanya.
+ * Posisi awal yang dilihat pemain.
  *
- * Data soal memakai konvensi "pemain jalan lebih dulu" (lihat pihakPemain dan
- * public/data/README.md): `langkah[0]` adalah langkah PEMAIN, bukan pembuka
- * lawan. Memainkan langkah[0] di sini akan merampas langkah pertama pemain dan
- * membalik pihak yang dimainkan — pada "Mate in One" papan langsung skakmat
- * sehingga tidak ada bidak yang bisa bergerak.
+ * Sumber biasa memakai konvensi "pemain jalan lebih dulu": FEN soal sudah
+ * berada di giliran pemain, jadi dikembalikan apa adanya. Sumber "rating"
+ * mengikuti Rated puzzles `open-chess`: FEN adalah posisi SEBELUM lawan
+ * bergerak, jadi `soal.pembuka` dimainkan lebih dulu di sini — satu-satunya
+ * tempat konvensi itu ditulis.
  *
- * Fungsi dipertahankan sebagai satu pintu posisi awal (dipakai sesi saat buka
- * soal dan saat memutar solusi) agar konvensi ini hanya tertulis sekali.
+ * Fungsi menerima soal baku (disarankan) atau FEN mentah untuk pemanggil lama.
  */
-export function posisiAwalPemain(fen) {
-  return fen;
+export function posisiAwalPemain(soalAtauFen) {
+  const soal = typeof soalAtauFen === "string" ? null : soalAtauFen;
+  const fen = soal ? soal.fen : soalAtauFen;
+  return soal?.pembuka ? terapkanLangkah(fen, soal.pembuka) : fen;
 }
 
 /**

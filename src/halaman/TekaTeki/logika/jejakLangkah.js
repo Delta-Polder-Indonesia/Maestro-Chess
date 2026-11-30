@@ -4,7 +4,10 @@
  * dan menelusurinya (<< < > >>) seperti papan puzzle En Croissant.
  *
  * Jalur yang ditampilkan adalah langkah yang BENAR-BENAR dimainkan bila sesi
- * memberikannya (`langkahNyata`); tanpa itu jejak memakai solusi soal. Pemain
+ * memberikannya (`langkahNyata`); tanpa itu jejak memakai solusi soal. Untuk
+ * sumber `rating`, `soal.pembuka` disisipkan sebagai entri pertama dan indeks
+ * pemain diberi offset satu karena FEN soal berada sebelum lawan bergerak.
+ * Pemain
  * boleh menang lewat skakmat alternatif, dan pada kasus itu jalur solusi awal
  * berbeda dari papan: menampilkan solusi akan menyebut langkah yang tidak
  * pernah dimainkan (mis. Re2 padahal pemain memainkan Rd8#) dan posisi tinjauan
@@ -12,13 +15,19 @@
  */
 import { Chess } from "chess.js";
 
-export default function buatJejak(soal, indeks, langkahNyata = null) {
+export default function buatJejak(soal, indeks, langkahNyata = null, { pembukaDimainkan = true } = {}) {
   if (!soal) return [];
-  const jalur = langkahNyata?.length ? langkahNyata : soal.langkah;
+  // Sumber "rating" menyimpan FEN SEBELUM lawan bergerak dan memisahkan
+  // pembuka lawan ke `soal.pembuka`. Jejak tetap dimulai dari FEN itu, lalu
+  // memainkan pembuka sebagai entri pertama — indeks pemain diberi offset satu.
+  const pembuka = soal.pembuka ? [soal.pembuka] : [];
+  const jalur = langkahNyata?.length
+    ? langkahNyata
+    : [...(pembukaDimainkan ? pembuka : []), ...soal.langkah];
   const jejak = [{ fen: soal.fen, san: null, warna: null, nomor: null }];
   try {
     const papan = new Chess(soal.fen);
-    const batas = Math.min(indeks, jalur.length);
+    const batas = Math.min(indeks + (pembukaDimainkan ? pembuka.length : 0), jalur.length);
     for (let i = 0; i < batas; i++) {
       const langkah = jalur[i];
       const nomor = papan.moveNumber();

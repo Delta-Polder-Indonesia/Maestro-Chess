@@ -24,7 +24,7 @@ import { cariMode, modeSah } from "./modeTekaTeki.js";
  * Jendela rating di sekitar rating pemain untuk mode "Soal Rating".
  *
  * 150 ke bawah dan 150 ke atas dipilih supaya: (a) cukup lebar untuk selalu ada
- * soal di kumpulan 5.486 soal, dan (b) cukup sempit agar soal terasa "pas" —
+ * soal di subset rating 240 soal, dan (b) cukup sempit agar soal terasa "pas" —
  * soal di bawah −150 terlalu mudah (menang hampir pasti, informasi rating
  * hampir nol), soal di atas +150 terlalu sering berakhir salah total.
  */
@@ -34,7 +34,7 @@ export const JENDELA_RATING = Object.freeze({ bawah: 150, atas: 150 });
 export const BATAS_RATING = Object.freeze({ min: 600, maks: 2800 });
 
 /**
- * Rating soal tertinggi di kumpulan data sekarang (5.486 soal, maks 2567).
+ * Rating soal tertinggi di kumpulan skakmat (5.486 soal, maks 2567).
  *
  * Dipakai sebagai patokan "paling sulit yang tersedia": jendela yang seluruhnya
  * di atas angka ini tidak berisi soal sama sekali, jadi titik tengahnya dijepit

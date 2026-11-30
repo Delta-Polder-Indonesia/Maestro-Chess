@@ -3,15 +3,23 @@
  * (GPL-3.0), ditulis ulang di atas modul bersama `src/modul/tekaTeki`:
  *
  *  1. sumber dimuat malas, satu soal dipilih menurut rentang rating/tema;
- *  2. pemain jalan lebih dulu pada FEN soal (langkah[0] milik pemain);
- *  3. langkah benar → balasan lawan otomatis; langkah terakhir → soal selesai;
- *  4. langkah salah tidak memajukan posisi dan menandai soal salah, tetapi
- *     latihan tetap bisa dilanjutkan sampai jalur solusi selesai (paritas
- *     En Croissant: papan hanya terkunci bila soal sudah benar/selesai);
- *  5. petunjuk bertingkat (petak → panah → hapus) dan lihat solusi menandai
- *     soal salah bila belum ditandai; waktu berhenti pada tanda pertama;
+ *  2. sumber biasa: pemain jalan lebih dulu pada FEN soal. Mode "Soal Rating"
+ *     mengikuti Rated puzzles open-chess: lawan membuka `soal.pembuka` lebih
+ *     dulu setelah jeda singkat, lalu giliran pemain;
+ *  3. langkah benar disorot hijau → balasan lawan otomatis; langkah terakhir
+ *     menyelesaikan soal tanpa berpindah soal (tombol Next yang dipilih pemain);
+ *  4. langkah salah pada mode rating ditampilkan merah di petak tujuan, lalu
+ *     FEN dikembalikan (snap back). Soal tetap bisa dilanjutkan dan hasil akhir
+ *     tetap salah; mode lain mempertahankan perilaku En Croissant;
+ *  5. petunjuk bertingkat (petak → panah → hapus) menandai gagal tanpa mengubah
+ *     status; lihat solusi menyelesaikan soal sebagai gagal;
  *  6. mode progresif menaikkan rentang dari rating soal terakhir; lompat cepat
- *     membuka soal berikutnya begitu jalur selesai; waktu dicatat bila diminta.
+ *     dibuka berikutnya begitu jalur selesai KECUALI mode rating; waktu dicatat
+ *     bila diminta.
+ *  7. mode Kilat (Rush) memakai jam 3/5 menit untuk SELURUH sesi (deadline
+ *     wall-clock, bukan stopwatch per soal), 3 pukulan, dan aturan open-chess:
+ *     salah langsung gagal, benar lanjut 250 ms, salah lanjut 500 ms, serta
+ *     pengaman terhadap double-end saat waktu habis bersamaan strike ketiga.
  *
  * Semua aturan main tinggal di modul bersama; hook ini hanya orkestrasi state.
  */
@@ -24,6 +32,7 @@ import { GESER_ISEPIC } from "../animasiBidak.js";
 import { pilihSoalRating } from "./modeLatihan.js";
 import {
   buatAwalRush, catatBenar, catatSalah, resetRush, sisaPukulan,
+  akhiriRush, tulisRushBest, DURASI_BAWAAN,
 } from "./modeKilat.js";
 import {
   buatAwalBertahan, catatBenar as catatBenarBertahan, catatSalah as catatSalahBertahan,
@@ -43,12 +52,26 @@ import {
 } from "./modeKesalahan.js";
 
 const JEDA_SOLUSI = 450;
+// Waktu tunggu khas Rated puzzles `usePuzzle.ts`: 550 ms sebelum pembuka lawan,
+// 380 ms sebelum balasan, 650 ms sebelum bidak salah kembali ke posisi semula.
+const JEDA_PEMBUKA = 550;
+const JEDA_BALASAN_RATING = 380;
+const JEDA_SALAH = 650;
+// Jeda alur open-chess `PuzzleRush.tsx`: salah gagal setelah 450 ms, lanjut
+// soal berikutnya 250 ms setelah benar / 500 ms setelah salah. TICK_KILAT
+// mengikuti pembaruan jam WebCatur (250 ms), cukup halus tanpa render 100 ms.
+const JEDA_SALAH_KILAT = 450;
+const JEDA_LANJUT_BENAR = 250;
+const JEDA_LANJUT_SALAH = 500;
+const TICK_KILAT = 250;
 
 export default function useSesiTekaTeki({
   sumber = "skakmat", ratingMin = 1000, ratingMax = 1500, tema = "",
   progresif = false, lompatCepat = true, catatWaktu = true,
+  durasiKilat = DURASI_BAWAAN,
   modeKilat = false, modeBertahan = false, modeRentetan = false,
-  modeHarian = false, modeKesalahan = false, tanggalHarian = "", ratingPemain = 0, onTandai,
+  modeHarian = false, modeKesalahan = false, modeRating = false,
+  tanggalHarian = "", ratingPemain = 0, onTandai,
   // Mode "Soal Rating": id yang sudah pernah dikerjakan (lintas sesi) ikut
   // dihindari saat memilih soal. `kunciMuat` sengaja dipisah dari saringan:
   // mengubah saringan berlaku untuk soal BERIKUTNYA, sedangkan menaikkan
@@ -70,15 +93,10 @@ export default function useSesiTekaTeki({
   const [petunjuk, setPetunjuk] = useState({ tingkat: "kosong", petak: null, panah: null });
   const [mulai, setMulai] = useState(null);
   const [waktu, setWaktu] = useState(0);
-  // State mode Kilat (Rush): strikes, skor, selesai, terbaik. Hanya aktif
-  // bila modeKilat = true; selainnya diam dan tidak mempengaruhi sesi biasa.
-  const [rush, setRush] = useState(() => modeKilat ? buatAwalRush() : null);
-  // Jika modeKilat berubah saat komponen sudah terpasang (mis. pemain pindah
-  // dari Rating ke Kilat dalam sesi yang sama), reset state Rush supaya tidak
-  // terjebak pada state mode sebelumnya.
-  useEffect(() => {
-    setRush(modeKilat ? buatAwalRush() : null);
-  }, [modeKilat]);
+  // State mode Kilat (Rush): durasi, deadline jam, sisa detik, strikes, skor,
+  // sebab selesai ("waktu"/"pukulan"), dan terbaik per durasi. Hanya aktif bila
+  // modeKilat = true; selainnya diam dan tidak mempengaruhi sesi biasa.
+  const [rush, setRush] = useState(() => modeKilat ? buatAwalRush(durasiKilat) : null);
   const rushRef = useRef(rush);
   rushRef.current = rush;
   // State mode Bertahan (Survival): skor, selesai, terbaik, targetRating.
@@ -135,6 +153,21 @@ export default function useSesiTekaTeki({
   // langkah baru tidak bertabrakan dengan animasi yang belum selesai.
   const [balasanBerjalan, setBalasanBerjalan] = useState(false);
   const batalBalasan = useRef(null);
+  // Sorotan sementara mengikuti `usePuzzle.ts`: merah saat bidak salah tampil,
+  // hijau saat langkah benar mendarat. Keduanya dikirim ke papan sebagai petak.
+  const [sorotSalah, setSorotSalah] = useState(null);
+  const [sorotBenar, setSorotBenar] = useState(null);
+  // Jeda sebelum pembuka lawan dimainkan (mode rating); papan tetap terkunci.
+  const [pembukaBerjalan, setPembukaBerjalan] = useState(false);
+  const [pembukaSelesai, setPembukaSelesai] = useState(false);
+  // Merah pada bidak salah hanya berumur satu jeda. Status riwayat tetap SALAH
+  // (failed), tetapi panel kembali ke "giliran" setelah bidak kembali.
+  const [salahSementara, setSalahSementara] = useState(false);
+  // Penanda "pernah gagal" milik Rated puzzles: salah/petunjuk/solusi membuat
+  // hasil akhir tetap gagal walau pemain nantinya menyelesaikan jalurnya.
+  // Dipisah dari `status` supaya panel bisa menampilkan "Selesai!" setelah
+  // jalur tuntas, sementara rating tetap memakai hasil gagal.
+  const [pernahSalah, setPernahSalah] = useState(false);
   // Jalur solusi sudah dituntaskan (langkah terakhir atau lihat solusi).
   // Terpisah dari status benar/salah: soal yang salah tetap boleh dilanjutkan.
   const [jalurSelesai, setJalurSelesai] = useState(false);
@@ -165,11 +198,26 @@ export default function useSesiTekaTeki({
     batalBalasan.current = null;
   }, []);
 
+  // Penjadwal lanjut otomatis ala open-chess. Dipisah dari `batalBalasan`
+  // karena soal berikutnya dibuka SETELAH animasi selesai, bukan di dalamnya.
+  const lanjutRush = useRef(null);
+  const batalkanLanjut = useCallback(() => {
+    if (lanjutRush.current !== null) clearTimeout(lanjutRush.current);
+    lanjutRush.current = null;
+  }, []);
+
+  // Pindah mode ATAU ganti durasi memasang ulang jam dari nol. Kartu 3/5 menit
+  // adalah tampilan dari WebCatur; perubahan durasi tidak menyalin state lama.
+  useEffect(() => {
+    batalkanLanjut();
+    setRush(modeKilat ? buatAwalRush(durasiKilat) : null);
+  }, [modeKilat, durasiKilat, batalkanLanjut]);
+
   // Jeda sepanjang luncuran papan, dibaca dari tetapan yang SAMA dengan yang
   // dipakai papan saat memanggil animate(). Abort menyelesaikan janji lebih
   // awal supaya pemanggil tidak menggantung saat soal berganti/unmount.
-  const jedaLuncuran = useCallback((pengendali) => new Promise((resolve) => {
-    const id = setTimeout(resolve, GESER_ISEPIC.durasi);
+  const jedaLuncuran = useCallback((pengendali, ms = GESER_ISEPIC.durasi) => new Promise((resolve) => {
+    const id = setTimeout(resolve, ms);
     pengendali.signal.addEventListener("abort", () => { clearTimeout(id); resolve(); }, { once: true });
   }), []);
 
@@ -182,8 +230,15 @@ export default function useSesiTekaTeki({
   const kosongkanSesi = useCallback(() => {
     batalSolusi.current?.abort?.();
     batalkanBalasan();
+    batalkanLanjut();
     setBalasanBerjalan(false);
     setSolusiBerjalan(false);
+    setPembukaBerjalan(false);
+    setPembukaSelesai(false);
+    setSalahSementara(false);
+    setPernahSalah(false);
+    setSorotSalah(null);
+    setSorotBenar(null);
     setSoal(null);
     setFen("");
     setIndeks(0);
@@ -195,15 +250,21 @@ export default function useSesiTekaTeki({
     terekam.current = 0;
     setWaktu(0);
     setMulai(null);
-  }, [batalkanBalasan]);
+  }, [batalkanBalasan, batalkanLanjut]);
 
   const bukaSoal = useCallback((dipilih, entri = null) => {
     batalSolusi.current?.abort?.();
     batalkanBalasan();
+    batalkanLanjut();
     setBalasanBerjalan(false);
     setSolusiBerjalan(false);
+    setPembukaBerjalan(false);
+    setPembukaSelesai(false);
+    setSalahSementara(false);
+    setPernahSalah(false);
+    setSorotSalah(null);
+    setSorotBenar(null);
     setSoal(dipilih);
-    setFen(posisiAwalPemain(dipilih.fen));
     setIndeks(0);
     setLangkahNyata([]);
     setPetunjuk({ tingkat: "kosong", petak: null, panah: null });
@@ -214,9 +275,26 @@ export default function useSesiTekaTeki({
     const statusEntri = entri?.status ?? STATUS_SOAL.BELUM;
     terekam.current = entri?.waktu ?? 0;
     setWaktu(terekam.current);
-    setMulai(catatWaktu && statusEntri === STATUS_SOAL.BELUM ? Date.now() : null);
+    const adaPembuka = Boolean(modeRating && dipilih.pembuka);
+    setFen(adaPembuka ? dipilih.fen : posisiAwalPemain(dipilih));
+    // Mode rating menunda pewaktu sampai pembuka lawan selesai dimainkan.
+    setMulai(catatWaktu && statusEntri === STATUS_SOAL.BELUM && !adaPembuka ? Date.now() : null);
     setJalurSelesai(statusEntri === STATUS_SOAL.BENAR);
-  }, [catatWaktu, batalkanBalasan]);
+    if (!adaPembuka) return;
+    const pengendali = new AbortController();
+    batalBalasan.current = pengendali;
+    setPembukaBerjalan(true);
+    setBalasanBerjalan(true);
+    jedaLuncuran(pengendali, JEDA_PEMBUKA).then(() => {
+      if (pengendali.signal.aborted) return;
+      batalBalasan.current = null;
+      setPembukaBerjalan(false);
+      setPembukaSelesai(true);
+      setBalasanBerjalan(false);
+      setFen(posisiAwalPemain(dipilih));
+      setLangkahNyata([dipilih.pembuka]);
+    });
+  }, [catatWaktu, batalkanBalasan, batalkanLanjut, jedaLuncuran, modeRating]);
 
   const soalBaru = useCallback((kolam = daftar, dasarRating = null) => {
     // Mode Kesalahan tidak pakai kolam puzzle (entri dari puzzleKesalahan di
@@ -387,8 +465,9 @@ export default function useSesiTekaTeki({
       return;
     }
     // Hanya untuk soal yang benar-benar sudah terbuka, bukan selama memuat.
-    if (berjalan === null && soal && belumSelesai && status === STATUS_SOAL.BELUM) setMulai(Date.now());
-  }, [catatWaktu, belumSelesai, status, soal]);
+    if (berjalan === null && soal && belumSelesai && !pembukaBerjalan
+      && status === STATUS_SOAL.BELUM) setMulai(Date.now());
+  }, [catatWaktu, belumSelesai, status, soal, pembukaBerjalan]);
 
   // Pewaktu tampilan: hanya berjalan saat soal belum selesai dan waktu dicatat.
   useEffect(() => {
@@ -396,6 +475,35 @@ export default function useSesiTekaTeki({
     const id = setInterval(() => setWaktu(terekam.current + (Date.now() - mulai)), 200);
     return () => clearInterval(id);
   }, [catatWaktu, belumSelesai, mulai]);
+
+  // Jam Kilat: SATU deadline untuk seluruh sesi, dihitung ulang dari
+  // `Date.now()` pada setiap tick. Ganti soal / jeda animasi / pencatatan waktu
+  // per soal tidak pernah mengulang hitungan. Ini alur `PuzzleRush.tsx`,
+  // bukan stopwatch 200 ms di atas yang memang milik latihan biasa.
+  useEffect(() => {
+    if (!modeKilat || !rush || rush.selesai || !rush.berakhirPada) return undefined;
+    const tick = () => {
+      const saatIni = rushRef.current;
+      if (!saatIni || saatIni.selesai || !saatIni.berakhirPada) return;
+      const sisa = Math.max(0, Math.ceil((saatIni.berakhirPada - Date.now()) / 1000));
+      if (sisa <= 0) {
+        const akhir = akhiriRush(saatIni, "waktu");
+        tulisRushBest(akhir.skor, akhir.durasi);
+        batalkanLanjut();
+        setRush(akhir);
+        return;
+      }
+      if (sisa !== saatIni.sisaDetik) {
+        setRush((lama) => (lama && !lama.selesai ? { ...lama, sisaDetik: sisa } : lama));
+      }
+    };
+    tick();
+    const id = setInterval(tick, TICK_KILAT);
+    return () => clearInterval(id);
+  }, [modeKilat, rush?.berakhirPada, rush?.selesai, batalkanLanjut]);
+
+  // Rangkaian lanjut otomatis tidak boleh hidup melewati umur komponen.
+  useEffect(() => () => batalkanLanjut(), [batalkanLanjut]);
 
   const tandai = useCallback((status) => {
     const dipakai = terekam.current + (mulai !== null ? Date.now() - mulai : 0);
@@ -405,12 +513,22 @@ export default function useSesiTekaTeki({
     setRiwayat((lama) => lama.map((entri, i) => (
       i === aktif ? { ...entri, status, waktu: dipakai, tema: soal?.tema ?? [] } : entri
     )));
-    // Mode Kilat: salah = satu pukulan, benar = satu poin.
-    if (modeKilat && rush) {
-      if (status === STATUS_SOAL.SALAH) {
-        setRush((lama) => catatSalah(lama));
-      } else if (status === STATUS_SOAL.BENAR) {
-        setRush((lama) => catatBenar(lama));
+    // Mode Kilat: salah = satu pukulan, benar = satu poin. State dihitung dari
+    // cermin ref supaya efek samping (simpan terbaik saat sesi berakhir) tidak
+    // bergantung pada updater React yang bisa dijalankan dua kali.
+    if (modeKilat && rushRef.current && !rushRef.current.selesai) {
+      const saatIni = rushRef.current;
+      const berikut = status === STATUS_SOAL.SALAH
+        ? catatSalah(saatIni)
+        : status === STATUS_SOAL.BENAR
+          ? catatBenar(saatIni)
+          : saatIni;
+      if (berikut !== saatIni) {
+        if (berikut.selesai) {
+          tulisRushBest(berikut.skor, berikut.durasi);
+          batalkanLanjut();
+        }
+        setRush(berikut);
       }
     }
     // Mode Bertahan: benar = naik target rating, salah = game over.
@@ -446,7 +564,7 @@ export default function useSesiTekaTeki({
       }
     }
     onTandai?.(status, dipakai);
-  }, [aktif, mulai, soal, modeKilat, rush, modeBertahan, bertahan, modeRentetan, rentetan, modeHarian, harian, onTandai]);
+  }, [aktif, mulai, soal, modeKilat, batalkanLanjut, modeBertahan, bertahan, modeRentetan, rentetan, modeHarian, harian, onTandai]);
 
   /**
    * Dipanggil papan saat pemain melepas bidak/klik tujuan: ({from,to,promotion}).
@@ -468,36 +586,102 @@ export default function useSesiTekaTeki({
   const mainkan = useCallback(async (langkah) => {
     // `batalBalasan.current` dipasang sinkron sebelum jeda pertama, jadi dua
     // klik cepat tidak bisa lolos bersamaan menunggu state React ter-commit.
-    if (!soal || !belumSelesai || solusiBerjalan || balasanBerjalan || batalBalasan.current) return;
+    if (!soal || !belumSelesai || pembukaBerjalan || solusiBerjalan
+      || balasanBerjalan || batalBalasan.current) return;
     const hasil = nilaiLangkah({ fen, langkahSoal: soal.langkah, indeks, pemain: langkah });
     if (!hasil.sah) return;
     if (!hasil.benar) {
       // Hanya tanda pertama yang menghentikan pewaktu dan mencatat waktu.
       if (status === STATUS_SOAL.BELUM) tandai(STATUS_SOAL.SALAH);
       setPesan("salah");
+      if (!modeRating && !modeKilat) return;
+      if (modeKilat) {
+        // `stopOnWrong: true` ala open-chess: bidak salah tampil merah 450 ms,
+        // soal dinyatakan gagal (jalur selesai), lalu soal berikutnya dibuka
+        // setelah 500 ms. TIDAK ada snapback seperti mode latihan biasa.
+        const pengendali = new AbortController();
+        batalBalasan.current = pengendali;
+        setBalasanBerjalan(true);
+        setSalahSementara(true);
+        setSorotSalah({ from: null, to: langkah.to });
+        setFen(hasil.fenBaru);
+        await jedaLuncuran(pengendali, JEDA_SALAH_KILAT);
+        if (pengendali.signal.aborted) return;
+        setSorotSalah(null);
+        setSalahSementara(false);
+        batalBalasan.current = null;
+        setBalasanBerjalan(false);
+        setJalurSelesai(true);
+        if (!rushRef.current?.selesai) {
+          batalkanLanjut();
+          lanjutRush.current = setTimeout(() => {
+            lanjutRush.current = null;
+            if (!rushRef.current?.selesai) soalBaru(daftar, soal.rating);
+          }, JEDA_LANJUT_SALAH);
+        }
+        return;
+      }
+      // Rated puzzles: bidak salah tetap terlihat sejenak di petak tujuan,
+      // merah, lalu FEN aslinya dipulihkan supaya pemain bisa mencoba lagi.
+      // `pernahSalah` menyimpan failed=true untuk penilaian akhir; status
+      // sementara kembali ke giliran setelah bidak kembali.
+      setPernahSalah(true);
+      const pengendali = new AbortController();
+      batalBalasan.current = pengendali;
+      setBalasanBerjalan(true);
+      setSalahSementara(true);
+      setSorotSalah({ from: null, to: langkah.to });
+      setFen(hasil.fenBaru);
+      await jedaLuncuran(pengendali, JEDA_SALAH);
+      if (pengendali.signal.aborted) return;
+      setFen(fen);
+      setSorotSalah(null);
+      setSalahSementara(false);
+      batalBalasan.current = null;
+      setBalasanBerjalan(false);
       return;
     }
     const langkahPemain = { from: langkah.from, to: langkah.to, promotion: langkah.promotion };
     setPetunjuk({ tingkat: "kosong", petak: null, panah: null });
+    if (modeRating) setSorotBenar({ from: null, to: langkah.to });
     // Status/waktu dicatat pada SAAT langkah pemain dimainkan, bukan setelah
     // animasi: durasi luncuran tidak boleh ikut terhitung sebagai waktu berpikir.
     const tandaiSelesai = () => {
       if (!hasil.selesai) { setPesan("benar"); return; }
       setJalurSelesai(true);
-      // Soal yang sudah salah tetap tercatat salah meski jalur dituntaskan.
-      if (status === STATUS_SOAL.BELUM) tandai(STATUS_SOAL.BENAR);
+      if (modeRating) {
+        // Rated puzzles: jalur tuntas selalu menampilkan "Selesai!", tetapi
+        // `pernahSalah` menjaga rating tetap menilai hasil sebagai gagal.
+        tandai(STATUS_SOAL.BENAR);
+      } else if (status === STATUS_SOAL.BELUM) {
+        tandai(STATUS_SOAL.BENAR);
+      }
       setPesan("selesai");
     };
+    // Kilat selalu lanjut otomatis (250 ms), terlepas dari sakelar lompatCepat
+    // latihan biasa. Mode Rating dan Kesalahan tetap punya alur sendiri.
+    const lompat = hasil.selesai && (modeKilat || lompatCepat) && !modeKesalahan && !modeRating;
 
     if (!hasil.balasan) {
       setFen(hasil.fenBaru);
       setIndeks(indeks + 1);
       setLangkahNyata((lama) => [...lama, langkahPemain]);
       tandaiSelesai();
-      // Mode Kesalahan tidak auto-advance lewat soalBaru (entri dari
-      // puzzleKesalahan, bukan kolam; soalBaru bisa tangkap kesalahan lama).
-      // Pemain klik "Soal baru" untuk entri berikutnya.
-      if (hasil.selesai && lompatCepat && !modeKesalahan) soalBaru(daftar, soal.rating);
+      // Soal Rating sengaja TIDAK auto-next: pemain memilih sendiri kapan
+      // lanjut lewat tombol Next/Retry/Analyze (paritas PuzzleRated.tsx).
+      if (lompat) {
+        if (modeKilat) {
+          const pengendali = new AbortController();
+          batalBalasan.current = pengendali;
+          setBalasanBerjalan(true);
+          await jedaLuncuran(pengendali, JEDA_LANJUT_BENAR);
+          if (pengendali.signal.aborted) return;
+          batalBalasan.current = null;
+          setBalasanBerjalan(false);
+          if (rushRef.current?.selesai) return;
+        }
+        soalBaru(daftar, soal.rating);
+      }
       return;
     }
 
@@ -511,26 +695,30 @@ export default function useSesiTekaTeki({
     setLangkahNyata((lama) => [...lama, langkahPemain]);
     tandaiSelesai();
 
-    await jedaLuncuran(pengendali);
+    await jedaLuncuran(pengendali, modeRating ? JEDA_BALASAN_RATING : GESER_ISEPIC.durasi);
     if (pengendali.signal.aborted) return; // soal berganti/dibatalkan: jangan terapkan balasan
     // 2) Balasan lawan sebagai FEN tersendiri → luncuran kedua, bukan lompatan gabungan.
     setFen(posisiAkhir);
     setIndeks(indeks + 2);
     setLangkahNyata((lama) => [...lama, hasil.balasan]);
+    if (modeRating) setSorotBenar(null);
 
-    if (hasil.selesai && lompatCepat) {
+    if (lompat) {
       // Luncuran balasan dibiarkan selesai dulu; kalau soal berikutnya langsung
       // dibuka, FEN-nya menimpa posisi ini dan balasan tidak pernah terlihat.
-      await jedaLuncuran(pengendali);
+      // Kilat menunggu 250 ms setelahnya (open-chess), mode lain satu luncuran.
+      await jedaLuncuran(pengendali, modeKilat ? JEDA_LANJUT_BENAR : GESER_ISEPIC.durasi);
       if (pengendali.signal.aborted) return;
       batalBalasan.current = null;
       setBalasanBerjalan(false);
+      if (modeKilat && rushRef.current?.selesai) return;
       soalBaru(daftar, soal.rating);
       return;
     }
     batalBalasan.current = null;
     setBalasanBerjalan(false);
-  }, [soal, belumSelesai, solusiBerjalan, balasanBerjalan, fen, indeks, status, tandai, lompatCepat, soalBaru, daftar, jedaLuncuran]);
+  }, [soal, belumSelesai, pembukaBerjalan, solusiBerjalan, balasanBerjalan, fen, indeks, status,
+    tandai, modeRating, modeKilat, lompatCepat, soalBaru, daftar, jedaLuncuran, batalkanLanjut]);
 
   const ambilPetunjuk = useCallback(() => {
     // Selama balasan lawan meluncur, indeks sudah maju ke langkah lawan;
@@ -544,8 +732,11 @@ export default function useSesiTekaTeki({
     // lebih dulu, hasil itulah yang dicatat — petunjuk berikutnya tidak
     // mengubah cerita yang ditampilkan panel.
     const belum = status === STATUS_SOAL.BELUM;
-    if (belum) setDibantu(true);
-    if (belum) tandai(STATUS_SOAL.SALAH);
+    setPernahSalah(true);
+    if (belum) {
+      setDibantu(true);
+      tandai(STATUS_SOAL.SALAH);
+    }
     setPesan("salah");
   }, [soal, belumSelesai, solusiBerjalan, balasanBerjalan, indeks, status, tandai]);
 
@@ -557,25 +748,48 @@ export default function useSesiTekaTeki({
       || (modeHarian && harian?.selesai)
       || (modeKesalahan && kesalahan?.selesai)) return;
     const belum = status === STATUS_SOAL.BELUM;
-    if (belum) setDibantu(true);
+    setPernahSalah(true);
+    // Memakai solusi selalu menandai soal terbantu, termasuk setelah salah,
+    // supaya panel tidak kembali menampilkan "Giliran Anda".
+    if (modeRating) setDibantu(true);
+    else if (belum) setDibantu(true);
     if (belum) tandai(STATUS_SOAL.SALAH);
     setJalurSelesai(true);
     const pengendali = new AbortController();
     batalSolusi.current = pengendali;
     setSolusiBerjalan(true);
     setPetunjuk({ tingkat: "kosong", petak: null, panah: null });
-    let posisi = posisiAwalPemain(soal.fen);
+    // Sumber rating berangkat dari FEN sebelum pembuka lawan. Jalur solusi
+    // harus menyertakan pembuka itu supaya jejak/PGN sejajar dengan papan.
+    const pembuka = modeRating && soal.pembuka ? [soal.pembuka] : [];
+    if (pembuka.length) setPembukaSelesai(true);
+    let posisi = posisiAwalPemain(soal);
     setFen(posisi);
+    setIndeks(pembuka.length);
+    setLangkahNyata(pembuka);
     for (let i = 0; i < soal.langkah.length; i++) {
       if (pengendali.signal.aborted) break;
       posisi = terapkanLangkah(posisi, soal.langkah[i]);
       setFen(posisi);
-      setIndeks(i + 1);
-      setLangkahNyata(soal.langkah.slice(0, i + 1));
+      setIndeks(pembuka.length + i + 1);
+      setLangkahNyata([...pembuka, ...soal.langkah.slice(0, i + 1)]);
       await new Promise((selesaiJeda) => setTimeout(selesaiJeda, JEDA_SOLUSI));
     }
-    if (!pengendali.signal.aborted) { setSolusiBerjalan(false); setPesan("solusi"); }
-  }, [soal, solusiBerjalan, balasanBerjalan, status, tandai]);
+    if (!pengendali.signal.aborted) {
+      setSolusiBerjalan(false);
+      setPesan("solusi");
+      // Solusi = gagal dalam Rush. Setelah replay selesai, lanjut otomatis
+      // dengan jeda yang sama seperti jawaban salah (open-chess `finish(false)`).
+      if (modeKilat && !rushRef.current?.selesai) {
+        batalkanLanjut();
+        lanjutRush.current = setTimeout(() => {
+          lanjutRush.current = null;
+          if (!rushRef.current?.selesai) soalBaru(daftar, soal.rating);
+        }, JEDA_LANJUT_SALAH);
+      }
+    }
+  }, [soal, solusiBerjalan, balasanBerjalan, status, tandai, modeRating, modeKilat,
+    batalkanLanjut, soalBaru, daftar]);
 
   const bersihkanSesi = useCallback(() => {
     batalSolusi.current?.abort?.();
@@ -608,12 +822,14 @@ export default function useSesiTekaTeki({
     bukaSoal(soal, entri);
   }, [soal, aktif, bukaSoal]);
 
-  // Mulai ulang Rush: reset strikes/skor, simpan terbaik, bersihkan sesi.
+  // Mulai ulang Rush: reset strikes/skor DAN jam, simpan terbaik, lalu buka
+  // soal baru. `batalkanLanjut` mencegah soal lama menyusul setelah restart.
   const mulaiUlangRush = useCallback(() => {
-    if (!modeKilat) return;
-    setRush((lama) => resetRush(lama));
+    if (!modeKilat || !rushRef.current) return;
+    batalkanLanjut();
+    setRush(resetRush(rushRef.current));
     bersihkanSesi();
-  }, [modeKilat, bersihkanSesi]);
+  }, [modeKilat, bersihkanSesi, batalkanLanjut]);
 
   // Mulai ulang Bertahan: reset skor/target, simpan terbaik, bersihkan sesi.
   const mulaiUlangBertahan = useCallback(() => {
@@ -668,6 +884,9 @@ export default function useSesiTekaTeki({
     memuat, soal, fen, indeks, langkahNyata, riwayat, aktif, pesan, petunjuk, waktu, solusiBerjalan,
     // Rangkaian balasan otomatis masih meluncur → papan dikunci sebentar.
     balasanBerjalan,
+    // Sorotan sementara dan keadaan pembuka lawan dipakai papan/panel rating.
+    sorotSalah, sorotBenar, pembukaBerjalan, pembukaSelesai, salahSementara,
+    pernahSalah,
     temaTersedia,
     statistik: hitungStatistik(riwayat),
     status, belumSelesai, dibantu,
@@ -676,6 +895,8 @@ export default function useSesiTekaTeki({
     // Mode Kilat: hanya ada bila modeKilat = true.
     rush: modeKilat ? rush : null,
     sisaPukulan: modeKilat ? sisaPukulan(rush) : null,
+    sisaDetikKilat: modeKilat ? rush?.sisaDetik ?? 0 : null,
+    sebabSelesaiKilat: modeKilat ? rush?.sebabSelesai ?? null : null,
     mulaiUlangRush: modeKilat ? mulaiUlangRush : null,
     // Mode Bertahan: hanya ada bila modeBertahan = true.
     bertahan: modeBertahan ? bertahan : null,

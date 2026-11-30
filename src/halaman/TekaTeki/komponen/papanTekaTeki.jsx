@@ -17,7 +17,10 @@ import { useTandaBantu } from "../logika/tandaBantu.js";
 
 const KOORDINAT = { no: "tidak", edge: "tepi", all: "semua" };
 
-export default function PapanTekaTeki({ fen, pihak, ukuran, onLangkah, petunjuk, langkahAkhir, terkunci }) {
+export default function PapanTekaTeki({
+  fen, pihak, ukuran, onLangkah, petunjuk, kesalahan = null, sorotBenar = null,
+  langkahAkhir, terkunci,
+}) {
   const config = useContext(ConfigContext);
   const boardTheme = config.boardTheme[0];
   const pieceSet = config.pieceSet?.[0] ?? "cburnett";
@@ -84,6 +87,8 @@ export default function PapanTekaTeki({ fen, pihak, ukuran, onLangkah, petunjuk,
     return <div style={{ width: ukuran, height: ukuran }} className="animate-pulse rounded-[3px] bg-backgroundBox ring-1 ring-black/10" aria-hidden="true" />;
   }
 
+  // Mode rating memakai sorotan hijau untuk langkah benar dan merah untuk
+  // langkah salah; sorotan hijau petunjuk dipakai bila keduanya tidak ada.
   return (
     <div className="relative" style={{ width: ukuran, height: ukuran }}>
       <PapanInteraktif
@@ -92,7 +97,8 @@ export default function PapanTekaTeki({ fen, pihak, ukuran, onLangkah, petunjuk,
         terpilih={terpilih}
         sasaran={sasaran}
         sasaranTangkap={sasaranTangkap}
-        petunjuk={petunjukPapan}
+        petunjuk={sorotBenar ?? petunjukPapan}
+        kesalahan={kesalahan}
         langkahAkhir={langkahAkhir}
         terkunci={terkunci}
         setBidak={pieceSet}

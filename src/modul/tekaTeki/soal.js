@@ -1,15 +1,18 @@
 /**
  * Bentuk baku satu soal teka-teki, terlepas dari sumbernya.
  *
- * Tiga sumber data dipakai (lihat public/data/README.md):
+ * Empat sumber data dipakai (lihat public/data/README.md):
  *  - "skakmat": teka-teki.json (Lichess puzzle DB, CC0) — { problems: [...] }
  *  - "video"  : teka-teki-video.json (metadata Chess.com + tautan video)
  *  - "harian" : teka-teki-harian/<tahun>.json — { soal: [{tanggal, fen, langkah}] }
+ *  - "rating" : teka-teki-rating.json — subset kecil berkonvensi Rated puzzles
+ *               open-chess: FEN SEBELUM langkah lawan, moves[0] = pembuka lawan.
  *
- * Semua sumber menyimpan langkah sebagai pasangan koordinat dipisah ";"
- * (mis. "c4-c8;b7-c8"), promosi ditandai huruf bidak di belakang petak tujuan
- * ("f2-f1q"). Modul ini mengubahnya menjadi langkah chess.js sekali di awal
- * supaya lapisan UI tidak perlu tahu format berkas mana pun.
+ * Tiga sumber pertama menyimpan langkah sebagai pasangan koordinat dipisah ";"
+ * (mis. "c4-c8;b7-c8"); sumber "rating" memakai UCI ber-spasi ("e2e4 e7e5").
+ * Promosi ditandai huruf bidak di belakang petak tujuan ("f2-f1q"/"f2f1q").
+ * Modul ini mengubah semuanya menjadi langkah chess.js sekali di awal supaya
+ * lapisan UI tidak perlu tahu format berkas mana pun.
  *
  * Logika murni: tidak menyentuh DOM, storage, atau jaringan.
  */
@@ -64,17 +67,13 @@ export function giliranDariFen(fen) {
 }
 
 /**
- * Pihak yang harus dimainkan pengguna = giliran pada FEN soal.
+ * Pihak yang bergerak pada FEN soal sebelum langkah pembuka dimainkan.
  *
- * Ketiga sumber data memakai konvensi "pemain jalan lebih dulu": FEN adalah
- * posisi tempat PEMAIN bergerak dan `langkah[0]` adalah langkah pertama pemain
- * (lihat public/data/README.md). Ini BUKAN konvensi Lichess API yang menaruh
- * langkah lawan di depan. Buktinya pada data yang dikirim:
- *  - field `first` selalu sama dengan giliran FEN (5.486/5.486 soal skakmat);
- *  - "Mate in One" punya tepat SATU langkah, dan langkah itu skakmat oleh
- *    pihak FEN (1.377/1.377) — mustahil bila langkah[0] milik lawan;
- *  - seluruh jalur solusi berakhir skakmat oleh pihak FEN.
- * Papan diorientasikan ke pihak ini.
+ * Sumber "skakmat"/"video"/"harian" memakai konvensi "pemain jalan lebih
+ * dulu": FEN sudah berada di giliran pemain. Sumber "rating" mengikuti
+ * konvensi Rated puzzles open-chess: FEN berada di giliran LAWAN, jadi pihak
+ * pemain adalah lawan dari giliran FEN. Pembeda ini disimpan sebagai `pembuka`
+ * pada soal baku; pemanggil lain cukup membaca `soal.pihak`.
  */
 export function pihakPemain(fen) {
   return giliranDariFen(fen);
@@ -90,28 +89,35 @@ export function parseTema(teks) {
  * sumber tetap ada bernilai null/[] agar UI tidak perlu banyak cabang.
  *
  * @param {object} mentah
- * @param {"skakmat"|"video"|"harian"} jenis
+ * @param {"skakmat"|"video"|"harian"|"rating"} jenis
  * @returns {object|null} null bila soal tidak punya FEN atau langkah sah
  */
 export function normalisasiSoal(mentah, jenis = "skakmat") {
   if (!mentah || typeof mentah !== "object") return null;
   const fen = String(mentah.fen ?? "").trim();
-  const langkah = parseLangkah(mentah.moves ?? mentah.langkah ?? "");
-  if (!fen || !langkah.length) return null;
+  const semuaLangkah = parseLangkah(mentah.moves ?? mentah.langkah ?? "");
+  // Sumber rating mengikuti usePuzzle.ts: langkah pertama dimainkan LAWAN pada
+  // FEN soal, sisanya bergantian. `langkah` sengaja tetap berisi langkah
+  // PEMAIN saja supaya indeks penilai tidak perlu cabang di mana-mana.
+  const pembuka = jenis === "rating" ? (semuaLangkah[0] ?? null) : null;
+  const langkah = jenis === "rating" ? semuaLangkah.slice(1) : semuaLangkah;
+  if (!fen || !langkah.length || (jenis === "rating" && !pembuka)) return null;
   const rating = Number(mentah.rating);
   const tanggal = mentah.tanggal ? String(mentah.tanggal) : null;
   const id = jenis === "harian"
     ? `harian-${tanggal ?? ""}`
     : `${jenis}-${mentah.problemid ?? mentah.sumberId ?? ""}`;
+  const giliranFen = giliranDariFen(fen);
   return {
     id,
     jenis,
     fen,
     langkah,
-    // Langkah[0] adalah langkah PEMAIN; balasan lawan di indeks ganjil.
-    // Pemain mulai dari indeks 0 pada FEN soal apa adanya.
-    giliranFen: giliranDariFen(fen),
-    pihak: pihakPemain(fen),
+    pembuka,
+    // Tanpa pembuka FEN sudah berada di giliran pemain. Dengan pembuka, FEN
+    // adalah posisi sebelum lawan bergerak → pemain memakai warna lawan.
+    giliranFen,
+    pihak: pembuka ? (giliranFen === "w" ? "b" : "w") : pihakPemain(fen),
     rating: Number.isFinite(rating) ? rating : null,
     tema: parseTema(mentah.tema),
     tipe: mentah.type ? String(mentah.type) : null,

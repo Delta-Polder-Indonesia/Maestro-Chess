@@ -39,10 +39,10 @@ export const MODE_TEKA_TEKI = Object.freeze([
     kunci: "rating",
     ikon: "rating",
     tahap: 2,
-    // Soal diambil dari sumber yang sama, tetapi rentangnya mengikuti rating
-    // pemain (Glicko-2): soal yang terlalu mudah atau terlalu sulit tidak
-    // memberi informasi apa pun untuk rating.
-    sumber: "skakmat",
+    // Subset rating memakai konvensi Rated puzzles open-chess: FEN sebelum
+    // langkah lawan, moves[0] dibuka lawan, pemain menjawab setelahnya.
+    // Rentangnya tetap mengikuti rating pemain (Glicko-2).
+    sumber: "rating",
     rentangDariRating: true,
     segera: false,
   }),
