@@ -36,6 +36,10 @@ import {
   buatAwalHarian, catatBenar as catatBenarHarian, catatSalah as catatSalahHarian,
   resetHarian, targetRatingHarianState,
 } from "./modeHarian.js";
+import {
+  buatAwalKesalahan, catatBenar as catatBenarKesalahan, catatSalah as catatSalahKesalahan,
+  resetKesalahan, kesalahanSaatIni,
+} from "./modeKesalahan.js";
 
 const JEDA_SOLUSI = 450;
 
@@ -43,7 +47,7 @@ export default function useSesiTekaTeki({
   sumber = "skakmat", ratingMin = 1000, ratingMax = 1500, tema = "",
   progresif = false, lompatCepat = true, catatWaktu = true,
   modeKilat = false, modeBertahan = false, modeRentetan = false,
-  modeHarian = false, tanggalHarian = "", ratingPemain = 0, onTandai,
+  modeHarian = false, modeKesalahan = false, tanggalHarian = "", ratingPemain = 0, onTandai,
 } = {}) {
   const [daftar, setDaftar] = useState([]);
   const [memuat, setMemuat] = useState(true);
@@ -103,6 +107,17 @@ export default function useSesiTekaTeki({
   }, [modeHarian, tanggalHarian]);
   const harianRef = useRef(harian);
   harianRef.current = harian;
+  // State mode Kesalahan (My Mistakes): skor, selesai, terbaik, daftar, indeks.
+  // Entri diambil dari `puzzleKesalahan` di penyimpanan lokal (2 ply sebelum
+  // kesalahan lama); pemain harus mencari langkah terbaik, bukan mengulangi
+  // kesalahan. Satu salah = game over.
+  // Hanya aktif bila modeKesalahan = true; selainnya diam.
+  const [kesalahan, setKesalahan] = useState(() => modeKesalahan ? buatAwalKesalahan() : null);
+  useEffect(() => {
+    setKesalahan(modeKesalahan ? buatAwalKesalahan() : null);
+  }, [modeKesalahan]);
+  const kesalahanRef = useRef(kesalahan);
+  kesalahanRef.current = kesalahan;
   // Waktu yang sudah dikumpulkan SEBELUM segmen berjalan sekarang. Pewaktu
   // dijumlahkan dari sini, bukan dari satu timestamp tunggal: saat pencatatan
   // dimatikan lalu dinyalakan lagi, jeda itu tidak boleh ikut terhitung.
@@ -205,6 +220,30 @@ export default function useSesiTekaTeki({
       bukaSoal(dipilih, entri);
       return dipilih;
     }
+    // Mode Kesalahan: entri ke-siapa yang sedang ditampilkan diambil dari
+    // `puzzleKesalahan` (penyimpanan lokal). Langkah terbaik adalah solusi;
+    // pemain tidak boleh mengulangi kesalahan yang disimpan di `entri.langkah`.
+    if (modeKesalahan && kesalahan) {
+      const entri = kesalahanSaatIni(kesalahan);
+      if (!entri) {
+        kosongkanSesi();
+        setPesan("kosong");
+        return null;
+      }
+      const dipilih = {
+        id: entri.id,
+        fen: entri.fen,
+        langkah: [entri.langkahTerbaik],
+        rating: null,
+        tema: [],
+        jenis: "kesalahan",
+      };
+      const entriSoal = buatEntri(dipilih);
+      setRiwayat((lama) => [...lama, entriSoal]);
+      setAktif(riwayatRef.current.length);
+      bukaSoal(dipilih, entriSoal);
+      return dipilih;
+    }
     // Mode Bertahan: target rating naik 70 tiap soal (600, 670, 740, …).
     // Pilih soal di jendela target sampai target+100.
     // Mode Rentetan: target = max(600, ratingPemain − 300) + n×30,
@@ -249,6 +288,28 @@ export default function useSesiTekaTeki({
     muatSoal(sumber).then((hasil) => {
       // Respons sumber yang sudah ditinggalkan tidak boleh menimpa sumber aktif.
       if (!hidup) return;
+      // Mode Kesalahan: entri diambil dari `puzzleKesalahan` di penyimpanan
+      // lokal, bukan dari kolam puzzle. Muat soal dipanggil untuk tetap memicu
+      // alur sumber, tetapi hasil kolam tidak dipakai.
+      if (modeKesalahan) {
+        setMemuat(false);
+        const entri = kesalahanSaatIni(kesalahanRef.current);
+        if (!entri) { setPesan("kosong"); return; }
+        const dipilih = {
+          id: entri.id,
+          fen: entri.fen,
+          langkah: [entri.langkahTerbaik],
+          rating: null,
+          tema: [],
+          jenis: "kesalahan",
+        };
+        const entriSoal = buatEntri(dipilih);
+        setRiwayat([entriSoal]);
+        riwayatRef.current = [entriSoal];
+        setAktif(0);
+        bukaSoal(dipilih, entriSoal);
+        return;
+      }
       setDaftar(hasil);
       setMemuat(false);
       if (!hasil.length) { setPesan("gagal"); return; }
@@ -280,7 +341,8 @@ export default function useSesiTekaTeki({
     && !(modeKilat && rush?.selesai)
     && !(modeBertahan && bertahan?.selesai)
     && !(modeRentetan && rentetan?.selesai)
-    && !(modeHarian && harian?.selesai);
+    && !(modeHarian && harian?.selesai)
+    && !(modeKesalahan && kesalahan?.selesai);
 
   // Nyalakan/matikan pencatatan di tengah soal. Mematikan membekukan waktu yang
   // sudah terkumpul; menyalakan melanjutkan dari angka itu. Tanpa ini, mematikan
@@ -345,6 +407,14 @@ export default function useSesiTekaTeki({
         setHarian((lama) => catatSalahHarian(lama));
       } else if (status === STATUS_SOAL.BENAR) {
         setHarian((lama) => catatBenarHarian(lama));
+      }
+    }
+    // Mode Kesalahan: benar = skor + 1 + indeks maju, salah = game over.
+    if (modeKesalahan && kesalahan) {
+      if (status === STATUS_SOAL.SALAH) {
+        setKesalahan((lama) => catatSalahKesalahan(lama));
+      } else if (status === STATUS_SOAL.BENAR) {
+        setKesalahan((lama) => catatBenarKesalahan(lama));
       }
     }
     onTandai?.(status, dipakai);
@@ -447,7 +517,8 @@ export default function useSesiTekaTeki({
       || (modeKilat && rush?.selesai)
       || (modeBertahan && bertahan?.selesai)
       || (modeRentetan && rentetan?.selesai)
-      || (modeHarian && harian?.selesai)) return;
+      || (modeHarian && harian?.selesai)
+      || (modeKesalahan && kesalahan?.selesai)) return;
     if (status === STATUS_SOAL.BELUM) tandai(STATUS_SOAL.SALAH);
     setJalurSelesai(true);
     const pengendali = new AbortController();
@@ -526,6 +597,13 @@ export default function useSesiTekaTeki({
     bersihkanSesi();
   }, [modeHarian, bersihkanSesi]);
 
+  // Mulai ulang Kesalahan: reset skor/selesai/indeks, simpan terbaik, bersihkan sesi.
+  const mulaiUlangKesalahan = useCallback(() => {
+    if (!modeKesalahan) return;
+    setKesalahan((lama) => resetKesalahan(lama));
+    bersihkanSesi();
+  }, [modeKesalahan, bersihkanSesi]);
+
   return {
     memuat, soal, fen, indeks, langkahNyata, riwayat, aktif, pesan, petunjuk, waktu, solusiBerjalan,
     // Rangkaian balasan otomatis masih meluncur → papan dikunci sebentar.
@@ -551,5 +629,8 @@ export default function useSesiTekaTeki({
     harian: modeHarian ? harian : null,
     targetRatingHarian: modeHarian ? targetRatingHarianState(harian) : null,
     mulaiUlangHarian: modeHarian ? mulaiUlangHarian : null,
+    // Mode Kesalahan: hanya ada bila modeKesalahan = true.
+    kesalahan: modeKesalahan ? kesalahan : null,
+    mulaiUlangKesalahan: modeKesalahan ? mulaiUlangKesalahan : null,
   };
 }

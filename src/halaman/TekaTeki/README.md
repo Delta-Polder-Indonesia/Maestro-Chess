@@ -228,8 +228,15 @@ tombol gigi di kepala panel membuka panel pengaturan (pola En Croissant).
   kalender, target 1400 + (hariDalamTahun % 8) × 100, tidak menggerakkan rating
   Glicko-2 karena soal harian tidak punya rating
   (`logika/modeHarian.js`). Panel menunjukkan skor/target/terbaik alih-alih
-  akurasi/streak saat mode ini aktif. Mode lain memakai rentang tersimpan
-  seperti biasa, dan pengaturan di dalam layar tetap bisa menimpa pilihan mode.
+  akurasi/streak saat mode ini aktif. Mode `kesalahan` (My Mistakes): pemain
+  melihat posisi 2 ply sebelum kesalahan lama mereka dan harus mencari langkah
+  terbaik — bukan mengulangi kesalahan. Entri diambil dari `puzzleKesalahan`
+  di penyimpanan lokal; satu jawaban salah = game over, skor = jumlah kesalahan
+  yang berhasil dikoreksi, skor terbaik disimpan
+  (`logika/modeKesalahan.js`). Panel menunjukkan skor/terbaik/jumlah entri
+  alih-alih akurasi/streak saat mode ini aktif. Mode lain memakai rentang
+  tersimpan seperti biasa, dan pengaturan di dalam layar tetap bisa menimpa
+  pilihan mode.
 - **Tahap 2 (rating Glicko-2)** (selesai): rating pemain dihitung dengan
   Glicko-2 dan disimpan di perangkat. Panel menampilkan **Rating Anda** beserta
   selisih hasil terakhir (+/−); hasil dicatat **sekali per soal** (id soal,

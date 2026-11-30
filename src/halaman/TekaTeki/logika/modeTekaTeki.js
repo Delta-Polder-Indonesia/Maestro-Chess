@@ -78,7 +78,7 @@ export const MODE_TEKA_TEKI = Object.freeze([
     kunci: "kesalahan",
     ikon: "kesalahan",
     tahap: 7,
-    segera: true,
+    segera: false,
   }),
 ]);
 
