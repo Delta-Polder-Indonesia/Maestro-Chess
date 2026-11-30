@@ -30,6 +30,11 @@ export const tekaTeki = {
     durasiLabel: "Durasi permainan",
     menitSingkat: "menit",
   },
+  rush: {
+    judul: "Rush Teka-teki",
+    durasi: "Durasi permainan",
+    mulai: "Mulai Rush",
+  },
   // Panel khusus "Soal Rating": status dan tombolnya mengikuti alur Rated
   // puzzles, berbeda dari panel generik enam mode lainnya.
   rating: {

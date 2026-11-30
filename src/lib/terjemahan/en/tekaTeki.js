@@ -25,6 +25,15 @@ export const tekaTeki = {
     pengaturan: "Training settings", ulangSoal: "Retry this puzzle",
     ratingPemain: "Your rating",
   },
+  kilat: {
+    durasiLabel: "Game duration",
+    menitSingkat: "min",
+  },
+  rush: {
+    judul: "Rush Puzzles",
+    durasi: "Game duration",
+    mulai: "Start Rush",
+  },
   // Dedicated Rated puzzles panel: states and buttons follow the rated flow,
   // deliberately different from the generic panel used by the other modes.
   rating: {

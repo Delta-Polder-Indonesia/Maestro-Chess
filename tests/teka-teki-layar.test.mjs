@@ -920,6 +920,10 @@ function pasangPrefs(tes, baca = {}) {
     },
     // Mode latihan adalah pengetahuan fitur ini, bukan modul bersama.
     "./modeTekaTeki.js": modeTekaTeki,
+    "./modeKilat.js": {
+      DURASI_BAWAAN: 3,
+      durasiSah: (n) => [3, 5].includes(Number(n)),
+    },
   }).default;
   const keluaran = { current: null };
   function Harness() { keluaran.current = hook(); return null; }

@@ -7,7 +7,7 @@
  * dibaca/disunting di dalam layar lewat tombol gigi pada panel. Warna papan /
  * set bidak / tampilan tetap di Pengaturan umum.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../../lib/i18n.jsx";
 import PanelLayar from "../Analisa/komponen/nav/PanelLayar.jsx";
 import useSesiTekaTeki from "./logika/useSesiTekaTeki.js";
@@ -249,6 +249,13 @@ export default function TekaTeki({ onAnalisa }) {
   // langkah terbaik (bukan ulangi kesalahan), satu salah = game over.
   const isKesalahan = modeAktif?.kunci === "kesalahan";
   const tanggalHariIni = new Date().toISOString().slice(0, 10);
+  // Pre-game Rush: layar pemilihan durasi sebelum memulai latihan Kilat.
+  const [preGameRush, setPreGameRush] = useState(isKilat);
+  const [durasiRush, setDurasiRush] = useState(3);
+
+  const mulaiRush = useCallback(() => {
+    setPreGameRush(false);
+  }, []);
 
   const sesi = useSesiTekaTeki({
     sumber: sumberEfektif,
@@ -378,69 +385,107 @@ export default function TekaTeki({ onAnalisa }) {
           Pengaturan, supaya tepi scroll menempel di tepi panel. Gutter cukup
           ada pada panel kanan — kontainer luar tidak perlu menyisihkan ruang. */}
       <div className="-mr-3 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto sm:-mr-5 lg:flex-row lg:overflow-hidden">
-        <div ref={wadahPapan} className="flex min-h-[260px] shrink-0 items-start justify-center lg:min-h-0 lg:flex-1">
-          <PapanTekaTeki
-            fen={fenTampil}
-            pihak={sesi.soal?.pihak ?? "w"}
-            ukuran={ukuran}
-            onLangkah={sesi.mainkan}
-            petunjuk={sesi.petunjuk}
-            kesalahan={sesi.sorotSalah}
-            sorotBenar={sesi.sorotBenar}
-            langkahAkhir={langkahAkhir}
-            terkunci={terkunci}
-          />
-        </div>
-        <div className="flex min-h-0 w-full flex-col gap-2.5 overflow-y-auto [scrollbar-gutter:stable] lg:min-w-[340px] lg:flex-1">
-          {isRating ? (
-            <PanelSoalRating
-              t={t}
-              sesi={sesi}
-              rating={rating}
-              attempts={attempts}
-              bisaSertakanSeen={attempts.length > 0 && !sertakanSeen}
-              onSertakanSeen={() => {
-                setSertakanSeen(true);
-                setKunciMuat((n) => n + 1);
-              }}
-              onAnalisa={() => onAnalisa?.(pgnDariSoal(sesi.soal))}
-            />
-          ) : (
-            <>
-              {sesi.memuat ? <p className="text-[13px] text-foregroundGrey">{t("tekaTeki.status.memuat")}</p> : null}
-              {!sesi.memuat && !sesi.soal ? (
-                <p className="text-[13px] text-foregroundGrey">{t(`tekaTeki.status.${sesi.pesan === "gagal" ? "gagal" : "kosong"}`)}</p>
-              ) : null}
-              <PanelTekaTeki
-                t={t}
-                sesi={sesi}
-                sumber={sumber}
-                onSumber={setSumber}
-                prefs={prefs}
-                rating={rating}
-                // Hanya mode yang menentukan rentangnya sendiri yang diberi
-                // keterangan; mode biasa cukup memakai pengaturan pemain.
-                modeInfo={rentang.dariMode ? rentang : null}
-                bukaPengaturan={bukaPengaturan}
-                onTogglePengaturan={() => setBukaPengaturan((b) => !b)}
-                pilihanSumber={pilihanSumber}
-                onAnalisa={() => onAnalisa?.(pgnDariSoal(sesi.soal))}
+        {isKilat && preGameRush ? (
+          <div className="flex flex-col items-center justify-center min-h-[500px] gap-4 lg:min-h-0 lg:flex-1">
+            <h2 className="text-xl font-bold">{t("tekaTeki.rush.judul")}</h2>
+            <div className="flex items-center gap-3">
+              <span className="text-[11px] text-foregroundGrey">{t("tekaTeki.rush.durasi")}</span>
+              <button
+                onClick={() => setDurasiRush(3)}
+                className={`px-4 py-2 rounded-lg border border-border text-[13px] font-medium transition-colors ${
+                  durasiRush === 3
+                    ? "bg-backgroundBoxBoxHover text-backgroundBoxBoxHighlighted"
+                    : "bg-backgroundDropdown text-foregroundGrey hover:bg-backgroundBoxBoxHover hover:text-foreground"
+                }`}
+              >
+                3 Menit
+              </button>
+              <button
+                onClick={() => setDurasiRush(5)}
+                className={`px-4 py-2 rounded-lg border border-border text-[13px] font-medium transition-colors ${
+                  durasiRush === 5
+                    ? "bg-backgroundBoxBoxHover text-backgroundBoxBoxHighlighted"
+                    : "bg-backgroundDropdown text-foregroundGrey hover:bg-backgroundBoxBoxHover hover:text-foreground"
+                }`}
+              >
+                5 Menit
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={mulaiRush}
+              className="bg-backgroundBoxBoxHover text-backgroundBoxBoxHighlighted px-8 py-3 rounded-lg text-[13px] font-bold transition-colors hover:opacity-90"
+            >
+              {t("tekaTeki.rush.mulai")}
+            </button>
+          </div>
+        ) : (
+          <>
+            <div ref={wadahPapan} className="flex min-h-[260px] shrink-0 items-start justify-center lg:min-h-0 lg:flex-1">
+              <PapanTekaTeki
+                fen={fenTampil}
+                pihak={sesi.soal?.pihak ?? "w"}
+                ukuran={ukuran}
+                onLangkah={sesi.mainkan}
+                petunjuk={sesi.petunjuk}
+                kesalahan={sesi.sorotSalah}
+                sorotBenar={sesi.sorotBenar}
+                langkahAkhir={langkahAkhir}
+                terkunci={terkunci}
               />
-              {/* Kotak status: pesan latihan + id soal */}
-              <div className="flex h-[52px] shrink-0 items-center justify-between gap-2 rounded-borderRoundness border border-border bg-backgroundBoxDarker px-3.5 text-[12.5px]">
-                <span aria-live="polite" className={`truncate font-medium ${statusNada}`}>{pesan || (sesi.soal ? giliran : "")}</span>
-                <span className="shrink-0 font-mono text-[11px] text-foregroundGrey">{sesi.soal?.id ?? ""}</span>
-              </div>
-              <RiwayatLangkah
-                t={t}
-                jejak={jejak}
-                tinjau={tampilIndex}
-                onTinjau={(i) => setTinjau(i >= lastIndex ? null : i)}
-                onNavigasi={navigasi}
-              />
-            </>
-          )}
-        </div>
+            </div>
+            <div className="flex min-h-0 w-full flex-col gap-2.5 overflow-y-auto [scrollbar-gutter:stable] lg:min-w-[340px] lg:flex-1">
+              {isRating ? (
+                <PanelSoalRating
+                  t={t}
+                  sesi={sesi}
+                  rating={rating}
+                  attempts={attempts}
+                  bisaSertakanSeen={attempts.length > 0 && !sertakanSeen}
+                  onSertakanSeen={() => {
+                    setSertakanSeen(true);
+                    setKunciMuat((n) => n + 1);
+                  }}
+                  onAnalisa={() => onAnalisa?.(pgnDariSoal(sesi.soal))}
+                />
+              ) : (
+                <>
+                  {sesi.memuat ? <p className="text-[13px] text-foregroundGrey">{t("tekaTeki.status.memuat")}</p> : null}
+                  {!sesi.memuat && !sesi.soal ? (
+                    <p className="text-[13px] text-foregroundGrey">{t(`tekaTeki.status.${sesi.pesan === "gagal" ? "gagal" : "kosong"}`)}</p>
+                  ) : null}
+                  <PanelTekaTeki
+                    t={t}
+                    sesi={sesi}
+                    sumber={sumber}
+                    onSumber={setSumber}
+                    prefs={prefs}
+                    rating={rating}
+                    // Hanya mode yang menentukan rentangnya sendiri yang diberi
+                    // keterangan; mode biasa cukup memakai pengaturan pemain.
+                    modeInfo={rentang.dariMode ? rentang : null}
+                    bukaPengaturan={bukaPengaturan}
+                    onTogglePengaturan={() => setBukaPengaturan((b) => !b)}
+                    pilihanSumber={pilihanSumber}
+                    onAnalisa={() => onAnalisa?.(pgnDariSoal(sesi.soal))}
+                  />
+                  {/* Kotak status: pesan latihan + id soal */}
+                  <div className="flex h-[52px] shrink-0 items-center justify-between gap-2 rounded-borderRoundness border border-border bg-backgroundBoxDarker px-3.5 text-[12.5px]">
+                    <span aria-live="polite" className={`truncate font-medium ${statusNada}`}>{pesan || (sesi.soal ? giliran : "")}</span>
+                    <span className="shrink-0 font-mono text-[11px] text-foregroundGrey">{sesi.soal?.id ?? ""}</span>
+                  </div>
+                  <RiwayatLangkah
+                    t={t}
+                    jejak={jejak}
+                    tinjau={tampilIndex}
+                    onTinjau={(i) => setTinjau(i >= lastIndex ? null : i)}
+                    onNavigasi={navigasi}
+                  />
+                </>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </PanelLayar>
   );
