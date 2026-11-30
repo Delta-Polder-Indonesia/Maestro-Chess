@@ -9,12 +9,12 @@ import test from "node:test";
 
 import {
   KUNCI_ATTEMPT, bacaAttempts, catatAttempt, seenIds,
-} from "../src/halaman/TekaTeki/logika/riwayatRating.js";
-import { pilihSoalRating } from "../src/halaman/TekaTeki/logika/modeLatihan.js";
+} from "../src/halaman/TekaTeki/Soal Rating/riwayatRating.js";
+import { pilihSoalRating } from "../src/halaman/TekaTeki/Teka-Teki/modeLatihan.js";
 import { normalisasiSoal } from "../src/modul/tekaTeki/soal.js";
 import { posisiAwalPemain } from "../src/modul/tekaTeki/penilai.js";
-import buatJejak from "../src/halaman/TekaTeki/logika/jejakLangkah.js";
-import pgnDariSoal from "../src/halaman/TekaTeki/logika/pgnDariSoal.js";
+import buatJejak from "../src/halaman/TekaTeki/Teka-Teki/jejakLangkah.js";
+import pgnDariSoal from "../src/halaman/TekaTeki/Teka-Teki/pgnDariSoal.js";
 
 function gudang() {
   const simpan = new Map();
