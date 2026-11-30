@@ -10,7 +10,12 @@ export default function LayarPraRush({ t, durasiRush, onPilihDurasi, onMulai }) 
       <div className="w-full max-w-xl flex flex-col gap-7">
         {/* Baris 1: ikon puzzle di kiri + judul & tagline */}
         <div className="flex items-center gap-4">
-          <span className="w-20 h-20 shrink-0 flex-shrink-0">🧩</span>
+          <img
+            src="/images/TekaTeki/puzzle-piece.svg"
+            alt=""
+            aria-hidden="true"
+            className="w-20 h-20 shrink-0 object-contain"
+          />
           <div className="text-left">
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
               {t("tekaTeki.rush.judul")}
