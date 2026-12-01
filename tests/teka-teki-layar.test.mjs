@@ -403,6 +403,7 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
   const PanelStub = (props) => { panelProps = props; return React.createElement("div", { "data-panel": true }); };
   const RiwayatStub = (props) => { riwayatProps = props; return React.createElement("div", { "data-riwayat": true }); };
   const LayarPraRushStub = () => React.createElement("div", { "data-layar-pra-rush": true });
+  const PanelSoalRatingStub = () => React.createElement("div", { "data-panel-soal-rating": true });
   const Komponen = kompilasi("../src/halaman/TekaTeki/TekaTeki.jsx", {
     "../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
     // Layar membandingkan status soal dengan konstanta modul, bukan string lepas.
@@ -437,6 +438,7 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
     "./komponen/panelTekaTeki.jsx": { default: PanelStub },
     "./komponen/riwayatLangkah.jsx": { default: RiwayatStub },
     "./Teka-Teki Kilat/layarPraRush.jsx": { default: LayarPraRushStub },
+    "./Soal Rating/PanelSoalRating.jsx": { default: PanelSoalRatingStub },
   }).default;
   let renderer;
   return {
@@ -1816,7 +1818,7 @@ test("puzzle enters only via the Papan card; its settings live in-screen, not in
     assert.ok(!provider.includes(kunci), `${kunci} tidak lagi di config bersama`);
   }
   // Pengaturan latihan hidup di dalam layar: tombol gigi + panel buka/tutup.
-  const panel = baca("../src/halaman/TekaTeki/komponen/panelTekaTeki.jsx");
+  const panel = baca("../src/halaman/TekaTeki/komponen/komponenPanelUmum.jsx");
   assert.ok(panel.includes("onTogglePengaturan"), "panel punya tombol gigi buka/tutup");
   assert.ok(panel.includes("<PengaturanTekaTeki"), "panel merender pengaturan di tempat");
   const entri = baca("../src/halaman/TekaTeki/TekaTeki.jsx");
@@ -2093,6 +2095,7 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
     },
   }).default;
   const LayarPraRushStub = () => React.createElement("div", { "data-layar-pra-rush": true });
+  const PanelSoalRatingStub = () => React.createElement("div", { "data-panel-soal-rating": true });
   const Komponen = kompilasi("../src/halaman/TekaTeki/TekaTeki.jsx", {
     "../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
     // Layar membandingkan status soal dengan konstanta modul, bukan string lepas.
@@ -2127,6 +2130,7 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
     "./komponen/panelTekaTeki.jsx": { default: (p) => { panelProps = p; return React.createElement("div"); } },
     "./komponen/riwayatLangkah.jsx": { default: (p) => { riwayatProps = p; return React.createElement("div"); } },
     "./Teka-Teki Kilat/layarPraRush.jsx": { default: LayarPraRushStub },
+    "./Soal Rating/PanelSoalRating.jsx": { default: PanelSoalRatingStub },
   }).default;
 
   const nilaiConfig = { boardTheme: [0], pieceSet: ["cburnett"], coordinates: ["edge"] };

@@ -17,7 +17,7 @@ const eslintConfig = [
     },
   },
   {
-    files: ["src/halaman/Analisa/**/*.{js,jsx}"],
+    files: ["src/halaman/Analisa/**/*.{js,jsx}", "src/halaman/TekaTeki/**/*.{js,jsx}"],
     rules: {
       // Static export has no Next image optimizer; player avatars and local
       // flags deliberately use native images, as in the source workspace.
