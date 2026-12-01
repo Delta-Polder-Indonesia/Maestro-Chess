@@ -250,13 +250,10 @@ export default function LayarPapan({ onReport, onImpor, onTekaTeki, onDeteksiEng
          */}
         {tampilkanTekaTeki ? (
           <section aria-labelledby="papan-grup-tekataki" className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1">
-              <h2 id="papan-grup-tekataki" className="text-lg font-semibold text-foreground">
-                {t(KUNCI_GRUP_TEKA_TEKI.judul)}
-              </h2>
-              <p className="text-sm text-foregroundGrey">{t(KUNCI_GRUP_TEKA_TEKI.deskripsi)}</p>
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <h2 id="papan-grup-tekataki" className="text-lg font-semibold text-foreground">
+              {t(KUNCI_GRUP_TEKA_TEKI.judul)}
+            </h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
               {MODE_TEKA_TEKI.map((mode) => (
                 <KartuModeTekaTeki
                   key={mode.kunci}

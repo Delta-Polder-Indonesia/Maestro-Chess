@@ -96,14 +96,13 @@ export const MODE_TEKA_TEKI = Object.freeze([
 export const adaModeSiap = (daftar = MODE_TEKA_TEKI) => daftar.some((m) => !m.segera);
 
 /**
- * Judul dan label kelompok kartu latihan di beranda.
+ * Judul kelompok kartu latihan di beranda.
  *
  * Beranda memakai judulnya sebagai pemisah dari kartu alat (Report Analisa,
  * Impor, dan seterusnya) supaya kedua kelompok tidak tercampur dalam satu grid.
  */
 export const KUNCI_GRUP_TEKA_TEKI = Object.freeze({
   judul: "analisa.papan.grup.tekaTeki.judul",
-  deskripsi: "analisa.papan.grup.tekaTeki.deskripsi",
 });
 
 /** Kunci mode bawaan: latihan biasa tanpa pengaturan khusus. */

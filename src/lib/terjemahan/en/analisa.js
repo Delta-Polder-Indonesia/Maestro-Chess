@@ -421,7 +421,6 @@ export const analisa = {
       grup: {
         tekaTeki: {
           judul: "Puzzle Training",
-          deskripsi: "Tactics training, split by mode so each one is easy to pick.",
         },
       },
       kartu: {

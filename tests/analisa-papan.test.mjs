@@ -294,8 +294,10 @@ test("dashboard has one report button and opens recent features or saved work", 
   assert.equal(cards.length, 7);
   const kartuLatihan = renderer.root.findAll((node) => node.props["data-uji"]?.startsWith("teka-kartu-"));
   assert.equal(kartuLatihan.length, 3, "kartu latihan dirender sebagai kelompok sendiri");
+  // Dua baris kartu (alat dan latihan) memakai lima kolom di layar lebar,
+  // supaya ukuran kartu latihan sama dengan kartu alat di atasnya.
   const grid = renderer.root.findAll((node) => typeof node.props.className === "string" && /grid grid-cols-1.*xl:grid-cols-5/.test(node.props.className));
-  assert.equal(grid.length, 1);
+  assert.equal(grid.length, 2);
   const report = byTestId(renderer, "papan-kartu-report");
   assert.equal(report.findByType("h2").children.join(""), "Report Analisa");
   assert.equal(report.findAllByType("button").length, 1);

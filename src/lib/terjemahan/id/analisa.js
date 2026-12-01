@@ -421,7 +421,6 @@ export const analisa = {
       grup: {
         tekaTeki: {
           judul: "Latihan Teka-Teki",
-          deskripsi: "Latihan taktik, dipisah per mode supaya mudah dipilih.",
         },
       },
       kartu: {
