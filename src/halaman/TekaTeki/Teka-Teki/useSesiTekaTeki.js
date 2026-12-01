@@ -294,7 +294,7 @@ export default function useSesiTekaTeki({
       setFen(posisiAwalPemain(dipilih));
       setLangkahNyata([dipilih.pembuka]);
     });
-  }, [catatWaktu, batalkanBalasan, batalkanLanjut, jedaLuncuran, modeRating]);
+  }, [catatWaktu, batalkanBalasan, batalkanLanjut, jedaLuncuran, modeRating, modeKilat]);
 
   const soalBaru = useCallback((kolam = daftar, dasarRating = null) => {
     // Mode Kesalahan tidak pakai kolam puzzle (entri dari puzzleKesalahan di
