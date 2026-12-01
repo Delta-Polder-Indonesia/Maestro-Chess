@@ -334,6 +334,7 @@ test("application consumers use the public facade, never legacy or private sessi
     "src/halaman/TekaTeki/papan/papanTekaTeki.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/TekaTeki/rating/ratingPemain.js -> src/modul/sesi/preferensi.js",
     "src/halaman/TekaTeki/rating/riwayatRating.js -> src/modul/sesi/preferensi.js",
+    "src/halaman/TekaTeki/logika/sesiTersimpan.js -> src/modul/sesi/preferensi.js",
     "src/halaman/TekaTeki/logika/usePreferensiTekaTeki.js -> src/modul/sesi/preferensi.js",
       ].sort());
 });
