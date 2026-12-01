@@ -64,9 +64,15 @@ export const MODE_TEKA_TEKI = Object.freeze([
     kunci: "bertahan",
     ikon: "bertahan",
     tahap: 4,
-    // Survival: target rating 600 + n×70, satu salah = game over, skor terbaik tersimpan.
+    // Survival: target rating 600 + n×70, 3 nyawa, tanpa waktu, skor terbaik tersimpan.
+    // Tidak ditampilkan sebagai kartu sendiri di beranda; dipilih dari dalam Rush.
+    // Berkonvensi "lawan membuka": FEN sebelum langkah lawan, moves[0] adalah langkah pembuka lawan.
+    // Sumber dan rentangnya sama dengan Soal Rating/Kilat: teka-teki-rating.json.
+    sumber: "rating",
+    rentangDariRating: true,
     segera: false,
     beta: true,
+    tersembunyi: true,
   }),
   Object.freeze({
     kunci: "rentetan",

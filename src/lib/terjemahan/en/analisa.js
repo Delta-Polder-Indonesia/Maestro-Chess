@@ -468,12 +468,12 @@ export const analisa = {
           },
           kilat: {
             judul: "Puzzle Rush",
-            deskripsi: "Beat the clock: solve as many as you can in 3 or 5 minutes",
+            deskripsi: "Solve as many as you can. Three strikes and you're out.",
             tombol: "Start",
           },
           bertahan: {
             judul: "Survival",
-            deskripsi: "No clock, keep playing until three mistakes",
+            deskripsi: "No clock. Solve as many as you can. Three mistakes and you're out.",
             tombol: "Start",
           },
           rentetan: {

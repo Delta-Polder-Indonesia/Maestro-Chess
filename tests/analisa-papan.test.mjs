@@ -576,31 +576,31 @@ test("kartu latihan teka-teki jadi kelompok mode sendiri, bukan satu kartu campu
   const grup = renderer.root.find((node) => node.props.id === "papan-grup-tekataki");
   assert.equal(grup.children.join(""), "Latihan Teka-Teki");
 
-  // Tujuh mode, masing-masing kartunya sendiri (bukan satu kartu gabungan).
+  // Enam kartu mode tampil di beranda. Bertahan dipindah ke pintu masuk Rush,
+  // jadi tidak punya kartu sendiri.
   const kartu = renderer.root.findAll((node) => node.props["data-uji"]?.startsWith("teka-kartu-"));
   assert.deepEqual(kartu.map((k) => k.props["data-uji"].replace("teka-kartu-", "")), [
-    "review", "rating", "kilat", "bertahan", "rentetan", "harian", "kesalahan",
+    "review", "rating", "kilat", "rentetan", "harian", "kesalahan",
   ]);
+  assert.equal(renderer.root.findAll((node) => node.props["data-uji"] === "teka-kartu-bertahan").length, 0);
 
   // Kartu alat tidak lagi memuat kartu teka-teki gabungan.
   const kartuAlat = renderer.root.findAll((node) => node.props["data-uji"]?.startsWith("papan-kartu-"));
   assert.equal(kartuAlat.length, 7);
   assert.ok(!kartuAlat.some((k) => k.props["data-uji"] === "papan-kartu-puzzle"));
 
-  // Tiap kartu punya judul dan tombol berlabel bahasa aktif, bukan kunci mentah.
-  for (const mode of ["review", "rating", "kilat", "bertahan", "rentetan", "harian", "kesalahan"]) {
+  // Tiap kartu yang tampil punya judul dan tombol berlabel bahasa aktif.
+  for (const mode of ["review", "rating", "kilat", "rentetan", "harian", "kesalahan"]) {
     const judul = byTestId(renderer, `teka-kartu-${mode}`).findByType("h3").children.join("");
     const tombol = byTestId(renderer, `teka-tombol-${mode}`).children.join("");
     assert.ok(judul && !judul.startsWith("analisa."), `judul ${mode} diterjemahkan`);
     assert.ok(tombol && !tombol.startsWith("analisa."), `tombol ${mode} diterjemahkan`);
   }
 
-  // Tahap 1 + 2 + 7: review, rating, kilat (Rush), bertahan (Survival),
-  // rentetan, harian (Daily), dan kesalahan (My Mistakes) sudah aktif.
+  // Mode yang tampil sudah aktif.
   assert.equal(byTestId(renderer, "teka-tombol-review").props.disabled, false);
   assert.equal(byTestId(renderer, "teka-tombol-rating").props.disabled, false, "mode Soal Rating sudah aktif");
   assert.equal(byTestId(renderer, "teka-tombol-kilat").props.disabled, false, "mode Kilat sudah aktif");
-  assert.equal(byTestId(renderer, "teka-tombol-bertahan").props.disabled, false, "mode Bertahan sudah aktif");
   assert.equal(byTestId(renderer, "teka-tombol-rentetan").props.disabled, false, "mode Rentetan sudah aktif");
   assert.equal(byTestId(renderer, "teka-tombol-harian").props.disabled, false, "mode Harian sudah aktif");
   assert.equal(byTestId(renderer, "teka-tombol-kesalahan").props.disabled, false, "mode Kesalahan sudah aktif");
@@ -609,14 +609,9 @@ test("kartu latihan teka-teki jadi kelompok mode sendiri, bukan satu kartu campu
     0,
     "kartu Kilat sudah aktif, tidak berlencana",
   );
-  assert.equal(
-    byTestId(renderer, "teka-kartu-rating").findAll((node) => node.children?.join?.("") === "Segera hadir").length,
-    0,
-    "kartu yang sudah hidup tidak berlencana",
-  );
 
-  // Empat mode lanjutan sudah bisa dimainkan, tetapi masih berlabel beta.
-  for (const mode of ["bertahan", "rentetan", "harian", "kesalahan"]) {
+  // Tiga mode lanjutan sudah bisa dimainkan, tetapi masih berlabel beta.
+  for (const mode of ["rentetan", "harian", "kesalahan"]) {
     assert.equal(
       byTestId(renderer, `teka-kartu-${mode}`).findAll((node) => node.children?.join?.("") === "Versi Beta").length,
       1,
@@ -644,7 +639,7 @@ test("kelompok latihan mengikuti bahasa aktif", () => {
   assert.equal(byTestId(renderer, "teka-kartu-rating").findByType("h3").children.join(""), "Rated Puzzles");
   assert.equal(byTestId(renderer, "teka-tombol-kilat").children.join(""), "Start");
   assert.equal(
-    byTestId(renderer, "teka-kartu-bertahan").findAll((node) => node.children?.join?.("") === "Beta version").length,
+    byTestId(renderer, "teka-kartu-rentetan").findAll((node) => node.children?.join?.("") === "Beta version").length,
     1,
     "label beta mengikuti bahasa aktif",
   );

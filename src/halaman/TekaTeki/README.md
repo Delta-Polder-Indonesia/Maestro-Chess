@@ -22,7 +22,7 @@ src/halaman/TekaTeki/
 └── logika/
     ├── modeTekaTeki.js           # daftar mode latihan + urutan tahapnya
     ├── modeKilat.js              # logika murni Rush: 3 pukulan, skor, terbaik
-    ├── modeBertahan.js         # logika murni Survival: target 600+n×70, satu salah = game over
+    ├── modeBertahan.js         # logika murni Survival: target 600+n×70, 3 nyawa, tanpa waktu
     ├── modeRentetan.js         # logika murni Streak: target max(600, rating−300)+n×30, satu salah = game over
     ├── modeHarian.js           # logika murni Daily: satu soal per hari, target 1400+(hari%8)×100
     ├── riwayatRating.js          # riwayat hasil Soal Rating: anti-ulang lintas sesi + tampilan
@@ -127,9 +127,11 @@ satu kartu besar yang mewakili seluruh latihan.
   **tombol mati**, jadi tidak ada tombol yang membuka layar kosong. Kelompok
   disembunyikan seluruhnya bila tidak ada satu pun mode yang bisa dibuka.
 - Mode yang sudah bisa dimainkan tetapi belum final memakai lencana **"Versi
-  Beta"** dengan tombol tetap aktif. Saat ini Bertahan, Rentetan, Harian, dan
-  Kesalahan memakai status `beta: true`; lencananya mengikuti bahasa aktif
-  (en: "Beta version").
+  Beta"** dengan tombol tetap aktif. Saat ini Rentetan, Harian, dan Kesalahan
+  memakai status `beta: true`; lencananya mengikuti bahasa aktif (en: "Beta
+  version").
+- **Bertahan** tidak punya kartu beranda sendiri: ia dipilih dari layar pra-Rush
+  (opsi 3 menit / 5 menit / Bertahan), karena masih satu keluarga Rush.
 - Semua kartu memakai `onClick` pembuka layar teka-teki yang sama; tahap
   berikutnya cukup mengganti `segera` menjadi `false` dan menyambungkan mode ke
   layar.
@@ -263,10 +265,13 @@ tombol gigi di kepala panel membuka panel pengaturan (pola En Croissant).
   (`teka-teki-rating.json`, jendela rating pemain), jadi lawan membuka setiap
   soal lebih dulu sebelum giliran pemain. Panel menunjukkan skor/pukulan/terbaik
   alih-alih akurasi/streak saat mode ini aktif. Mode `bertahan` (Survival):
-  target rating 600 + n×70 (600, 670, 740, …) naik tiap soal benar, satu
+  target rating 600 + n×70 (600, 670, 740, …) naik tiap soal benar, tiga
   jawaban salah = game over, skor terbaik disimpan
-  (`logika/modeBertahan.js`). Panel menunjukkan skor/target/terbaik
-  alih-alih akurasi/streak saat mode ini aktif. Mode `rentetan` (Streak):
+  (`logika/modeBertahan.js`). Panel menunjukkan skor/target/terbaik, tiga
+  penanda nyawa, dan jejak hasil per langkah (centang hijau untuk benar, silang
+  merah untuk salah) secara berurutan. Kartu hasil selalu tampil di paling
+  bawah dan daftarnya digulung sendiri, sehingga banyak jawaban tidak
+  menggeser kartu lain. Mode `rentetan` (Streak):
   target max(600, ratingPemain − 300) + n×30 naik tiap soal benar, satu jawaban
   salah = game over, skor terbaik disimpan (`logika/modeRentetan.js`).
   Panel menunjukkan skor/target/terbaik alih-alih akurasi/streak saat mode
@@ -291,8 +296,9 @@ tombol gigi di kepala panel membuka panel pengaturan (pola En Croissant).
   Rumusnya di `src/modul/tekaTeki/glicko.js`; penyimpanan dan hook di fitur ini.
 - **Tahap 1 (mode latihan)** (selesai): kartu latihan di beranda Papan dipisah
   per mode — `komponen/kartuModeTekaTeki.jsx` + `logika/modeTekaTeki.js`, dengan
-  kelompok sendiri di bawah grid kartu alat. Ketujuh mode sudah bisa dibuka;
-  Bertahan, Rentetan, Harian, dan Kesalahan masih berlabel "Versi Beta".
+  kelompok sendiri di bawah grid kartu alat. Enam kartu mode tampil di beranda;
+  Bertahan dibuka lewat layar pra-Rush. Rentetan, Harian, dan Kesalahan masih
+  berlabel "Versi Beta".
 - **Tahap 3** (rencana): pemilih tahun untuk soal harian, penanda video, penyaring
   tema dari data aktif, dan penyimpanan sesi antar kunjungan.
 

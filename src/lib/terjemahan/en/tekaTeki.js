@@ -24,6 +24,10 @@ export const tekaTeki = {
     bersihkanSesi: "Clear session", analisaPosisi: "Analyse this position", temaSoal: "Puzzle themes",
     pengaturan: "Training settings", ulangSoal: "Retry this puzzle",
     ratingPemain: "Your rating",
+    hasilLangkah: "Move results",
+    hasilLangkahKosong: "No answers yet",
+    langkahBenar: "Move {n}: correct",
+    langkahSalah: "Move {n}: wrong",
   },
   kilat: {
     durasiLabel: "Game duration",
@@ -34,9 +38,12 @@ export const tekaTeki = {
   rush: {
     judul: "Rush Puzzles",
     tagline: "How many mate puzzles can you solve?",
-    durasiLabel: "Game duration",
+    durasiLabel: "Game mode",
     menitSingkat: "min",
     mulai: "Start Rush",
+    survivalNilai: "∞",
+    survivalLabel: "Survival",
+    mulaiSurvival: "Start Survival",
   },
   // Dedicated Rated puzzles panel: states and buttons follow the rated flow,
   // deliberately different from the generic panel used by the other modes.

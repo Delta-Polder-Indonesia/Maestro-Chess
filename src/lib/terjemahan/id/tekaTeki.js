@@ -25,6 +25,10 @@ export const tekaTeki = {
     bersihkanSesi: "Bersihkan sesi", analisaPosisi: "Analisa posisi ini", temaSoal: "Tema soal",
     pengaturan: "Pengaturan latihan", ulangSoal: "Ulangi soal ini",
     ratingPemain: "Rating Anda",
+    hasilLangkah: "Hasil langkah",
+    hasilLangkahKosong: "Belum ada jawaban",
+    langkahBenar: "Langkah ke-{n}: benar",
+    langkahSalah: "Langkah ke-{n}: salah",
   },
   kilat: {
     durasiLabel: "Durasi permainan",
@@ -35,9 +39,12 @@ export const tekaTeki = {
   rush: {
     judul: "Rush Teka-teki",
     tagline: "Berapa banyak soal skakmat yang bisa kamu pecahkan?",
-    durasiLabel: "Durasi permainan",
+    durasiLabel: "Mode permainan",
     menitSingkat: "menit",
     mulai: "Mulai Rush",
+    survivalNilai: "∞",
+    survivalLabel: "Bertahan",
+    mulaiSurvival: "Mulai Bertahan",
   },
   // Panel khusus "Soal Rating": status dan tombolnya mengikuti alur Rated
   // puzzles, berbeda dari panel generik enam mode lainnya.

@@ -90,23 +90,19 @@ function pasangHook(tes, { daftar = DAFTAR_UJI, ...opsi } = {}) {
       simpanRekor: (s) => ({ ...s, terbaik: Math.max(s.terbaik ?? 0, s.skor ?? 0) }),
     },
     "./modeBertahan.js": {
-      JUMLAH_PUKULAN: 3,
-      buatAwalRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
-      catatSalah: (s) => ({ ...s, strikes: s.strikes + 1, selesai: s.strikes + 1 >= 3 }),
-      catatBenar: (s) => ({ ...s, skor: s.skor + 1 }),
-      resetRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
-      sisaPukulan: () => 3,
-    },
-    "./modeBertahan.js": {
       KESULAN_TAMBAH: 70,
       RATING_AWAL: 600,
       JENDELA_DIATAS_TARGET: 100,
-      buatAwalBertahan: () => ({ skor: 0, selesai: false, terbaik: 0, targetRating: 600 }),
-      catatSalah: (s) => ({ ...s, selesai: true }),
-      catatBenar: (s) => ({ ...s, skor: s.skor + 1, targetRating: 600 + (s.skor + 1) * 70 }),
-      resetBertahan: () => ({ skor: 0, selesai: false, terbaik: 0, targetRating: 600 }),
+      JUMLAH_NYAWA: 3,
+      buatAwalBertahan: () => ({ skor: 0, nyawa: 0, selesai: false, terbaik: 0, targetRating: 600, hasil: [] }),
+      catatSalah: (s) => { const nyawa = (s.nyawa ?? 0) + 1; return { ...s, nyawa, selesai: nyawa >= 3, hasil: [...(s.hasil ?? []), false] }; },
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1, targetRating: 600 + (s.skor + 1) * 70, hasil: [...(s.hasil ?? []), true] }),
+      resetBertahan: () => ({ skor: 0, nyawa: 0, selesai: false, terbaik: 0, targetRating: 600, hasil: [] }),
+      simpanRekor: (s) => ({ ...s, terbaik: Math.max(s.terbaik ?? 0, s.skor ?? 0) }),
       bertahanSelesai: (s) => s.selesai,
       targetRatingBertahan: (s) => s.targetRating,
+      daftarHasilBertahan: (s) => (Array.isArray(s?.hasil) ? s.hasil : []),
+      sisaNyawa: (s) => Math.max(0, 3 - (s.nyawa ?? 0)),
     },
     "./modeRentetan.js": {
       KESULAN_TAMBAH: 30,
@@ -367,12 +363,16 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
       KESULAN_TAMBAH: 70,
       RATING_AWAL: 600,
       JENDELA_DIATAS_TARGET: 100,
-      buatAwalBertahan: () => ({ skor: 0, selesai: false, terbaik: 0, targetRating: 600 }),
-      catatSalah: (s) => ({ ...s, selesai: true }),
-      catatBenar: (s) => ({ ...s, skor: s.skor + 1, targetRating: 600 + (s.skor + 1) * 70 }),
-      resetBertahan: () => ({ skor: 0, selesai: false, terbaik: 0, targetRating: 600 }),
+      JUMLAH_NYAWA: 3,
+      buatAwalBertahan: () => ({ skor: 0, nyawa: 0, selesai: false, terbaik: 0, targetRating: 600, hasil: [] }),
+      catatSalah: (s) => { const nyawa = (s.nyawa ?? 0) + 1; return { ...s, nyawa, selesai: nyawa >= 3, hasil: [...(s.hasil ?? []), false] }; },
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1, targetRating: 600 + (s.skor + 1) * 70, hasil: [...(s.hasil ?? []), true] }),
+      resetBertahan: () => ({ skor: 0, nyawa: 0, selesai: false, terbaik: 0, targetRating: 600, hasil: [] }),
+      simpanRekor: (s) => ({ ...s, terbaik: Math.max(s.terbaik ?? 0, s.skor ?? 0) }),
       bertahanSelesai: (s) => s.selesai,
       targetRatingBertahan: (s) => s.targetRating,
+      daftarHasilBertahan: (s) => (Array.isArray(s?.hasil) ? s.hasil : []),
+      sisaNyawa: (s) => Math.max(0, 3 - (s.nyawa ?? 0)),
     },
     "./modeRentetan.js": {
       KESULAN_TAMBAH: 30,
@@ -1241,9 +1241,11 @@ test("the Rush pre-game screen starts from the saved duration and writes the pic
   await layar.mount();
   const praRush = layar.praRush();
   assert.ok(praRush, "mode Kilat membuka layar pra-Rush");
-  assert.equal(praRush.durasiRush, 5, "pilihan tersimpan dipakai, bukan 3 menit tetap");
-  await layar.jalankan(() => praRush.onPilihDurasi(3));
-  assert.deepEqual(panggilan.at(-1), ["durasiKilat", 3], "pilihan ditulis ke preferensi fitur");
+  assert.equal(praRush.pilihanRush, 5, "pilihan tersimpan dipakai, bukan 3 menit tetap");
+  await layar.jalankan(() => praRush.onPilih(3));
+  await layar.jalankan(() => layar.praRush().onMulai());
+  assert.ok(panggilan.some(([k, v]) => k === "durasiKilat" && v === 3), "durasi Rush disimpan");
+  assert.deepEqual(panggilan.at(-1), ["mode", "kilat"], "memulai 3 menit menyimpan mode kilat");
   layar.unmount();
 });
 
@@ -2158,12 +2160,16 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
       KESULAN_TAMBAH: 70,
       RATING_AWAL: 600,
       JENDELA_DIATAS_TARGET: 100,
-      buatAwalBertahan: () => ({ skor: 0, selesai: false, terbaik: 0, targetRating: 600 }),
-      catatSalah: (s) => ({ ...s, selesai: true }),
-      catatBenar: (s) => ({ ...s, skor: s.skor + 1, targetRating: 600 + (s.skor + 1) * 70 }),
-      resetBertahan: () => ({ skor: 0, selesai: false, terbaik: 0, targetRating: 600 }),
+      JUMLAH_NYAWA: 3,
+      buatAwalBertahan: () => ({ skor: 0, nyawa: 0, selesai: false, terbaik: 0, targetRating: 600, hasil: [] }),
+      catatSalah: (s) => { const nyawa = (s.nyawa ?? 0) + 1; return { ...s, nyawa, selesai: nyawa >= 3, hasil: [...(s.hasil ?? []), false] }; },
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1, targetRating: 600 + (s.skor + 1) * 70, hasil: [...(s.hasil ?? []), true] }),
+      resetBertahan: () => ({ skor: 0, nyawa: 0, selesai: false, terbaik: 0, targetRating: 600, hasil: [] }),
+      simpanRekor: (s) => ({ ...s, terbaik: Math.max(s.terbaik ?? 0, s.skor ?? 0) }),
       bertahanSelesai: (s) => s.selesai,
       targetRatingBertahan: (s) => s.targetRating,
+      daftarHasilBertahan: (s) => (Array.isArray(s?.hasil) ? s.hasil : []),
+      sisaNyawa: (s) => Math.max(0, 3 - (s.nyawa ?? 0)),
     },
     "./modeRentetan.js": {
       KESULAN_TAMBAH: 30,

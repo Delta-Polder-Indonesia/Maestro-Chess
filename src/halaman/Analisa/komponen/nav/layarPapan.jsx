@@ -254,7 +254,7 @@ export default function LayarPapan({ onReport, onImpor, onTekaTeki, onDeteksiEng
               {t(KUNCI_GRUP_TEKA_TEKI.judul)}
             </h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-              {MODE_TEKA_TEKI.map((mode) => (
+              {MODE_TEKA_TEKI.filter((mode) => !mode.tersembunyi).map((mode) => (
                 <KartuModeTekaTeki
                   key={mode.kunci}
                   kunci={mode.kunci}
