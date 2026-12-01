@@ -10,7 +10,6 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { Chess } from "chess.js";
 import { ConfigContext } from "../../../modul/sesi/preferensi.js";
-import { formatSquare } from "../../Analisa/mesin/engine.js";
 import PapanInteraktif from "./papanInteraktif.jsx";
 import DialogPromosi from "./dialogPromosi.jsx";
 import { useTandaBantu } from "../logika/tandaBantu.js";
@@ -78,8 +77,8 @@ export default function PapanTekaTeki({
 
   // Petunjuk sesi (petak → panah) dipetakan ke sorotan petak asal/tujuan papan.
   const petunjukPapan = useMemo(() => {
-    if (petunjuk?.panah) return { from: formatSquare(petunjuk.panah.from), to: formatSquare(petunjuk.panah.to) };
-    if (petunjuk?.petak) { const kotak = formatSquare(petunjuk.petak); return { from: kotak, to: kotak }; }
+    if (petunjuk?.panah) return { from: petunjuk.panah.from, to: petunjuk.panah.to };
+    if (petunjuk?.petak) { const kotak = petunjuk.petak; return { from: kotak, to: kotak }; }
     return null;
   }, [petunjuk]);
 

@@ -563,6 +563,9 @@ export default function PapanInteraktif({
         {panahSementara && panahSementara.to !== panahSementara.from && (
           <polygon className="arrow" points={titikKePoints(titikPanah(panahSementara.from, panahSementara.to, orientasi))} fill={WARNA_PANAH[panahSementara.warna]} style={{ opacity: 0.5 }} />
         )}
+        {petunjuk && petunjuk.from && petunjuk.to && petunjuk.from !== petunjuk.to && (
+          <polygon className="arrow" points={titikKePoints(titikPanah(petunjuk.from, petunjuk.to, orientasi))} fill={WARNA_PANAH.hijau} style={{ opacity: 0.8 }} />
+        )}
       </svg>
 
       {seret && peta[seret.from] && (
