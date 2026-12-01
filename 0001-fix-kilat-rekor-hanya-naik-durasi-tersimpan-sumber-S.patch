@@ -1,0 +1,606 @@
+From 6fac71fc20e9272d4ec3ef2e5b7ec189d4b97c6f Mon Sep 17 00:00:00 2001
+From: Delta-Polder-Indonesia <anakkostbgusop2@gmail.com>
+Date: Tue, 1 Dec 2026 01:57:07 +0000
+Subject: [PATCH] fix(kilat): rekor hanya naik, durasi tersimpan, sumber Soal
+ Rating
+
+- Rekor Rush disimpan dengan nilai terbesar (tulisRushBest/simpanRekor), jadi
+  sesi jelek tidak menimpa rekor lama dan layar selesai menampilkan rekor
+  terbaru, bukan angka yang dibaca saat sesi dimulai.
+- Kilat memakai teka-teki-rating.json dengan jendela rating yang melebar
+  (sama seperti Soal Rating), sehingga lawan membuka setiap soal lebih dulu.
+- Durasi 3/5 menit menjadi preferensi fitur (puzzleRushDurasi), bukan state
+  layar; prop onDurasiKilat dan pemilihDurasiKilat yang tak terpakai dihapus.
+- Ikon layar pra-Rush memakai berkasPublik agar build subpath tidak 404, dan
+  daftar durasi dibaca dari DURASI_KILAT.
+---
+ public/data/README.md                         |  2 +-
+ src/halaman/TekaTeki/README.md                |  8 +-
+ .../TekaTeki/Teka-Teki Kilat/layarPraRush.jsx |  7 +-
+ .../TekaTeki/Teka-Teki Kilat/modeKilat.js     | 33 ++++++--
+ .../Teka-Teki Kilat/pemilihDurasiKilat.jsx    | 45 ----------
+ .../TekaTeki/Teka-Teki/modeTekaTeki.js        |  5 ++
+ .../TekaTeki/Teka-Teki/useSesiTekaTeki.js     | 12 +--
+ src/halaman/TekaTeki/TekaTeki.jsx             | 26 +++---
+ tests/teka-teki-layar.test.mjs                | 84 ++++++++++++++++++-
+ tests/teka-teki-mode-kilat.test.mjs           | 72 ++++++++++++++++
+ tests/teka-teki-mode-rating.test.mjs          | 15 ++++
+ 11 files changed, 231 insertions(+), 78 deletions(-)
+ delete mode 100644 src/halaman/TekaTeki/Teka-Teki Kilat/pemilihDurasiKilat.jsx
+
+diff --git a/public/data/README.md b/public/data/README.md
+index ed38edd..478845d 100644
+--- a/public/data/README.md
++++ b/public/data/README.md
+@@ -24,7 +24,7 @@ aplikasi**:
+ | `teka-teki.json` | `src/modul/tekaTeki/pemuat.js` → `muatSoal("skakmat")` | fitur Teka-teki, sumber **Skakmat** |
+ | `teka-teki-video.json` | `muatSoal("video")` | fitur Teka-teki, sumber **Video** |
+ | `teka-teki-harian/<tahun>.json` | `muatSoal("harian", { tahun })` | fitur Teka-teki, sumber **Harian** |
+-| `teka-teki-rating.json` | `muatSoal("rating")` | fitur Teka-teki, mode **Soal Rating** (sumber dikunci mode) |
++| `teka-teki-rating.json` | `muatSoal("rating")` | fitur Teka-teki, mode **Soal Rating** dan **Kilat** (sumber dikunci mode) |
+ 
+ `buku-pembukaan.json` tetap **berkas sumber** offline: ia hanya dibaca
+ `scripts/generasi-buku-analisa.mjs` untuk menghasilkan `buku-analisa.json`,
+diff --git a/src/halaman/TekaTeki/README.md b/src/halaman/TekaTeki/README.md
+index 6b4903e..a2bc7f3 100644
+--- a/src/halaman/TekaTeki/README.md
++++ b/src/halaman/TekaTeki/README.md
+@@ -175,7 +175,7 @@ oleh `muatSoal()` (skema lengkap: `public/data/README.md`):
+ | Sumber | Berkas | Jumlah | Filter rating/tema |
+ | --- | --- | --- | --- |
+ | Skakmat | `teka-teki.json` | 5.486 soal | diterapkan penuh (rating 600–2567, 50 tema) |
+-| Rating | `teka-teki-rating.json` | 240 soal | dikunci mode Soal Rating; tidak ada di pemilih sumber |
++| Rating | `teka-teki-rating.json` | 240 soal | dikunci mode Soal Rating & Kilat; tidak ada di pemilih sumber |
+ | Video | `teka-teki-video.json` | 6.551 soal (1.681 bertautan video) | diterapkan penuh (rating 700–2380, 9 tema) |
+ | Harian | `teka-teki-harian/<tahun>.json` | 7.097 soal 2007–2026 | **dilewati** — data harian tidak punya rating/tema |
+ 
+@@ -198,7 +198,7 @@ tombol gigi di kepala panel membuka panel pengaturan (pola En Croissant).
+   (`bacaAngka/bacaTeks/bacaBoolean/tulis/tulisBoolean`), bukan config bersama.
+ - Isi: rentang rating dua-thumb (600–2800, bawaan 1000–1500, dinonaktifkan saat
+   progresif), tema, progresif, sembunyikan rating, langsung ke soal berikutnya,
+-  dan catat waktu.
++  catat waktu, dan durasi Kilat (3/5 menit, kunci `puzzleRushDurasi`).
+ - Katalog `katalogPengaturan.js` dan layar Pengaturan umum **tidak** memuat
+   baris/grup/tab teka-teki.
+ 
+@@ -252,7 +252,9 @@ tombol gigi di kepala panel membuka panel pengaturan (pola En Croissant).
+   (`logika/modeLatihan.js`), digeser utuh saat menabrak batas dan dijepit ke
+   `RATING_SOAL_TERTINGGI` agar pemain berating sangat tinggi tetap mendapat
+   soal. Mode `kilat` (Rush): 3 pukulan, skor = jawaban benar, skor terbaik
+-  disimpan (`logika/modeKilat.js`). Panel menunjukkan skor/pukulan/terbaik
++  disimpan (`logika/modeKilat.js`). Sumbernya sama dengan Soal Rating
++  (`teka-teki-rating.json`, jendela rating pemain), jadi lawan membuka setiap
++  soal lebih dulu sebelum giliran pemain. Panel menunjukkan skor/pukulan/terbaik
+   alih-alih akurasi/streak saat mode ini aktif. Mode `bertahan` (Survival):
+   target rating 600 + n×70 (600, 670, 740, …) naik tiap soal benar, satu
+   jawaban salah = game over, skor terbaik disimpan
+diff --git a/src/halaman/TekaTeki/Teka-Teki Kilat/layarPraRush.jsx b/src/halaman/TekaTeki/Teka-Teki Kilat/layarPraRush.jsx
+index c40f10f..489bd4d 100644
+--- a/src/halaman/TekaTeki/Teka-Teki Kilat/layarPraRush.jsx	
++++ b/src/halaman/TekaTeki/Teka-Teki Kilat/layarPraRush.jsx	
+@@ -4,6 +4,9 @@
+  * Hanya presentasi; semua state (durasi, mulai) dikelola di TekaTeki.jsx.
+  * jangan merubah tampilanya lagi ini sudah saya perbaiki 
+  */
++import { gambar } from "../../../lib/asets.js";
++import { DURASI_KILAT } from "./modeKilat.js";
++
+ export default function LayarPraRush({ t, durasiRush, onPilihDurasi, onMulai }) {
+   return (
+     <div className="flex-1 flex flex-col items-center justify-center bg-[#121212] text-white select-none px-6 py-10">
+@@ -11,7 +14,7 @@ export default function LayarPraRush({ t, durasiRush, onPilihDurasi, onMulai })
+         {/* Baris 1: ikon puzzle di kiri + judul & tagline */}
+         <div className="flex items-center gap-4">
+           <img
+-            src="/images/TekaTeki/puzzle-piece.svg"
++            src={gambar("images/TekaTeki/puzzle-piece.svg")}
+             alt=""
+             aria-hidden="true"
+             className="w-20 h-20 shrink-0 object-contain"
+@@ -32,7 +35,7 @@ export default function LayarPraRush({ t, durasiRush, onPilihDurasi, onMulai })
+             {t("tekaTeki.rush.durasiLabel")}
+           </p>
+           <div className="grid grid-cols-2 gap-4">
+-            {[3, 5].map((menit) => {
++            {DURASI_KILAT.map((menit) => {
+               const aktif = durasiRush === menit;
+               const kelasDasar =
+                 "group cursor-pointer rounded-lg border-2 px-6 py-5 flex flex-col items-center justify-center transition-colors duration-150 focus-within:ring-2 focus-within:ring-[#81b64c]/60";
+diff --git a/src/halaman/TekaTeki/Teka-Teki Kilat/modeKilat.js b/src/halaman/TekaTeki/Teka-Teki Kilat/modeKilat.js
+index 2147352..71d1173 100644
+--- a/src/halaman/TekaTeki/Teka-Teki Kilat/modeKilat.js	
++++ b/src/halaman/TekaTeki/Teka-Teki Kilat/modeKilat.js	
+@@ -14,7 +14,9 @@
+  *
+  *  Modul ini murni: semua fungsi menerima dan mengembalikan state, tidak ada
+  *  state bawaan di dalamnya. Satu-satunya efek samping adalah baca/tulis skor
+- *  terbaik lewat fasad penyimpanan sesi yang aman.
++ *  terbaik lewat fasad penyimpanan sesi yang aman. Rekor hanya boleh NAIK:
++ *  pemanggil mengirim skor sesi yang baru selesai (bisa di bawah rekor lama),
++ *  jadi penyimpanan selalu memakai nilai terbesar yang pernah tercapai.
+  */
+ 
+ import { bacaAngka, tulis } from "../../../modul/sesi/preferensi.js";
+@@ -57,9 +59,27 @@ export function bacaRushBest(durasi = DURASI_BAWAAN) {
+   return Number.isFinite(nilai) && nilai >= 0 ? Math.round(nilai) : 0;
+ }
+ 
+-/** Simpan skor terbaik untuk satu durasi. */
++/**
++ * Simpan skor terbaik untuk satu durasi. Rekor hanya boleh NAIK: nilai di bawah
++ * rekor tersimpan diabaikan. Mengembalikan rekor yang tersimpan supaya pemanggil
++ * bisa menyegarkan state panel dari satu sumber nilai.
++ */
+ export function tulisRushBest(nilai, durasi = DURASI_BAWAAN) {
+-  tulis(kunciRushBest(durasi), String(Math.max(0, Math.round(nilai))));
++  const terbaik = Math.max(bacaRushBest(durasi), Math.round(nilai) || 0);
++  tulis(kunciRushBest(durasi), String(terbaik));
++  return terbaik;
++}
++
++/**
++ * Rekam rekor sesi yang sudah berakhir, lalu kembalikan state dengan `terbaik`
++ * terbaru. Tanpa ini layar selesai menampilkan rekor yang dibaca saat sesi
++ * dimulai, sehingga skor terbaik baru tidak pernah terlihat.
++ */
++export function simpanRekor(state) {
++  // `state.terbaik` ikut dibandingkan: bila penyimpanan diblokir, rekor yang
++  // sudah naik di memori tidak boleh turun hanya karena bacaannya 0.
++  const terbaik = tulisRushBest(Math.max(state.skor ?? 0, state.terbaik ?? 0), state.durasi);
++  return { ...state, terbaik };
+ }
+ 
+ /**
+@@ -139,12 +159,7 @@ export function akhiriRush(state, sebab = "waktu") {
+  */
+ export function resetRush(state) {
+   const durasi = durasiSah(state?.durasi) ? Number(state.durasi) : DURASI_BAWAAN;
+-  const terbaik = Math.max(
+-    state?.terbaik ?? 0,
+-    state?.skor ?? 0,
+-    bacaRushBest(durasi),
+-  );
+-  tulisRushBest(terbaik, durasi);
++  const terbaik = tulisRushBest(Math.max(state?.terbaik ?? 0, state?.skor ?? 0), durasi);
+   return mulaiRush({ ...state, strikes: 0, skor: 0, selesai: false, terbaik });
+ }
+ 
+diff --git a/src/halaman/TekaTeki/Teka-Teki Kilat/pemilihDurasiKilat.jsx b/src/halaman/TekaTeki/Teka-Teki Kilat/pemilihDurasiKilat.jsx
+deleted file mode 100644
+index 0d58c3e..0000000
+--- a/src/halaman/TekaTeki/Teka-Teki Kilat/pemilihDurasiKilat.jsx	
++++ /dev/null
+@@ -1,45 +0,0 @@
+-/**
+- * Pemilih durasi Teka-Teki Kilat — TAMPILAN DEPAN saja, diadopsi dari
+- * WebCatur/ChessClub `TekaTekiRush.jsx`: dua kartu radio bernomor besar 3/5
+- * dengan label kecil di bawahnya. Alur bermainnya tidak diambil dari sana;
+- * timer/skor/pukulan mengikuti open-chess lewat `useSesiTekaTeki.js`.
+- */
+-import { DURASI_KILAT } from "./modeKilat.js";
+-
+-export default function PemilihDurasiKilat({ t, durasi, onUbah, nama = "durasiRush" }) {
+-  return (
+-    <div data-uji="pemilih-durasi-kilat" className="shrink-0">
+-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-foregroundGrey">
+-        {t("tekaTeki.kilat.durasiLabel")}
+-      </p>
+-      <div className="mt-2 flex gap-2.5">
+-        {DURASI_KILAT.map((menit) => {
+-          const aktif = Number(durasi) === menit;
+-          return (
+-            <label
+-              key={menit}
+-              className={`flex-1 cursor-pointer rounded-md border-2 px-3 py-2.5 text-center text-2xl font-extrabold tabular-nums transition ${
+-                aktif
+-                  ? "border-[#81b64c] text-[#b8dc8e]"
+-                  : "border-[#363236] text-slate-300 hover:border-slate-500"
+-              }`}
+-            >
+-              <input
+-                type="radio"
+-                name={nama}
+-                value={menit}
+-                checked={aktif}
+-                onChange={() => onUbah(menit)}
+-                className="sr-only"
+-              />
+-              {menit}
+-              <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+-                {t("tekaTeki.kilat.menitSingkat")}
+-              </span>
+-            </label>
+-          );
+-        })}
+-      </div>
+-    </div>
+-  );
+-}
+diff --git a/src/halaman/TekaTeki/Teka-Teki/modeTekaTeki.js b/src/halaman/TekaTeki/Teka-Teki/modeTekaTeki.js
+index cacc5c9..3fe1769 100644
+--- a/src/halaman/TekaTeki/Teka-Teki/modeTekaTeki.js
++++ b/src/halaman/TekaTeki/Teka-Teki/modeTekaTeki.js
+@@ -51,6 +51,11 @@ export const MODE_TEKA_TEKI = Object.freeze([
+     ikon: "kilat",
+     tahap: 3,
+     // Rush: 3 pukulan, skor = jawaban benar, skor terbaik tersimpan.
++    // Sumber dan rentangnya sama dengan Soal Rating: `teka-teki-rating.json`
++    // satu-satunya berkas berkonvensi "lawan membuka", jadi bidak lawan
++    // bergerak lebih dulu setiap soal baru dibuka (jeda 550 ms).
++    sumber: "rating",
++    rentangDariRating: true,
+     segera: false,
+   }),
+   Object.freeze({
+diff --git a/src/halaman/TekaTeki/Teka-Teki/useSesiTekaTeki.js b/src/halaman/TekaTeki/Teka-Teki/useSesiTekaTeki.js
+index 2c56af6..ac75d78 100644
+--- a/src/halaman/TekaTeki/Teka-Teki/useSesiTekaTeki.js
++++ b/src/halaman/TekaTeki/Teka-Teki/useSesiTekaTeki.js
+@@ -32,7 +32,7 @@ import { GESER_ISEPIC } from "../komponen/animasiBidak.js";
+ import { pilihSoalRating } from "./modeLatihan.js";
+ import {
+   buatAwalRush, catatBenar, catatSalah, resetRush, sisaPukulan,
+-  akhiriRush, tulisRushBest, DURASI_BAWAAN,
++  akhiriRush, simpanRekor, DURASI_BAWAAN,
+ } from "../Teka-Teki Kilat/modeKilat.js";
+ import {
+   buatAwalBertahan, catatBenar as catatBenarBertahan, catatSalah as catatSalahBertahan,
+@@ -487,8 +487,9 @@ export default function useSesiTekaTeki({
+       if (!saatIni || saatIni.selesai || !saatIni.berakhirPada) return;
+       const sisa = Math.max(0, Math.ceil((saatIni.berakhirPada - Date.now()) / 1000));
+       if (sisa <= 0) {
+-        const akhir = akhiriRush(saatIni, "waktu");
+-        tulisRushBest(akhir.skor, akhir.durasi);
++        // `simpanRekor` merekam skor sesi ini TANPA menurunkan rekor lama, dan
++        // mengembalikan `terbaik` terbaru untuk layar selesai.
++        const akhir = simpanRekor(akhiriRush(saatIni, "waktu"));
+         batalkanLanjut();
+         setRush(akhir);
+         return;
+@@ -525,10 +526,11 @@ export default function useSesiTekaTeki({
+           : saatIni;
+       if (berikut !== saatIni) {
+         if (berikut.selesai) {
+-          tulisRushBest(berikut.skor, berikut.durasi);
+           batalkanLanjut();
++          setRush(simpanRekor(berikut));
++        } else {
++          setRush(berikut);
+         }
+-        setRush(berikut);
+       }
+     }
+     // Mode Bertahan: benar = naik target rating, salah = game over.
+diff --git a/src/halaman/TekaTeki/TekaTeki.jsx b/src/halaman/TekaTeki/TekaTeki.jsx
+index 98d6b17..a7014a2 100644
+--- a/src/halaman/TekaTeki/TekaTeki.jsx
++++ b/src/halaman/TekaTeki/TekaTeki.jsx
+@@ -55,18 +55,20 @@ export default function TekaTeki({ onAnalisa }) {
+     [modeAktif, rating.rating.rating, prefs],
+   );
+   const isRating = modeAktif?.kunci === "rating";
+-  // Mode rating memakai sumber ber-rating yang ditetapkan mode. Ini menutup
+-  // celah lama: pemilih sumber umum bisa memindahkannya ke "harian" yang tanpa
+-  // rating, sehingga rating diam tanpa penjelasan.
+-  const sumberEfektif = isRating ? (modeAktif?.sumber || "skakmat") : sumber;
++  // Mode Kilat (Rush): 3 pukulan, skor = jawaban benar, skor terbaik tersimpan.
++  // Sumbernya sama dengan Soal Rating — satu-satunya berkas berkonvensi "lawan
++  // membuka" — sehingga bidak lawan bergerak lebih dulu saat soal dibuka.
++  const isKilat = modeAktif?.kunci === "kilat";
++  // Mode yang menetapkan sumbernya sendiri tidak boleh berpindah sumber: pemilih
++  // sumber umum bisa memindahkannya ke "harian" yang tanpa rating (rating diam
++  // tanpa penjelasan) dan tanpa pembuka lawan.
++  const sumberEfektif = isRating || isKilat ? (modeAktif?.sumber || "skakmat") : sumber;
+   // Id yang sudah pernah dijawab tidak dipilih lagi, kecuali pemain memilih
+   // tombol "sertakan soal lama" pada keadaan kosong.
+   const terpakaiTambahan = useMemo(
+     () => (isRating && !sertakanSeen ? seenIds(attempts) : []),
+     [isRating, sertakanSeen, attempts],
+   );
+-  // Mode Kilat (Rush): 3 pukulan, skor = jawaban benar, skor terbaik tersimpan.
+-  const isKilat = modeAktif?.kunci === "kilat";
+   // Mode Bertahan (Survival): target rating 600 + n×70, satu salah = game over.
+   const isBertahan = modeAktif?.kunci === "bertahan";
+   // Mode Rentetan (Streak): target max(600, rating−300)+n×30, satu salah = game over.
+@@ -79,7 +81,9 @@ export default function TekaTeki({ onAnalisa }) {
+   const tanggalHariIni = new Date().toISOString().slice(0, 10);
+   // Pre-game Rush: layar pemilihan durasi sebelum memulai latihan Kilat.
+   const [preGameRush, setPreGameRush] = useState(isKilat);
+-  const [durasiRush, setDurasiRush] = useState(3);
++  // Durasi Rush adalah preferensi fitur (`puzzleRushDurasi`), bukan state layar,
++  // supaya pilihan 3/5 menit bertahan saat layar dibuka lagi.
++  const durasiRush = prefs.durasiKilat;
+ 
+   useEffect(() => {
+     setPreGameRush(isKilat);
+@@ -95,8 +99,9 @@ export default function TekaTeki({ onAnalisa }) {
+     terpakaiTambahan,
+     kunciMuat,
+     // Jendela rating melebar bertahap bila tidak ada soal pas; soal lama tetap
+-    // dilewati di setiap tahap perluasan.
+-    perluasRating: isRating,
++    // dilewati di setiap tahap perluasan. Kilat memakai kumpulan rating yang
++    // sama (240 soal), jadi perluasan itu juga yang menjaganya tidak kosong.
++    perluasRating: isRating || isKilat,
+     ratingMin: rentang.ratingMin, ratingMax: rentang.ratingMax, tema: prefs.tema,
+     progresif: rentang.progresif,
+     lompatCepat: prefs.lompatCepat,
+@@ -223,7 +228,7 @@ export default function TekaTeki({ onAnalisa }) {
+           <LayarPraRush
+             t={t}
+             durasiRush={durasiRush}
+-            onPilihDurasi={setDurasiRush}
++            onPilihDurasi={(menit) => prefs.ubah("durasiKilat", menit)}
+             onMulai={mulaiRush}
+           />
+         ) : (
+@@ -274,7 +279,6 @@ export default function TekaTeki({ onAnalisa }) {
+                     bukaPengaturan={bukaPengaturan}
+                     onTogglePengaturan={() => setBukaPengaturan((b) => !b)}
+                     pilihanSumber={pilihanSumber}
+-                    onDurasiKilat={setDurasiRush}
+                     onAnalisa={() => onAnalisa?.(pgnDariSoal(sesi.soal))}
+                   />
+                   {/* Kotak status: pesan latihan + id soal */}
+diff --git a/tests/teka-teki-layar.test.mjs b/tests/teka-teki-layar.test.mjs
+index 406a127..3383ea6 100644
+--- a/tests/teka-teki-layar.test.mjs
++++ b/tests/teka-teki-layar.test.mjs
+@@ -83,6 +83,11 @@ function pasangHook(tes, { daftar = DAFTAR_UJI, ...opsi } = {}) {
+       catatBenar: (s) => ({ ...s, skor: s.skor + 1 }),
+       resetRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
+       sisaPukulan: () => 3,
++      // Sisa permukaan modul yang dipakai jalur sesi Rush; sesi Kilat tidak
++      // dijalankan di tes layar ini, jadi cukup bentuk yang setara.
++      DURASI_BAWAAN: 3,
++      akhiriRush: (s) => ({ ...s, selesai: true }),
++      simpanRekor: (s) => ({ ...s, terbaik: Math.max(s.terbaik ?? 0, s.skor ?? 0) }),
+     },
+     "./modeBertahan.js": {
+       JUMLAH_PUKULAN: 3,
+@@ -337,10 +342,12 @@ test("clearing the session empties history and deals a fresh puzzle; history ent
+ // panel di-stub agar props yang diterima layar bisa diperiksa. Dipakai uji
+ // sorotan langkah, penguncian saat memuat, dan pergantian sumber.
+ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
++  let sumberDiminta = null;
++  const muatBawaan = async (jenis) => { sumberDiminta = jenis; return daftar; };
+   const hook = kompilasi("../src/halaman/TekaTeki/Teka-Teki/useSesiTekaTeki.js", {
+     "../../../modul/tekaTeki/index.js": {
+       ...modulTekaTeki,
+-      muatSoal: muat ?? (async () => daftar),
++      muatSoal: muat ?? muatBawaan,
+     },
+     "../komponen/animasiBidak.js": animasiBidak,
+     "../Teka-Teki Kilat/modeKilat.js": {
+@@ -350,6 +357,11 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
+       catatBenar: (s) => ({ ...s, skor: s.skor + 1 }),
+       resetRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
+       sisaPukulan: () => 3,
++      // Sisa permukaan modul yang dipakai jalur sesi Rush; sesi Kilat tidak
++      // dijalankan di tes layar ini, jadi cukup bentuk yang setara.
++      DURASI_BAWAAN: 3,
++      akhiriRush: (s) => ({ ...s, selesai: true }),
++      simpanRekor: (s) => ({ ...s, terbaik: Math.max(s.terbaik ?? 0, s.skor ?? 0) }),
+     },
+     "./modeBertahan.js": {
+       KESULAN_TAMBAH: 70,
+@@ -402,7 +414,8 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
+   const PapanStub = (props) => { papanProps = props; return React.createElement("div", { "data-papan": true }); };
+   const PanelStub = (props) => { panelProps = props; return React.createElement("div", { "data-panel": true }); };
+   const RiwayatStub = (props) => { riwayatProps = props; return React.createElement("div", { "data-riwayat": true }); };
+-  const LayarPraRushStub = () => React.createElement("div", { "data-layar-pra-rush": true });
++  let praRushProps = null;
++  const LayarPraRushStub = (props) => { praRushProps = props; return React.createElement("div", { "data-layar-pra-rush": true }); };
+   const PanelSoalRatingStub = () => React.createElement("div", { "data-panel-soal-rating": true });
+   const Komponen = kompilasi("../src/halaman/TekaTeki/TekaTeki.jsx", {
+     "../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
+@@ -453,6 +466,8 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
+     papan: () => papanProps,
+     panel: () => panelProps,
+     riwayat: () => riwayatProps,
++    praRush: () => praRushProps,
++    sumberDiminta: () => sumberDiminta,
+     sesi: () => panelProps?.sesi,
+     teks() { return JSON.stringify(renderer.toJSON()); },
+     unmount() { act(() => renderer.unmount()); },
+@@ -1197,6 +1212,66 @@ test("feature-local prefs default like En Croissant and persist every change", a
+   assert.deepEqual(p.tulisan.at(-1), ["puzzleTema", "fork"]);
+   k = await p.jalankan((s) => s.ubah("lompatCepat", false));
+   assert.deepEqual(p.tulisan.at(-1), ["puzzleLompatCepat", "0"], "sakelar bawaan nyala bisa dimatikan");
++  // Durasi Kilat juga preferensi fitur: ditulis dengan kunci Rush tersendiri
++  // dan hanya menerima 3 atau 5 menit.
++  assert.equal(awal.durasiKilat, 3);
++  k = await p.jalankan((s) => s.ubah("durasiKilat", 4));
++  assert.equal(k.durasiKilat, 3, "durasi asing dijatuhkan ke bawaan");
++  assert.deepEqual(p.tulisan.at(-1), ["puzzleRushDurasi", "3"]);
++  k = await p.jalankan((s) => s.ubah("durasiKilat", 5));
++  assert.equal(k.durasiKilat, 5);
++  assert.deepEqual(p.tulisan.at(-1), ["puzzleRushDurasi", "5"]);
++});
++
++test("a saved Rush duration is read back instead of resetting to three minutes", async (tes) => {
++  const tersimpan = pasangPrefs(tes, { puzzleRushDurasi: 5 });
++  assert.equal(tersimpan.keluaran.current.durasiKilat, 5);
++  const asing = pasangPrefs(tes, { puzzleRushDurasi: 4 });
++  assert.equal(asing.keluaran.current.durasiKilat, 3, "nilai tersimpan yang tidak dikenal diabaikan");
++});
++
++test("the Rush pre-game screen starts from the saved duration and writes the pick", async (tes) => {
++  const panggilan = [];
++  const layar = pasangLayar(tes, {
++    prefs: {
++      mode: "kilat", durasiKilat: 5,
++      ubah: (kunci, nilai) => panggilan.push([kunci, nilai]),
++    },
++  });
++  await layar.mount();
++  const praRush = layar.praRush();
++  assert.ok(praRush, "mode Kilat membuka layar pra-Rush");
++  assert.equal(praRush.durasiRush, 5, "pilihan tersimpan dipakai, bukan 3 menit tetap");
++  await layar.jalankan(() => praRush.onPilihDurasi(3));
++  assert.deepEqual(panggilan.at(-1), ["durasiKilat", 3], "pilihan ditulis ke preferensi fitur");
++  layar.unmount();
++});
++
++test("Rush memuat sumber Soal Rating supaya bidak lawan bergerak lebih dulu", async (tes) => {
++  const layar = pasangLayar(tes, { prefs: { mode: "kilat", durasiKilat: 3 } });
++  await layar.mount();
++  assert.equal(layar.sumberDiminta(), "rating", "mode Kilat memuat berkas yang sama dengan Soal Rating");
++  layar.unmount();
++});
++
++test("Rush memainkan pembuka lawan sebelum giliran pemain", async (tes) => {
++  const jam = tes.mock.timers;
++  jam.enable({ apis: ["Date", "setTimeout", "setInterval"], now: 1_000_000 });
++  // Soal nyata dari berkas yang sekarang dipakai Kilat (konvensi lawan membuka).
++  const data = JSON.parse(readFileSync(new URL("../public/data/teka-teki-rating.json", import.meta.url), "utf8"));
++  const soalRating = modulTekaTeki.normalisasiBerkas(data, "rating")[0];
++  assert.ok(soalRating.pembuka, "soal rating membawa pembuka lawan");
++
++  const sesi = pasangHook(tes, { daftar: [soalRating], modeKilat: true, durasiKilat: 3 });
++  await sesi.mount();
++  assert.equal(sesi.keluaran.current.pembukaBerjalan, true, "lawan sedang membuka soal");
++  assert.deepEqual(sesi.keluaran.current.langkahNyata, [], "belum ada langkah sebelum pembuka mendarat");
++
++  await sesi.jalankan(() => jam.tick(550));
++  assert.equal(sesi.keluaran.current.pembukaSelesai, true);
++  assert.deepEqual(sesi.keluaran.current.langkahNyata, [soalRating.pembuka], "pembuka lawan dimainkan");
++  assert.notEqual(sesi.keluaran.current.fen, soalRating.fen, "posisi bergeser setelah pembuka");
++  sesi.unmount();
+ });
+ 
+ test("rating bounds clamp against each other and stay within 600–2800", async (tes) => {
+@@ -2048,6 +2123,11 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
+       catatBenar: (s) => ({ ...s, skor: s.skor + 1 }),
+       resetRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
+       sisaPukulan: () => 3,
++      // Sisa permukaan modul yang dipakai jalur sesi Rush; sesi Kilat tidak
++      // dijalankan di tes layar ini, jadi cukup bentuk yang setara.
++      DURASI_BAWAAN: 3,
++      akhiriRush: (s) => ({ ...s, selesai: true }),
++      simpanRekor: (s) => ({ ...s, terbaik: Math.max(s.terbaik ?? 0, s.skor ?? 0) }),
+     },
+     "./modeBertahan.js": {
+       KESULAN_TAMBAH: 70,
+diff --git a/tests/teka-teki-mode-kilat.test.mjs b/tests/teka-teki-mode-kilat.test.mjs
+index a92e1c8..d4aa6cf 100644
+--- a/tests/teka-teki-mode-kilat.test.mjs
++++ b/tests/teka-teki-mode-kilat.test.mjs
+@@ -9,9 +9,24 @@ import test from "node:test";
+ 
+ import {
+   buatAwalRush, catatBenar, catatSalah, resetRush, rushSelesai, sisaPukulan,
++  akhiriRush, bacaRushBest, tulisRushBest, simpanRekor,
+   JUMLAH_PUKULAN,
+ } from "../src/halaman/TekaTeki/Teka-Teki Kilat/modeKilat.js";
+ 
++// Penyimpanan palsu: modul membaca localStorage saat dipanggil (bukan saat
++// diimpor), jadi stub ini cukup dipasang sebelum tes berjalan. Setiap tes yang
++// menyentuh rekor mengosongkannya lebih dulu agar hasilnya tidak saling bawa.
++const gudang = new Map();
++globalThis.localStorage = {
++  getItem: (kunci) => (gudang.has(kunci) ? gudang.get(kunci) : null),
++  setItem: (kunci, nilai) => { gudang.set(kunci, String(nilai)); },
++  removeItem: (kunci) => { gudang.delete(kunci); },
++};
++
++function kosongkanGudang() {
++  gudang.clear();
++}
++
+ test("konstanta: 3 pukulan sebelum game over", () => {
+   assert.equal(JUMLAH_PUKULAN, 3);
+ });
+@@ -96,6 +111,63 @@ test("resetRush: reset strike dan skor, simpan terbaik jika lebih tinggi", () =>
+   assert.equal(baru2.terbaik, 3);
+ });
+ 
++test("tulisRushBest: rekor tidak pernah turun dan nilai kembarnya rekor", () => {
++  kosongkanGudang();
++  assert.equal(tulisRushBest(12, 3), 12);
++
++  // Sesi berikutnya lebih buruk: skor rendah TIDAK boleh menimpa rekor lama,
++  // dan nilai kembali tetap rekor (bukan skor sesi) untuk panel.
++  assert.equal(tulisRushBest(2, 3), 12);
++  assert.equal(bacaRushBest(3), 12);
++});
++
++test("tulisRushBest: rekor terpisah per durasi", () => {
++  kosongkanGudang();
++  tulisRushBest(12, 3);
++  tulisRushBest(40, 5);
++  assert.equal(bacaRushBest(3), 12);
++  assert.equal(bacaRushBest(5), 40);
++
++  tulisRushBest(1, 5);
++  assert.equal(bacaRushBest(5), 40, "rekor 5 menit tidak turun");
++  assert.equal(bacaRushBest(3), 12, "durasi lain tidak tersentuh");
++});
++
++test("simpanRekor: waktu habis dengan skor baru menaikkan state.terbaik", () => {
++  kosongkanGudang();
++  let state = buatAwalRush(3);
++  for (let i = 0; i < 7; i++) state = catatBenar(state);
++  state = akhiriRush(state, "waktu");
++  assert.equal(state.selesai, true);
++
++  const akhir = simpanRekor(state);
++  assert.equal(akhir.terbaik, 7, "layar selesai harus menampilkan rekor baru");
++  assert.equal(bacaRushBest(3), 7);
++});
++
++test("simpanRekor: skor lebih rendah tidak menurunkan rekor", () => {
++  kosongkanGudang();
++  tulisRushBest(12, 3);
++  let state = buatAwalRush(3);
++  state = catatBenar(catatBenar(state));
++
++  const akhir = simpanRekor(akhiriRush(state, "waktu"));
++  assert.equal(akhir.terbaik, 12);
++  assert.equal(bacaRushBest(3), 12);
++});
++
++test("simpanRekor: habis pukulan ketiga juga menyimpan rekor", () => {
++  kosongkanGudang();
++  let state = buatAwalRush(5);
++  state = catatBenar(catatBenar(catatBenar(state)));
++  state = catatSalah(catatSalah(catatSalah(state)));
++  assert.equal(state.selesai, true);
++
++  const akhir = simpanRekor(state);
++  assert.equal(akhir.terbaik, 3);
++  assert.equal(bacaRushBest(5), 3);
++});
++
+ test("catatSalah tidak bertindak lanjut setelah game over", () => {
+   let state = buatAwalRush();
+   state = catatSalah(state);
+diff --git a/tests/teka-teki-mode-rating.test.mjs b/tests/teka-teki-mode-rating.test.mjs
+index 9f84349..7bc11af 100644
+--- a/tests/teka-teki-mode-rating.test.mjs
++++ b/tests/teka-teki-mode-rating.test.mjs
+@@ -125,6 +125,21 @@ test("mode tersimpan disaring: kunci asing jatuh ke mode bawaan", () => {
+   assert.ok(berkas.includes('bacaTeks("puzzleMode"'), "mode dibaca dari penyimpanan preferensi");
+ });
+ 
++test("mode Kilat memakai kumpulan Soal Rating, jadi lawan yang membuka soal", async () => {
++  const modeKilat = mode.cariMode("kilat");
++  assert.equal(modeKilat.sumber, "rating", "berkas soal yang sama dengan Soal Rating");
++  assert.equal(modeKilat.rentangDariRating, true, "jendela rating mengikuti rating pemain");
++
++  // Bukti dari berkasnya: setiap soal rating menyimpan pembuka lawan, sehingga
++  // sesi memainkan satu langkah lawan sebelum giliran pemain.
++  const mod = await import("../src/modul/tekaTeki/index.js");
++  const data = JSON.parse(readFileSync(new URL("../public/data/teka-teki-rating.json", import.meta.url), "utf8"));
++  const soal = mod.normalisasiBerkas(data, "rating");
++  assert.equal(soal.length, 240);
++  assert.ok(soal.every((s) => s.pembuka), "semua soal punya pembuka lawan");
++  assert.ok(soal.every((s) => s.pihak !== s.giliranFen), "pemain memegang pihak yang tidak jalan di FEN");
++});
++
+ test("pemain berating sangat tinggi tetap mendapat soal, bukan layar kosong", async () => {
+   const { readFileSync } = await import("node:fs");
+   const mod = await import("../src/modul/tekaTeki/index.js");
+-- 
+2.43.0
+
