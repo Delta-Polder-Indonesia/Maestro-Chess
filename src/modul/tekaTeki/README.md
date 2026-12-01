@@ -11,11 +11,33 @@ src/modul/tekaTeki/
 ├── pemilih.js   # saring rating/tema, progresif, pilih soal acak teruji
 ├── penilai.js   # benar/salah/skakmat, balasan otomatis, petunjuk bertingkat
 ├── sesi.js      # akurasi, streak, rata-rata waktu, format waktu
+├── glicko.js    # rating Glicko-2 (periode, RD jeda, peluang menang)
 └── pemuat.js    # fetch malas per sumber + cache janji (gagal tidak di-cache)
 ```
 
 Tes: `tests/teka-teki-modul.test.mjs` (14 tes, termasuk replay 120 soal nyata
 sampai skakmat dan uji cache pemuat dengan `fetch` tiruan).
+
+## Rating Glicko-2 (`glicko.js`)
+
+Mode "Soal Rating" memakai **Glicko-2** (Mark Glickman, 2012) — algoritma
+publik, ditulis dari rumusnya, bukan disalin dari proyek lain:
+
+- `perbaruiPeriodeGlicko()` menghitung **satu periode berisi beberapa hasil
+  sekaligus** (semua partai memakai RD dan volatilitas awal yang sama). Ini inti
+  Glicko; menghitung partai berurutan membuat rating bergerak terlalu jauh.
+- `perbaruiRatingGlicko()` adalah kasus satu hasil di atas rumus yang sama.
+- `rdSetelahJeda()` menaikkan RD saat lama tidak berlatih (satu hari = satu
+  periode), maksimal 350 dan minimal 45.
+- `peluangMenangGlicko()` memberi peluang yang diharapkan model.
+  **Nama sengaja diberi akhiran `Glicko`**: modul `analisis/kurvaPeluang.js`
+  sudah punya `peluangMenang` (win-chance dari centipawn), dan nama fungsi
+  global harus punya satu sumber saja.
+
+Rating disimpan per perangkat di lapisan fitur
+(`TekaTeki/logika/ratingPemain.js`), bukan di modul ini — modul tetap murni.
+Soal **tanpa rating** (sumber harian) tidak menggerakkan rating: tidak ada lawan
+yang bisa diukur, jadi lebih jujur tidak menghitung apa pun.
 
 ## Sumber data
 

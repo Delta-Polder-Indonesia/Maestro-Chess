@@ -418,6 +418,12 @@ export const analisa = {
       judul: "Papan",
       subjudul: "Semua fitur Maestro Chess dalam satu tempat.",
       segera: "Segera hadir",
+      versiBeta: "Versi Beta",
+      grup: {
+        tekaTeki: {
+          judul: "Latihan Teka-Teki",
+        },
+      },
       kartu: {
         main: {
           judul: "Main Catur",
@@ -448,6 +454,43 @@ export const analisa = {
           judul: "Teka-Teki",
           deskripsi: "Latih kemampuan taktikmu",
           tombol: "Latih",
+        },
+        tekaTeki: {
+          review: {
+            judul: "Teka-Teki",
+            deskripsi: "Latih taktik dengan soal dari basis data lokal",
+            tombol: "Latih",
+          },
+          rating: {
+            judul: "Soal Rating",
+            deskripsi: "Soal mengikuti rating, hasilnya mengubah rating Anda",
+            tombol: "Mulai",
+          },
+          kilat: {
+            judul: "Teka-Teki Kilat",
+            deskripsi: "Kejar waktu: selesaikan sebanyak mungkin dalam 3 atau 5 menit",
+            tombol: "Mulai",
+          },
+          bertahan: {
+            judul: "Bertahan",
+            deskripsi: "Tanpa jam, terus bermain sampai tiga kesalahan",
+            tombol: "Mulai",
+          },
+          rentetan: {
+            judul: "Rentetan",
+            deskripsi: "Satu soal makin sulit tiap langkah, satu kesalahan langsung selesai",
+            tombol: "Mulai",
+          },
+          harian: {
+            judul: "Soal Harian",
+            deskripsi: "Satu soal yang sama untuk semua orang setiap hari",
+            tombol: "Buka",
+          },
+          kesalahan: {
+            judul: "Kesalahan Saya",
+            deskripsi: "Ulangi posisi tempat Anda keliru di partai yang sudah dianalisis",
+            tombol: "Latih",
+          },
         },
         deteksiEngine: {
           judul: "Deteksi Engine",
@@ -740,6 +783,16 @@ export const analisa = {
         streak: "Rentetan",
         akurasi: "Akurasi Rata-rata",
         ratingPuncak: "Rating Puncak",
+        // Keterangan pendukung di bawah angka besar tiap kartu KPI.
+        singkatanMenang: "M",
+        singkatanSeri: "S",
+        singkatanKalah: "K",
+        dariPartai: "dari {n} partai",
+        rentetanAktif: "masih berjalan",
+        blunderPerPartai: "{n} blunder/partai",
+        belumDinilai: "belum ada partai dinilai",
+        dariPartaiRating: "dari {n} partai berating",
+        belumAdaRating: "belum ada rating",
       },
       tidakAda: "Tidak ada",
       streak: {

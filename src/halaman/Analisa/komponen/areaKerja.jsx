@@ -62,6 +62,8 @@ import Menu from "./menu/menu.jsx";
 import GameButtons from "./menu/analysis/gameButtons.jsx";
 import { validasiPgn } from "./nav/validasiImpor.js";
 import { ambilPgnTitipan } from "../../../modul/sesi/titipan.js";
+// Penyimpanan preferensi sesi: dipakai untuk mengingat mode latihan terakhir.
+import { tulis } from "../../../modul/sesi/preferensi.js";
 import { useUkuranArea } from "./useUkuranArea.js";
 
 /*
@@ -80,7 +82,6 @@ const LayarDeteksiEngine = lazy(() => import("./nav/layarDeteksiEngine.jsx"));
 const LayarWawasan = lazy(() => import("./nav/layarWawasan.jsx"));
 const LayarPengaturan = lazy(() => import("./nav/layarPengaturan.jsx"));
 const LayarTekaTeki = lazy(() => import("../../TekaTeki/TekaTeki.jsx"));
-
 /**
  * Bilah tab tampil di beranda Papan, papan laporan, dan fitur yang dibuka dari
  * beranda Papan (Impor, Teka-Teki, Deteksi Engine, Wawasan). Nama fitur menjadi
@@ -611,7 +612,13 @@ function LapisanLayar({
                       <LayarPapan
                         onReport={() => { void bukaLaporanAktif(); }}
                         onImpor={keImpor}
-                        onTekaTeki={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.TEKA_TEKI); }}
+                        onTekaTeki={(mode) => {
+                          // Mode yang diklik di beranda diingat dulu: layar
+                          // Teka-Teki membacanya untuk menentukan rentang soal
+                          // (mode "Soal Rating" mengikuti rating pemain).
+                          if (mode) tulis("puzzleMode", mode);
+                          if (masihAktif()) setTampilan(TAMPILAN_ANALISA.TEKA_TEKI);
+                        }}
                         onDeteksiEngine={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.DETEKSI_ENGINE); }}
                         onWawasan={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.WAWASAN); }}
                         onBukaPekerjaan={bukaRiwayat}

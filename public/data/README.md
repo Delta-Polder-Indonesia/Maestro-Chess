@@ -11,6 +11,7 @@ Git biasa (tanpa LFS), jadi `git pull` membawa berkas utuh.
 | `teka-teki.json` | Soal skakmat (Lichess puzzle DB, CC0) | 5.486 soal | 2,30 MB |
 | `teka-teki-video.json` | Soal taktik + metadata video (Chess.com) | 6.551 soal (1.681 dengan video) | 2,28 MB |
 | `teka-teki-harian/*.json` | Soal harian Chess.com 2007–2026 + `indeks.json` + `terbaru.json` | 7.097 soal | 0,92 MB |
+| `teka-teki-rating.json` | Subset kecil berkonvensi Rated puzzles `open-chess-main` | 240 soal | 0,05 MB |
 
 ## Status pemakaian
 
@@ -23,6 +24,7 @@ aplikasi**:
 | `teka-teki.json` | `src/modul/tekaTeki/pemuat.js` → `muatSoal("skakmat")` | fitur Teka-teki, sumber **Skakmat** |
 | `teka-teki-video.json` | `muatSoal("video")` | fitur Teka-teki, sumber **Video** |
 | `teka-teki-harian/<tahun>.json` | `muatSoal("harian", { tahun })` | fitur Teka-teki, sumber **Harian** |
+| `teka-teki-rating.json` | `muatSoal("rating")` | fitur Teka-teki, mode **Soal Rating** dan **Kilat** (sumber dikunci mode) |
 
 `buku-pembukaan.json` tetap **berkas sumber** offline: ia hanya dibaca
 `scripts/generasi-buku-analisa.mjs` untuk menghasilkan `buku-analisa.json`,
@@ -31,8 +33,9 @@ tidak diunduh browser.
 Perilaku pemuat teka-teki (`pemuat.js`):
 
 - URL dibentuk lewat `berkasPublik()` + versi cache `?v=VERSI_DATA`
-  (saat ini `2026-11-27`); naikkan `VERSI_DATA` bila berkas data berubah.
-- Satu janji in-flight per kunci cache: `skakmat`, `video`, atau `harian:<tahun>`.
+  (saat ini `2026-11-30`); naikkan `VERSI_DATA` bila berkas data berubah.
+- Satu janji in-flight per kunci cache: `skakmat`, `video`, `rating`, atau
+  `harian:<tahun>`.
   Hasil kosong (unduhan gagal) **tidak** di-cache agar bisa dicoba lagi; kegagalan
   mengembalikan `[]` sehingga layar menampilkan status, bukan crash.
 - Hanya berkas yang diminta diunduh — data harian dimuat **per tahun**, bukan
@@ -53,6 +56,7 @@ memperlakukan sumber secara berbeda **karena kelengkapan datanya berbeda**:
 | `skakmat` | ada di 5.486/5.486 soal (600–2567) | ada, 50 tema berbeda | **diterapkan penuh** |
 | `video` | ada di 6.551/6.551 soal (700–2380) | ada, 9 tema berbeda | **diterapkan penuh** |
 | `harian` | **tidak ada** (0/7.097) | **tidak ada** (0/7.097) | **dilewati** |
+| `rating` | ada di 240/240 soal (±1000–1500-an) | ada | **diterapkan penuh** |
 
 Soal harian hanya menyimpan `tanggal`, `fen`, dan `langkah`. Menerapkan filter
 rating pada sumber ini membuang **seluruh** soalnya — termasuk pada rentang
@@ -104,6 +108,20 @@ Terverifikasi dari berkas yang dikirim: 5.486 soal; `first` selalu sama dengan
 giliran FEN; panjang jalur 1 langkah (Mate in One, 1.377 soal), 3 langkah
 (Mate in Two, 2.991), 5 langkah (Mate in Three, 1.118) — semuanya ganjil dan
 berakhir skakmat oleh pihak FEN. 50 tema berbeda.
+
+### `teka-teki-rating.json` — `{ "problems": [...] }`
+
+Field: `problemid`, `fen`, `moves` (UCI ber-spasi), `rating`, `tema`. Ini
+**bukan** konvensi tiga berkas lain: `fen` adalah posisi **sebelum** lawan
+bergerak dan `moves[0]` adalah **pembuka lawan**; sesi memainkannya lebih dulu,
+lalu `moves[1]` menjadi langkah pertama pemain. `normalisasiSoal(..., "rating")`
+memisahkan pembuka itu ke field baku `soal.pembuka` dan menyimpan sisa langkah
+pemain di `soal.langkah`.
+
+Subset 240 soal diambil dari bucket `r1000`–`r1500` `open-chess-main` (turunan
+Lichess puzzle database, CC0), 40 soal per bucket. Semua jalur terverifikasi
+dapat dimainkan dari UCI pertama sampai terakhir; rating 1000–1500-an. Ukuran
+sengaja kecil — kolom 5.486 soal tidak ikut diunduh pada mode ini.
 
 ### `teka-teki-video.json` — metadata + `{ "problems": [...] }`
 

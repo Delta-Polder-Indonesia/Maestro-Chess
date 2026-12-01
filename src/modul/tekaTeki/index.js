@@ -6,3 +6,8 @@ export { RENTANG_RATING, rentangProgresif, saringSoal, daftarTema, pilihSoal } f
 export { posisiAwalPemain, nilaiLangkah, petunjukBerikutnya, langkahDiharapkan, terapkanLangkah } from "./penilai.js";
 export { STATUS_SOAL, buatEntri, hitungStatistik, formatWaktu } from "./sesi.js";
 export { VERSI_DATA, JENIS_SOAL, muatSoal, resetCacheSoal } from "./pemuat.js";
+export {
+  RATING_AWAL, RD_SOAL, SKALA_GLICKO, TAU,
+  normalkanRating, peluangMenangGlicko, perbaruiPeriodeGlicko, perbaruiRatingGlicko,
+  ratingSah, ratingTampil, rdSetelahJeda,
+} from "./glicko.js";

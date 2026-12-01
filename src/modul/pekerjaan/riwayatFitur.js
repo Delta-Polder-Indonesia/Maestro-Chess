@@ -9,7 +9,7 @@ export const KUNCI_FITUR = Object.freeze({
   database: "analisa.nav.database",
   engine: "analisa.nav.engine",
   impor: "analisa.papan.kartu.impor.judul",
-  "teka-teki": "analisa.papan.kartu.puzzle.judul",
+  "teka-teki": "analisa.papan.kartu.tekaTeki.review.judul",
   "deteksi-engine": "analisa.nav.deteksiEngine",
   wawasan: "analisa.nav.wawasan",
   pengaturan: "analisa.nav.pengaturan",

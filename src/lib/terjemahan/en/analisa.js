@@ -418,6 +418,12 @@ export const analisa = {
       judul: "Board",
       subjudul: "Every Maestro Chess feature in one place.",
       segera: "Coming soon",
+      versiBeta: "Beta version",
+      grup: {
+        tekaTeki: {
+          judul: "Puzzle Training",
+        },
+      },
       kartu: {
         main: {
           judul: "Play Chess",
@@ -448,6 +454,43 @@ export const analisa = {
           judul: "Puzzles",
           deskripsi: "Train your tactical skills",
           tombol: "Train",
+        },
+        tekaTeki: {
+          review: {
+            judul: "Puzzles",
+            deskripsi: "Practise tactics with positions from the local database",
+            tombol: "Practise",
+          },
+          rating: {
+            judul: "Rated Puzzles",
+            deskripsi: "Positions matched to your rating, and the result moves it",
+            tombol: "Start",
+          },
+          kilat: {
+            judul: "Puzzle Rush",
+            deskripsi: "Beat the clock: solve as many as you can in 3 or 5 minutes",
+            tombol: "Start",
+          },
+          bertahan: {
+            judul: "Survival",
+            deskripsi: "No clock, keep playing until three mistakes",
+            tombol: "Start",
+          },
+          rentetan: {
+            judul: "Puzzle Streak",
+            deskripsi: "Each position is harder, and one mistake ends the run",
+            tombol: "Start",
+          },
+          harian: {
+            judul: "Daily Puzzle",
+            deskripsi: "The same position for everyone, once a day",
+            tombol: "Open",
+          },
+          kesalahan: {
+            judul: "My Mistakes",
+            deskripsi: "Replay the positions where you went wrong in analysed games",
+            tombol: "Practise",
+          },
         },
         deteksiEngine: {
           judul: "Engine Detection",
@@ -740,6 +783,15 @@ export const analisa = {
         streak: "Current Streak",
         akurasi: "Avg Accuracy",
         ratingPuncak: "Peak Rating",
+        singkatanMenang: "W",
+        singkatanSeri: "D",
+        singkatanKalah: "L",
+        dariPartai: "of {n} games",
+        rentetanAktif: "still running",
+        blunderPerPartai: "{n} blunders/game",
+        belumDinilai: "no games rated yet",
+        dariPartaiRating: "across {n} rated games",
+        belumAdaRating: "no rating yet",
       },
       tidakAda: "None",
       streak: {

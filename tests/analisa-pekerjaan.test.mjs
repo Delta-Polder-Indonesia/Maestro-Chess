@@ -64,7 +64,7 @@ test("feature history persists, updates recency, and retains older work without 
   assert.equal(barisTekaTeki.item.id, "fitur:teka-teki");
   assert.equal(barisTekaTeki.fitur, "teka-teki");
   assert.equal(barisTekaTeki.pekerjaan, null);
-  assert.equal(KUNCI_FITUR["teka-teki"], "analisa.papan.kartu.puzzle.judul");
+  assert.equal(KUNCI_FITUR["teka-teki"], "analisa.papan.kartu.tekaTeki.review.judul");
   catatFitur("teka-teki", null, reopened, 15);
   assert.equal(daftarRiwayat(reopened.snapshot().daftar).filter((row) => row.fitur === "teka-teki").length, 1);
   await reopened.tungguTulis();

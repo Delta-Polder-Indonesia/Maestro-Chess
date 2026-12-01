@@ -10,6 +10,7 @@ src/halaman/TekaTeki/
 ├── TekaTeki.jsx                  # entry layar: papan kiri, panel + daftar langkah kanan
 ├── README.md                     # berkas ini
 ├── komponen/
+│   ├── kartuModeTekaTeki.jsx     # kartu pintu masuk per mode di beranda Papan
 │   ├── papanTekaTeki.jsx         # pembungkus: terpilih/sasaran/promosi/tanda → sesi
 │   ├── papanInteraktif.jsx       # papan drag/klik adopsi ChessClub (bidak hantu, pointer capture)
 │   ├── dialogPromosi.jsx         # pilih bidak promosi (wajib) saat pion ke baris akhir
@@ -19,7 +20,16 @@ src/halaman/TekaTeki/
 │   ├── sakelarRingkas.jsx        # sakelar 38x20 gaya Mantine untuk grid 2x2
 │   └── riwayatLangkah.jsx        # daftar langkah SAN + navigasi << < > >>
 └── logika/
-    ├── useSesiTekaTeki.js        # orkestrasi sesi (memuat, menilai, statistik)
+    ├── modeTekaTeki.js           # daftar mode latihan + urutan tahapnya
+    ├── modeKilat.js              # logika murni Rush: 3 pukulan, skor, terbaik
+    ├── modeBertahan.js         # logika murni Survival: target 600+n×70, satu salah = game over
+    ├── modeRentetan.js         # logika murni Streak: target max(600, rating−300)+n×30, satu salah = game over
+    ├── modeHarian.js           # logika murni Daily: satu soal per hari, target 1400+(hari%8)×100
+    ├── riwayatRating.js          # riwayat hasil Soal Rating: anti-ulang lintas sesi + tampilan
+│   ├── useSesiTekaTeki.js        # orkestrasi sesi (memuat, menilai, statistik)
+    ├── ratingPemain.js           # baca/simpan rating Glicko-2 + riwayat selisih
+    ├── useRatingTekaTeki.js      # state rating per sesi (catat hasil sekali per soal)
+    ├── modeLatihan.js            # rentang soal per mode (Soal Rating = jendela rating)
     ├── usePreferensiTekaTeki.js  # preferensi milik fitur (bukan config umum)
     ├── useUkuranPapan.js         # papan persegi mengikuti wadah
     ├── jejakLangkah.js           # posisi + SAN jalur yang benar-benar dimainkan
@@ -57,15 +67,74 @@ bidak/koordinat dari ConfigContext (Pengaturan umum); aturan main tetap di sesi.
 | Wilayah | Isi |
 | --- | --- |
 | Kiri | Papan persegi, orientasi mengikuti pihak pemain |
-| Kanan atas | Pemilih sumber + **sampah** (bersihkan sesi) + **gigi** (pengaturan buka/tutup di tempat), empat kartu statistik mono **Rating/Waktu/Akurasi/Rantai** (rantai berikon api), tema soal, toolbar (soal baru · analisa posisi · ulangi soal), tombol **Petunjuk** dan **Lihat solusi** |
+| Kanan atas | Pemilih sumber + **sampah** (bersihkan sesi) + **gigi** (pengaturan buka/tutup di tempat), empat kartu statistik mono **Rating/Waktu/Akurasi/Rantai** (rantai berikon api); mode **Kilat** menampilkan **Skor/Pukulan/Terbaik/Rating** alih-alih, tema soal, toolbar (soal baru · analisa posisi · ulangi soal), tombol **Petunjuk** dan **Lihat solusi** |
 | Kanan bawah | Kotak status (pesan + id soal), daftar langkah SAN yang bisa diklik untuk meninjau posisi, baris navigasi **« ‹ › »** |
 
 Kolom kanan dapat digulir; meninjau langkah lama mengunci papan sampai kembali
 ke langkah terakhir (live). Di layar sempit semuanya menumpuk vertikal.
 
-**Pintu masuk hanya kartu "Teka-Teki" di beranda Papan** — tidak ada item di
-bilah nav kiri, persis En Croissant yang membuka puzzle dari beranda, bukan
-menaruhnya sebagai menu terpisah.
+## Panel khusus Soal Rating
+
+Mode `rating` tidak memakai `panelTekaTeki.jsx`: ia punya panel sendiri di
+`TekaTeki.jsx` yang mengikuti perilaku **Rated puzzles** (`open-chess-main`):
+rating pemain + delta di header, satu blok status, metadata soal (rating/tema),
+riwayat ringkas, serta tombol yang berganti menurut tahap (Petunjuk/Lihat solusi
+saat bermain; Soal berikutnya/Ulangi/Analisa saat selesai). Sumber soal dikunci
+ke `rating` oleh mode (`teka-teki-rating.json`), jadi tidak bisa berpindah ke
+harian yang tanpa rating.
+
+Perilaku yang diadopsi dari `usePuzzle.ts`/`PuzzleRated.tsx`:
+
+- Lawan membuka langkah pertama (`soal.pembuka`) setelah jeda 550 ms sebelum
+  pewaktu pemain dimulai. Konvensi ini hanya berlaku untuk sumber `rating`;
+  tiga sumber lain tetap "pemain jalan lebih dulu".
+- Langkah salah ditampilkan merah di petak tujuan selama 650 ms, lalu FEN
+  dikembalikan (snap back). Riwayat tetap mencatat `failed`, tetapi tombol
+  Next/Retry/Analyze **tidak** muncul: soal belum selesai dan pemain boleh
+  mencoba lagi.
+- Langkah benar disorot hijau, balasan lawan mengikuti setelah 380 ms, dan
+  soal selesai **tidak** berpindah otomatis — pemain memilih sendiri tombol
+  Next/Retry/Analyze.
+- Hasil rating baru dicatat saat soal tuntas (`finish()`), bukan saat bidak
+  salah tampil. Bila pemain salah lalu tetap menyelesaikan jalur, panel tetap
+  menampilkan "Selesai!" tetapi rating menilainya gagal (`failed=true`).
+
+Aturan ratingnya: satu soal hanya menggerakkan rating sekali — id soal disimpan
+di `riwayatRating.js` dan dipakai sebagai daftar `seenIds` saat memilih soal,
+termasuk setelah layar dibuka ulang. Petunjuk/lihat solusi menandai soal terbantu
+dan **tidak** menggerakkan rating. Bila jendela ±150 tidak punya soal,
+`pilihSoalRating` melebarkannya bertahap (±300, ±600, lalu seluruh rentang)
+sambil tetap melewati soal lama.
+
+**Pintu masuk hanya di beranda Papan** — tidak ada item di bilah nav kiri,
+persis En Croissant yang membuka puzzle dari beranda, bukan menaruhnya sebagai
+menu terpisah.
+
+## Kartu per mode (beranda Papan)
+
+Latihan dipecah per mode, dan **tiap mode punya kartunya sendiri** — tidak lagi
+satu kartu besar yang mewakili seluruh latihan.
+
+- Kartu tampil sebagai **kelompok terpisah** di bawah grid kartu alat (Report,
+  Impor, Deteksi, Wawasan), dengan judul "Latihan Teka-Teki" sebagai pemisah.
+- Daftar mode tinggal di **`logika/modeTekaTeki.js`** dan komponennya di
+  **`komponen/kartuModeTekaTeki.jsx`** — keduanya milik fitur ini. Beranda Papan
+  hanya merender daftar yang diterima lewat prop, jadi menambah mode baru tidak
+  perlu menyentuh beranda.
+- Urutan array = urutan tahap pembangunan: `review` (sudah hidup), lalu
+  `rating`, `kilat`, `bertahan`, `rentetan`, `harian`, `kesalahan`.
+- Mode yang belum dibangun tetap tampil dengan lencana "Segera hadir" dan
+  **tombol mati**, jadi tidak ada tombol yang membuka layar kosong. Kelompok
+  disembunyikan seluruhnya bila tidak ada satu pun mode yang bisa dibuka.
+- Mode yang sudah bisa dimainkan tetapi belum final memakai lencana **"Versi
+  Beta"** dengan tombol tetap aktif. Saat ini Bertahan, Rentetan, Harian, dan
+  Kesalahan memakai status `beta: true`; lencananya mengikuti bahasa aktif
+  (en: "Beta version").
+- Semua kartu memakai `onClick` pembuka layar teka-teki yang sama; tahap
+  berikutnya cukup mengganti `segera` menjadi `false` dan menyambungkan mode ke
+  layar.
+- Gaya kartu sengaja mengikuti kartu beranda Papan (padding 24px, ikon 60px,
+  tombol 42px, aksen hijau) agar kedua kelompok terbaca sebagai satu halaman.
 
 Begitu dibuka, layar ini menempati **tab bernama "Teka-Teki" di bilah tab atas**
 dan bilah itu tetap tampil (lihat `tampilkanBilahTab` di `areaKerja.jsx`). Tidak
@@ -110,6 +179,7 @@ oleh `muatSoal()` (skema lengkap: `public/data/README.md`):
 | Sumber | Berkas | Jumlah | Filter rating/tema |
 | --- | --- | --- | --- |
 | Skakmat | `teka-teki.json` | 5.486 soal | diterapkan penuh (rating 600–2567, 50 tema) |
+| Rating | `teka-teki-rating.json` | 240 soal | dikunci mode Soal Rating & Kilat; tidak ada di pemilih sumber |
 | Video | `teka-teki-video.json` | 6.551 soal (1.681 bertautan video) | diterapkan penuh (rating 700–2380, 9 tema) |
 | Harian | `teka-teki-harian/<tahun>.json` | 7.097 soal 2007–2026 | **dilewati** — data harian tidak punya rating/tema |
 
@@ -132,7 +202,7 @@ tombol gigi di kepala panel membuka panel pengaturan (pola En Croissant).
   (`bacaAngka/bacaTeks/bacaBoolean/tulis/tulisBoolean`), bukan config bersama.
 - Isi: rentang rating dua-thumb (600–2800, bawaan 1000–1500, dinonaktifkan saat
   progresif), tema, progresif, sembunyikan rating, langsung ke soal berikutnya,
-  dan catat waktu.
+  catat waktu, dan durasi Kilat (3/5 menit, kunci `puzzleRushDurasi`).
 - Katalog `katalogPengaturan.js` dan layar Pengaturan umum **tidak** memuat
   baris/grup/tab teka-teki.
 
@@ -144,7 +214,7 @@ tombol gigi di kepala panel membuka panel pengaturan (pola En Croissant).
 - **Analisa posisi**: `pgnDariSoal()` menghasilkan PGN ber-header FEN, lalu
   `areaKerja` memuatnya lewat `muatPartai` (papan Analisa terbuka).
 - **Terjemahan**: rak sendiri `src/lib/terjemahan/{id,en}/tekaTeki.js`, kunci
-  `tekaTeki.*`. Kartu beranda memakai `analisa.papan.kartu.puzzle.*`.
+  `tekaTeki.*`. Kartu beranda memakai `analisa.papan.kartu.tekaTeki.<mode>.*`.
 - **Beranda Papan**: `layarPapan.jsx` meneruskan `onTekaTeki` yang membuka layar
   ini; satu-satunya pintu masuk fitur.
 
@@ -168,14 +238,61 @@ tombol gigi di kepala panel membuka panel pengaturan (pola En Croissant).
   Wawasan). Kepala penjelasan di dalam layar dihapus — pemain sudah paham main,
   jadi cukup tab; judul tetap ada sebagai `h1 sr-only` untuk pembaca layar.
   Kunjungan fitur kini dicatat ke "File Terbaru" (`FITUR_DICATAT`).
-- **Perbaikan pihak pemain** (selesai): pihak pemain = giliran FEN dan
-  `langkah[0]` milik pemain; sebelumnya langkah pertama dimainkan otomatis
-  sebagai "pembuka lawan" sehingga soal "Mate in One" tampil sudah skakmat.
+- **Perbaikan pihak pemain** (selesai): pada sumber `skakmat`/`video`/`harian`,
+  pihak pemain = giliran FEN dan `langkah[0]` milik pemain; sebelumnya langkah
+  pertama dimainkan otomatis sebagai "pembuka lawan" sehingga soal "Mate in One"
+  tampil sudah skakmat. Pengecualian disengaja untuk sumber `rating`, yang
+  memang berkonvensi FEN sebelum langkah lawan (lihat bagian panel rating).
 - **Perbaikan audit** (selesai): filter rating/tema dilewati untuk sumber harian
   (sebelumnya sumber Harian kosong pada rentang bawaan); skakmat alternatif
   tidak lagi mengirim balasan ilegal dan daftar langkah menampilkan jalur nyata;
   pewaktu tidak menghitung jeda saat pencatatan mati dan bisa dinyalakan di
   tengah soal; dialog promosi ditutup saat posisi berganti/papan terkunci.
+- **Pintu masuk mode** (selesai): kartu mode di beranda Papan sudah hidup untuk
+  `review`, `rating`, `kilat`, `bertahan`, `rentetan`, dan `harian`. Kunci mode
+  ikut dikirim saat kartu diklik, diingat di preferensi fitur (`puzzleMode`,
+  divalidasi `modeSah`), dan dibaca layar untuk menentukan sifat sesi. Mode
+  `rating` memakai jendela ±150 di sekitar rating pemain
+  (`logika/modeLatihan.js`), digeser utuh saat menabrak batas dan dijepit ke
+  `RATING_SOAL_TERTINGGI` agar pemain berating sangat tinggi tetap mendapat
+  soal. Mode `kilat` (Rush): 3 pukulan, skor = jawaban benar, skor terbaik
+  disimpan (`logika/modeKilat.js`). Pemain bisa menekan **Lewati** untuk
+  melewati soal yang tidak terpecahkan; skip dihitung satu pukulan (tanpa
+  menampilkan solusi), jadi pukulan ketiga tetap mengakhiri sesi. Sumbernya
+  sama dengan Soal Rating
+  (`teka-teki-rating.json`, jendela rating pemain), jadi lawan membuka setiap
+  soal lebih dulu sebelum giliran pemain. Panel menunjukkan skor/pukulan/terbaik
+  alih-alih akurasi/streak saat mode ini aktif. Mode `bertahan` (Survival):
+  target rating 600 + n×70 (600, 670, 740, …) naik tiap soal benar, satu
+  jawaban salah = game over, skor terbaik disimpan
+  (`logika/modeBertahan.js`). Panel menunjukkan skor/target/terbaik
+  alih-alih akurasi/streak saat mode ini aktif. Mode `rentetan` (Streak):
+  target max(600, ratingPemain − 300) + n×30 naik tiap soal benar, satu jawaban
+  salah = game over, skor terbaik disimpan (`logika/modeRentetan.js`).
+  Panel menunjukkan skor/target/terbaik alih-alih akurasi/streak saat mode
+  ini aktif. Mode `harian` (Daily): satu soal per hari berdasarkan tanggal
+  kalender, target 1400 + (hariDalamTahun % 8) × 100, tidak menggerakkan rating
+  Glicko-2 karena soal harian tidak punya rating
+  (`logika/modeHarian.js`). Panel menunjukkan skor/target/terbaik alih-alih
+  akurasi/streak saat mode ini aktif. Mode `kesalahan` (My Mistakes): pemain
+  melihat posisi 2 ply sebelum kesalahan lama mereka dan harus mencari langkah
+  terbaik — bukan mengulangi kesalahan. Entri diambil dari `puzzleKesalahan`
+  di penyimpanan lokal; satu jawaban salah = game over, skor = jumlah kesalahan
+  yang berhasil dikoreksi, skor terbaik disimpan
+  (`logika/modeKesalahan.js`). Panel menunjukkan skor/terbaik/jumlah entri
+  alih-alih akurasi/streak saat mode ini aktif. Mode lain memakai rentang
+  tersimpan seperti biasa, dan pengaturan di dalam layar tetap bisa menimpa
+  pilihan mode.
+- **Tahap 2 (rating Glicko-2)** (selesai): rating pemain dihitung dengan
+  Glicko-2 dan disimpan di perangkat. Panel menampilkan **Rating Anda** beserta
+  selisih hasil terakhir (+/−); hasil dicatat **sekali per soal** (id soal,
+  bukan status, penjaganya) sehingga meninjau riwayat atau memutar solusi tidak
+  menghitung dua kali. Soal tanpa rating tidak menggerakkan rating.
+  Rumusnya di `src/modul/tekaTeki/glicko.js`; penyimpanan dan hook di fitur ini.
+- **Tahap 1 (mode latihan)** (selesai): kartu latihan di beranda Papan dipisah
+  per mode — `komponen/kartuModeTekaTeki.jsx` + `logika/modeTekaTeki.js`, dengan
+  kelompok sendiri di bawah grid kartu alat. Ketujuh mode sudah bisa dibuka;
+  Bertahan, Rentetan, Harian, dan Kesalahan masih berlabel "Versi Beta".
 - **Tahap 3** (rencana): pemilih tahun untuk soal harian, penanda video, penyaring
   tema dari data aktif, dan penyimpanan sesi antar kunjungan.
 

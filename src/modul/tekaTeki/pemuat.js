@@ -3,8 +3,9 @@
  * sumber, kegagalan tidak di-cache, URL lewat berkasPublik + versi cache).
  *
  * Sumber: public/data/teka-teki.json (skakmat), teka-teki-video.json (video),
- * teka-teki-harian/<tahun>.json (harian). Hanya berkas yang diminta diunduh —
- * data harian tidak dimuat sekaligus 20 tahun.
+ * teka-teki-harian/<tahun>.json (harian), teka-teki-rating.json (rating).
+ * Hanya berkas yang diminta diunduh — data harian tidak dimuat sekaligus 20
+ * tahun, dan subset rating tidak ikut mengunduh kolam skakmat yang besar.
  *
  * Modul ini satu-satunya lapisan yang menyentuh jaringan untuk teka-teki;
  * logika lain tetap murni agar mudah diuji.
@@ -13,9 +14,11 @@ import { berkasPublik } from "../../lib/asets.js";
 import { normalisasiBerkas } from "./soal.js";
 
 /** Naikkan bila berkas data berubah agar cache peramban tidak menahan versi lama. */
-export const VERSI_DATA = "2026-11-27";
+export const VERSI_DATA = "2026-11-30";
 
-export const JENIS_SOAL = Object.freeze({ SKAKMAT: "skakmat", VIDEO: "video", HARIAN: "harian" });
+export const JENIS_SOAL = Object.freeze({
+  SKAKMAT: "skakmat", VIDEO: "video", HARIAN: "harian", RATING: "rating",
+});
 
 const janji = new Map();
 
@@ -26,6 +29,7 @@ const TAHUN_HARIAN_TERBARU = 2026;
 function jalurSumber(jenis, tahun) {
   if (jenis === JENIS_SOAL.VIDEO) return "data/teka-teki-video.json";
   if (jenis === JENIS_SOAL.HARIAN) return `data/teka-teki-harian/${Number.isFinite(Number(tahun)) ? Number(tahun) : TAHUN_HARIAN_TERBARU}.json`;
+  if (jenis === JENIS_SOAL.RATING) return "data/teka-teki-rating.json";
   return "data/teka-teki.json";
 }
 
@@ -46,7 +50,7 @@ async function unduh(jenis, tahun) {
  * Muat daftar soal baku untuk satu sumber. Panggilan berikutnya memakai janji
  * yang sama; hasil kosong (unduhan gagal) tidak di-cache agar bisa dicoba lagi.
  *
- * @param {"skakmat"|"video"|"harian"} jenis
+ * @param {"skakmat"|"video"|"harian"|"rating"} jenis
  * @param {{tahun?: number}} [opsi]
  */
 export function muatSoal(jenis = JENIS_SOAL.SKAKMAT, { tahun } = {}) {

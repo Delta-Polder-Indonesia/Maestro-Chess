@@ -1,15 +1,21 @@
+/**
+ * Ikon "kembali" — panah ke kiri dengan ekor melingkar.
+ *
+ * Mengikuti pola ikon lain di folder ini: ukuran diatur lewat `className`, dan
+ * warna diambil dari `currentColor` supaya ikut berubah saat tombolnya di-hover.
+ */
 function Back({ className = "h-6 w-10", size }) {
   const dim = size ? { width: size, height: size } : {};
   return (
     <svg
-      viewBox="0 0 36 24"
+      viewBox="0 0 120 72"
       fill="currentColor"
-      xmlns="http://w3.org"
+      xmlns="http://www.w3.org/2000/svg"
       className={className}
       {...dim}
       aria-hidden="true"
     >
-      <path d="M4 10L3.29289 10.7071L2.58579 10L3.29289 9.29289L4 10ZM33 18C33 18.5523 32.5523 19 32 19C31.4477 19 31 18.5523 31 18L33 18ZM8.29289 15.7071L3.29289 10.7071L4.70711 9.29289L9.70711 14.2929L8.29289 15.7071ZM3.29289 9.29289L8.29289 4.29289L9.70711 5.70711L4.70711 10.7071L3.29289 9.29289ZM4 9L28 9L28 11L4 11L4 9ZM33 16L33 18L31 18L31 16L33 16ZM28 9C30.7614 9 33 11.2386 33 14L33 16L31 16L31 14C31 12.3431 29.6569 11 28 11L28 9Z" />
+      <path d="M 41 11 L 54 11 L 37 24.5 L 78 24.5 A 19.5 19.5 0 0 1 78 63.5 L 39 63.5 L 51.5 53 L 78 53 A 9 9 0 0 0 78 35 L 37 35 L 54 48.5 L 41 48.5 L 18 29.75 Z" />
     </svg>
   );
 }

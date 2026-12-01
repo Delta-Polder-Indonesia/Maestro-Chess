@@ -132,7 +132,7 @@ test("the board ignores unrelated configuration, applies sound/theme, and caches
     "../svg/result.jsx": { default: kosong },
     "../Gambar.jsx": { default: kosong },
     "../../../../lib/asets.js": { berkasPublik: (path) => path },
-    "../../../TekaTeki/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
+    "../../../TekaTeki/komponen/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
   }).default;
   const kendali = {};
   const chess = new Chess();

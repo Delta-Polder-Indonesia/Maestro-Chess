@@ -120,6 +120,8 @@ function siapkanAreaKerja(store, navigasi) {
     "./menu/analysis/gameButtons.jsx": { default: kosong },
     "./nav/validasiImpor.js": { validasiPgn: () => {} },
     "../../../modul/sesi/titipan.js": { ambilPgnTitipan: () => "" },
+    // areaKerja mengingat mode latihan terakhir lewat penyimpanan preferensi.
+    "../../../modul/sesi/preferensi.js": { tulis: (k, v) => { navigasi.tersimpan = { ...navigasi.tersimpan, [k]: v }; } },
     "./nav/layarPapan.jsx": { default: layarPapan },
     "./nav/layarImpor.jsx": { default: layarImpor },
     "../../TekaTeki/TekaTeki.jsx": { default: layarTekaTeki },

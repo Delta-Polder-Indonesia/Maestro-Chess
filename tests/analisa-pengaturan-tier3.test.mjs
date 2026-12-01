@@ -428,7 +428,7 @@ test("board syncs the sound collection and forwards onWheel to the board root", 
     "../svg/result.jsx": { default: kosong },
     "../Gambar.jsx": { default: kosong },
     "../../../../lib/asets.js": { berkasPublik: (p) => p },
-    "../../../TekaTeki/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
+    "../../../TekaTeki/komponen/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
     "../../../../lib/suara.js": { aturVolumePengguna: (v) => panggilan.volume.push(v), aturKoleksiPengguna: (k) => panggilan.koleksi.push(k) },
   }).default;
   const onWheel = noop;

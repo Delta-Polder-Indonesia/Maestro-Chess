@@ -13,15 +13,25 @@ import ts from "typescript";
 
 import { Chess } from "chess.js";
 import * as modulTekaTeki from "../src/modul/tekaTeki/index.js";
-import buatJejak from "../src/halaman/TekaTeki/logika/jejakLangkah.js";
-import * as tandaBantu from "../src/halaman/TekaTeki/logika/tandaBantu.js";
-import * as animasiBidak from "../src/halaman/TekaTeki/animasiBidak.js";
+import * as pilihanMode from "../src/halaman/TekaTeki/Teka-Teki/modeLatihan.js";
+import * as modeTekaTeki from "../src/halaman/TekaTeki/Teka-Teki/modeTekaTeki.js";
+import buatJejak from "../src/halaman/TekaTeki/Teka-Teki/jejakLangkah.js";
+import * as tandaBantu from "../src/halaman/TekaTeki/Teka-Teki/tandaBantu.js";
+import * as animasiBidak from "../src/halaman/TekaTeki/komponen/animasiBidak.js";
 import { tekaTeki as kamusId } from "../src/lib/terjemahan/id/tekaTeki.js";
 import { tekaTeki as kamusEn } from "../src/lib/terjemahan/en/tekaTeki.js";
 
 const require = createRequire(import.meta.url);
 const { act } = TestRenderer;
 const baca = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+
+// Riwayat Soal Rating diganti memori kosong: layar tidak boleh bergantung pada
+// localStorage mesin uji, dan tes ini tidak menguji penilaian rating.
+const riwayatRatingKosong = {
+  bacaAttempts: () => [],
+  catatAttempt: (lama) => lama,
+  seenIds: () => [],
+};
 
 function kompilasi(path, dependencies = {}) {
   const filename = new URL(path, import.meta.url);
@@ -31,9 +41,16 @@ function kompilasi(path, dependencies = {}) {
   }).outputText;
   const factory = runInThisContext(`(function (require, module, exports) {\n${out}\n})`);
   const result = { exports: {} };
+  // Pemilih soal rating dipakai hook walau mode rating tidak aktif: modul itu
+  // sudah diimpor sebagai ESM di atas, jadi cukup disuntikkan ke semua kompilasi.
+  const semuaDependencies = {
+    "./modeLatihan.js": pilihanMode,
+    "./Soal Rating/riwayatRating.js": riwayatRatingKosong,
+    ...dependencies,
+  };
   factory((id) => {
     if (id === "react" || id === "react/jsx-runtime") return require(id);
-    if (id in dependencies) return dependencies[id];
+    if (id in semuaDependencies) return semuaDependencies[id];
     throw new Error(`Unexpected dependency: ${id}`);
   }, result, result.exports);
   return result.exports;
@@ -56,9 +73,74 @@ const SOAL_PANJANG = modulTekaTeki.normalisasiSoal({
 }, "skakmat");
 
 function pasangHook(tes, { daftar = DAFTAR_UJI, ...opsi } = {}) {
-  const hook = kompilasi("../src/halaman/TekaTeki/logika/useSesiTekaTeki.js", {
+  const hook = kompilasi("../src/halaman/TekaTeki/Teka-Teki/useSesiTekaTeki.js", {
     "../../../modul/tekaTeki/index.js": { ...modulTekaTeki, muatSoal: async () => daftar },
-    "../animasiBidak.js": animasiBidak,
+    "../komponen/animasiBidak.js": animasiBidak,
+    "../Teka-Teki Kilat/modeKilat.js": {
+      JUMLAH_PUKULAN: 3,
+      buatAwalRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
+      catatSalah: (s) => ({ ...s, strikes: s.strikes + 1, selesai: s.strikes + 1 >= 3 }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1 }),
+      resetRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
+      sisaPukulan: () => 3,
+      // Sisa permukaan modul yang dipakai jalur sesi Rush; sesi Kilat tidak
+      // dijalankan di tes layar ini, jadi cukup bentuk yang setara.
+      DURASI_BAWAAN: 3,
+      akhiriRush: (s) => ({ ...s, selesai: true }),
+      simpanRekor: (s) => ({ ...s, terbaik: Math.max(s.terbaik ?? 0, s.skor ?? 0) }),
+    },
+    "./modeBertahan.js": {
+      JUMLAH_PUKULAN: 3,
+      buatAwalRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
+      catatSalah: (s) => ({ ...s, strikes: s.strikes + 1, selesai: s.strikes + 1 >= 3 }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1 }),
+      resetRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
+      sisaPukulan: () => 3,
+    },
+    "./modeBertahan.js": {
+      KESULAN_TAMBAH: 70,
+      RATING_AWAL: 600,
+      JENDELA_DIATAS_TARGET: 100,
+      buatAwalBertahan: () => ({ skor: 0, selesai: false, terbaik: 0, targetRating: 600 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1, targetRating: 600 + (s.skor + 1) * 70 }),
+      resetBertahan: () => ({ skor: 0, selesai: false, terbaik: 0, targetRating: 600 }),
+      bertahanSelesai: (s) => s.selesai,
+      targetRatingBertahan: (s) => s.targetRating,
+    },
+    "./modeRentetan.js": {
+      KESULAN_TAMBAH: 30,
+      JARAK_DIBAWAH_RATING: 300,
+      RATING_TARGET_MINIMUM: 600,
+      buatAwalRentetan: () => ({ skor: 0, selesai: false, terbaik: 0, ratingPemain: 1200, targetRating: 900 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1, targetRating: 900 + (s.skor + 1) * 30 }),
+      resetRentetan: () => ({ skor: 0, selesai: false, terbaik: 0, ratingPemain: 1200, targetRating: 900 }),
+      rentetanSelesai: (s) => s.selesai,
+      targetRatingRentetan: (s) => s.targetRating,
+      hitungTargetRentetan: (rp, n) => Math.max(600, rp - 300) + n * 30,
+    },
+    "./modeHarian.js": {
+      KESULAN_TAMBAH: 100,
+      RATING_TARGET_DASAR: 1400,
+      buatAwalHarian: () => ({ tanggal: "2026-01-01", skor: 0, selesai: false, terbaik: 0, targetRating: 1400 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: 1, selesai: true }),
+      resetHarian: (s, t) => ({ tanggal: t, skor: 0, selesai: false, terbaik: 0, targetRating: 1400 }),
+      harianSelesai: (s) => s.selesai,
+      targetRatingHarian: (s) => s.targetRating,
+      hariDalamTahun: () => 1,
+      targetRatingHarianState: (s) => s.targetRating,
+      indeksHarian: () => 0,
+    },
+    "./modeKesalahan.js": {
+      buatAwalKesalahan: () => ({ daftar: [], skor: 0, selesai: false, terbaik: 0, indeks: 0 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1, indeks: s.indeks + 1 }),
+      resetKesalahan: () => ({ daftar: [], skor: 0, selesai: false, terbaik: 0, indeks: 0 }),
+      kesalahanSaatIni: (s) => s.daftar[s.indeks] ?? null,
+      kesalahanSelesai: (s) => s.selesai,
+    },
   }).default;
   const keluaran = { current: null };
   const props = { current: { catatWaktu: false, ...opsi } };
@@ -260,12 +342,71 @@ test("clearing the session empties history and deals a fresh puzzle; history ent
 // panel di-stub agar props yang diterima layar bisa diperiksa. Dipakai uji
 // sorotan langkah, penguncian saat memuat, dan pergantian sumber.
 function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
-  const hook = kompilasi("../src/halaman/TekaTeki/logika/useSesiTekaTeki.js", {
+  let sumberDiminta = null;
+  const muatBawaan = async (jenis) => { sumberDiminta = jenis; return daftar; };
+  const hook = kompilasi("../src/halaman/TekaTeki/Teka-Teki/useSesiTekaTeki.js", {
     "../../../modul/tekaTeki/index.js": {
       ...modulTekaTeki,
-      muatSoal: muat ?? (async () => daftar),
+      muatSoal: muat ?? muatBawaan,
     },
-    "../animasiBidak.js": animasiBidak,
+    "../komponen/animasiBidak.js": animasiBidak,
+    "../Teka-Teki Kilat/modeKilat.js": {
+      JUMLAH_PUKULAN: 3,
+      buatAwalRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
+      catatSalah: (s) => ({ ...s, strikes: s.strikes + 1, selesai: s.strikes + 1 >= 3 }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1 }),
+      resetRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
+      sisaPukulan: () => 3,
+      // Sisa permukaan modul yang dipakai jalur sesi Rush; sesi Kilat tidak
+      // dijalankan di tes layar ini, jadi cukup bentuk yang setara.
+      DURASI_BAWAAN: 3,
+      akhiriRush: (s) => ({ ...s, selesai: true }),
+      simpanRekor: (s) => ({ ...s, terbaik: Math.max(s.terbaik ?? 0, s.skor ?? 0) }),
+    },
+    "./modeBertahan.js": {
+      KESULAN_TAMBAH: 70,
+      RATING_AWAL: 600,
+      JENDELA_DIATAS_TARGET: 100,
+      buatAwalBertahan: () => ({ skor: 0, selesai: false, terbaik: 0, targetRating: 600 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1, targetRating: 600 + (s.skor + 1) * 70 }),
+      resetBertahan: () => ({ skor: 0, selesai: false, terbaik: 0, targetRating: 600 }),
+      bertahanSelesai: (s) => s.selesai,
+      targetRatingBertahan: (s) => s.targetRating,
+    },
+    "./modeRentetan.js": {
+      KESULAN_TAMBAH: 30,
+      JARAK_DIBAWAH_RATING: 300,
+      RATING_TARGET_MINIMUM: 600,
+      buatAwalRentetan: () => ({ skor: 0, selesai: false, terbaik: 0, ratingPemain: 1200, targetRating: 900 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1, targetRating: 900 + (s.skor + 1) * 30 }),
+      resetRentetan: () => ({ skor: 0, selesai: false, terbaik: 0, ratingPemain: 1200, targetRating: 900 }),
+      rentetanSelesai: (s) => s.selesai,
+      targetRatingRentetan: (s) => s.targetRating,
+      hitungTargetRentetan: (rp, n) => Math.max(600, rp - 300) + n * 30,
+    },
+    "./modeHarian.js": {
+      KESULAN_TAMBAH: 100,
+      RATING_TARGET_DASAR: 1400,
+      buatAwalHarian: () => ({ tanggal: "2026-01-01", skor: 0, selesai: false, terbaik: 0, targetRating: 1400 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: 1, selesai: true }),
+      resetHarian: (s, t) => ({ tanggal: t, skor: 0, selesai: false, terbaik: 0, targetRating: 1400 }),
+      harianSelesai: (s) => s.selesai,
+      targetRatingHarian: (s) => s.targetRating,
+      hariDalamTahun: () => 1,
+      targetRatingHarianState: (s) => s.targetRating,
+      indeksHarian: () => 0,
+    },
+    "./modeKesalahan.js": {
+      buatAwalKesalahan: () => ({ daftar: [], skor: 0, selesai: false, terbaik: 0, indeks: 0 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1, indeks: s.indeks + 1 }),
+      resetKesalahan: () => ({ daftar: [], skor: 0, selesai: false, terbaik: 0, indeks: 0 }),
+      kesalahanSaatIni: (s) => s.daftar[s.indeks] ?? null,
+      kesalahanSelesai: (s) => s.selesai,
+    },
   }).default;
   let papanProps = null;
   let panelProps = null;
@@ -273,22 +414,44 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
   const PapanStub = (props) => { papanProps = props; return React.createElement("div", { "data-papan": true }); };
   const PanelStub = (props) => { panelProps = props; return React.createElement("div", { "data-panel": true }); };
   const RiwayatStub = (props) => { riwayatProps = props; return React.createElement("div", { "data-riwayat": true }); };
+  let praRushProps = null;
+  const LayarPraRushStub = (props) => { praRushProps = props; return React.createElement("div", { "data-layar-pra-rush": true }); };
+  const PanelSoalRatingStub = () => React.createElement("div", { "data-panel-soal-rating": true });
   const Komponen = kompilasi("../src/halaman/TekaTeki/TekaTeki.jsx", {
     "../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
+    // Layar membandingkan status soal dengan konstanta modul, bukan string lepas.
+    "../../modul/tekaTeki/index.js": modulTekaTeki,
     "../Analisa/komponen/nav/PanelLayar.jsx": { default: (p) => React.createElement("div", null, p.children) },
-    "./logika/useSesiTekaTeki.js": { default: hook },
-    "./logika/usePreferensiTekaTeki.js": {
+    "./Teka-Teki/useSesiTekaTeki.js": { default: hook },
+    "./Teka-Teki/usePreferensiTekaTeki.js": {
       default: () => ({
         ratingMin: 1000, ratingMax: 1500, tema: "", progresif: false,
         sembunyiRating: false, lompatCepat: false, catatWaktu: false, ubah() {}, ...prefs,
       }),
     },
-    "./logika/useUkuranPapan.js": { default: () => 320 },
-    "./logika/pgnDariSoal.js": { default: () => "" },
-    "./logika/jejakLangkah.js": { default: buatJejak },
+    "./Teka-Teki/useUkuranPapan.js": { default: () => 320 },
+    "./Teka-Teki/pgnDariSoal.js": { default: () => "" },
+    "./Teka-Teki/jejakLangkah.js": { default: buatJejak },
+    // Rating tersimpan di penyimpanan sesi; di tes ini diganti memori kosong
+    // supaya layar tidak bergantung pada localStorage mesin uji.
+    // Rentang dari mode: import asli dipakai agar tes melihat perilaku nyata.
+    "./Teka-Teki/modeLatihan.js": pilihanMode,
+    "./Teka-Teki/modeTekaTeki.js": modeTekaTeki,
+    "./Soal Rating/useRatingTekaTeki.js": {
+      default: () => ({
+        rating: { ...modulTekaTeki.RATING_AWAL, main: 0 },
+        riwayat: [],
+        deltaTerakhir: null,
+        catatHasil: () => 0,
+        lupakanDelta: () => {},
+        ratingBerlaku: modulTekaTeki.RATING_AWAL.rating,
+      }),
+    },
     "./komponen/papanTekaTeki.jsx": { default: PapanStub },
     "./komponen/panelTekaTeki.jsx": { default: PanelStub },
     "./komponen/riwayatLangkah.jsx": { default: RiwayatStub },
+    "./Teka-Teki Kilat/layarPraRush.jsx": { default: LayarPraRushStub },
+    "./Soal Rating/PanelSoalRating.jsx": { default: PanelSoalRatingStub },
   }).default;
   let renderer;
   return {
@@ -303,6 +466,8 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
     papan: () => papanProps,
     panel: () => panelProps,
     riwayat: () => riwayatProps,
+    praRush: () => praRushProps,
+    sumberDiminta: () => sumberDiminta,
     sesi: () => panelProps?.sesi,
     teks() { return JSON.stringify(renderer.toJSON()); },
     unmount() { act(() => renderer.unmount()); },
@@ -339,7 +504,7 @@ function pasangPapanInteraktif(tes, { fen = new Chess().fen(), ...props } = {}) 
     "../../Analisa/komponen/svg/piece.jsx": { default: () => React.createElement("span") },
     "../../Analisa/komponen/pengaturan/setBidak.js": { urlBidak: () => "" },
     "../../../modul/sesi/preferensi.js": { boardThemes: [{ white: "#ebecd0", black: "#779556" }] },
-    "../animasiBidak.js": animasiBidak,
+    "./animasiBidak.js": animasiBidak,
     "../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
   }).default;
   const { petaTitik } = documentPapanPalsu();
@@ -772,13 +937,19 @@ const tUji = (kunci) => kunci.split(".").reduce((acc, p) => acc?.[p], {
 
 function pasangPrefs(tes, baca = {}) {
   const tulisan = [];
-  const hook = kompilasi("../src/halaman/TekaTeki/logika/usePreferensiTekaTeki.js", {
+  const hook = kompilasi("../src/halaman/TekaTeki/Teka-Teki/usePreferensiTekaTeki.js", {
     "../../../modul/sesi/preferensi.js": {
       bacaAngka: (k, d) => (k in baca ? baca[k] : d),
       bacaTeks: (k, d) => (k in baca ? baca[k] : d),
       bacaBoolean: (k, d) => (k in baca ? baca[k] : d),
       tulis: (k, v) => tulisan.push([k, v]),
       tulisBoolean: (k, v) => tulisan.push([k, v ? "1" : "0"]),
+    },
+    // Mode latihan adalah pengetahuan fitur ini, bukan modul bersama.
+    "./modeTekaTeki.js": modeTekaTeki,
+    "../Teka-Teki Kilat/modeKilat.js": {
+      DURASI_BAWAAN: 3,
+      durasiSah: (n) => [3, 5].includes(Number(n)),
     },
   }).default;
   const keluaran = { current: null };
@@ -1041,6 +1212,91 @@ test("feature-local prefs default like En Croissant and persist every change", a
   assert.deepEqual(p.tulisan.at(-1), ["puzzleTema", "fork"]);
   k = await p.jalankan((s) => s.ubah("lompatCepat", false));
   assert.deepEqual(p.tulisan.at(-1), ["puzzleLompatCepat", "0"], "sakelar bawaan nyala bisa dimatikan");
+  // Durasi Kilat juga preferensi fitur: ditulis dengan kunci Rush tersendiri
+  // dan hanya menerima 3 atau 5 menit.
+  assert.equal(awal.durasiKilat, 3);
+  k = await p.jalankan((s) => s.ubah("durasiKilat", 4));
+  assert.equal(k.durasiKilat, 3, "durasi asing dijatuhkan ke bawaan");
+  assert.deepEqual(p.tulisan.at(-1), ["puzzleRushDurasi", "3"]);
+  k = await p.jalankan((s) => s.ubah("durasiKilat", 5));
+  assert.equal(k.durasiKilat, 5);
+  assert.deepEqual(p.tulisan.at(-1), ["puzzleRushDurasi", "5"]);
+});
+
+test("a saved Rush duration is read back instead of resetting to three minutes", async (tes) => {
+  const tersimpan = pasangPrefs(tes, { puzzleRushDurasi: 5 });
+  assert.equal(tersimpan.keluaran.current.durasiKilat, 5);
+  const asing = pasangPrefs(tes, { puzzleRushDurasi: 4 });
+  assert.equal(asing.keluaran.current.durasiKilat, 3, "nilai tersimpan yang tidak dikenal diabaikan");
+});
+
+test("the Rush pre-game screen starts from the saved duration and writes the pick", async (tes) => {
+  const panggilan = [];
+  const layar = pasangLayar(tes, {
+    prefs: {
+      mode: "kilat", durasiKilat: 5,
+      ubah: (kunci, nilai) => panggilan.push([kunci, nilai]),
+    },
+  });
+  await layar.mount();
+  const praRush = layar.praRush();
+  assert.ok(praRush, "mode Kilat membuka layar pra-Rush");
+  assert.equal(praRush.durasiRush, 5, "pilihan tersimpan dipakai, bukan 3 menit tetap");
+  await layar.jalankan(() => praRush.onPilihDurasi(3));
+  assert.deepEqual(panggilan.at(-1), ["durasiKilat", 3], "pilihan ditulis ke preferensi fitur");
+  layar.unmount();
+});
+
+test("Rush memuat sumber Soal Rating supaya bidak lawan bergerak lebih dulu", async (tes) => {
+  const layar = pasangLayar(tes, { prefs: { mode: "kilat", durasiKilat: 3 } });
+  await layar.mount();
+  assert.equal(layar.sumberDiminta(), "rating", "mode Kilat memuat berkas yang sama dengan Soal Rating");
+  layar.unmount();
+});
+
+test("Rush memainkan pembuka lawan sebelum giliran pemain", async (tes) => {
+  const jam = tes.mock.timers;
+  jam.enable({ apis: ["Date", "setTimeout", "setInterval"], now: 1_000_000 });
+  // Soal nyata dari berkas yang sekarang dipakai Kilat (konvensi lawan membuka).
+  const data = JSON.parse(readFileSync(new URL("../public/data/teka-teki-rating.json", import.meta.url), "utf8"));
+  const soalRating = modulTekaTeki.normalisasiBerkas(data, "rating")[0];
+  assert.ok(soalRating.pembuka, "soal rating membawa pembuka lawan");
+
+  const sesi = pasangHook(tes, { daftar: [soalRating], modeKilat: true, durasiKilat: 3 });
+  await sesi.mount();
+  assert.equal(sesi.keluaran.current.pembukaBerjalan, true, "lawan sedang membuka soal");
+  assert.deepEqual(sesi.keluaran.current.langkahNyata, [], "belum ada langkah sebelum pembuka mendarat");
+
+  await sesi.jalankan(() => jam.tick(550));
+  assert.equal(sesi.keluaran.current.pembukaSelesai, true);
+  assert.deepEqual(sesi.keluaran.current.langkahNyata, [soalRating.pembuka], "pembuka lawan dimainkan");
+  assert.notEqual(sesi.keluaran.current.fen, soalRating.fen, "posisi bergeser setelah pembuka");
+  sesi.unmount();
+});
+
+test("Rush bisa melewati soal: satu pukulan, skor tetap, soal berikutnya dibuka", async (tes) => {
+  const sesi = pasangHook(tes, { daftar: DAFTAR_UJI, modeKilat: true, durasiKilat: 3 });
+  await sesi.mount();
+  const awal = sesi.keluaran.current;
+  assert.equal(typeof awal.lewatiSoal, "function", "mode Kilat menyediakan tombol lewati");
+  const idAwal = awal.soal.id;
+
+  await sesi.jalankan((s) => s.lewatiSoal());
+  const setelah = sesi.keluaran.current;
+  assert.notEqual(setelah.soal.id, idAwal, "soal berikutnya dibuka setelah skip");
+  assert.equal(setelah.rush.strikes, 1, "skip dihitung satu pukulan");
+  assert.equal(setelah.rush.skor, 0, "skip tidak menambah skor");
+  assert.equal(setelah.solusiBerjalan, false, "skip tidak memutar solusi");
+  assert.equal(setelah.pesan, "", "skip tidak menampilkan pesan solusi");
+  assert.equal(setelah.riwayat[0].status, "salah", "soal yang dilewati dicatat gagal");
+  sesi.unmount();
+});
+
+test("mode di luar Kilat tidak menawarkan tombol lewati", async (tes) => {
+  const sesi = pasangHook(tes, { daftar: DAFTAR_UJI });
+  await sesi.mount();
+  assert.equal(sesi.keluaran.current.lewatiSoal, null);
+  sesi.unmount();
 });
 
 test("rating bounds clamp against each other and stay within 600–2800", async (tes) => {
@@ -1069,7 +1325,7 @@ function pasangPengaturanLayar(tes, prefsOverride = {}, temaTersedia = []) {
     "../../Analisa/komponen/pengaturan/pilihRingkas.jsx": { default: Pilih },
     "./sakelarRingkas.jsx": { default: Sakelar },
     "./rentangRating.jsx": { default: Rentang },
-    "../logika/usePreferensiTekaTeki.js": { RATING_BAWAH: 600, RATING_ATAS: 2800 },
+    "../Teka-Teki/usePreferensiTekaTeki.js": { RATING_BAWAH: 600, RATING_ATAS: 2800 },
   }).default;
   let renderer;
   act(() => { renderer = TestRenderer.create(React.createElement(Komponen, { prefs, t: tUji, temaTersedia })); });
@@ -1463,7 +1719,7 @@ function pasangPapan(tes, { fen, terkunci = false } = {}) {
     "../../Analisa/mesin/engine.js": { formatSquare: (x) => x },
     "./papanInteraktif.jsx": { default: PapanStub },
     "./dialogPromosi.jsx": { default: DialogStub },
-    "../logika/tandaBantu.js": tandaBantu,
+    "../Teka-Teki/tandaBantu.js": tandaBantu,
   }).default;
   const nilai = { boardTheme: [0], pieceSet: ["cburnett"], coordinates: ["edge"] };
   let renderer;
@@ -1637,9 +1893,18 @@ test("puzzle enters only via the Papan card; its settings live in-screen, not in
   assert.ok(area.includes("onAnalisa="), "jalur analisa posisi diteruskan");
   assert.ok(area.includes("onTekaTeki="), "beranda Papan meneruskan pembuka layar teka-teki");
   const papan = baca("../src/halaman/Analisa/komponen/nav/layarPapan.jsx");
-  const kartuPuzzle = papan.slice(papan.indexOf('kunci: "puzzle"'), papan.indexOf('kunci: "deteksi-engine"'));
-  assert.ok(kartuPuzzle.includes("onClick: onTekaTeki"), "kartu puzzle memakai onClick");
-  assert.ok(!kartuPuzzle.includes("segera: true"), "kartu puzzle tidak lagi ditandai segera hadir");
+  // Pintu masuk tetap beranda Papan, tetapi kartunya tidak lagi menumpang di grid
+  // alat: beranda merender kelompok kartu mode milik fitur ini dan meneruskan
+  // pembuka layarnya ke tiap kartu.
+  assert.ok(!papan.includes('kunci: "puzzle"'), "kartu puzzle tidak lagi dicampur di grid alat");
+  assert.ok(papan.includes("<KartuModeTekaTeki"), "beranda merender kartu mode milik fitur");
+  assert.ok(
+    papan.includes("onClick={() => onTekaTeki?.(mode.kunci)}"),
+    "kartu mode memakai pembuka layar teka-teki dan mengirim kunci modenya",
+  );
+  const daftarMode = baca("../src/halaman/TekaTeki/Teka-Teki/modeTekaTeki.js");
+  assert.ok(daftarMode.includes('kunci: "review"'), "mode review terdaftar di daftar mode");
+  assert.ok(daftarMode.includes("segera: false"), "ada mode yang sudah hidup, bukan semua segera hadir");
   // Katalog & layar Pengaturan umum TIDAK memuat teka-teki (pengaturan personal fitur).
   const katalog = baca("../src/halaman/Analisa/komponen/pengaturan/katalogPengaturan.js");
   assert.ok(!katalog.includes('id: "teka-teki"'), "katalog tanpa tab teka-teki");
@@ -1653,7 +1918,7 @@ test("puzzle enters only via the Papan card; its settings live in-screen, not in
     assert.ok(!provider.includes(kunci), `${kunci} tidak lagi di config bersama`);
   }
   // Pengaturan latihan hidup di dalam layar: tombol gigi + panel buka/tutup.
-  const panel = baca("../src/halaman/TekaTeki/komponen/panelTekaTeki.jsx");
+  const panel = baca("../src/halaman/TekaTeki/komponen/komponenPanelUmum.jsx");
   assert.ok(panel.includes("onTogglePengaturan"), "panel punya tombol gigi buka/tutup");
   assert.ok(panel.includes("<PengaturanTekaTeki"), "panel merender pengaturan di tempat");
   const entri = baca("../src/halaman/TekaTeki/TekaTeki.jsx");
@@ -1673,11 +1938,11 @@ test("the feature keeps its own shelf: entry, components, logic, and a README", 
     "../src/halaman/TekaTeki/komponen/riwayatLangkah.jsx",
     "../src/halaman/TekaTeki/komponen/papanInteraktif.jsx",
     "../src/halaman/TekaTeki/komponen/dialogPromosi.jsx",
-    "../src/halaman/TekaTeki/logika/useSesiTekaTeki.js",
-    "../src/halaman/TekaTeki/logika/usePreferensiTekaTeki.js",
-    "../src/halaman/TekaTeki/logika/jejakLangkah.js",
-    "../src/halaman/TekaTeki/logika/tandaBantu.js",
-    "../src/halaman/TekaTeki/logika/pgnDariSoal.js",
+    "../src/halaman/TekaTeki/Teka-Teki/useSesiTekaTeki.js",
+    "../src/halaman/TekaTeki/Teka-Teki/usePreferensiTekaTeki.js",
+    "../src/halaman/TekaTeki/Teka-Teki/jejakLangkah.js",
+    "../src/halaman/TekaTeki/Teka-Teki/tandaBantu.js",
+    "../src/halaman/TekaTeki/Teka-Teki/pgnDariSoal.js",
   ]) assert.ok(baca(berkas).length > 0, berkas);
   // Papan teka-teki kini papan interaktif sendiri (diadopsi dari ChessClub):
   // pembungkus memiliki terpilih/sasaran/promosi dan meneruskan drag/klik ke sesi.
@@ -1694,13 +1959,13 @@ test("the feature keeps its own shelf: entry, components, logic, and a README", 
   assert.ok(interaktif.includes("jarak > 5"), "slop 5px membedakan klik dari seret");
   assert.ok(interaktif.includes("batalkanSeretInternal"), "klik kanan membatalkan seret");
   assert.ok(interaktif.includes('import PieceSVG from "../../Analisa/komponen/svg/piece.jsx"'), "bidak memakai ulang PieceSVG Maestro");
-  assert.ok(interaktif.includes("../animasiBidak.js"), "luncuran memakai ulang animasiBidak Maestro");
+  assert.ok(interaktif.includes("./animasiBidak.js"), "luncuran memakai ulang animasiBidak Maestro");
   // Aturan main tetap di modul bersama, bukan ditulis ulang di hook.
-  const hook = baca("../src/halaman/TekaTeki/logika/useSesiTekaTeki.js");
+  const hook = baca("../src/halaman/TekaTeki/Teka-Teki/useSesiTekaTeki.js");
   assert.ok(hook.includes('../../../modul/tekaTeki/index.js'));
   assert.ok(!hook.includes('from "chess.js"'), "hook tidak memanggil chess.js langsung");
   // Preferensi fitur memakai fasad penyimpanan sesi, bukan config bersama.
-  const prefs = baca("../src/halaman/TekaTeki/logika/usePreferensiTekaTeki.js");
+  const prefs = baca("../src/halaman/TekaTeki/Teka-Teki/usePreferensiTekaTeki.js");
   assert.ok(prefs.includes('../../../modul/sesi/preferensi.js'), "preferensi lewat fasad sesi");
   assert.ok(!prefs.includes("ConfigContext"), "preferensi tidak memakai config bersama");
   // Renderer grup lama di folder pengaturan Analisa sudah dihapus.
@@ -1853,7 +2118,7 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
     "../../Analisa/komponen/svg/piece.jsx": { default: () => React.createElement("span") },
     "../../Analisa/komponen/pengaturan/setBidak.js": { urlBidak: (set, kode) => `/bidak/${set}/${kode}.svg` },
     "../../../modul/sesi/preferensi.js": { boardThemes: [{ white: "#ebecd0", black: "#779556" }] },
-    "../animasiBidak.js": animasiBidak,
+    "./animasiBidak.js": animasiBidak,
     "../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
   }).default;
   const PapanSpy = (props) => { papanProps = props; return React.createElement(PapanAsli, props); };
@@ -1865,7 +2130,7 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
     "../../Analisa/mesin/engine.js": { formatSquare: (x) => x },
     "./papanInteraktif.jsx": { default: PapanSpy },
     "./dialogPromosi.jsx": { default: DialogStub },
-    "../logika/tandaBantu.js": tandaBantu,
+    "../Teka-Teki/tandaBantu.js": tandaBantu,
   }).default;
   // Pembungkus asli dipakai apa adanya; `onLangkah` hanya dibungkus untuk
   // menangkap janji rangkaian balasan (klik papan tidak mengembalikannya).
@@ -1873,26 +2138,104 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
     ...props,
     onLangkah: (l) => { janjiMain = props.onLangkah(l); return janjiMain; },
   });
-  const hook = kompilasi("../src/halaman/TekaTeki/logika/useSesiTekaTeki.js", {
+  const hook = kompilasi("../src/halaman/TekaTeki/Teka-Teki/useSesiTekaTeki.js", {
     "../../../modul/tekaTeki/index.js": { ...modulTekaTeki, muatSoal: muat ?? (async () => daftar) },
-    "../animasiBidak.js": animasiBidak,
+    "../komponen/animasiBidak.js": animasiBidak,
+    "../Teka-Teki Kilat/modeKilat.js": {
+      JUMLAH_PUKULAN: 3,
+      buatAwalRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
+      catatSalah: (s) => ({ ...s, strikes: s.strikes + 1, selesai: s.strikes + 1 >= 3 }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1 }),
+      resetRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
+      sisaPukulan: () => 3,
+      // Sisa permukaan modul yang dipakai jalur sesi Rush; sesi Kilat tidak
+      // dijalankan di tes layar ini, jadi cukup bentuk yang setara.
+      DURASI_BAWAAN: 3,
+      akhiriRush: (s) => ({ ...s, selesai: true }),
+      simpanRekor: (s) => ({ ...s, terbaik: Math.max(s.terbaik ?? 0, s.skor ?? 0) }),
+    },
+    "./modeBertahan.js": {
+      KESULAN_TAMBAH: 70,
+      RATING_AWAL: 600,
+      JENDELA_DIATAS_TARGET: 100,
+      buatAwalBertahan: () => ({ skor: 0, selesai: false, terbaik: 0, targetRating: 600 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1, targetRating: 600 + (s.skor + 1) * 70 }),
+      resetBertahan: () => ({ skor: 0, selesai: false, terbaik: 0, targetRating: 600 }),
+      bertahanSelesai: (s) => s.selesai,
+      targetRatingBertahan: (s) => s.targetRating,
+    },
+    "./modeRentetan.js": {
+      KESULAN_TAMBAH: 30,
+      JARAK_DIBAWAH_RATING: 300,
+      RATING_TARGET_MINIMUM: 600,
+      buatAwalRentetan: () => ({ skor: 0, selesai: false, terbaik: 0, ratingPemain: 1200, targetRating: 900 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1, targetRating: 900 + (s.skor + 1) * 30 }),
+      resetRentetan: () => ({ skor: 0, selesai: false, terbaik: 0, ratingPemain: 1200, targetRating: 900 }),
+      rentetanSelesai: (s) => s.selesai,
+      targetRatingRentetan: (s) => s.targetRating,
+      hitungTargetRentetan: (rp, n) => Math.max(600, rp - 300) + n * 30,
+    },
+    "./modeHarian.js": {
+      KESULAN_TAMBAH: 100,
+      RATING_TARGET_DASAR: 1400,
+      buatAwalHarian: () => ({ tanggal: "2026-01-01", skor: 0, selesai: false, terbaik: 0, targetRating: 1400 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: 1, selesai: true }),
+      resetHarian: (s, t) => ({ tanggal: t, skor: 0, selesai: false, terbaik: 0, targetRating: 1400 }),
+      harianSelesai: (s) => s.selesai,
+      targetRatingHarian: (s) => s.targetRating,
+      hariDalamTahun: () => 1,
+      targetRatingHarianState: (s) => s.targetRating,
+      indeksHarian: () => 0,
+    },
+    "./modeKesalahan.js": {
+      buatAwalKesalahan: () => ({ daftar: [], skor: 0, selesai: false, terbaik: 0, indeks: 0 }),
+      catatSalah: (s) => ({ ...s, selesai: true }),
+      catatBenar: (s) => ({ ...s, skor: s.skor + 1, indeks: s.indeks + 1 }),
+      resetKesalahan: () => ({ daftar: [], skor: 0, selesai: false, terbaik: 0, indeks: 0 }),
+      kesalahanSaatIni: (s) => s.daftar[s.indeks] ?? null,
+      kesalahanSelesai: (s) => s.selesai,
+    },
   }).default;
+  const LayarPraRushStub = () => React.createElement("div", { "data-layar-pra-rush": true });
+  const PanelSoalRatingStub = () => React.createElement("div", { "data-panel-soal-rating": true });
   const Komponen = kompilasi("../src/halaman/TekaTeki/TekaTeki.jsx", {
     "../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
+    // Layar membandingkan status soal dengan konstanta modul, bukan string lepas.
+    "../../modul/tekaTeki/index.js": modulTekaTeki,
     "../Analisa/komponen/nav/PanelLayar.jsx": { default: (p) => React.createElement("div", null, p.children) },
-    "./logika/useSesiTekaTeki.js": { default: hook },
-    "./logika/usePreferensiTekaTeki.js": {
+    "./Teka-Teki/useSesiTekaTeki.js": { default: hook },
+    "./Teka-Teki/usePreferensiTekaTeki.js": {
       default: () => ({
         ratingMin: 600, ratingMax: 1500, tema: "", progresif: false,
         sembunyiRating: false, lompatCepat: false, catatWaktu: false, ubah() {}, ...prefs,
       }),
     },
-    "./logika/useUkuranPapan.js": { default: () => KOTAK_PALSU * 8 },
-    "./logika/pgnDariSoal.js": { default: () => "" },
-    "./logika/jejakLangkah.js": { default: buatJejak },
+    "./Teka-Teki/useUkuranPapan.js": { default: () => KOTAK_PALSU * 8 },
+    "./Teka-Teki/pgnDariSoal.js": { default: () => "" },
+    "./Teka-Teki/jejakLangkah.js": { default: buatJejak },
+    // Rating tersimpan di penyimpanan sesi; di tes ini diganti memori kosong
+    // supaya layar tidak bergantung pada localStorage mesin uji.
+    // Rentang dari mode: import asli dipakai agar tes melihat perilaku nyata.
+    "./Teka-Teki/modeLatihan.js": pilihanMode,
+    "./Teka-Teki/modeTekaTeki.js": modeTekaTeki,
+    "./Soal Rating/useRatingTekaTeki.js": {
+      default: () => ({
+        rating: { ...modulTekaTeki.RATING_AWAL, main: 0 },
+        riwayat: [],
+        deltaTerakhir: null,
+        catatHasil: () => 0,
+        lupakanDelta: () => {},
+        ratingBerlaku: modulTekaTeki.RATING_AWAL.rating,
+      }),
+    },
     "./komponen/papanTekaTeki.jsx": { default: PapanWrapperSpy },
     "./komponen/panelTekaTeki.jsx": { default: (p) => { panelProps = p; return React.createElement("div"); } },
     "./komponen/riwayatLangkah.jsx": { default: (p) => { riwayatProps = p; return React.createElement("div"); } },
+    "./Teka-Teki Kilat/layarPraRush.jsx": { default: LayarPraRushStub },
+    "./Soal Rating/PanelSoalRating.jsx": { default: PanelSoalRatingStub },
   }).default;
 
   const nilaiConfig = { boardTheme: [0], pieceSet: ["cburnett"], coordinates: ["edge"] };
