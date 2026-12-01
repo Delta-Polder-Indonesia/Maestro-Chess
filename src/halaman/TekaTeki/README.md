@@ -9,32 +9,51 @@ yang disalin.
 src/halaman/TekaTeki/
 ├── TekaTeki.jsx                  # entry layar: papan kiri, panel + daftar langkah kanan
 ├── README.md                     # berkas ini
-├── komponen/
-│   ├── kartuModeTekaTeki.jsx     # kartu pintu masuk per mode di beranda Papan
-│   ├── papanTekaTeki.jsx         # pembungkus: terpilih/sasaran/promosi/tanda → sesi
-│   ├── papanInteraktif.jsx       # papan drag/klik adopsi ChessClub (bidak hantu, pointer capture)
+├── bertahan/                     # mode Bertahan (Survival)
+│   ├── modeBertahan.js           # logika murni Survival: target 600+n×70, 3 nyawa, tanpa waktu
+│   └── PanelBertahan.jsx         # panel khusus mode Bertahan
+├── biasa/                        # mode Teka-Teki standar
+│   └── PanelTekaTekiBiasa.jsx    # panel khusus mode Teka-Teki standar
+├── harian/                       # mode Harian (Daily)
+│   ├── modeHarian.js             # logika murni Daily: satu soal per hari, target 1400+(hari%8)×100
+│   └── PanelHarian.jsx           # panel khusus mode Harian
+├── kesalahan/                    # mode Kesalahan (My Mistakes)
+│   ├── modeKesalahan.js          # logika murni Kesalahan: koreksi kesalahan lama
+│   └── PanelKesalahan.jsx        # panel khusus mode Kesalahan
+├── kilat/                        # mode Teka-Teki Kilat (Rush)
+│   ├── layarPraRush.jsx          # layar pemilihan durasi / Bertahan sebelum Rush dimulai
+│   ├── modeKilat.js              # logika murni Rush: 3 pukulan, skor, terbaik
+│   └── PanelKilat.jsx            # panel khusus mode Kilat
+├── rating/                       # mode Soal Rating (Rated)
+│   ├── PanelSoalRating.jsx       # panel khusus mode Soal Rating
+│   ├── ratingPemain.js           # baca/simpan rating Glicko-2 + riwayat selisih
+│   ├── riwayatRating.js          # riwayat hasil Soal Rating: anti-ulang lintas sesi + tampilan
+│   └── useRatingTekaTeki.js      # state rating per sesi (catat hasil sekali per soal)
+├── rentetan/                     # mode Rentetan (Streak)
+│   ├── modeRentetan.js           # logika murni Streak: target max(600, rating−300)+n×30, satu salah = game over
+│   └── PanelRentetan.jsx         # panel khusus mode Rentetan
+├── papan/                        # komponen papan interaktif teka-teki
+│   ├── animasiBidak.js           # animasi luncuran bidak (GESER_ISEPIC)
 │   ├── dialogPromosi.jsx         # pilih bidak promosi (wajib) saat pion ke baris akhir
-│   ├── panelTekaTeki.jsx         # sumber + sampah + gigi, 4 kartu statistik, aksi, petunjuk/solusi
+│   ├── papanInteraktif.jsx       # papan drag/klik adopsi ChessClub (bidak hantu, pointer capture)
+│   └── papanTekaTeki.jsx         # pembungkus: terpilih/sasaran/promosi/tanda → sesi
+├── komponen/                     # komponen UI bersama lintas mode
+│   ├── kartuModeTekaTeki.jsx     # kartu pintu masuk per mode di beranda Papan
+│   ├── komponenPanelUmum.jsx     # blok UI bersama untuk panel-panel mode
+│   ├── panelTekaTeki.jsx         # router panel kanan-atas sesuai mode aktif
 │   ├── pengaturanTekaTeki.jsx    # pengaturan latihan DI DALAM layar (buka/tutup)
 │   ├── rentangRating.jsx         # slider dua-thumb rentang rating (scrub+keyboard)
-│   ├── sakelarRingkas.jsx        # sakelar 38x20 gaya Mantine untuk grid 2x2
-│   └── riwayatLangkah.jsx        # daftar langkah SAN + navigasi << < > >>
-└── logika/
-    ├── modeTekaTeki.js           # daftar mode latihan + urutan tahapnya
-    ├── modeKilat.js              # logika murni Rush: 3 pukulan, skor, terbaik
-    ├── modeBertahan.js         # logika murni Survival: target 600+n×70, 3 nyawa, tanpa waktu
-    ├── modeRentetan.js         # logika murni Streak: target max(600, rating−300)+n×30, satu salah = game over
-    ├── modeHarian.js           # logika murni Daily: satu soal per hari, target 1400+(hari%8)×100
-    ├── riwayatRating.js          # riwayat hasil Soal Rating: anti-ulang lintas sesi + tampilan
-│   ├── useSesiTekaTeki.js        # orkestrasi sesi (memuat, menilai, statistik)
-    ├── ratingPemain.js           # baca/simpan rating Glicko-2 + riwayat selisih
-    ├── useRatingTekaTeki.js      # state rating per sesi (catat hasil sekali per soal)
-    ├── modeLatihan.js            # rentang soal per mode (Soal Rating = jendela rating)
-    ├── usePreferensiTekaTeki.js  # preferensi milik fitur (bukan config umum)
-    ├── useUkuranPapan.js         # papan persegi mengikuti wadah
+│   ├── riwayatLangkah.jsx        # daftar langkah SAN + navigasi << < > >>
+│   └── sakelarRingkas.jsx        # sakelar 38x20 gaya Mantine untuk grid 2x2
+└── logika/                       # orkestrasi sesi & utilitas inti lintas mode
     ├── jejakLangkah.js           # posisi + SAN jalur yang benar-benar dimainkan
+    ├── modeLatihan.js            # rentang soal per mode (Soal Rating = jendela rating)
+    ├── modeTekaTeki.js           # daftar mode latihan + urutan tahapnya
+    ├── pgnDariSoal.js            # PGN untuk "Analisa posisi ini"
     ├── tandaBantu.js             # toggle mark petak + panah (klik kanan, ala chess.com)
-    └── pgnDariSoal.js            # PGN untuk "Analisa posisi ini"
+    ├── usePreferensiTekaTeki.js  # preferensi milik fitur (bukan config umum)
+    ├── useSesiTekaTeki.js        # orkestrasi sesi (memuat, menilai, statistik)
+    └── useUkuranPapan.js         # papan persegi mengikuti wadah
 ```
 
 ## Papan interaktif (adopsi ChessClub)

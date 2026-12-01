@@ -10,7 +10,7 @@ import test from "node:test";
 import {
   buatAwalKesalahan, catatBenar, catatSalah, resetKesalahan,
   kesalahanSelesai, kesalahanSaatIni, adaKesalahanBerikutnya,
-} from "../src/halaman/TekaTeki/Teka-Teki/modeKesalahan.js";
+} from "../src/halaman/TekaTeki/kesalahan/modeKesalahan.js";
 
 const entriContoh = {
   id: "kesalahan-1",

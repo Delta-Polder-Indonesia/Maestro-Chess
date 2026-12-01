@@ -33,7 +33,7 @@ const dependencies = {
   "../svg/result.jsx": { default: () => null },
   "../Gambar.jsx": { default: () => null },
   "../../../../lib/asets.js": { berkasPublik: (path) => path },
-  "../../../TekaTeki/komponen/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
+  "../../../TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
   "../../../../lib/suara.js": { aturVolumePengguna: noop, aturKoleksiPengguna: noop },
 };
 const compiledModule = { exports: {} };

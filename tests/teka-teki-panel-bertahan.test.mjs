@@ -14,12 +14,12 @@ const muat = buatPemuatJsx({
   "src/halaman/TekaTeki/komponen/komponenPanelUmum.jsx": {
     Kartu: ({ label, nilai }) => React.createElement("div", { "data-uji": "kartu" }, label, nilai),
   },
-  "src/halaman/TekaTeki/Teka-Teki/modeBertahan.js": {
+  "src/halaman/TekaTeki/bertahan/modeBertahan.js": {
     JUMLAH_NYAWA: 3,
     daftarHasilBertahan: (s) => (Array.isArray(s?.hasil) ? s.hasil : []),
   },
 });
-const PanelBertahan = muat("src/halaman/TekaTeki/panel/PanelBertahan.jsx").default;
+const PanelBertahan = muat("src/halaman/TekaTeki/bertahan/PanelBertahan.jsx").default;
 
 const t = (kunci, opsi) => (opsi ? `${kunci}:${opsi.n}` : kunci);
 

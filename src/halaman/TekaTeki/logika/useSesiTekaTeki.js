@@ -28,28 +28,28 @@ import {
   muatSoal, pilihSoal, daftarTema, rentangProgresif, posisiAwalPemain, nilaiLangkah, terapkanLangkah,
   petunjukBerikutnya, langkahDiharapkan, buatEntri, hitungStatistik, STATUS_SOAL,
 } from "../../../modul/tekaTeki/index.js";
-import { GESER_ISEPIC } from "../komponen/animasiBidak.js";
+import { GESER_ISEPIC } from "../papan/animasiBidak.js";
 import { pilihSoalRating } from "./modeLatihan.js";
 import {
   buatAwalRush, catatBenar, catatSalah, resetRush, sisaPukulan,
   akhiriRush, simpanRekor, DURASI_BAWAAN,
-} from "../Teka-Teki Kilat/modeKilat.js";
+} from "../kilat/modeKilat.js";
 import {
   buatAwalBertahan, catatBenar as catatBenarBertahan, catatSalah as catatSalahBertahan,
   resetBertahan, simpanRekor as simpanRekorBertahan, targetRatingBertahan, JENDELA_DIATAS_TARGET,
-} from "./modeBertahan.js";
+} from "../bertahan/modeBertahan.js";
 import {
   buatAwalRentetan, catatBenar as catatBenarRentetan, catatSalah as catatSalahRentetan,
   resetRentetan, targetRatingRentetan,
-} from "./modeRentetan.js";
+} from "../rentetan/modeRentetan.js";
 import {
   buatAwalHarian, catatBenar as catatBenarHarian, catatSalah as catatSalahHarian,
   resetHarian, targetRatingHarianState,
-} from "./modeHarian.js";
+} from "../harian/modeHarian.js";
 import {
   buatAwalKesalahan, catatBenar as catatBenarKesalahan, catatSalah as catatSalahKesalahan,
   resetKesalahan, kesalahanSaatIni,
-} from "./modeKesalahan.js";
+} from "../kesalahan/modeKesalahan.js";
 
 const JEDA_SOLUSI = 450;
 // Waktu tunggu khas Rated puzzles `usePuzzle.ts`: 550 ms sebelum pembuka lawan,

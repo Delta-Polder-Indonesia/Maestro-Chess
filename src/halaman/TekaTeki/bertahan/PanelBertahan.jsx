@@ -5,7 +5,7 @@
  * UI sengaja ringkas: fokus ke skor, target, nyawa, dan papan.
  */
 import { Kartu } from "../komponen/komponenPanelUmum.jsx";
-import { daftarHasilBertahan, JUMLAH_NYAWA } from "../Teka-Teki/modeBertahan.js";
+import { daftarHasilBertahan, JUMLAH_NYAWA } from "./modeBertahan.js";
 
 export default function PanelBertahan({ t, sesi, prefs }) {
   const { soal, status } = sesi;

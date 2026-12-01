@@ -10,21 +10,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../../lib/i18n.jsx";
 import PanelLayar from "../Analisa/komponen/nav/PanelLayar.jsx";
-import useSesiTekaTeki from "./Teka-Teki/useSesiTekaTeki.js";
-import usePreferensiTekaTeki from "./Teka-Teki/usePreferensiTekaTeki.js";
-import useRatingTekaTeki from "./Soal Rating/useRatingTekaTeki.js";
-import { rentangEfektif } from "./Teka-Teki/modeLatihan.js";
-import { cariMode } from "./Teka-Teki/modeTekaTeki.js";
-import { bacaAttempts, catatAttempt, seenIds } from "./Soal Rating/riwayatRating.js";
+import useSesiTekaTeki from "./logika/useSesiTekaTeki.js";
+import usePreferensiTekaTeki from "./logika/usePreferensiTekaTeki.js";
+import useRatingTekaTeki from "./rating/useRatingTekaTeki.js";
+import { rentangEfektif } from "./logika/modeLatihan.js";
+import { cariMode } from "./logika/modeTekaTeki.js";
+import { bacaAttempts, catatAttempt, seenIds } from "./rating/riwayatRating.js";
 import { STATUS_SOAL } from "../../modul/tekaTeki/index.js";
-import useUkuranPapan from "./Teka-Teki/useUkuranPapan.js";
-import pgnDariSoal from "./Teka-Teki/pgnDariSoal.js";
-import buatJejak from "./Teka-Teki/jejakLangkah.js";
-import PapanTekaTeki from "./komponen/papanTekaTeki.jsx";
+import useUkuranPapan from "./logika/useUkuranPapan.js";
+import pgnDariSoal from "./logika/pgnDariSoal.js";
+import buatJejak from "./logika/jejakLangkah.js";
+import PapanTekaTeki from "./papan/papanTekaTeki.jsx";
 import PanelTekaTeki from "./komponen/panelTekaTeki.jsx";
-import PanelSoalRating from "./Soal Rating/PanelSoalRating.jsx";
+import PanelSoalRating from "./rating/PanelSoalRating.jsx";
 import RiwayatLangkah from "./komponen/riwayatLangkah.jsx";
-import LayarPraRush from "./Teka-Teki Kilat/layarPraRush.jsx";
+import LayarPraRush from "./kilat/layarPraRush.jsx";
 
 export default function TekaTeki({ onAnalisa }) {
   const { t } = useI18n();
