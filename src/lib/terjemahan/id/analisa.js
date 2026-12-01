@@ -418,6 +418,7 @@ export const analisa = {
       judul: "Papan",
       subjudul: "Semua fitur Maestro Chess dalam satu tempat.",
       segera: "Segera hadir",
+      versiBeta: "Versi Beta",
       grup: {
         tekaTeki: {
           judul: "Latihan Teka-Teki",

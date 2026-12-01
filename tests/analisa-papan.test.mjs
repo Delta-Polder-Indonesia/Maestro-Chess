@@ -43,10 +43,11 @@ function renderPapan(dictionary, handlers = {}, work = { siap: true, tersedia: t
   });
   // Kartu mode latihan dan daftar modenya milik fitur TekaTeki; di sini
   // keduanya diganti tiruan supaya tes beranda tidak ikut menguji fitur lain.
-  const KartuMode = ({ kunci, judul, labelTombol, segera, onClick }) =>
+  const KartuMode = ({ kunci, judul, labelTombol, segera, beta, onClick, labelSegera, labelBeta }) =>
     React.createElement(
       "div",
       { "data-uji": `teka-kartu-${kunci}` },
+      segera || beta ? React.createElement("span", null, segera ? labelSegera : labelBeta) : null,
       React.createElement("h3", null, judul),
       React.createElement("button", { type: "button", "data-uji": `teka-tombol-${kunci}`, disabled: segera, onClick }, labelTombol),
     );
@@ -614,6 +615,22 @@ test("kartu latihan teka-teki jadi kelompok mode sendiri, bukan satu kartu campu
     "kartu yang sudah hidup tidak berlencana",
   );
 
+  // Empat mode lanjutan sudah bisa dimainkan, tetapi masih berlabel beta.
+  for (const mode of ["bertahan", "rentetan", "harian", "kesalahan"]) {
+    assert.equal(
+      byTestId(renderer, `teka-kartu-${mode}`).findAll((node) => node.children?.join?.("") === "Versi Beta").length,
+      1,
+      `kartu ${mode} berlabel Versi Beta`,
+    );
+  }
+  for (const mode of ["review", "rating", "kilat"]) {
+    assert.equal(
+      byTestId(renderer, `teka-kartu-${mode}`).findAll((node) => node.children?.join?.("") === "Versi Beta").length,
+      0,
+      `kartu ${mode} tidak berlabel beta`,
+    );
+  }
+
   // Kunci mode ikut dikirim supaya layar tahu sifat sesi yang diminta.
   TestRenderer.act(() => byTestId(renderer, "teka-tombol-review").props.onClick());
   TestRenderer.act(() => byTestId(renderer, "teka-tombol-rating").props.onClick());
@@ -626,6 +643,11 @@ test("kelompok latihan mengikuti bahasa aktif", () => {
   assert.equal(renderer.root.find((node) => node.props.id === "papan-grup-tekataki").children.join(""), "Puzzle Training");
   assert.equal(byTestId(renderer, "teka-kartu-rating").findByType("h3").children.join(""), "Rated Puzzles");
   assert.equal(byTestId(renderer, "teka-tombol-kilat").children.join(""), "Start");
+  assert.equal(
+    byTestId(renderer, "teka-kartu-bertahan").findAll((node) => node.children?.join?.("") === "Beta version").length,
+    1,
+    "label beta mengikuti bahasa aktif",
+  );
   renderer.unmount();
 });
 

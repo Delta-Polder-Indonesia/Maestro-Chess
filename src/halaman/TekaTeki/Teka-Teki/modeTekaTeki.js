@@ -15,7 +15,9 @@
  *
  * Status `segera: true` berarti kartunya sudah tampil tetapi latihannya belum
  * ada — memakai pola lencana "Segera hadir" yang sudah dipakai beranda Papan.
- * Tidak ada tombol yang membuka layar kosong.
+ * Tidak ada tombol yang membuka layar kosong. `beta: true` memakai lencana yang
+ * sama dengan teks "Versi Beta": latihan sudah bisa dimainkan, hanya belum
+ * dianggap final.
  */
 
 /**
@@ -64,6 +66,7 @@ export const MODE_TEKA_TEKI = Object.freeze([
     tahap: 4,
     // Survival: target rating 600 + n×70, satu salah = game over, skor terbaik tersimpan.
     segera: false,
+    beta: true,
   }),
   Object.freeze({
     kunci: "rentetan",
@@ -71,6 +74,7 @@ export const MODE_TEKA_TEKI = Object.freeze([
     tahap: 5,
     // Rentetan: target max(600, rating−300)+n×30, satu salah = game over, skor terbaik tersimpan.
     segera: false,
+    beta: true,
   }),
   Object.freeze({
     kunci: "harian",
@@ -78,12 +82,14 @@ export const MODE_TEKA_TEKI = Object.freeze([
     tahap: 6,
     // Harian: satu soal per hari berdasarkan tanggal kalender, tidak ada rating.
     segera: false,
+    beta: true,
   }),
   Object.freeze({
     kunci: "kesalahan",
     ikon: "kesalahan",
     tahap: 7,
     segera: false,
+    beta: true,
   }),
 ]);
 

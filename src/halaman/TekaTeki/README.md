@@ -126,6 +126,10 @@ satu kartu besar yang mewakili seluruh latihan.
 - Mode yang belum dibangun tetap tampil dengan lencana "Segera hadir" dan
   **tombol mati**, jadi tidak ada tombol yang membuka layar kosong. Kelompok
   disembunyikan seluruhnya bila tidak ada satu pun mode yang bisa dibuka.
+- Mode yang sudah bisa dimainkan tetapi belum final memakai lencana **"Versi
+  Beta"** dengan tombol tetap aktif. Saat ini Bertahan, Rentetan, Harian, dan
+  Kesalahan memakai status `beta: true`; lencananya mengikuti bahasa aktif
+  (en: "Beta version").
 - Semua kartu memakai `onClick` pembuka layar teka-teki yang sama; tahap
   berikutnya cukup mengganti `segera` menjadi `false` dan menyambungkan mode ke
   layar.
@@ -287,8 +291,8 @@ tombol gigi di kepala panel membuka panel pengaturan (pola En Croissant).
   Rumusnya di `src/modul/tekaTeki/glicko.js`; penyimpanan dan hook di fitur ini.
 - **Tahap 1 (mode latihan)** (selesai): kartu latihan di beranda Papan dipisah
   per mode — `komponen/kartuModeTekaTeki.jsx` + `logika/modeTekaTeki.js`, dengan
-  kelompok sendiri di bawah grid kartu alat. Hanya mode `review` yang hidup;
-  enam mode lain tampil sebagai "Segera hadir".
+  kelompok sendiri di bawah grid kartu alat. Ketujuh mode sudah bisa dibuka;
+  Bertahan, Rentetan, Harian, dan Kesalahan masih berlabel "Versi Beta".
 - **Tahap 3** (rencana): pemilih tahun untuk soal harian, penanda video, penyaring
   tema dari data aktif, dan penyimpanan sesi antar kunjungan.
 

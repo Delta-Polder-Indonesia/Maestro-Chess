@@ -418,6 +418,7 @@ export const analisa = {
       judul: "Board",
       subjudul: "Every Maestro Chess feature in one place.",
       segera: "Coming soon",
+      versiBeta: "Beta version",
       grup: {
         tekaTeki: {
           judul: "Puzzle Training",

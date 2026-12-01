@@ -104,16 +104,18 @@ function Ikon({ nama }) {
  *
  * `segera` menampilkan lencana dan menonaktifkan tombol, persis pola kartu
  * beranda Papan yang sudah dipakai untuk fitur yang belum tersedia.
+ * `beta` memakai lencana yang sama tetapi tombolnya tetap bisa ditekan: mode
+ * sudah bisa dimainkan, hanya belum dianggap final.
  */
-function KartuModeTekaTeki({ kunci, ikon, judul, deskripsi, labelTombol, segera, onClick, labelSegera }) {
+function KartuModeTekaTeki({ kunci, ikon, judul, deskripsi, labelTombol, segera, beta, onClick, labelSegera, labelBeta }) {
   return (
     <div
       data-uji={`teka-kartu-${kunci}`}
       className="relative flex h-full flex-col items-center justify-between rounded-[6px] border-2 border-border bg-backgroundBoxBox p-6 text-center shadow-sm"
     >
-      {segera ? (
+      {segera || beta ? (
         <span className="absolute right-2.5 top-2.5 rounded bg-backgroundBoxBoxHover px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-foreground">
-          {labelSegera}
+          {segera ? labelSegera : labelBeta}
         </span>
       ) : null}
 

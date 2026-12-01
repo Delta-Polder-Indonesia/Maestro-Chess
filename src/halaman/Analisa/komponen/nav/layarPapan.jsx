@@ -263,7 +263,9 @@ export default function LayarPapan({ onReport, onImpor, onTekaTeki, onDeteksiEng
                   deskripsi={t(`analisa.papan.kartu.tekaTeki.${mode.kunci}.deskripsi`)}
                   labelTombol={t(`analisa.papan.kartu.tekaTeki.${mode.kunci}.tombol`)}
                   labelSegera={t("analisa.papan.segera")}
+                  labelBeta={t("analisa.papan.versiBeta")}
                   segera={mode.segera}
+                  beta={mode.beta}
                   // Kunci mode ikut dikirim. Pemanggil boleh mengabaikannya
                   // (beranda tetap bekerja seperti biasa), tetapi layar latihan
                   // memakainya untuk menentukan sifat sesi, mis. rentang soal
