@@ -59,18 +59,19 @@ export default function TekaTeki({ onAnalisa }) {
   // Sumbernya sama dengan Soal Rating — satu-satunya berkas berkonvensi "lawan
   // membuka" — sehingga bidak lawan bergerak lebih dulu saat soal dibuka.
   const isKilat = modeAktif?.kunci === "kilat";
+  // Mode Bertahan (Survival): target rating 600 + n×70, 3 nyawa, tanpa waktu.
+  // Bertahan masuk lewat pintu Rush, bukan kartu beranda sendiri.
+  const isBertahan = modeAktif?.kunci === "bertahan";
   // Mode yang menetapkan sumbernya sendiri tidak boleh berpindah sumber: pemilih
   // sumber umum bisa memindahkannya ke "harian" yang tanpa rating (rating diam
   // tanpa penjelasan) dan tanpa pembuka lawan.
-  const sumberEfektif = isRating || isKilat ? (modeAktif?.sumber || "skakmat") : sumber;
+  const sumberEfektif = isRating || isKilat || isBertahan ? (modeAktif?.sumber || "skakmat") : sumber;
   // Id yang sudah pernah dijawab tidak dipilih lagi, kecuali pemain memilih
   // tombol "sertakan soal lama" pada keadaan kosong.
   const terpakaiTambahan = useMemo(
     () => (isRating && !sertakanSeen ? seenIds(attempts) : []),
     [isRating, sertakanSeen, attempts],
   );
-  // Mode Bertahan (Survival): target rating 600 + n×70, satu salah = game over.
-  const isBertahan = modeAktif?.kunci === "bertahan";
   // Mode Rentetan (Streak): target max(600, rating−300)+n×30, satu salah = game over.
   const isRentetan = modeAktif?.kunci === "rentetan";
   // Mode Harian (Daily): satu soal per hari berdasarkan tanggal kalender.
@@ -79,20 +80,30 @@ export default function TekaTeki({ onAnalisa }) {
   // langkah terbaik (bukan ulangi kesalahan), satu salah = game over.
   const isKesalahan = modeAktif?.kunci === "kesalahan";
   const tanggalHariIni = new Date().toISOString().slice(0, 10);
-  // Pre-game Rush: layar pemilihan durasi sebelum memulai latihan Kilat.
-  const [preGameRush, setPreGameRush] = useState(isKilat);
+  // Pintu masuk Rush: pemilihan 3 menit / 5 menit / Bertahan sebelum mulai.
+  const [preGameRush, setPreGameRush] = useState(isKilat || isBertahan);
+  const [pilihanRush, setPilihanRush] = useState(isBertahan ? "bertahan" : prefs.durasiKilat);
   // Durasi Rush adalah preferensi fitur (`puzzleRushDurasi`), bukan state layar,
   // supaya pilihan 3/5 menit bertahan saat layar dibuka lagi.
   const durasiRush = prefs.durasiKilat;
 
   useEffect(() => {
-    setPreGameRush(isKilat);
-  }, [isKilat]);
+    setPreGameRush(isKilat || isBertahan);
+    setPilihanRush(isBertahan ? "bertahan" : prefs.durasiKilat);
+  }, [isKilat, isBertahan, prefs.durasiKilat]);
 
   const mulaiRush = useCallback(() => {
+    if (pilihanRush === "bertahan") {
+      setPreGameRush(false);
+      prefs.ubah("mode", "bertahan");
+      setKunciMuat((n) => n + 1);
+      return;
+    }
+    prefs.ubah("durasiKilat", pilihanRush);
+    prefs.ubah("mode", "kilat");
     setPreGameRush(false);
     setKunciMuat((n) => n + 1);
-  }, []);
+  }, [pilihanRush, prefs]);
 
   const sesi = useSesiTekaTeki({
     sumber: sumberEfektif,
@@ -101,14 +112,14 @@ export default function TekaTeki({ onAnalisa }) {
     // Jendela rating melebar bertahap bila tidak ada soal pas; soal lama tetap
     // dilewati di setiap tahap perluasan. Kilat memakai kumpulan rating yang
     // sama (240 soal), jadi perluasan itu juga yang menjaganya tidak kosong.
-    perluasRating: isRating || isKilat,
+    perluasRating: isRating || isKilat || isBertahan,
     ratingMin: rentang.ratingMin, ratingMax: rentang.ratingMax, tema: prefs.tema,
     progresif: rentang.progresif,
     lompatCepat: prefs.lompatCepat,
     catatWaktu: prefs.catatWaktu,
     durasiKilat: durasiRush,
     modeKilat: isKilat && !preGameRush,
-    modeBertahan: isBertahan,
+    modeBertahan: isBertahan && !preGameRush,
     modeRentetan: isRentetan,
     modeHarian: isHarian,
     modeKesalahan: isKesalahan,
@@ -224,11 +235,11 @@ export default function TekaTeki({ onAnalisa }) {
           Pengaturan, supaya tepi scroll menempel di tepi panel. Gutter cukup
           ada pada panel kanan — kontainer luar tidak perlu menyisihkan ruang. */}
       <div className="-mr-3 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto sm:-mr-5 lg:flex-row lg:overflow-hidden">
-        {isKilat && preGameRush ? (
+        {(isKilat || isBertahan) && preGameRush ? (
           <LayarPraRush
             t={t}
-            durasiRush={durasiRush}
-            onPilihDurasi={(menit) => prefs.ubah("durasiKilat", menit)}
+            pilihanRush={pilihanRush}
+            onPilih={setPilihanRush}
             onMulai={mulaiRush}
           />
         ) : (
@@ -281,22 +292,22 @@ export default function TekaTeki({ onAnalisa }) {
                     pilihanSumber={pilihanSumber}
                     onAnalisa={() => onAnalisa?.(pgnDariSoal(sesi.soal))}
                   />
-                  {/* Kotak status: pesan latihan + id soal. Mode Kilat sudah punya
-                      blok status sendiri di dalam PanelKilat, jadi bilah ini
-                      dilewati agar pesan giliran tidak tampil dua kali. */}
-                  {!sesi.rush ? (
-                    <div className="flex h-[52px] shrink-0 items-center justify-between gap-2 rounded-borderRoundness border border-border bg-backgroundBoxDarker px-3.5 text-[12.5px]">
-                      <span aria-live="polite" className={`truncate font-medium ${statusNada}`}>{pesan || (sesi.soal ? giliran : "")}</span>
-                      <span className="shrink-0 font-mono text-[11px] text-foregroundGrey">{sesi.soal?.id ?? ""}</span>
-                    </div>
+                  {/* Bertahan sengaja ringkas: tanpa bilah status/riwayat/navigasi. */}
+                  {!sesi.rush && !sesi.bertahan ? (
+                    <>
+                      <div className="flex h-[52px] shrink-0 items-center justify-between gap-2 rounded-borderRoundness border border-border bg-backgroundBoxDarker px-3.5 text-[12.5px]">
+                        <span aria-live="polite" className={`truncate font-medium ${statusNada}`}>{pesan || (sesi.soal ? giliran : "")}</span>
+                        <span className="shrink-0 font-mono text-[11px] text-foregroundGrey">{sesi.soal?.id ?? ""}</span>
+                      </div>
+                      <RiwayatLangkah
+                        t={t}
+                        jejak={jejak}
+                        tinjau={tampilIndex}
+                        onTinjau={(i) => setTinjau(i >= lastIndex ? null : i)}
+                        onNavigasi={navigasi}
+                      />
+                    </>
                   ) : null}
-                  <RiwayatLangkah
-                    t={t}
-                    jejak={jejak}
-                    tinjau={tampilIndex}
-                    onTinjau={(i) => setTinjau(i >= lastIndex ? null : i)}
-                    onNavigasi={navigasi}
-                  />
                 </>
               )}
             </div>

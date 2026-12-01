@@ -468,12 +468,12 @@ export const analisa = {
           },
           kilat: {
             judul: "Teka-Teki Kilat",
-            deskripsi: "Kejar waktu: selesaikan sebanyak mungkin dalam 3 atau 5 menit",
+            deskripsi: "Selesaikan sebanyak mungkin. Tiga kali salah, permainan berakhir.",
             tombol: "Mulai",
           },
           bertahan: {
             judul: "Bertahan",
-            deskripsi: "Tanpa jam, terus bermain sampai tiga kesalahan",
+            deskripsi: "Tanpa waktu. Selesaikan sebanyak mungkin. Tiga kali salah, permainan berakhir.",
             tombol: "Mulai",
           },
           rentetan: {

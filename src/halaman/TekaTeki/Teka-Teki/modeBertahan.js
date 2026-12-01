@@ -3,9 +3,12 @@
  *
  * ATURAN BERTAHAN
  *  Pemain bertahan dengan menyelesaikan soal berturut-turut. Target rating
- *  soal naik 70 tiap soal (600, 670, 740, …). Satu jawaban salah mengakhiri
- *  latihan (game over). Skor = jumlah soal yang diselesaikan. Skor terbaik
- *  disimpan ke penyimpanan perangkat.
+ *  soal naik 70 tiap soal (600, 670, 740, …). Pemain punya 3 nyawa: tiap
+ *  jawaban salah menghabiskan satu nyawa, dan nyawa ketiga mengakhiri
+ *  latihan (game over). Skor = jumlah soal yang diselesaikan benar. Skor
+ *  terbaik disimpan ke penyimpanan perangkat. Setiap jawaban juga dicatat
+ *  berurutan di `hasil` (benar = true, salah = false) supaya panel bisa
+ *  menampilkan centang/silang per langkah.
  *
  *  Modul ini murni: semua fungsi menerima dan mengembalikan state, tidak ada
  *  state bawaan di dalamnya.
@@ -22,6 +25,9 @@ export const RATING_AWAL = 600;
 /** Rentang di atas target yang masih diterima saat memilih soal. */
 export const JENDELA_DIATAS_TARGET = 100;
 
+/** Jumlah nyawa/kesalahan sebelum latihan berakhir. */
+export const JUMLAH_NYAWA = 3;
+
 /** Kunci penyimpanan skor terbaik Bertahan. */
 const KUNCI_BERTAHAN_TERBAIK = "puzzleBertahanBest";
 
@@ -31,19 +37,34 @@ export function bacaBertahanBest() {
   return Number.isFinite(nilai) && nilai >= 0 ? Math.round(nilai) : 0;
 }
 
-/** Simpan skor terbaik. */
+/** Simpan skor terbaik. Rekor hanya boleh naik. */
 export function tulisBertahanBest(nilai) {
-  tulis(KUNCI_BERTAHAN_TERBAIK, String(Math.max(0, Math.round(nilai))));
+  const terbaik = Math.max(bacaBertahanBest(), Math.round(nilai) || 0);
+  tulis(KUNCI_BERTAHAN_TERBAIK, String(terbaik));
+  return terbaik;
+}
+
+/** Rekam rekor sesi yang selesai, lalu kembalikan state dengan terbaik terbaru. */
+export function simpanRekor(state) {
+  const terbaik = tulisBertahanBest(Math.max(state.skor ?? 0, state.terbaik ?? 0));
+  return { ...state, terbaik };
 }
 
 /** State awal Bertahan. */
 export function buatAwalBertahan() {
   return {
     skor: 0,
+    nyawa: 0,
     selesai: false,
     terbaik: bacaBertahanBest(),
     targetRating: RATING_AWAL,
+    hasil: [],
   };
+}
+
+/** Jejak hasil jawaban berurutan; aman bila state lama belum punya `hasil`. */
+export function daftarHasilBertahan(state) {
+  return Array.isArray(state?.hasil) ? state.hasil : [];
 }
 
 /**
@@ -51,38 +72,46 @@ export function buatAwalBertahan() {
  * Mengembalikan state baru (tidak mutasi).
  */
 export function catatBenar(state) {
+  if (state.selesai) return state;
   return {
     ...state,
     skor: state.skor + 1,
     targetRating: RATING_AWAL + (state.skor + 1) * KESULAN_TAMBAH,
+    hasil: [...daftarHasilBertahan(state), true],
   };
 }
 
 /**
- * Catat jawaban salah: game over (selesai = true).
+ * Catat jawaban salah: nyawa bertambah; nyawa ketiga mengakhiri sesi.
  * Mengembalikan state baru (tidak mutasi).
  */
 export function catatSalah(state) {
   if (state.selesai) return state;
-  return { ...state, selesai: true };
+  const nyawa = state.nyawa + 1;
+  const selesai = nyawa >= JUMLAH_NYAWA;
+  return { ...state, nyawa, selesai, hasil: [...daftarHasilBertahan(state), false] };
 }
 
 /**
- * Mulai ulang Bertahan: reset skor dan target, simpan terbaik jika lebih tinggi.
+ * Mulai ulang Bertahan: reset skor/nyawa/target, simpan terbaik jika lebih tinggi.
  * Mengembalikan state baru (tidak mutasi).
  */
 export function resetBertahan(state) {
-  const terbaik = Math.max(state.terbaik, state.skor);
-  tulisBertahanBest(terbaik);
-  return { skor: 0, selesai: false, terbaik, targetRating: RATING_AWAL };
+  const terbaik = tulisBertahanBest(Math.max(state.terbaik ?? 0, state.skor ?? 0));
+  return { skor: 0, nyawa: 0, selesai: false, terbaik, targetRating: RATING_AWAL, hasil: [] };
 }
 
-/** Apakah latihan Bertahan sudah berakhir (salah pertama). */
+/** Apakah latihan Bertahan sudah berakhir (nyawa habis). */
 export function bertahanSelesai(state) {
   return Boolean(state.selesai);
 }
 
 /** Rating target soal berikutnya. */
 export function targetRatingBertahan(state) {
-  return state.targetRating;
+  return state?.targetRating ?? RATING_AWAL;
+}
+
+/** Sisa nyawa sebelum game over. */
+export function sisaNyawa(state) {
+  return Math.max(0, JUMLAH_NYAWA - (state.nyawa ?? 0));
 }
