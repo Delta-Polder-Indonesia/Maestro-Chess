@@ -793,6 +793,26 @@ export default function useSesiTekaTeki({
   }, [soal, solusiBerjalan, balasanBerjalan, status, tandai, modeRating, modeKilat,
     batalkanLanjut, soalBaru, daftar]);
 
+  /**
+   * Mode Kilat: lewati soal yang tidak bisa dijawab tanpa menampilkan solusi.
+   * Skip dihitung satu pukulan (sama seperti jawaban salah) agar tidak bisa
+   * dipakai berulang untuk berburu soal mudah. Pukulan ketiga tetap mengakhiri
+   * sesi, jadi soal baru hanya dibuka bila sesi masih berjalan.
+   */
+  const lewatiSoal = useCallback(() => {
+    if (!modeKilat || !soal || !belumSelesai || memuat
+      || pembukaBerjalan || solusiBerjalan || balasanBerjalan) return;
+    const berakhir = sisaPukulan(rushRef.current) <= 1;
+    batalkanLanjut();
+    setJalurSelesai(true);
+    setPetunjuk({ tingkat: "kosong", petak: null, panah: null });
+    // `tandai(SALAH)` menambah pukulan sekaligus menutup waktu soal ini;
+    // panel lalu menampilkan soal berikutnya, bukan solusi soal yang dilewati.
+    tandai(STATUS_SOAL.SALAH);
+    if (!berakhir) soalBaru(daftar, soal.rating);
+  }, [modeKilat, soal, belumSelesai, memuat, pembukaBerjalan, solusiBerjalan,
+    balasanBerjalan, batalkanLanjut, tandai, soalBaru, daftar]);
+
   const bersihkanSesi = useCallback(() => {
     batalSolusi.current?.abort?.();
     // `soalBaru` kembali lebih awal bila kolam kosong, jadi rangkaian balasan
@@ -896,6 +916,9 @@ export default function useSesiTekaTeki({
     bersihkanSesi, pilihRiwayat, ulangSoal,
     // Mode Kilat: hanya ada bila modeKilat = true.
     rush: modeKilat ? rush : null,
+    // Tombol lewati soal tersedia hanya di Kilat (di luar Kilat tidak ada
+    // batas waktu, jadi pemain cukup mencoba langkah lain).
+    lewatiSoal: modeKilat ? lewatiSoal : null,
     sisaPukulan: modeKilat ? sisaPukulan(rush) : null,
     sisaDetikKilat: modeKilat ? rush?.sisaDetik ?? 0 : null,
     sebabSelesaiKilat: modeKilat ? rush?.sebabSelesai ?? null : null,

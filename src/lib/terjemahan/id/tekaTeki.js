@@ -29,6 +29,8 @@ export const tekaTeki = {
   kilat: {
     durasiLabel: "Durasi permainan",
     menitSingkat: "menit",
+    lewati: "Lewati",
+    lewatiJudul: "Lewati soal ini (menghabiskan 1 pukulan)",
   },
   rush: {
     judul: "Rush Teka-teki",

@@ -1274,6 +1274,31 @@ test("Rush memainkan pembuka lawan sebelum giliran pemain", async (tes) => {
   sesi.unmount();
 });
 
+test("Rush bisa melewati soal: satu pukulan, skor tetap, soal berikutnya dibuka", async (tes) => {
+  const sesi = pasangHook(tes, { daftar: DAFTAR_UJI, modeKilat: true, durasiKilat: 3 });
+  await sesi.mount();
+  const awal = sesi.keluaran.current;
+  assert.equal(typeof awal.lewatiSoal, "function", "mode Kilat menyediakan tombol lewati");
+  const idAwal = awal.soal.id;
+
+  await sesi.jalankan((s) => s.lewatiSoal());
+  const setelah = sesi.keluaran.current;
+  assert.notEqual(setelah.soal.id, idAwal, "soal berikutnya dibuka setelah skip");
+  assert.equal(setelah.rush.strikes, 1, "skip dihitung satu pukulan");
+  assert.equal(setelah.rush.skor, 0, "skip tidak menambah skor");
+  assert.equal(setelah.solusiBerjalan, false, "skip tidak memutar solusi");
+  assert.equal(setelah.pesan, "", "skip tidak menampilkan pesan solusi");
+  assert.equal(setelah.riwayat[0].status, "salah", "soal yang dilewati dicatat gagal");
+  sesi.unmount();
+});
+
+test("mode di luar Kilat tidak menawarkan tombol lewati", async (tes) => {
+  const sesi = pasangHook(tes, { daftar: DAFTAR_UJI });
+  await sesi.mount();
+  assert.equal(sesi.keluaran.current.lewatiSoal, null);
+  sesi.unmount();
+});
+
 test("rating bounds clamp against each other and stay within 600–2800", async (tes) => {
   const p = pasangPrefs(tes);
   let k = await p.jalankan((s) => s.ubah("ratingMin", 2000));

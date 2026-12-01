@@ -28,6 +28,8 @@ export const tekaTeki = {
   kilat: {
     durasiLabel: "Game duration",
     menitSingkat: "min",
+    lewati: "Skip",
+    lewatiJudul: "Skip this puzzle (uses 1 strike)",
   },
   rush: {
     judul: "Rush Puzzles",

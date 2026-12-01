@@ -252,7 +252,10 @@ tombol gigi di kepala panel membuka panel pengaturan (pola En Croissant).
   (`logika/modeLatihan.js`), digeser utuh saat menabrak batas dan dijepit ke
   `RATING_SOAL_TERTINGGI` agar pemain berating sangat tinggi tetap mendapat
   soal. Mode `kilat` (Rush): 3 pukulan, skor = jawaban benar, skor terbaik
-  disimpan (`logika/modeKilat.js`). Sumbernya sama dengan Soal Rating
+  disimpan (`logika/modeKilat.js`). Pemain bisa menekan **Lewati** untuk
+  melewati soal yang tidak terpecahkan; skip dihitung satu pukulan (tanpa
+  menampilkan solusi), jadi pukulan ketiga tetap mengakhiri sesi. Sumbernya
+  sama dengan Soal Rating
   (`teka-teki-rating.json`, jendela rating pemain), jadi lawan membuka setiap
   soal lebih dulu sebelum giliran pemain. Panel menunjukkan skor/pukulan/terbaik
   alih-alih akurasi/streak saat mode ini aktif. Mode `bertahan` (Survival):

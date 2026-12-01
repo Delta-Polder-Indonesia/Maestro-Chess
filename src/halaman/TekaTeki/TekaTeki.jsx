@@ -281,11 +281,15 @@ export default function TekaTeki({ onAnalisa }) {
                     pilihanSumber={pilihanSumber}
                     onAnalisa={() => onAnalisa?.(pgnDariSoal(sesi.soal))}
                   />
-                  {/* Kotak status: pesan latihan + id soal */}
-                  <div className="flex h-[52px] shrink-0 items-center justify-between gap-2 rounded-borderRoundness border border-border bg-backgroundBoxDarker px-3.5 text-[12.5px]">
-                    <span aria-live="polite" className={`truncate font-medium ${statusNada}`}>{pesan || (sesi.soal ? giliran : "")}</span>
-                    <span className="shrink-0 font-mono text-[11px] text-foregroundGrey">{sesi.soal?.id ?? ""}</span>
-                  </div>
+                  {/* Kotak status: pesan latihan + id soal. Mode Kilat sudah punya
+                      blok status sendiri di dalam PanelKilat, jadi bilah ini
+                      dilewati agar pesan giliran tidak tampil dua kali. */}
+                  {!sesi.rush ? (
+                    <div className="flex h-[52px] shrink-0 items-center justify-between gap-2 rounded-borderRoundness border border-border bg-backgroundBoxDarker px-3.5 text-[12.5px]">
+                      <span aria-live="polite" className={`truncate font-medium ${statusNada}`}>{pesan || (sesi.soal ? giliran : "")}</span>
+                      <span className="shrink-0 font-mono text-[11px] text-foregroundGrey">{sesi.soal?.id ?? ""}</span>
+                    </div>
+                  ) : null}
                   <RiwayatLangkah
                     t={t}
                     jejak={jejak}
