@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  buatAwalKesalahan, catatBenar, catatSalah, resetKesalahan,
+  bacaKesalahan, buatAwalKesalahan, catatBenar, catatSalah, resetKesalahan,
   kesalahanSelesai, kesalahanSaatIni, adaKesalahanBerikutnya,
 } from "../src/halaman/TekaTeki/kesalahan/modeKesalahan.js";
 
@@ -76,6 +76,50 @@ test("resetKesalahan: reset skor/selesai/indeks, simpan terbaik jika lebih tingg
   state = { ...baru, skor: 2 };
   const baru2 = resetKesalahan(state);
   assert.equal(baru2.terbaik, 4);
+});
+
+test("bacaKesalahan membangun entri dari soal rating yang dijawab salah", () => {
+  const attempts = [
+    {
+      id: "skakmat-9", benar: false, waktuTanda: Date.UTC(2026, 0, 1, 12),
+      momen: { fen: "fen-a", salah: "e2e4", benar: { from: "d2", to: "d4" } },
+    },
+    { id: "skakmat-8", benar: true, momen: null, waktuTanda: Date.UTC(2026, 0, 2, 12) },
+    // Benar walau punya momen: bukan kesalahan yang perlu dikoreksi.
+    {
+      id: "skakmat-7", benar: true, waktuTanda: 0,
+      momen: { fen: "fen-b", salah: "a2a3", benar: { from: "a2", to: "a4" } },
+    },
+    // Tanpa momen (entri lama): dilewati, bukan membuat entri setengah jadi.
+    { id: "skakmat-6", benar: false, momen: null, waktuTanda: 0 },
+    {
+      id: "skakmat-5", benar: false, waktuTanda: 0,
+      momen: { fen: "fen-c", salah: "h2h3", benar: { from: "h2", to: "h4" } },
+    },
+  ];
+
+  assert.deepEqual(bacaKesalahan(() => attempts), [
+    {
+      id: "skakmat-9", fen: "fen-a", langkah: "e2e4",
+      langkahTerbaik: { from: "d2", to: "d4" }, tanggal: "2026-01-01",
+    },
+    {
+      id: "skakmat-5", fen: "fen-c", langkah: "h2h3",
+      langkahTerbaik: { from: "h2", to: "h4" }, tanggal: null,
+    },
+  ]);
+  assert.deepEqual(bacaKesalahan(() => []), []);
+});
+
+test("bacaKesalahan memakai satu entri per soal (riwayat menyimpan yang terbaru)", () => {
+  const attempts = [
+    { id: "sama", benar: false, momen: { fen: "baru", salah: "e2e4", benar: { from: "d2", to: "d4" } } },
+    { id: "sama", benar: false, momen: { fen: "lama", salah: "e2e4", benar: { from: "d2", to: "d4" } } },
+  ];
+
+  const daftar = bacaKesalahan(() => attempts);
+  assert.equal(daftar.length, 1);
+  assert.equal(daftar[0].fen, "baru");
 });
 
 test("kesalahanSaatIni: entri pada indeks saat ini, null jika kosong", () => {

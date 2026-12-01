@@ -27,7 +27,7 @@ import RiwayatLangkah from "./komponen/riwayatLangkah.jsx";
 import LayarPraRush from "./kilat/layarPraRush.jsx";
 
 export default function TekaTeki({ onAnalisa }) {
-  const { t } = useI18n();
+  const { t, bahasa: locale } = useI18n();
   const prefs = usePreferensiTekaTeki();
   const rating = useRatingTekaTeki();
   const [sumber, setSumber] = useState("skakmat");
@@ -65,7 +65,9 @@ export default function TekaTeki({ onAnalisa }) {
   // Mode yang menetapkan sumbernya sendiri tidak boleh berpindah sumber: pemilih
   // sumber umum bisa memindahkannya ke "harian" yang tanpa rating (rating diam
   // tanpa penjelasan) dan tanpa pembuka lawan.
-  const sumberEfektif = isRating || isKilat || isBertahan ? (modeAktif?.sumber || "skakmat") : sumber;
+  // Mode selain Review menetapkan sumbernya sendiri (rating, harian, …);
+  // Review tetap memakai pemilih sumber di panel.
+  const sumberEfektif = modeAktif?.sumber && modeAktif.kunci !== "review" ? modeAktif.sumber : sumber;
   // Id yang sudah pernah dijawab tidak dipilih lagi, kecuali pemain memilih
   // tombol "sertakan soal lama" pada keadaan kosong.
   const terpakaiTambahan = useMemo(
@@ -112,7 +114,7 @@ export default function TekaTeki({ onAnalisa }) {
     // Jendela rating melebar bertahap bila tidak ada soal pas; soal lama tetap
     // dilewati di setiap tahap perluasan. Kilat memakai kumpulan rating yang
     // sama (240 soal), jadi perluasan itu juga yang menjaganya tidak kosong.
-    perluasRating: isRating || isKilat || isBertahan,
+    perluasRating: isRating || isKilat || isBertahan || isRentetan,
     ratingMin: rentang.ratingMin, ratingMax: rentang.ratingMax, tema: prefs.tema,
     progresif: rentang.progresif,
     lompatCepat: prefs.lompatCepat,
@@ -182,12 +184,14 @@ export default function TekaTeki({ onAnalisa }) {
         ratingAfter: terhitung ? sebelum + (delta || 0) : sebelum,
         waktu: sesi.waktu,
         waktuTanda: Date.now(),
+        // Momen langkah salah dipakai mode Kesalahan sebagai sumber entri.
+        momen: sesi.cobaanSalah ?? null,
       }));
     }
     // Objek `rating`/`sesi` berubah tiap render, jadi yang dipakai sebagai
     // dependensi hanya field penentu hasil — bukan objeknya.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sesi.soal?.id, sesi.status, sesi.belumSelesai, sesi.pernahSalah, sesi.dibantu, isRating]);
+  }, [sesi.soal?.id, sesi.status, sesi.belumSelesai, sesi.pernahSalah, sesi.dibantu, sesi.cobaanSalah, isRating]);
   // Soal baru membuka kembali pencatatan dan menyembunyikan selisih lama.
   useEffect(() => {
     rating.lupakanDelta();
@@ -279,6 +283,7 @@ export default function TekaTeki({ onAnalisa }) {
                   ) : null}
                   <PanelTekaTeki
                     t={t}
+                    locale={locale}
                     sesi={sesi}
                     sumber={sumber}
                     onSumber={setSumber}
@@ -292,8 +297,9 @@ export default function TekaTeki({ onAnalisa }) {
                     pilihanSumber={pilihanSumber}
                     onAnalisa={() => onAnalisa?.(pgnDariSoal(sesi.soal))}
                   />
-                  {/* Bertahan sengaja ringkas: tanpa bilah status/riwayat/navigasi. */}
-                  {!sesi.rush && !sesi.bertahan ? (
+                  {/* Bertahan, Rentetan, Harian, dan Kesalahan sengaja ringkas:
+                      tanpa bilah status/riwayat/navigasi di bawah panel. */}
+                  {!sesi.rush && !sesi.bertahan && !sesi.rentetan && !sesi.harian && !sesi.kesalahan ? (
                     <>
                       <div className="flex h-[52px] shrink-0 items-center justify-between gap-2 rounded-borderRoundness border border-border bg-backgroundBoxDarker px-3.5 text-[12.5px]">
                         <span aria-live="polite" className={`truncate font-medium ${statusNada}`}>{pesan || (sesi.soal ? giliran : "")}</span>

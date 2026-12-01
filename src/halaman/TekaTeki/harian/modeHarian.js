@@ -108,3 +108,23 @@ export function indeksHarian(tanggal, jumlah) {
   const day = hariDalamTahun(tanggal);
   return (day * 2654435761) % jumlah;
 }
+
+/**
+ * Pilih soal harian dari kolam snapshot tahun berjalan.
+ *
+ * Mengembalikan `{ soal, cadangan }`: `cadangan` benar bila snapshot tidak
+ * memuat tanggal itu sehingga soal diambil lewat `indeksHarian`. Panel memakai
+ * penanda ini supaya pemain tahu soal yang tampil bukan soal hari ini — tanpa
+ * itu tanggal di kepala panel seolah menjamin soal yang tampil memang bertanggal
+ * hari tersebut.
+ *
+ * Fungsi murni; kolam kosong menghasilkan `null` (bukan soal acak dari indeks 0).
+ */
+export function pilihSoalHarian(kolam, tanggal) {
+  const daftar = Array.isArray(kolam) ? kolam : [];
+  if (!daftar.length || !tanggal) return null;
+  const cocok = daftar.find((item) => item?.tanggal === tanggal);
+  if (cocok) return { soal: cocok, cadangan: false };
+  const soal = daftar[indeksHarian(tanggal, daftar.length)] ?? null;
+  return soal ? { soal, cadangan: true } : null;
+}

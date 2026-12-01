@@ -48,6 +48,19 @@ test("riwayat attempt tetap hidup bila penyimpanan diblokir", () => {
   assert.equal(daftar[0].id, "x");
 });
 
+test("riwayat attempt menyimpan momen kesalahan dan membuang bentuk rusak", () => {
+  const { baca, simpan, tulis } = gudang();
+  const momen = {
+    fen: "7k/8/8/8/8/8/8/4K2R w - - 0 1", salah: "e1e2", benar: { from: "e1", to: "e8" },
+  };
+  catatAttempt([], { id: "m", rating: 1200, benar: false, momen }, tulis);
+  assert.deepEqual(bacaAttempts(baca)[0].momen, momen, "momen dipakai mode Kesalahan");
+
+  simpan.clear();
+  catatAttempt([], { id: "x", benar: false, momen: { fen: "", salah: "", benar: null } }, tulis);
+  assert.equal(bacaAttempts(baca)[0].momen, null, "momen setengah jadi tidak disimpan");
+});
+
 test("data riwayat rusak jatuh ke daftar kosong, bukan melempar", () => {
   const baca = () => "{bukan-json";
   assert.deepEqual(bacaAttempts(baca), []);

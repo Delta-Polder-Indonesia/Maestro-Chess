@@ -60,6 +60,11 @@ export default function PanelKilat({ t, sesi }) {
                 return (
                   <span
                     key={i}
+                    // Tiap kotak menyatakan keadaannya sendiri: pembaca layar
+                    // hanya mendengar "svg" bila label ini tidak ada.
+                    aria-label={kena
+                      ? t("tekaTeki.panel.pukulanTerpakai", { n: i + 1, total: JUMLAH_PUKULAN })
+                      : t("tekaTeki.panel.pukulanTersisa", { n: i + 1, total: JUMLAH_PUKULAN })}
                     className={`grid h-8 w-8 place-items-center rounded-md transition-colors duration-200 ${
                       kena
                         ? "bg-lossRed text-white"
@@ -120,12 +125,21 @@ export default function PanelKilat({ t, sesi }) {
           <div className="text-[13px] text-foregroundGrey tabular-nums">
             {t("tekaTeki.panel.terbaik")}: <span className="font-semibold text-foreground">{rush.terbaik}</span>
           </div>
+          {/* Sebab selesai sudah dilacak modeKilat tetapi tidak pernah tampil:
+              pemain perlu tahu apakah waktu habis atau pukulan habis. */}
+          <div className="mt-1 text-[12px] text-foregroundGrey">
+            {rush.sebabSelesai === "pukulan"
+              ? t("tekaTeki.panel.sebabPukulan")
+              : rush.sebabSelesai === "waktu"
+                ? t("tekaTeki.panel.sebabWaktu")
+                : ""}
+          </div>
           <button
             type="button"
             onClick={sesi.mulaiUlangRush}
             className="mt-5 h-10 w-full cursor-pointer rounded-borderRoundness bg-[#81b64c] px-4 text-[14px] font-extrabold uppercase tracking-wide text-[#121212] transition-colors hover:bg-[#8ec456]"
           >
-            {t("tekaTeki.panel.ulangSoal")}
+            {t("tekaTeki.panel.mainLagi")}
           </button>
         </div>
       )}
