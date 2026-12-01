@@ -81,6 +81,10 @@ export default function TekaTeki({ onAnalisa }) {
   const [preGameRush, setPreGameRush] = useState(isKilat);
   const [durasiRush, setDurasiRush] = useState(3);
 
+  useEffect(() => {
+    setPreGameRush(isKilat);
+  }, [isKilat]);
+
   const mulaiRush = useCallback(() => {
     setPreGameRush(false);
   }, []);
