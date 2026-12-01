@@ -83,6 +83,7 @@ export function mulaiRush(state, sekarang = Date.now()) {
 /** State awal Rush untuk durasi tertentu. */
 export function buatAwalRush(durasi = DURASI_BAWAAN) {
   return mulaiRush({
+    durasi,
     strikes: 0,
     skor: 0,
     selesai: false,
