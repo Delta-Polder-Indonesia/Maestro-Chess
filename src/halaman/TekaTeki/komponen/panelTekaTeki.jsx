@@ -2,12 +2,12 @@
  * Router panel kanan-atas teka-teki.
  * Setiap mode punya file panel visualnya sendiri agar mudah diedit terpisah.
  */
-import PanelKilat from "../Teka-Teki Kilat/PanelKilat.jsx";
-import PanelTekaTekiBiasa from "../Teka-Teki/PanelTekaTekiBiasa.jsx";
-import PanelBertahan from "../panel/PanelBertahan.jsx";
-import PanelRentetan from "../panel/PanelRentetan.jsx";
-import PanelHarian from "../panel/PanelHarian.jsx";
-import PanelKesalahan from "../panel/PanelKesalahan.jsx";
+import PanelKilat from "../kilat/PanelKilat.jsx";
+import PanelTekaTekiBiasa from "../biasa/PanelTekaTekiBiasa.jsx";
+import PanelBertahan from "../bertahan/PanelBertahan.jsx";
+import PanelRentetan from "../rentetan/PanelRentetan.jsx";
+import PanelHarian from "../harian/PanelHarian.jsx";
+import PanelKesalahan from "../kesalahan/PanelKesalahan.jsx";
 
 export default function PanelTekaTeki(props) {
   const { sesi } = props;

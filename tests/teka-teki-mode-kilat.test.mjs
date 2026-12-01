@@ -11,7 +11,7 @@ import {
   buatAwalRush, catatBenar, catatSalah, resetRush, rushSelesai, sisaPukulan,
   akhiriRush, bacaRushBest, tulisRushBest, simpanRekor,
   JUMLAH_PUKULAN,
-} from "../src/halaman/TekaTeki/Teka-Teki Kilat/modeKilat.js";
+} from "../src/halaman/TekaTeki/kilat/modeKilat.js";
 
 // Penyimpanan palsu: modul membaca localStorage saat dipanggil (bukan saat
 // diimpor), jadi stub ini cukup dipasang sebelum tes berjalan. Setiap tes yang

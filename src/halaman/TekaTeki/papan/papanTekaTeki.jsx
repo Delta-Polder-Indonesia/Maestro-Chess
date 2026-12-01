@@ -13,7 +13,7 @@ import { ConfigContext } from "../../../modul/sesi/preferensi.js";
 import { formatSquare } from "../../Analisa/mesin/engine.js";
 import PapanInteraktif from "./papanInteraktif.jsx";
 import DialogPromosi from "./dialogPromosi.jsx";
-import { useTandaBantu } from "../Teka-Teki/tandaBantu.js";
+import { useTandaBantu } from "../logika/tandaBantu.js";
 
 const KOORDINAT = { no: "tidak", edge: "tepi", all: "semua" };
 

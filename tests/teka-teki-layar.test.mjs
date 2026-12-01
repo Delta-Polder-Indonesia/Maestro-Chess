@@ -13,11 +13,11 @@ import ts from "typescript";
 
 import { Chess } from "chess.js";
 import * as modulTekaTeki from "../src/modul/tekaTeki/index.js";
-import * as pilihanMode from "../src/halaman/TekaTeki/Teka-Teki/modeLatihan.js";
-import * as modeTekaTeki from "../src/halaman/TekaTeki/Teka-Teki/modeTekaTeki.js";
-import buatJejak from "../src/halaman/TekaTeki/Teka-Teki/jejakLangkah.js";
-import * as tandaBantu from "../src/halaman/TekaTeki/Teka-Teki/tandaBantu.js";
-import * as animasiBidak from "../src/halaman/TekaTeki/komponen/animasiBidak.js";
+import * as pilihanMode from "../src/halaman/TekaTeki/logika/modeLatihan.js";
+import * as modeTekaTeki from "../src/halaman/TekaTeki/logika/modeTekaTeki.js";
+import buatJejak from "../src/halaman/TekaTeki/logika/jejakLangkah.js";
+import * as tandaBantu from "../src/halaman/TekaTeki/logika/tandaBantu.js";
+import * as animasiBidak from "../src/halaman/TekaTeki/papan/animasiBidak.js";
 import { tekaTeki as kamusId } from "../src/lib/terjemahan/id/tekaTeki.js";
 import { tekaTeki as kamusEn } from "../src/lib/terjemahan/en/tekaTeki.js";
 
@@ -45,7 +45,7 @@ function kompilasi(path, dependencies = {}) {
   // sudah diimpor sebagai ESM di atas, jadi cukup disuntikkan ke semua kompilasi.
   const semuaDependencies = {
     "./modeLatihan.js": pilihanMode,
-    "./Soal Rating/riwayatRating.js": riwayatRatingKosong,
+    "./rating/riwayatRating.js": riwayatRatingKosong,
     ...dependencies,
   };
   factory((id) => {
@@ -73,10 +73,10 @@ const SOAL_PANJANG = modulTekaTeki.normalisasiSoal({
 }, "skakmat");
 
 function pasangHook(tes, { daftar = DAFTAR_UJI, ...opsi } = {}) {
-  const hook = kompilasi("../src/halaman/TekaTeki/Teka-Teki/useSesiTekaTeki.js", {
+  const hook = kompilasi("../src/halaman/TekaTeki/logika/useSesiTekaTeki.js", {
     "../../../modul/tekaTeki/index.js": { ...modulTekaTeki, muatSoal: async () => daftar },
-    "../komponen/animasiBidak.js": animasiBidak,
-    "../Teka-Teki Kilat/modeKilat.js": {
+    "../papan/animasiBidak.js": animasiBidak,
+    "../kilat/modeKilat.js": {
       JUMLAH_PUKULAN: 3,
       buatAwalRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
       catatSalah: (s) => ({ ...s, strikes: s.strikes + 1, selesai: s.strikes + 1 >= 3 }),
@@ -89,7 +89,7 @@ function pasangHook(tes, { daftar = DAFTAR_UJI, ...opsi } = {}) {
       akhiriRush: (s) => ({ ...s, selesai: true }),
       simpanRekor: (s) => ({ ...s, terbaik: Math.max(s.terbaik ?? 0, s.skor ?? 0) }),
     },
-    "./modeBertahan.js": {
+    "../bertahan/modeBertahan.js": {
       KESULAN_TAMBAH: 70,
       RATING_AWAL: 600,
       JENDELA_DIATAS_TARGET: 100,
@@ -104,7 +104,7 @@ function pasangHook(tes, { daftar = DAFTAR_UJI, ...opsi } = {}) {
       daftarHasilBertahan: (s) => (Array.isArray(s?.hasil) ? s.hasil : []),
       sisaNyawa: (s) => Math.max(0, 3 - (s.nyawa ?? 0)),
     },
-    "./modeRentetan.js": {
+    "../rentetan/modeRentetan.js": {
       KESULAN_TAMBAH: 30,
       JARAK_DIBAWAH_RATING: 300,
       RATING_TARGET_MINIMUM: 600,
@@ -116,7 +116,7 @@ function pasangHook(tes, { daftar = DAFTAR_UJI, ...opsi } = {}) {
       targetRatingRentetan: (s) => s.targetRating,
       hitungTargetRentetan: (rp, n) => Math.max(600, rp - 300) + n * 30,
     },
-    "./modeHarian.js": {
+    "../harian/modeHarian.js": {
       KESULAN_TAMBAH: 100,
       RATING_TARGET_DASAR: 1400,
       buatAwalHarian: () => ({ tanggal: "2026-01-01", skor: 0, selesai: false, terbaik: 0, targetRating: 1400 }),
@@ -129,7 +129,7 @@ function pasangHook(tes, { daftar = DAFTAR_UJI, ...opsi } = {}) {
       targetRatingHarianState: (s) => s.targetRating,
       indeksHarian: () => 0,
     },
-    "./modeKesalahan.js": {
+    "../kesalahan/modeKesalahan.js": {
       buatAwalKesalahan: () => ({ daftar: [], skor: 0, selesai: false, terbaik: 0, indeks: 0 }),
       catatSalah: (s) => ({ ...s, selesai: true }),
       catatBenar: (s) => ({ ...s, skor: s.skor + 1, indeks: s.indeks + 1 }),
@@ -340,13 +340,13 @@ test("clearing the session empties history and deals a fresh puzzle; history ent
 function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
   let sumberDiminta = null;
   const muatBawaan = async (jenis) => { sumberDiminta = jenis; return daftar; };
-  const hook = kompilasi("../src/halaman/TekaTeki/Teka-Teki/useSesiTekaTeki.js", {
+  const hook = kompilasi("../src/halaman/TekaTeki/logika/useSesiTekaTeki.js", {
     "../../../modul/tekaTeki/index.js": {
       ...modulTekaTeki,
       muatSoal: muat ?? muatBawaan,
     },
-    "../komponen/animasiBidak.js": animasiBidak,
-    "../Teka-Teki Kilat/modeKilat.js": {
+    "../papan/animasiBidak.js": animasiBidak,
+    "../kilat/modeKilat.js": {
       JUMLAH_PUKULAN: 3,
       buatAwalRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
       catatSalah: (s) => ({ ...s, strikes: s.strikes + 1, selesai: s.strikes + 1 >= 3 }),
@@ -359,7 +359,7 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
       akhiriRush: (s) => ({ ...s, selesai: true }),
       simpanRekor: (s) => ({ ...s, terbaik: Math.max(s.terbaik ?? 0, s.skor ?? 0) }),
     },
-    "./modeBertahan.js": {
+    "../bertahan/modeBertahan.js": {
       KESULAN_TAMBAH: 70,
       RATING_AWAL: 600,
       JENDELA_DIATAS_TARGET: 100,
@@ -374,7 +374,7 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
       daftarHasilBertahan: (s) => (Array.isArray(s?.hasil) ? s.hasil : []),
       sisaNyawa: (s) => Math.max(0, 3 - (s.nyawa ?? 0)),
     },
-    "./modeRentetan.js": {
+    "../rentetan/modeRentetan.js": {
       KESULAN_TAMBAH: 30,
       JARAK_DIBAWAH_RATING: 300,
       RATING_TARGET_MINIMUM: 600,
@@ -386,7 +386,7 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
       targetRatingRentetan: (s) => s.targetRating,
       hitungTargetRentetan: (rp, n) => Math.max(600, rp - 300) + n * 30,
     },
-    "./modeHarian.js": {
+    "../harian/modeHarian.js": {
       KESULAN_TAMBAH: 100,
       RATING_TARGET_DASAR: 1400,
       buatAwalHarian: () => ({ tanggal: "2026-01-01", skor: 0, selesai: false, terbaik: 0, targetRating: 1400 }),
@@ -399,7 +399,7 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
       targetRatingHarianState: (s) => s.targetRating,
       indeksHarian: () => 0,
     },
-    "./modeKesalahan.js": {
+    "../kesalahan/modeKesalahan.js": {
       buatAwalKesalahan: () => ({ daftar: [], skor: 0, selesai: false, terbaik: 0, indeks: 0 }),
       catatSalah: (s) => ({ ...s, selesai: true }),
       catatBenar: (s) => ({ ...s, skor: s.skor + 1, indeks: s.indeks + 1 }),
@@ -422,22 +422,22 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
     // Layar membandingkan status soal dengan konstanta modul, bukan string lepas.
     "../../modul/tekaTeki/index.js": modulTekaTeki,
     "../Analisa/komponen/nav/PanelLayar.jsx": { default: (p) => React.createElement("div", null, p.children) },
-    "./Teka-Teki/useSesiTekaTeki.js": { default: hook },
-    "./Teka-Teki/usePreferensiTekaTeki.js": {
+    "./logika/useSesiTekaTeki.js": { default: hook },
+    "./logika/usePreferensiTekaTeki.js": {
       default: () => ({
         ratingMin: 1000, ratingMax: 1500, tema: "", progresif: false,
         sembunyiRating: false, lompatCepat: false, catatWaktu: false, ubah() {}, ...prefs,
       }),
     },
-    "./Teka-Teki/useUkuranPapan.js": { default: () => 320 },
-    "./Teka-Teki/pgnDariSoal.js": { default: () => "" },
-    "./Teka-Teki/jejakLangkah.js": { default: buatJejak },
+    "./logika/useUkuranPapan.js": { default: () => 320 },
+    "./logika/pgnDariSoal.js": { default: () => "" },
+    "./logika/jejakLangkah.js": { default: buatJejak },
     // Rating tersimpan di penyimpanan sesi; di tes ini diganti memori kosong
     // supaya layar tidak bergantung pada localStorage mesin uji.
     // Rentang dari mode: import asli dipakai agar tes melihat perilaku nyata.
-    "./Teka-Teki/modeLatihan.js": pilihanMode,
-    "./Teka-Teki/modeTekaTeki.js": modeTekaTeki,
-    "./Soal Rating/useRatingTekaTeki.js": {
+    "./logika/modeLatihan.js": pilihanMode,
+    "./logika/modeTekaTeki.js": modeTekaTeki,
+    "./rating/useRatingTekaTeki.js": {
       default: () => ({
         rating: { ...modulTekaTeki.RATING_AWAL, main: 0 },
         riwayat: [],
@@ -447,11 +447,11 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
         ratingBerlaku: modulTekaTeki.RATING_AWAL.rating,
       }),
     },
-    "./komponen/papanTekaTeki.jsx": { default: PapanStub },
+    "./papan/papanTekaTeki.jsx": { default: PapanStub },
     "./komponen/panelTekaTeki.jsx": { default: PanelStub },
     "./komponen/riwayatLangkah.jsx": { default: RiwayatStub },
-    "./Teka-Teki Kilat/layarPraRush.jsx": { default: LayarPraRushStub },
-    "./Soal Rating/PanelSoalRating.jsx": { default: PanelSoalRatingStub },
+    "./kilat/layarPraRush.jsx": { default: LayarPraRushStub },
+    "./rating/PanelSoalRating.jsx": { default: PanelSoalRatingStub },
   }).default;
   let renderer;
   return {
@@ -500,7 +500,7 @@ function documentPapanPalsu() {
 // browser: hit-testing nyata tidak diverifikasi di sini.
 function pasangPapanInteraktif(tes, { fen = new Chess().fen(), ...props } = {}) {
   const panggilan = { panah: [], petak: [], hapus: 0, selesaiSeret: [], batal: 0 };
-  const Komponen = kompilasi("../src/halaman/TekaTeki/komponen/papanInteraktif.jsx", {
+  const Komponen = kompilasi("../src/halaman/TekaTeki/papan/papanInteraktif.jsx", {
     "../../Analisa/komponen/svg/piece.jsx": { default: () => React.createElement("span") },
     "../../Analisa/komponen/pengaturan/setBidak.js": { urlBidak: () => "" },
     "../../../modul/sesi/preferensi.js": { boardThemes: [{ white: "#ebecd0", black: "#779556" }] },
@@ -937,7 +937,7 @@ const tUji = (kunci) => kunci.split(".").reduce((acc, p) => acc?.[p], {
 
 function pasangPrefs(tes, baca = {}) {
   const tulisan = [];
-  const hook = kompilasi("../src/halaman/TekaTeki/Teka-Teki/usePreferensiTekaTeki.js", {
+  const hook = kompilasi("../src/halaman/TekaTeki/logika/usePreferensiTekaTeki.js", {
     "../../../modul/sesi/preferensi.js": {
       bacaAngka: (k, d) => (k in baca ? baca[k] : d),
       bacaTeks: (k, d) => (k in baca ? baca[k] : d),
@@ -947,7 +947,7 @@ function pasangPrefs(tes, baca = {}) {
     },
     // Mode latihan adalah pengetahuan fitur ini, bukan modul bersama.
     "./modeTekaTeki.js": modeTekaTeki,
-    "../Teka-Teki Kilat/modeKilat.js": {
+    "../kilat/modeKilat.js": {
       DURASI_BAWAAN: 3,
       durasiSah: (n) => [3, 5].includes(Number(n)),
     },
@@ -1327,7 +1327,7 @@ function pasangPengaturanLayar(tes, prefsOverride = {}, temaTersedia = []) {
     "../../Analisa/komponen/pengaturan/pilihRingkas.jsx": { default: Pilih },
     "./sakelarRingkas.jsx": { default: Sakelar },
     "./rentangRating.jsx": { default: Rentang },
-    "../Teka-Teki/usePreferensiTekaTeki.js": { RATING_BAWAH: 600, RATING_ATAS: 2800 },
+    "../logika/usePreferensiTekaTeki.js": { RATING_BAWAH: 600, RATING_ATAS: 2800 },
   }).default;
   let renderer;
   act(() => { renderer = TestRenderer.create(React.createElement(Komponen, { prefs, t: tUji, temaTersedia })); });
@@ -1359,7 +1359,7 @@ function pasangDialogPromosi(tes, { onPilih, onBatal } = {}) {
   };
   const asli = globalThis.document;
   globalThis.document = lingkungan;
-  const Komponen = kompilasi("../src/halaman/TekaTeki/komponen/dialogPromosi.jsx", {
+  const Komponen = kompilasi("../src/halaman/TekaTeki/papan/dialogPromosi.jsx", {
     "../../Analisa/komponen/svg/piece.jsx": { default: () => React.createElement("span") },
     "../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
   }).default;
@@ -1715,13 +1715,13 @@ function pasangPapan(tes, { fen, terkunci = false } = {}) {
       "button", { "data-pilih": tipe, onClick: () => props.onPilih(tipe) },
     )),
     React.createElement("button", { "data-batal": true, onClick: props.onBatal }));
-  const Komponen = kompilasi("../src/halaman/TekaTeki/komponen/papanTekaTeki.jsx", {
+  const Komponen = kompilasi("../src/halaman/TekaTeki/papan/papanTekaTeki.jsx", {
     "chess.js": require("chess.js"),
     "../../../modul/sesi/preferensi.js": { ConfigContext },
     "../../Analisa/mesin/engine.js": { formatSquare: (x) => x },
     "./papanInteraktif.jsx": { default: PapanStub },
     "./dialogPromosi.jsx": { default: DialogStub },
-    "../Teka-Teki/tandaBantu.js": tandaBantu,
+    "../logika/tandaBantu.js": tandaBantu,
   }).default;
   const nilai = { boardTheme: [0], pieceSet: ["cburnett"], coordinates: ["edge"] };
   let renderer;
@@ -1904,7 +1904,7 @@ test("puzzle enters only via the Papan card; its settings live in-screen, not in
     papan.includes("onClick={() => onTekaTeki?.(mode.kunci)}"),
     "kartu mode memakai pembuka layar teka-teki dan mengirim kunci modenya",
   );
-  const daftarMode = baca("../src/halaman/TekaTeki/Teka-Teki/modeTekaTeki.js");
+  const daftarMode = baca("../src/halaman/TekaTeki/logika/modeTekaTeki.js");
   assert.ok(daftarMode.includes('kunci: "review"'), "mode review terdaftar di daftar mode");
   assert.ok(daftarMode.includes("segera: false"), "ada mode yang sudah hidup, bukan semua segera hadir");
   // Katalog & layar Pengaturan umum TIDAK memuat teka-teki (pengaturan personal fitur).
@@ -1932,29 +1932,29 @@ test("the feature keeps its own shelf: entry, components, logic, and a README", 
   for (const berkas of [
     "../src/halaman/TekaTeki/TekaTeki.jsx",
     "../src/halaman/TekaTeki/README.md",
-    "../src/halaman/TekaTeki/komponen/papanTekaTeki.jsx",
+    "../src/halaman/TekaTeki/papan/papanTekaTeki.jsx",
     "../src/halaman/TekaTeki/komponen/panelTekaTeki.jsx",
     "../src/halaman/TekaTeki/komponen/pengaturanTekaTeki.jsx",
     "../src/halaman/TekaTeki/komponen/rentangRating.jsx",
     "../src/halaman/TekaTeki/komponen/sakelarRingkas.jsx",
     "../src/halaman/TekaTeki/komponen/riwayatLangkah.jsx",
-    "../src/halaman/TekaTeki/komponen/papanInteraktif.jsx",
-    "../src/halaman/TekaTeki/komponen/dialogPromosi.jsx",
-    "../src/halaman/TekaTeki/Teka-Teki/useSesiTekaTeki.js",
-    "../src/halaman/TekaTeki/Teka-Teki/usePreferensiTekaTeki.js",
-    "../src/halaman/TekaTeki/Teka-Teki/jejakLangkah.js",
-    "../src/halaman/TekaTeki/Teka-Teki/tandaBantu.js",
-    "../src/halaman/TekaTeki/Teka-Teki/pgnDariSoal.js",
+    "../src/halaman/TekaTeki/papan/papanInteraktif.jsx",
+    "../src/halaman/TekaTeki/papan/dialogPromosi.jsx",
+    "../src/halaman/TekaTeki/logika/useSesiTekaTeki.js",
+    "../src/halaman/TekaTeki/logika/usePreferensiTekaTeki.js",
+    "../src/halaman/TekaTeki/logika/jejakLangkah.js",
+    "../src/halaman/TekaTeki/logika/tandaBantu.js",
+    "../src/halaman/TekaTeki/logika/pgnDariSoal.js",
   ]) assert.ok(baca(berkas).length > 0, berkas);
   // Papan teka-teki kini papan interaktif sendiri (diadopsi dari ChessClub):
   // pembungkus memiliki terpilih/sasaran/promosi dan meneruskan drag/klik ke sesi.
-  const papan = baca("../src/halaman/TekaTeki/komponen/papanTekaTeki.jsx");
+  const papan = baca("../src/halaman/TekaTeki/papan/papanTekaTeki.jsx");
   assert.ok(papan.includes('import PapanInteraktif from "./papanInteraktif.jsx"'), "pembungkus memakai papan interaktif");
   assert.ok(papan.includes("ConfigContext"), "tema/set bidak/koordinat dibaca dari pengaturan umum");
   assert.ok(papan.includes("onSelesaiSeret") && papan.includes("cobaLangkah"), "seret/klik diteruskan ke sesi");
   // Perilaku drag/klik ChessClub: bidak hantu, pointer capture, slop, select-none,
   // preventDefault non-sentuh, klik-kanan batal seret. Aset Maestro dipakai ulang.
-  const interaktif = baca("../src/halaman/TekaTeki/komponen/papanInteraktif.jsx");
+  const interaktif = baca("../src/halaman/TekaTeki/papan/papanInteraktif.jsx");
   assert.ok(interaktif.includes("select-none"), "papan non-seleksi teks");
   assert.ok(interaktif.includes('e.pointerType !== "touch"') && interaktif.includes("e.preventDefault()"), "preventDefault seret non-sentuh");
   assert.ok(interaktif.includes("setPointerCapture"), "pointer capture pada akar papan");
@@ -1963,11 +1963,11 @@ test("the feature keeps its own shelf: entry, components, logic, and a README", 
   assert.ok(interaktif.includes('import PieceSVG from "../../Analisa/komponen/svg/piece.jsx"'), "bidak memakai ulang PieceSVG Maestro");
   assert.ok(interaktif.includes("./animasiBidak.js"), "luncuran memakai ulang animasiBidak Maestro");
   // Aturan main tetap di modul bersama, bukan ditulis ulang di hook.
-  const hook = baca("../src/halaman/TekaTeki/Teka-Teki/useSesiTekaTeki.js");
+  const hook = baca("../src/halaman/TekaTeki/logika/useSesiTekaTeki.js");
   assert.ok(hook.includes('../../../modul/tekaTeki/index.js'));
   assert.ok(!hook.includes('from "chess.js"'), "hook tidak memanggil chess.js langsung");
   // Preferensi fitur memakai fasad penyimpanan sesi, bukan config bersama.
-  const prefs = baca("../src/halaman/TekaTeki/Teka-Teki/usePreferensiTekaTeki.js");
+  const prefs = baca("../src/halaman/TekaTeki/logika/usePreferensiTekaTeki.js");
   assert.ok(prefs.includes('../../../modul/sesi/preferensi.js'), "preferensi lewat fasad sesi");
   assert.ok(!prefs.includes("ConfigContext"), "preferensi tidak memakai config bersama");
   // Renderer grup lama di folder pengaturan Analisa sudah dihapus.
@@ -2116,7 +2116,7 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
   globalThis.document = dom.dokumen;
 
   const ConfigContext = React.createContext(null);
-  const PapanAsli = kompilasi("../src/halaman/TekaTeki/komponen/papanInteraktif.jsx", {
+  const PapanAsli = kompilasi("../src/halaman/TekaTeki/papan/papanInteraktif.jsx", {
     "../../Analisa/komponen/svg/piece.jsx": { default: () => React.createElement("span") },
     "../../Analisa/komponen/pengaturan/setBidak.js": { urlBidak: (set, kode) => `/bidak/${set}/${kode}.svg` },
     "../../../modul/sesi/preferensi.js": { boardThemes: [{ white: "#ebecd0", black: "#779556" }] },
@@ -2126,13 +2126,13 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
   const PapanSpy = (props) => { papanProps = props; return React.createElement(PapanAsli, props); };
   const DialogStub = (props) => React.createElement("div", { "data-dialog": true, "data-warna": props.warna },
     ...["q", "r", "b", "n"].map((tipe) => React.createElement("button", { "data-pilih": tipe, onClick: () => props.onPilih(tipe) })));
-  const PapanTekaTekiAsli = kompilasi("../src/halaman/TekaTeki/komponen/papanTekaTeki.jsx", {
+  const PapanTekaTekiAsli = kompilasi("../src/halaman/TekaTeki/papan/papanTekaTeki.jsx", {
     "chess.js": require("chess.js"),
     "../../../modul/sesi/preferensi.js": { ConfigContext },
     "../../Analisa/mesin/engine.js": { formatSquare: (x) => x },
     "./papanInteraktif.jsx": { default: PapanSpy },
     "./dialogPromosi.jsx": { default: DialogStub },
-    "../Teka-Teki/tandaBantu.js": tandaBantu,
+    "../logika/tandaBantu.js": tandaBantu,
   }).default;
   // Pembungkus asli dipakai apa adanya; `onLangkah` hanya dibungkus untuk
   // menangkap janji rangkaian balasan (klik papan tidak mengembalikannya).
@@ -2140,10 +2140,10 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
     ...props,
     onLangkah: (l) => { janjiMain = props.onLangkah(l); return janjiMain; },
   });
-  const hook = kompilasi("../src/halaman/TekaTeki/Teka-Teki/useSesiTekaTeki.js", {
+  const hook = kompilasi("../src/halaman/TekaTeki/logika/useSesiTekaTeki.js", {
     "../../../modul/tekaTeki/index.js": { ...modulTekaTeki, muatSoal: muat ?? (async () => daftar) },
-    "../komponen/animasiBidak.js": animasiBidak,
-    "../Teka-Teki Kilat/modeKilat.js": {
+    "../papan/animasiBidak.js": animasiBidak,
+    "../kilat/modeKilat.js": {
       JUMLAH_PUKULAN: 3,
       buatAwalRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
       catatSalah: (s) => ({ ...s, strikes: s.strikes + 1, selesai: s.strikes + 1 >= 3 }),
@@ -2156,7 +2156,7 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
       akhiriRush: (s) => ({ ...s, selesai: true }),
       simpanRekor: (s) => ({ ...s, terbaik: Math.max(s.terbaik ?? 0, s.skor ?? 0) }),
     },
-    "./modeBertahan.js": {
+    "../bertahan/modeBertahan.js": {
       KESULAN_TAMBAH: 70,
       RATING_AWAL: 600,
       JENDELA_DIATAS_TARGET: 100,
@@ -2171,7 +2171,7 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
       daftarHasilBertahan: (s) => (Array.isArray(s?.hasil) ? s.hasil : []),
       sisaNyawa: (s) => Math.max(0, 3 - (s.nyawa ?? 0)),
     },
-    "./modeRentetan.js": {
+    "../rentetan/modeRentetan.js": {
       KESULAN_TAMBAH: 30,
       JARAK_DIBAWAH_RATING: 300,
       RATING_TARGET_MINIMUM: 600,
@@ -2183,7 +2183,7 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
       targetRatingRentetan: (s) => s.targetRating,
       hitungTargetRentetan: (rp, n) => Math.max(600, rp - 300) + n * 30,
     },
-    "./modeHarian.js": {
+    "../harian/modeHarian.js": {
       KESULAN_TAMBAH: 100,
       RATING_TARGET_DASAR: 1400,
       buatAwalHarian: () => ({ tanggal: "2026-01-01", skor: 0, selesai: false, terbaik: 0, targetRating: 1400 }),
@@ -2196,7 +2196,7 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
       targetRatingHarianState: (s) => s.targetRating,
       indeksHarian: () => 0,
     },
-    "./modeKesalahan.js": {
+    "../kesalahan/modeKesalahan.js": {
       buatAwalKesalahan: () => ({ daftar: [], skor: 0, selesai: false, terbaik: 0, indeks: 0 }),
       catatSalah: (s) => ({ ...s, selesai: true }),
       catatBenar: (s) => ({ ...s, skor: s.skor + 1, indeks: s.indeks + 1 }),
@@ -2212,22 +2212,22 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
     // Layar membandingkan status soal dengan konstanta modul, bukan string lepas.
     "../../modul/tekaTeki/index.js": modulTekaTeki,
     "../Analisa/komponen/nav/PanelLayar.jsx": { default: (p) => React.createElement("div", null, p.children) },
-    "./Teka-Teki/useSesiTekaTeki.js": { default: hook },
-    "./Teka-Teki/usePreferensiTekaTeki.js": {
+    "./logika/useSesiTekaTeki.js": { default: hook },
+    "./logika/usePreferensiTekaTeki.js": {
       default: () => ({
         ratingMin: 600, ratingMax: 1500, tema: "", progresif: false,
         sembunyiRating: false, lompatCepat: false, catatWaktu: false, ubah() {}, ...prefs,
       }),
     },
-    "./Teka-Teki/useUkuranPapan.js": { default: () => KOTAK_PALSU * 8 },
-    "./Teka-Teki/pgnDariSoal.js": { default: () => "" },
-    "./Teka-Teki/jejakLangkah.js": { default: buatJejak },
+    "./logika/useUkuranPapan.js": { default: () => KOTAK_PALSU * 8 },
+    "./logika/pgnDariSoal.js": { default: () => "" },
+    "./logika/jejakLangkah.js": { default: buatJejak },
     // Rating tersimpan di penyimpanan sesi; di tes ini diganti memori kosong
     // supaya layar tidak bergantung pada localStorage mesin uji.
     // Rentang dari mode: import asli dipakai agar tes melihat perilaku nyata.
-    "./Teka-Teki/modeLatihan.js": pilihanMode,
-    "./Teka-Teki/modeTekaTeki.js": modeTekaTeki,
-    "./Soal Rating/useRatingTekaTeki.js": {
+    "./logika/modeLatihan.js": pilihanMode,
+    "./logika/modeTekaTeki.js": modeTekaTeki,
+    "./rating/useRatingTekaTeki.js": {
       default: () => ({
         rating: { ...modulTekaTeki.RATING_AWAL, main: 0 },
         riwayat: [],
@@ -2237,11 +2237,11 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
         ratingBerlaku: modulTekaTeki.RATING_AWAL.rating,
       }),
     },
-    "./komponen/papanTekaTeki.jsx": { default: PapanWrapperSpy },
+    "./papan/papanTekaTeki.jsx": { default: PapanWrapperSpy },
     "./komponen/panelTekaTeki.jsx": { default: (p) => { panelProps = p; return React.createElement("div"); } },
     "./komponen/riwayatLangkah.jsx": { default: (p) => { riwayatProps = p; return React.createElement("div"); } },
-    "./Teka-Teki Kilat/layarPraRush.jsx": { default: LayarPraRushStub },
-    "./Soal Rating/PanelSoalRating.jsx": { default: PanelSoalRatingStub },
+    "./kilat/layarPraRush.jsx": { default: LayarPraRushStub },
+    "./rating/PanelSoalRating.jsx": { default: PanelSoalRatingStub },
   }).default;
 
   const nilaiConfig = { boardTheme: [0], pieceSet: ["cburnett"], coordinates: ["edge"] };
