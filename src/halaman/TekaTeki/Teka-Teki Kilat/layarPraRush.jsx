@@ -4,6 +4,9 @@
  * Hanya presentasi; semua state (durasi, mulai) dikelola di TekaTeki.jsx.
  * jangan merubah tampilanya lagi ini sudah saya perbaiki 
  */
+import { gambar } from "../../../lib/asets.js";
+import { DURASI_KILAT } from "./modeKilat.js";
+
 export default function LayarPraRush({ t, durasiRush, onPilihDurasi, onMulai }) {
   return (
     <div className="flex-1 flex flex-col items-center justify-center bg-[#121212] text-white select-none px-6 py-10">
@@ -11,7 +14,7 @@ export default function LayarPraRush({ t, durasiRush, onPilihDurasi, onMulai }) 
         {/* Baris 1: ikon puzzle di kiri + judul & tagline */}
         <div className="flex items-center gap-4">
           <img
-            src="/images/TekaTeki/puzzle-piece.svg"
+            src={gambar("images/TekaTeki/puzzle-piece.svg")}
             alt=""
             aria-hidden="true"
             className="w-20 h-20 shrink-0 object-contain"
@@ -32,7 +35,7 @@ export default function LayarPraRush({ t, durasiRush, onPilihDurasi, onMulai }) 
             {t("tekaTeki.rush.durasiLabel")}
           </p>
           <div className="grid grid-cols-2 gap-4">
-            {[3, 5].map((menit) => {
+            {DURASI_KILAT.map((menit) => {
               const aktif = durasiRush === menit;
               const kelasDasar =
                 "group cursor-pointer rounded-lg border-2 px-6 py-5 flex flex-col items-center justify-center transition-colors duration-150 focus-within:ring-2 focus-within:ring-[#81b64c]/60";

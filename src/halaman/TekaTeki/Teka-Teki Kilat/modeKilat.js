@@ -14,7 +14,9 @@
  *
  *  Modul ini murni: semua fungsi menerima dan mengembalikan state, tidak ada
  *  state bawaan di dalamnya. Satu-satunya efek samping adalah baca/tulis skor
- *  terbaik lewat fasad penyimpanan sesi yang aman.
+ *  terbaik lewat fasad penyimpanan sesi yang aman. Rekor hanya boleh NAIK:
+ *  pemanggil mengirim skor sesi yang baru selesai (bisa di bawah rekor lama),
+ *  jadi penyimpanan selalu memakai nilai terbesar yang pernah tercapai.
  */
 
 import { bacaAngka, tulis } from "../../../modul/sesi/preferensi.js";
@@ -57,9 +59,27 @@ export function bacaRushBest(durasi = DURASI_BAWAAN) {
   return Number.isFinite(nilai) && nilai >= 0 ? Math.round(nilai) : 0;
 }
 
-/** Simpan skor terbaik untuk satu durasi. */
+/**
+ * Simpan skor terbaik untuk satu durasi. Rekor hanya boleh NAIK: nilai di bawah
+ * rekor tersimpan diabaikan. Mengembalikan rekor yang tersimpan supaya pemanggil
+ * bisa menyegarkan state panel dari satu sumber nilai.
+ */
 export function tulisRushBest(nilai, durasi = DURASI_BAWAAN) {
-  tulis(kunciRushBest(durasi), String(Math.max(0, Math.round(nilai))));
+  const terbaik = Math.max(bacaRushBest(durasi), Math.round(nilai) || 0);
+  tulis(kunciRushBest(durasi), String(terbaik));
+  return terbaik;
+}
+
+/**
+ * Rekam rekor sesi yang sudah berakhir, lalu kembalikan state dengan `terbaik`
+ * terbaru. Tanpa ini layar selesai menampilkan rekor yang dibaca saat sesi
+ * dimulai, sehingga skor terbaik baru tidak pernah terlihat.
+ */
+export function simpanRekor(state) {
+  // `state.terbaik` ikut dibandingkan: bila penyimpanan diblokir, rekor yang
+  // sudah naik di memori tidak boleh turun hanya karena bacaannya 0.
+  const terbaik = tulisRushBest(Math.max(state.skor ?? 0, state.terbaik ?? 0), state.durasi);
+  return { ...state, terbaik };
 }
 
 /**
@@ -139,12 +159,7 @@ export function akhiriRush(state, sebab = "waktu") {
  */
 export function resetRush(state) {
   const durasi = durasiSah(state?.durasi) ? Number(state.durasi) : DURASI_BAWAAN;
-  const terbaik = Math.max(
-    state?.terbaik ?? 0,
-    state?.skor ?? 0,
-    bacaRushBest(durasi),
-  );
-  tulisRushBest(terbaik, durasi);
+  const terbaik = tulisRushBest(Math.max(state?.terbaik ?? 0, state?.skor ?? 0), durasi);
   return mulaiRush({ ...state, strikes: 0, skor: 0, selesai: false, terbaik });
 }
 

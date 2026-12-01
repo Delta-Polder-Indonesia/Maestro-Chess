@@ -55,18 +55,20 @@ export default function TekaTeki({ onAnalisa }) {
     [modeAktif, rating.rating.rating, prefs],
   );
   const isRating = modeAktif?.kunci === "rating";
-  // Mode rating memakai sumber ber-rating yang ditetapkan mode. Ini menutup
-  // celah lama: pemilih sumber umum bisa memindahkannya ke "harian" yang tanpa
-  // rating, sehingga rating diam tanpa penjelasan.
-  const sumberEfektif = isRating ? (modeAktif?.sumber || "skakmat") : sumber;
+  // Mode Kilat (Rush): 3 pukulan, skor = jawaban benar, skor terbaik tersimpan.
+  // Sumbernya sama dengan Soal Rating — satu-satunya berkas berkonvensi "lawan
+  // membuka" — sehingga bidak lawan bergerak lebih dulu saat soal dibuka.
+  const isKilat = modeAktif?.kunci === "kilat";
+  // Mode yang menetapkan sumbernya sendiri tidak boleh berpindah sumber: pemilih
+  // sumber umum bisa memindahkannya ke "harian" yang tanpa rating (rating diam
+  // tanpa penjelasan) dan tanpa pembuka lawan.
+  const sumberEfektif = isRating || isKilat ? (modeAktif?.sumber || "skakmat") : sumber;
   // Id yang sudah pernah dijawab tidak dipilih lagi, kecuali pemain memilih
   // tombol "sertakan soal lama" pada keadaan kosong.
   const terpakaiTambahan = useMemo(
     () => (isRating && !sertakanSeen ? seenIds(attempts) : []),
     [isRating, sertakanSeen, attempts],
   );
-  // Mode Kilat (Rush): 3 pukulan, skor = jawaban benar, skor terbaik tersimpan.
-  const isKilat = modeAktif?.kunci === "kilat";
   // Mode Bertahan (Survival): target rating 600 + n×70, satu salah = game over.
   const isBertahan = modeAktif?.kunci === "bertahan";
   // Mode Rentetan (Streak): target max(600, rating−300)+n×30, satu salah = game over.
@@ -79,7 +81,9 @@ export default function TekaTeki({ onAnalisa }) {
   const tanggalHariIni = new Date().toISOString().slice(0, 10);
   // Pre-game Rush: layar pemilihan durasi sebelum memulai latihan Kilat.
   const [preGameRush, setPreGameRush] = useState(isKilat);
-  const [durasiRush, setDurasiRush] = useState(3);
+  // Durasi Rush adalah preferensi fitur (`puzzleRushDurasi`), bukan state layar,
+  // supaya pilihan 3/5 menit bertahan saat layar dibuka lagi.
+  const durasiRush = prefs.durasiKilat;
 
   useEffect(() => {
     setPreGameRush(isKilat);
@@ -95,8 +99,9 @@ export default function TekaTeki({ onAnalisa }) {
     terpakaiTambahan,
     kunciMuat,
     // Jendela rating melebar bertahap bila tidak ada soal pas; soal lama tetap
-    // dilewati di setiap tahap perluasan.
-    perluasRating: isRating,
+    // dilewati di setiap tahap perluasan. Kilat memakai kumpulan rating yang
+    // sama (240 soal), jadi perluasan itu juga yang menjaganya tidak kosong.
+    perluasRating: isRating || isKilat,
     ratingMin: rentang.ratingMin, ratingMax: rentang.ratingMax, tema: prefs.tema,
     progresif: rentang.progresif,
     lompatCepat: prefs.lompatCepat,
@@ -223,7 +228,7 @@ export default function TekaTeki({ onAnalisa }) {
           <LayarPraRush
             t={t}
             durasiRush={durasiRush}
-            onPilihDurasi={setDurasiRush}
+            onPilihDurasi={(menit) => prefs.ubah("durasiKilat", menit)}
             onMulai={mulaiRush}
           />
         ) : (
@@ -274,7 +279,6 @@ export default function TekaTeki({ onAnalisa }) {
                     bukaPengaturan={bukaPengaturan}
                     onTogglePengaturan={() => setBukaPengaturan((b) => !b)}
                     pilihanSumber={pilihanSumber}
-                    onDurasiKilat={setDurasiRush}
                     onAnalisa={() => onAnalisa?.(pgnDariSoal(sesi.soal))}
                   />
                   {/* Kotak status: pesan latihan + id soal */}

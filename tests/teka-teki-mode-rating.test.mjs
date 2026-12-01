@@ -125,6 +125,21 @@ test("mode tersimpan disaring: kunci asing jatuh ke mode bawaan", () => {
   assert.ok(berkas.includes('bacaTeks("puzzleMode"'), "mode dibaca dari penyimpanan preferensi");
 });
 
+test("mode Kilat memakai kumpulan Soal Rating, jadi lawan yang membuka soal", async () => {
+  const modeKilat = mode.cariMode("kilat");
+  assert.equal(modeKilat.sumber, "rating", "berkas soal yang sama dengan Soal Rating");
+  assert.equal(modeKilat.rentangDariRating, true, "jendela rating mengikuti rating pemain");
+
+  // Bukti dari berkasnya: setiap soal rating menyimpan pembuka lawan, sehingga
+  // sesi memainkan satu langkah lawan sebelum giliran pemain.
+  const mod = await import("../src/modul/tekaTeki/index.js");
+  const data = JSON.parse(readFileSync(new URL("../public/data/teka-teki-rating.json", import.meta.url), "utf8"));
+  const soal = mod.normalisasiBerkas(data, "rating");
+  assert.equal(soal.length, 240);
+  assert.ok(soal.every((s) => s.pembuka), "semua soal punya pembuka lawan");
+  assert.ok(soal.every((s) => s.pihak !== s.giliranFen), "pemain memegang pihak yang tidak jalan di FEN");
+});
+
 test("pemain berating sangat tinggi tetap mendapat soal, bukan layar kosong", async () => {
   const { readFileSync } = await import("node:fs");
   const mod = await import("../src/modul/tekaTeki/index.js");

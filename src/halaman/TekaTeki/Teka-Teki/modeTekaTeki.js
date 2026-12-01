@@ -51,6 +51,11 @@ export const MODE_TEKA_TEKI = Object.freeze([
     ikon: "kilat",
     tahap: 3,
     // Rush: 3 pukulan, skor = jawaban benar, skor terbaik tersimpan.
+    // Sumber dan rentangnya sama dengan Soal Rating: `teka-teki-rating.json`
+    // satu-satunya berkas berkonvensi "lawan membuka", jadi bidak lawan
+    // bergerak lebih dulu setiap soal baru dibuka (jeda 550 ms).
+    sumber: "rating",
+    rentangDariRating: true,
     segera: false,
   }),
   Object.freeze({
