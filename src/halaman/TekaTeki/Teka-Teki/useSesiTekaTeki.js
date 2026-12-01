@@ -761,7 +761,7 @@ export default function useSesiTekaTeki({
     setPetunjuk({ tingkat: "kosong", petak: null, panah: null });
     // Sumber rating berangkat dari FEN sebelum pembuka lawan. Jalur solusi
     // harus menyertakan pembuka itu supaya jejak/PGN sejajar dengan papan.
-    const pembuka = soal.pembuka ? [soal.pembuka] : [];
+    const pembuka = (modeRating || modeKilat) && soal.pembuka ? [soal.pembuka] : [];
     if (pembuka.length) setPembukaSelesai(true);
     let posisi = posisiAwalPemain(soal);
     setFen(posisi);
