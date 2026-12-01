@@ -293,18 +293,26 @@ tombol gigi di kepala panel membuka panel pengaturan (pola En Croissant).
   menggeser kartu lain. Mode `rentetan` (Streak):
   target max(600, ratingPemain − 300) + n×30 naik tiap soal benar, satu jawaban
   salah = game over, skor terbaik disimpan (`logika/modeRentetan.js`).
-  Panel menunjukkan skor/target/terbaik alih-alih akurasi/streak saat mode
-  ini aktif. Mode `harian` (Daily): satu soal per hari berdasarkan tanggal
+  Panelnya sengaja ringkas mengikuti layar Streak `PuzzleRush.tsx` open-chess:
+  judul + terbaik, skor besar, satu blok status, lalu layar akhir dengan satu
+  tombol Main lagi — tanpa pemilih sumber, kartu statistik, toolbar, petunjuk,
+  atau lihat solusi. Mode `harian` (Daily): satu soal per hari berdasarkan tanggal
   kalender, target 1400 + (hariDalamTahun % 8) × 100, tidak menggerakkan rating
   Glicko-2 karena soal harian tidak punya rating
-  (`logika/modeHarian.js`). Panel menunjukkan skor/target/terbaik alih-alih
-  akurasi/streak saat mode ini aktif. Mode `kesalahan` (My Mistakes): pemain
+  (`logika/modeHarian.js`). Panelnya ringkas mengikuti `PuzzleRated` mode daily
+  open-chess: judul + terbaik, satu blok status, lalu Petunjuk/Lihat solusi saat
+  bermain dan Main lagi/Analisa posisi setelah soal hari ini dijawab — tanpa
+  kartu statistik, toolbar, pemilih sumber, atau baris rating. Mode `kesalahan` (My Mistakes): pemain
   melihat posisi 2 ply sebelum kesalahan lama mereka dan harus mencari langkah
-  terbaik — bukan mengulangi kesalahan. Entri diambil dari `puzzleKesalahan`
-  di penyimpanan lokal; satu jawaban salah = game over, skor = jumlah kesalahan
-  yang berhasil dikoreksi, skor terbaik disimpan
-  (`logika/modeKesalahan.js`). Panel menunjukkan skor/terbaik/jumlah entri
-  alih-alih akurasi/streak saat mode ini aktif. Mode lain memakai rentang
+  terbaik — bukan mengulangi kesalahan. Entri dibangun dari riwayat Soal Rating
+  (`puzzleAttempts`): soal yang dijawab salah menyimpan momen FEN sebelum
+  langkah + langkah yang seharusnya; satu jawaban salah = game over, skor =
+  jumlah kesalahan yang berhasil dikoreksi, skor terbaik disimpan
+  (`logika/modeKesalahan.js`). Panelnya ringkas mengikuti `PuzzleMistakes.tsx`
+  open-chess: judul + kemajuan `n / N`, satu blok status, lalu Petunjuk/Lihat
+  solusi saat bermain, Soal berikutnya/Ulangi soal setelah dikoreksi, dan Main
+  lagi saat latihan berakhir — tanpa kartu statistik, toolbar, atau pemilih
+  sumber. Mode lain memakai rentang
   tersimpan seperti biasa, dan pengaturan di dalam layar tetap bisa menimpa
   pilihan mode.
 - **Tahap 2 (rating Glicko-2)** (selesai): rating pemain dihitung dengan

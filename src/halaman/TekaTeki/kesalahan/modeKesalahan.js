@@ -2,49 +2,27 @@
  * Logika murni mode Kesalahan (My Mistakes) — tidak menyentuh React maupun DOM.
  *
  * ATURAN KESALAHAN
- *  Pemain melihat posisi dari kesalahan lama mereka (FEN 2 ply sebelum
- *  kesalahan terjadi) dan harus mencari langkah terbaik — bukan mengulangi
- *  kesalahan yang pernah dilakukan. Satu jawaban salah mengakhiri latihan
- *  (game over). Skor = jumlah kesalahan yang berhasil dikoreksi. Skor terbaik
- *  disimpan ke penyimpanan perangkat.
+ *  Pemain melihat posisi dari kesalahan lama mereka dan harus mencari langkah
+ *  terbaik — bukan mengulangi kesalahan yang pernah dilakukan. Satu jawaban salah
+ *  mengakhiri latihan (game over). Skor = jumlah kesalahan yang berhasil
+ *  dikoreksi. Skor terbaik disimpan ke penyimpanan perangkat.
  *
- *  Setiap entri kesalahan: { id, fen, langkah (kesalahan yang pernah dilakukan),
- *  langkahTerbaik (langkah yang seharusnya), tanggal }.
- *  Data dimuat dari penyimpanan lokal (`puzzleKesalahan`). Belum ada pipeline
- *  deteksi kesalahan otomatis, jadi entri awal kosong dan mode menampilkan
- *  pesan kosong bila belum ada yang dicatat.
+ *  Entri TIDAK LAGI dibaca dari kunci `puzzleKesalahan` yang tidak pernah
+ *  ditulis siapa pun (dulu fitur ini selalu kosong walau berlabel "Versi Beta").
+ *  Entri dibangun dari riwayat "Soal Rating" (`puzzleAttempts`): setiap soal
+ *  rating yang dijawab salah menyimpan `momen` — FEN sebelum langkah pemain,
+ *  langkah yang dicoba, dan langkah yang seharusnya. Jadi daftar kesalahan
+ *  benar-benar berisi kesalahan pemain sendiri, tanpa pipeline terpisah.
+ *
+ *  Setiap entri: { id, fen, langkah (kesalahan, UCI), langkahTerbaik, tanggal }.
  *
  *  Modul ini murni: semua fungsi menerima dan mengembalikan state.
  */
-
 import { bacaAngka, tulis } from "../../../modul/sesi/preferensi.js";
-
-/** Kunci penyimpanan entri kesalahan pemain. */
-const KUNCI_KESALAHAN = "puzzleKesalahan";
+import { bacaAttempts } from "../rating/riwayatRating.js";
 
 /** Kunci penyimpanan skor terbaik Kesalahan. */
 const KUNCI_KESALAHAN_TERBAIK = "puzzleKesalahanBest";
-
-/** Baca entri kesalahan dari penyimpanan. */
-export function bacaKesalahan() {
-  try {
-    const mentah = localStorage.getItem(KUNCI_KESALAHAN);
-    if (!mentah) return [];
-    const daftar = JSON.parse(mentah);
-    return Array.isArray(daftar) ? daftar : [];
-  } catch {
-    return [];
-  }
-}
-
-/** Simpan entri kesalahan ke penyimpanan. */
-export function tulisKesalahan(daftar) {
-  try {
-    localStorage.setItem(KUNCI_KESALAHAN, JSON.stringify(daftar));
-  } catch {
-    // localStorage diblokir: entri tidak tersimpan, mode tetap berjalan
-  }
-}
 
 /** Baca skor terbaik Kesalahan dari penyimpanan sesi. */
 export function bacaKesalahanBest() {
@@ -52,9 +30,37 @@ export function bacaKesalahanBest() {
   return Number.isFinite(nilai) && nilai >= 0 ? Math.round(nilai) : 0;
 }
 
-/** Simpan skor terbaik Kesalahan. */
+/** Simpan skor terbaik Kesalahan. Rekor hanya boleh naik. */
 export function tulisKesalahanBest(nilai) {
-  tulis(KUNCI_KESALAHAN_TERBAIK, String(Math.max(0, Math.round(nilai))));
+  const terbaik = Math.max(bacaKesalahanBest(), Math.round(nilai) || 0);
+  tulis(KUNCI_KESALAHAN_TERBAIK, String(terbaik));
+  return terbaik;
+}
+
+/**
+ * Entri kesalahan dari riwayat Soal Rating: hanya soal yang dijawab salah dan
+ * menyimpan `momen`. Satu entri per id (riwayat menyimpan yang terbaru di depan)
+ * supaya kesalahan yang sama tidak tampil dua kali.
+ *
+ * `baca` bisa disuntik untuk uji; bawaan membaca riwayat Soal Rating.
+ */
+export function bacaKesalahan(baca = bacaAttempts) {
+  const hasil = [];
+  const sudah = new Set();
+  for (const entri of baca() ?? []) {
+    if (!entri || entri.benar || sudah.has(entri.id) || !entri.momen) continue;
+    const { fen, salah, benar } = entri.momen;
+    if (!fen || !salah || !benar) continue;
+    sudah.add(entri.id);
+    hasil.push({
+      id: entri.id,
+      fen,
+      langkah: salah,
+      langkahTerbaik: benar,
+      tanggal: entri.waktuTanda > 0 ? new Date(entri.waktuTanda).toISOString().slice(0, 10) : null,
+    });
+  }
+  return hasil;
 }
 
 /** State awal Kesalahan. */
@@ -91,8 +97,7 @@ export function catatSalah(state) {
  * Mengembalikan state baru (tidak mutasi).
  */
 export function resetKesalahan(state) {
-  const terbaik = Math.max(state.terbaik, state.skor);
-  tulisKesalahanBest(terbaik);
+  const terbaik = tulisKesalahanBest(Math.max(state.terbaik ?? 0, state.skor ?? 0));
   return {
     daftar: bacaKesalahan(),
     skor: 0,

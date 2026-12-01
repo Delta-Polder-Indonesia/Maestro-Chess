@@ -78,7 +78,13 @@ export const MODE_TEKA_TEKI = Object.freeze([
     kunci: "rentetan",
     ikon: "rentetan",
     tahap: 5,
-    // Rentetan: target max(600, rating−300)+n×30, satu salah = game over, skor terbaik tersimpan.
+    // Rentetan: target max(600, rating−300)+n×30, satu salah = game over, skor
+    // terbaik tersimpan. Sumber dan rentangnya HARUS sama dengan skala target:
+    // soal diambil dari kumpulan rating di sekitar rating pemain (pola Streak
+    // open-chess), bukan dari kolam skakmat dengan jendela 1000–1500 yang
+    // membuat target dan kesulitan soal tidak nyambung.
+    sumber: "rating",
+    rentangDariRating: true,
     segera: false,
     beta: true,
   }),
@@ -87,6 +93,10 @@ export const MODE_TEKA_TEKI = Object.freeze([
     ikon: "harian",
     tahap: 6,
     // Harian: satu soal per hari berdasarkan tanggal kalender, tidak ada rating.
+    // Sumbernya snapshot `teka-teki-harian/<tahun>.json`, satu-satunya kolam
+    // yang punya kolom `tanggal`; tanpa ini soal harian diambil dari kolam
+    // skakmat dan tanggal di panel tidak pernah cocok.
+    sumber: "harian",
     segera: false,
     beta: true,
   }),

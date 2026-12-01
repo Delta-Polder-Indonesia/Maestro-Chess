@@ -18,6 +18,31 @@ export const KUNCI_ATTEMPT = "puzzleAttempts";
 /** Batas penyimpanan: cukup untuk riwayat tampilan + anti-ulang yang wajar. */
 export const MAKS_ATTEMPT = 200;
 
+/** Langkah baku dari data tersimpan; null bila bentuknya rusak. */
+function normalisasiLangkah(mentah) {
+  if (!mentah || typeof mentah !== "object") return null;
+  const from = typeof mentah.from === "string" ? mentah.from : "";
+  const to = typeof mentah.to === "string" ? mentah.to : "";
+  if (!from || !to) return null;
+  const langkah = { from, to };
+  if (typeof mentah.promotion === "string") langkah.promotion = mentah.promotion;
+  return langkah;
+}
+
+/**
+ * Momen kegagalan: FEN sebelum langkah pemain, langkah yang dicoba (UCI), dan
+ * langkah yang seharusnya. Mode Kesalahan membangun soalnya dari momen ini,
+ * jadi kesalahan yang disimpan adalah langkah yang BENAR-BENAR dimainkan.
+ */
+function normalisasiMomen(mentah) {
+  if (!mentah || typeof mentah !== "object") return null;
+  const fen = typeof mentah.fen === "string" ? mentah.fen : "";
+  const salah = typeof mentah.salah === "string" ? mentah.salah : "";
+  const benar = normalisasiLangkah(mentah.benar);
+  if (!fen || !salah || !benar) return null;
+  return { fen, salah, benar };
+}
+
 /** Baca riwayat; data rusak jatuh ke daftar kosong, bukan melempar. */
 export function bacaAttempts(baca = bacaTeks) {
   const mentah = baca(KUNCI_ATTEMPT, "");
@@ -36,6 +61,8 @@ export function bacaAttempts(baca = bacaTeks) {
         ratingAfter: Number.isFinite(Number(entri.ratingAfter)) ? Number(entri.ratingAfter) : null,
         waktu: Number.isFinite(Number(entri.waktu)) ? Number(entri.waktu) : 0,
         waktuTanda: Number.isFinite(Number(entri.waktuTanda)) ? Number(entri.waktuTanda) : 0,
+        // Entri lama tidak punya field ini: null, bukan objek setengah jadi.
+        momen: normalisasiMomen(entri.momen),
       }));
   } catch {
     return [];

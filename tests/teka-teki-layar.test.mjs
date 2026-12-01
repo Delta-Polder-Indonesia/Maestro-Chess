@@ -128,6 +128,13 @@ function pasangHook(tes, { daftar = DAFTAR_UJI, ...opsi } = {}) {
       hariDalamTahun: () => 1,
       targetRatingHarianState: (s) => s.targetRating,
       indeksHarian: () => 0,
+      // Mode Harian memilih soal menurut tanggal lewat fungsi murni modul;
+      // tiruan ini cukup mengikuti kontraknya (cocok tanggal → bukan cadangan).
+      pilihSoalHarian: (kolam, tanggal) => {
+        const cocok = kolam.find((s) => s.tanggal === tanggal);
+        const soal = cocok ?? kolam[0] ?? null;
+        return soal ? { soal, cadangan: !cocok } : null;
+      },
     },
     "../kesalahan/modeKesalahan.js": {
       buatAwalKesalahan: () => ({ daftar: [], skor: 0, selesai: false, terbaik: 0, indeks: 0 }),
@@ -398,6 +405,13 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
       hariDalamTahun: () => 1,
       targetRatingHarianState: (s) => s.targetRating,
       indeksHarian: () => 0,
+      // Mode Harian memilih soal menurut tanggal lewat fungsi murni modul;
+      // tiruan ini cukup mengikuti kontraknya (cocok tanggal → bukan cadangan).
+      pilihSoalHarian: (kolam, tanggal) => {
+        const cocok = kolam.find((s) => s.tanggal === tanggal);
+        const soal = cocok ?? kolam[0] ?? null;
+        return soal ? { soal, cadangan: !cocok } : null;
+      },
     },
     "../kesalahan/modeKesalahan.js": {
       buatAwalKesalahan: () => ({ daftar: [], skor: 0, selesai: false, terbaik: 0, indeks: 0 }),
@@ -2195,6 +2209,13 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
       hariDalamTahun: () => 1,
       targetRatingHarianState: (s) => s.targetRating,
       indeksHarian: () => 0,
+      // Mode Harian memilih soal menurut tanggal lewat fungsi murni modul;
+      // tiruan ini cukup mengikuti kontraknya (cocok tanggal → bukan cadangan).
+      pilihSoalHarian: (kolam, tanggal) => {
+        const cocok = kolam.find((s) => s.tanggal === tanggal);
+        const soal = cocok ?? kolam[0] ?? null;
+        return soal ? { soal, cadangan: !cocok } : null;
+      },
     },
     "../kesalahan/modeKesalahan.js": {
       buatAwalKesalahan: () => ({ daftar: [], skor: 0, selesai: false, terbaik: 0, indeks: 0 }),
@@ -2744,4 +2765,73 @@ test("animasi 14: dua klik cepat tidak menumpuk rangkaian dan petunjuk tidak men
   assert.equal(layar.mulai().length, jumlah + 1);
   assert.equal(layar.puncakAktif(), 1);
   assert.equal(layar.aktif(), 0);
+});
+
+test("mengganti mode memuat ulang sesi meski sumbernya tetap sama", async (tes) => {
+  // Layar Teka-Teki tetap terpasang saat pemain kembali ke beranda Papan
+  // (areaKerja menandai panel dengan `hidden`, bukan melepasnya). Rentetan,
+  // Harian, dan Kesalahan tidak mengganti `sumber`, jadi tanpa mode sebagai
+  // dependensi sesi lama tetap tampil berlabel mode baru.
+  const sesi = pasangHook(tes, { modeKesalahan: true });
+  let keadaan = await sesi.mount();
+  assert.equal(keadaan.soal, null, "sesi Kesalahan kosong selama belum ada kesalahan");
+  assert.equal(keadaan.pesan, "kosong");
+
+  keadaan = await sesi.ubah({ modeKesalahan: false });
+  assert.ok(keadaan.soal, "sesi biasa dimuat setelah mode berganti");
+  assert.equal(keadaan.pesan, "");
+  sesi.unmount();
+});
+
+test("soal harian tidak membuka soal baru setelah dijawab", async (tes) => {
+  // Harian satu soal per hari: sesudah dijawab papan harus menunggu tombol
+  // "Main lagi". Tanpa pengecualian, lanjut otomatis membuka ulang soal hari
+  // yang sama dan menambah entri riwayat duplikat.
+  const sesi = pasangHook(tes, {
+    modeHarian: true, tanggalHarian: "2026-01-01", lompatCepat: true,
+  });
+  let keadaan = await sesi.mount();
+  const soalAwal = keadaan.soal;
+  assert.ok(soalAwal, "soal harian dimuat");
+  assert.equal(keadaan.harian.selesai, false);
+
+  keadaan = await sesi.jalankan((kini) => kini.mainkan({ from: "e1", to: "e8" }));
+  assert.equal(keadaan.status, modulTekaTeki.STATUS_SOAL.BENAR);
+  assert.equal(keadaan.harian.selesai, true);
+  assert.equal(keadaan.belumSelesai, false, "papan terkunci setelah soal hari ini dijawab");
+  assert.equal(keadaan.riwayat.length, 1, "tidak ada soal baru otomatis");
+  assert.equal(keadaan.soal, soalAwal, "soal hari ini tetap ditampilkan");
+  sesi.unmount();
+});
+
+test("Harian memilih soal bertanggal dan menandai pemilihan cadangan", async (tes) => {
+  const bertanggal = [{ ...DAFTAR_UJI[0], tanggal: "2026-01-01" }, DAFTAR_UJI[1]];
+  let sesi = pasangHook(tes, { daftar: bertanggal, modeHarian: true, tanggalHarian: "2026-01-01" });
+  let keadaan = await sesi.mount();
+  assert.equal(keadaan.soal.id, bertanggal[0].id, "soal yang tanggalnya cocok yang dipilih");
+  assert.equal(keadaan.harianCadangan, false, "bukan soal cadangan");
+  sesi.unmount();
+
+  sesi = pasangHook(tes, { daftar: bertanggal, modeHarian: true, tanggalHarian: "2026-05-05" });
+  keadaan = await sesi.mount();
+  assert.ok(keadaan.soal, "tanggal tanpa entri tetap mendapat soal");
+  assert.equal(keadaan.harianCadangan, true, "pemilihan cadangan ditandai untuk panel");
+  sesi.unmount();
+});
+
+test("pewaktu 200 ms tidak dipasang di mode yang tidak menampilkan waktu", async (tes) => {
+  const interval = pasangPenghitungInterval(tes);
+  const mode = ["modeHarian", "modeRentetan", "modeBertahan"];
+  for (const kunci of mode) {
+    const sesi = pasangHook(tes, {
+      catatWaktu: true,
+      [kunci]: true,
+      ...(kunci === "modeHarian" ? { tanggalHarian: "2026-01-01" } : {}),
+    });
+    const keadaan = await sesi.mount();
+    assert.ok(keadaan.soal, `soal ${kunci} dimuat`);
+    assert.equal(keadaan.waktu, 0, `waktu tidak berjalan di ${kunci}`);
+    assert.equal(interval.size, 0, `tidak ada detak pewaktu di ${kunci}`);
+    sesi.unmount();
+  }
 });
