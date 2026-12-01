@@ -86,7 +86,7 @@ bidak/koordinat dari ConfigContext (Pengaturan umum); aturan main tetap di sesi.
 | Wilayah | Isi |
 | --- | --- |
 | Kiri | Papan persegi, orientasi mengikuti pihak pemain |
-| Kanan atas | Pemilih sumber + **sampah** (bersihkan sesi) + **gigi** (pengaturan buka/tutup di tempat), empat kartu statistik mono **Rating/Waktu/Akurasi/Rantai** (rantai berikon api); mode **Kilat** menampilkan **Skor/Pukulan/Terbaik/Rating** alih-alih, tema soal, toolbar (soal baru · analisa posisi · ulangi soal), tombol **Petunjuk** dan **Lihat solusi** |
+| Kanan atas | Panel mode. Pola seragam: judul + **gigi** (buka/tutup pengaturan) + satu blok status + deretan tombol yang dipakai. Mode Review menambahkan satu baris angka ringkas **Rating/Waktu/Akurasi/Rantai**, baris rating pemain, chip tema soal, dan tombol **Petunjuk · Lihat solusi · Soal baru · Analisa posisi · Ulangi soal**; pemilih sumber dan **sampah** (bersihkan sesi) tinggal di dalam panel gigi bersama rentang/tema/sakelar. Mode Kilat menampilkan skor + jam + pukulan, mode Bertahan/Rentetan/Harian/Kesalahan mengikuti panel minimalnya sendiri |
 | Kanan bawah | Kotak status (pesan + id soal), daftar langkah SAN yang bisa diklik untuk meninjau posisi, baris navigasi **« ‹ › »** |
 
 Kolom kanan dapat digulir; meninjau langkah lama mengunci papan sampai kembali

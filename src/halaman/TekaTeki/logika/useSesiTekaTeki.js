@@ -50,6 +50,7 @@ import {
   buatAwalKesalahan, catatBenar as catatBenarKesalahan, catatSalah as catatSalahKesalahan,
   resetKesalahan, kesalahanSaatIni,
 } from "../kesalahan/modeKesalahan.js";
+import { bacaSesiTersimpan, tulisSesiTersimpan, hapusSesiTersimpan } from "./sesiTersimpan.js";
 
 const JEDA_SOLUSI = 450;
 // Waktu tunggu khas Rated puzzles `usePuzzle.ts`: 550 ms sebelum pembuka lawan,
@@ -77,6 +78,9 @@ export default function useSesiTekaTeki({
   // mengubah saringan berlaku untuk soal BERIKUTNYA, sedangkan menaikkan
   // kunci ini memulai sesi baru (mis. setelah soal lama ingin disertakan).
   terpakaiTambahan = [], kunciMuat = 0, perluasRating = false,
+  // Pemulihan sesi hanya aktif bila layar memintanya: tes sesi lain tidak
+  // boleh mewarisi sesi tersimpan dari pemasangan sebelumnya.
+  pulihkanSesi = false,
 } = {}) {
   const [daftar, setDaftar] = useState([]);
   const [memuat, setMemuat] = useState(true);
@@ -275,7 +279,7 @@ export default function useSesiTekaTeki({
     setMulai(null);
   }, [batalkanBalasan, batalkanLanjut]);
 
-  const bukaSoal = useCallback((dipilih, entri = null) => {
+  const bukaSoal = useCallback((dipilih, entri = null, lanjutan = null) => {
     batalSolusi.current?.abort?.();
     batalkanBalasan();
     batalkanLanjut();
@@ -304,6 +308,18 @@ export default function useSesiTekaTeki({
     // Mode rating menunda pewaktu sampai pembuka lawan selesai dimainkan.
     setMulai(catatWaktuSoal && statusEntri === STATUS_SOAL.BELUM && !adaPembuka ? Date.now() : null);
     setJalurSelesai(statusEntri === STATUS_SOAL.BENAR);
+    // Pulihkan sesi tersimpan: jalur yang sudah dimainkan diterapkan ulang pada
+    // FEN soal, jadi papan kembali ke posisi terakhir yang ditinggalkan tanpa
+    // memutar ulang animasi pembuka lawan.
+    if (lanjutan && lanjutan.indeks > 0 && lanjutan.langkahNyata.length) {
+      let posisi = dipilih.fen;
+      for (const langkahLalu of lanjutan.langkahNyata) posisi = terapkanLangkah(posisi, langkahLalu);
+      setFen(posisi);
+      setIndeks(lanjutan.indeks);
+      setLangkahNyata(lanjutan.langkahNyata);
+      setPembukaSelesai(Boolean(dipilih.pembuka));
+      return;
+    }
     if (!adaPembuka) return;
     const pengendali = new AbortController();
     batalBalasan.current = pengendali;
@@ -451,7 +467,8 @@ export default function useSesiTekaTeki({
         setRiwayat([entri]);
         riwayatRef.current = [entri];
         setAktif(0);
-        bukaSoal(pilihan.soal, entri);
+        const tersimpanHarian = pulihkanSesi ? bacaSesiTersimpan(sumber) : null;
+        bukaSoal(pilihan.soal, entri, tersimpanHarian?.soalId === pilihan.soal.id ? tersimpanHarian : null);
         return;
       }
       // Tema dinilai terhadap sumber yang baru dimuat, bukan kolam sebelumnya.
@@ -468,7 +485,10 @@ export default function useSesiTekaTeki({
       setRiwayat([entri]);
       riwayatRef.current = [entri];
       setAktif(0);
-      bukaSoal(dipilih, entri);
+      // Sesi tersimpan dipulihkan hanya bila sumber dan soalnya sama, sehingga
+      // membuka tab baru melanjutkan soal yang sama, bukan soal lain.
+      const tersimpan = pulihkanSesi ? bacaSesiTersimpan(sumber) : null;
+      bukaSoal(dipilih, entri, tersimpan?.soalId === dipilih.id ? tersimpan : null);
     });
     return () => { hidup = false; batalSolusi.current?.abort?.(); };
     // Saringan sengaja tidak menjadi dependensi: mengubah rating/tema berlaku
@@ -519,6 +539,14 @@ export default function useSesiTekaTeki({
     const id = setInterval(() => setWaktu(terekam.current + (Date.now() - mulai)), 200);
     return () => clearInterval(id);
   }, [catatWaktuSoal, belumSelesai, mulai]);
+
+  // Simpan sesi berjalan supaya soal yang sedang dikerjakan tidak hilang saat
+  // tab ditutup/dibuka ulang. Status ikut disimpan: soal yang sudah dijawab
+  // tidak boleh muncul lagi sebagai sesi berjalan.
+  useEffect(() => {
+    if (!pulihkanSesi || !soal || !sumber) return;
+    tulisSesiTersimpan({ sumber, soalId: soal.id, indeks, langkahNyata, status });
+  }, [pulihkanSesi, sumber, soal, indeks, langkahNyata, status]);
 
   // Jam Kilat: SATU deadline untuk seluruh sesi, dihitung ulang dari
   // `Date.now()` pada setiap tick. Ganti soal / jeda animasi / pencatatan waktu
@@ -875,6 +903,8 @@ export default function useSesiTekaTeki({
     balasanBerjalan, batalkanLanjut, tandai, soalBaru, daftar]);
 
   const bersihkanSesi = useCallback(() => {
+    // Pemain meminta sesi baru: sesi tersimpan ikut dilupakan.
+    hapusSesiTersimpan();
     batalSolusi.current?.abort?.();
     // `soalBaru` kembali lebih awal bila kolam kosong, jadi rangkaian balasan
     // dibatalkan di sini juga — bukan hanya lewat bukaSoal/kosongkanSesi.

@@ -128,6 +128,8 @@ export default function TekaTeki({ onAnalisa }) {
     modeRating: isRating,
     tanggalHarian: isHarian ? tanggalHariIni : "",
     ratingPemain: rating.rating.rating,
+    // Soal yang sedang dikerjakan bertahan saat tab ditutup/dibuka ulang.
+    pulihkanSesi: true,
   });
   const pilihanSumber = useMemo(() => [
     { id: "skakmat", label: t("tekaTeki.sumber.skakmat") },

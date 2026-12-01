@@ -33,6 +33,26 @@ const riwayatRatingKosong = {
   seenIds: () => [],
 };
 
+// Penyimpanan sesi tiruan: satu slot di memori, cukup untuk menguji pemulihan
+// antar pemasangan (mount) di proses tes yang sama.
+const sesiTersimpanTiruan = (() => {
+  let isi = "";
+  return {
+    bacaSesiTersimpan(sumber) {
+      try {
+        const data = JSON.parse(isi);
+        if (!data || data.sumber !== sumber || !data.soalId || data.status !== "belum") return null;
+        return { soalId: data.soalId, indeks: data.indeks, langkahNyata: data.langkahNyata };
+      } catch {
+        return null;
+      }
+    },
+    tulisSesiTersimpan(data) { isi = JSON.stringify(data); },
+    hapusSesiTersimpan() { isi = ""; },
+    _kosongkan() { isi = ""; },
+  };
+})();
+
 function kompilasi(path, dependencies = {}) {
   const filename = new URL(path, import.meta.url);
   const out = ts.transpileModule(readFileSync(filename, "utf8"), {
@@ -46,6 +66,7 @@ function kompilasi(path, dependencies = {}) {
   const semuaDependencies = {
     "./modeLatihan.js": pilihanMode,
     "./rating/riwayatRating.js": riwayatRatingKosong,
+    "./sesiTersimpan.js": sesiTersimpanTiruan,
     ...dependencies,
   };
   factory((id) => {
@@ -1934,7 +1955,7 @@ test("puzzle enters only via the Papan card; its settings live in-screen, not in
     assert.ok(!provider.includes(kunci), `${kunci} tidak lagi di config bersama`);
   }
   // Pengaturan latihan hidup di dalam layar: tombol gigi + panel buka/tutup.
-  const panel = baca("../src/halaman/TekaTeki/komponen/komponenPanelUmum.jsx");
+  const panel = baca("../src/halaman/TekaTeki/biasa/PanelTekaTekiBiasa.jsx");
   assert.ok(panel.includes("onTogglePengaturan"), "panel punya tombol gigi buka/tutup");
   assert.ok(panel.includes("<PengaturanTekaTeki"), "panel merender pengaturan di tempat");
   const entri = baca("../src/halaman/TekaTeki/TekaTeki.jsx");
@@ -2116,6 +2137,9 @@ function domAnimasi({ bacaFen, bacaOrientasi, log, aktif, puncak }) {
 
 // Layar nyata + papan nyata; hanya panel/riwayat/i18n/prefs yang dipalsukan.
 function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, jam } = {}) {
+  // Layar nyata meminta pemulihan sesi; tes animasi harus mulai dari papan
+  // bersih, jadi sesi tersimpan dari tes sebelumnya dibuang lebih dulu.
+  sesiTersimpanTiruan._kosongkan();
   const log = [];
   const aktif = new Set();
   const puncak = { nilai: 0 };
@@ -2157,6 +2181,9 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
   const hook = kompilasi("../src/halaman/TekaTeki/logika/useSesiTekaTeki.js", {
     "../../../modul/tekaTeki/index.js": { ...modulTekaTeki, muatSoal: muat ?? (async () => daftar) },
     "../papan/animasiBidak.js": animasiBidak,
+    // Tes animasi tidak menguji pemulihan sesi; tiruan ini mencegah pemulihan
+    // dari penyimpanan nyata antar tes.
+    "./sesiTersimpan.js": sesiTersimpanTiruan,
     "../kilat/modeKilat.js": {
       JUMLAH_PUKULAN: 3,
       buatAwalRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
@@ -2817,6 +2844,29 @@ test("Harian memilih soal bertanggal dan menandai pemilihan cadangan", async (te
   assert.ok(keadaan.soal, "tanggal tanpa entri tetap mendapat soal");
   assert.equal(keadaan.harianCadangan, true, "pemilihan cadangan ditandai untuk panel");
   sesi.unmount();
+});
+
+test("sesi yang sedang dikerjakan dipulihkan saat layar dibuka lagi", async (tes) => {
+  sesiTersimpanTiruan._kosongkan();
+  const opsi = { daftar: [SOAL_PANJANG], ratingMin: 600, ratingMax: 650, pulihkanSesi: true };
+  const pertama = pasangHook(tes, opsi);
+  const keadaanAwal = await pertama.mount();
+  assert.equal(keadaanAwal.soal.id, SOAL_PANJANG.id);
+  assert.equal(keadaanAwal.indeks, 0);
+  const sesudah = await pertama.jalankan((sesi) => sesi.mainkan({ from: "d8", to: "d1" }));
+  assert.ok(sesudah.indeks >= 1, "langkah pertama tercatat");
+  const fenDitinggal = sesudah.fen;
+  const indeksDitinggal = sesudah.indeks;
+  pertama.unmount();
+
+  const kedua = pasangHook(tes, opsi);
+  const keadaanPulih = await kedua.mount();
+  assert.equal(keadaanPulih.soal.id, SOAL_PANJANG.id, "soal yang sama dibuka lagi");
+  assert.equal(keadaanPulih.indeks, indeksDitinggal, "indeks langkah dipulihkan");
+  assert.equal(keadaanPulih.fen, fenDitinggal, "papan kembali ke posisi terakhir");
+  assert.deepEqual(keadaanPulih.langkahNyata.length, sesudah.langkahNyata.length);
+  kedua.unmount();
+  sesiTersimpanTiruan._kosongkan();
 });
 
 test("pewaktu 200 ms tidak dipasang di mode yang tidak menampilkan waktu", async (tes) => {
