@@ -83,6 +83,11 @@ function pasangHook(tes, { daftar = DAFTAR_UJI, ...opsi } = {}) {
       catatBenar: (s) => ({ ...s, skor: s.skor + 1 }),
       resetRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
       sisaPukulan: () => 3,
+      // Sisa permukaan modul yang dipakai jalur sesi Rush; sesi Kilat tidak
+      // dijalankan di tes layar ini, jadi cukup bentuk yang setara.
+      DURASI_BAWAAN: 3,
+      akhiriRush: (s) => ({ ...s, selesai: true }),
+      simpanRekor: (s) => ({ ...s, terbaik: Math.max(s.terbaik ?? 0, s.skor ?? 0) }),
     },
     "./modeBertahan.js": {
       JUMLAH_PUKULAN: 3,
@@ -337,10 +342,12 @@ test("clearing the session empties history and deals a fresh puzzle; history ent
 // panel di-stub agar props yang diterima layar bisa diperiksa. Dipakai uji
 // sorotan langkah, penguncian saat memuat, dan pergantian sumber.
 function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
+  let sumberDiminta = null;
+  const muatBawaan = async (jenis) => { sumberDiminta = jenis; return daftar; };
   const hook = kompilasi("../src/halaman/TekaTeki/Teka-Teki/useSesiTekaTeki.js", {
     "../../../modul/tekaTeki/index.js": {
       ...modulTekaTeki,
-      muatSoal: muat ?? (async () => daftar),
+      muatSoal: muat ?? muatBawaan,
     },
     "../komponen/animasiBidak.js": animasiBidak,
     "../Teka-Teki Kilat/modeKilat.js": {
@@ -350,6 +357,11 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
       catatBenar: (s) => ({ ...s, skor: s.skor + 1 }),
       resetRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
       sisaPukulan: () => 3,
+      // Sisa permukaan modul yang dipakai jalur sesi Rush; sesi Kilat tidak
+      // dijalankan di tes layar ini, jadi cukup bentuk yang setara.
+      DURASI_BAWAAN: 3,
+      akhiriRush: (s) => ({ ...s, selesai: true }),
+      simpanRekor: (s) => ({ ...s, terbaik: Math.max(s.terbaik ?? 0, s.skor ?? 0) }),
     },
     "./modeBertahan.js": {
       KESULAN_TAMBAH: 70,
@@ -402,7 +414,8 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
   const PapanStub = (props) => { papanProps = props; return React.createElement("div", { "data-papan": true }); };
   const PanelStub = (props) => { panelProps = props; return React.createElement("div", { "data-panel": true }); };
   const RiwayatStub = (props) => { riwayatProps = props; return React.createElement("div", { "data-riwayat": true }); };
-  const LayarPraRushStub = () => React.createElement("div", { "data-layar-pra-rush": true });
+  let praRushProps = null;
+  const LayarPraRushStub = (props) => { praRushProps = props; return React.createElement("div", { "data-layar-pra-rush": true }); };
   const PanelSoalRatingStub = () => React.createElement("div", { "data-panel-soal-rating": true });
   const Komponen = kompilasi("../src/halaman/TekaTeki/TekaTeki.jsx", {
     "../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
@@ -453,6 +466,8 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
     papan: () => papanProps,
     panel: () => panelProps,
     riwayat: () => riwayatProps,
+    praRush: () => praRushProps,
+    sumberDiminta: () => sumberDiminta,
     sesi: () => panelProps?.sesi,
     teks() { return JSON.stringify(renderer.toJSON()); },
     unmount() { act(() => renderer.unmount()); },
@@ -1197,6 +1212,66 @@ test("feature-local prefs default like En Croissant and persist every change", a
   assert.deepEqual(p.tulisan.at(-1), ["puzzleTema", "fork"]);
   k = await p.jalankan((s) => s.ubah("lompatCepat", false));
   assert.deepEqual(p.tulisan.at(-1), ["puzzleLompatCepat", "0"], "sakelar bawaan nyala bisa dimatikan");
+  // Durasi Kilat juga preferensi fitur: ditulis dengan kunci Rush tersendiri
+  // dan hanya menerima 3 atau 5 menit.
+  assert.equal(awal.durasiKilat, 3);
+  k = await p.jalankan((s) => s.ubah("durasiKilat", 4));
+  assert.equal(k.durasiKilat, 3, "durasi asing dijatuhkan ke bawaan");
+  assert.deepEqual(p.tulisan.at(-1), ["puzzleRushDurasi", "3"]);
+  k = await p.jalankan((s) => s.ubah("durasiKilat", 5));
+  assert.equal(k.durasiKilat, 5);
+  assert.deepEqual(p.tulisan.at(-1), ["puzzleRushDurasi", "5"]);
+});
+
+test("a saved Rush duration is read back instead of resetting to three minutes", async (tes) => {
+  const tersimpan = pasangPrefs(tes, { puzzleRushDurasi: 5 });
+  assert.equal(tersimpan.keluaran.current.durasiKilat, 5);
+  const asing = pasangPrefs(tes, { puzzleRushDurasi: 4 });
+  assert.equal(asing.keluaran.current.durasiKilat, 3, "nilai tersimpan yang tidak dikenal diabaikan");
+});
+
+test("the Rush pre-game screen starts from the saved duration and writes the pick", async (tes) => {
+  const panggilan = [];
+  const layar = pasangLayar(tes, {
+    prefs: {
+      mode: "kilat", durasiKilat: 5,
+      ubah: (kunci, nilai) => panggilan.push([kunci, nilai]),
+    },
+  });
+  await layar.mount();
+  const praRush = layar.praRush();
+  assert.ok(praRush, "mode Kilat membuka layar pra-Rush");
+  assert.equal(praRush.durasiRush, 5, "pilihan tersimpan dipakai, bukan 3 menit tetap");
+  await layar.jalankan(() => praRush.onPilihDurasi(3));
+  assert.deepEqual(panggilan.at(-1), ["durasiKilat", 3], "pilihan ditulis ke preferensi fitur");
+  layar.unmount();
+});
+
+test("Rush memuat sumber Soal Rating supaya bidak lawan bergerak lebih dulu", async (tes) => {
+  const layar = pasangLayar(tes, { prefs: { mode: "kilat", durasiKilat: 3 } });
+  await layar.mount();
+  assert.equal(layar.sumberDiminta(), "rating", "mode Kilat memuat berkas yang sama dengan Soal Rating");
+  layar.unmount();
+});
+
+test("Rush memainkan pembuka lawan sebelum giliran pemain", async (tes) => {
+  const jam = tes.mock.timers;
+  jam.enable({ apis: ["Date", "setTimeout", "setInterval"], now: 1_000_000 });
+  // Soal nyata dari berkas yang sekarang dipakai Kilat (konvensi lawan membuka).
+  const data = JSON.parse(readFileSync(new URL("../public/data/teka-teki-rating.json", import.meta.url), "utf8"));
+  const soalRating = modulTekaTeki.normalisasiBerkas(data, "rating")[0];
+  assert.ok(soalRating.pembuka, "soal rating membawa pembuka lawan");
+
+  const sesi = pasangHook(tes, { daftar: [soalRating], modeKilat: true, durasiKilat: 3 });
+  await sesi.mount();
+  assert.equal(sesi.keluaran.current.pembukaBerjalan, true, "lawan sedang membuka soal");
+  assert.deepEqual(sesi.keluaran.current.langkahNyata, [], "belum ada langkah sebelum pembuka mendarat");
+
+  await sesi.jalankan(() => jam.tick(550));
+  assert.equal(sesi.keluaran.current.pembukaSelesai, true);
+  assert.deepEqual(sesi.keluaran.current.langkahNyata, [soalRating.pembuka], "pembuka lawan dimainkan");
+  assert.notEqual(sesi.keluaran.current.fen, soalRating.fen, "posisi bergeser setelah pembuka");
+  sesi.unmount();
 });
 
 test("rating bounds clamp against each other and stay within 600–2800", async (tes) => {
@@ -2048,6 +2123,11 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
       catatBenar: (s) => ({ ...s, skor: s.skor + 1 }),
       resetRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
       sisaPukulan: () => 3,
+      // Sisa permukaan modul yang dipakai jalur sesi Rush; sesi Kilat tidak
+      // dijalankan di tes layar ini, jadi cukup bentuk yang setara.
+      DURASI_BAWAAN: 3,
+      akhiriRush: (s) => ({ ...s, selesai: true }),
+      simpanRekor: (s) => ({ ...s, terbaik: Math.max(s.terbaik ?? 0, s.skor ?? 0) }),
     },
     "./modeBertahan.js": {
       KESULAN_TAMBAH: 70,

@@ -32,7 +32,7 @@ import { GESER_ISEPIC } from "../komponen/animasiBidak.js";
 import { pilihSoalRating } from "./modeLatihan.js";
 import {
   buatAwalRush, catatBenar, catatSalah, resetRush, sisaPukulan,
-  akhiriRush, tulisRushBest, DURASI_BAWAAN,
+  akhiriRush, simpanRekor, DURASI_BAWAAN,
 } from "../Teka-Teki Kilat/modeKilat.js";
 import {
   buatAwalBertahan, catatBenar as catatBenarBertahan, catatSalah as catatSalahBertahan,
@@ -487,8 +487,9 @@ export default function useSesiTekaTeki({
       if (!saatIni || saatIni.selesai || !saatIni.berakhirPada) return;
       const sisa = Math.max(0, Math.ceil((saatIni.berakhirPada - Date.now()) / 1000));
       if (sisa <= 0) {
-        const akhir = akhiriRush(saatIni, "waktu");
-        tulisRushBest(akhir.skor, akhir.durasi);
+        // `simpanRekor` merekam skor sesi ini TANPA menurunkan rekor lama, dan
+        // mengembalikan `terbaik` terbaru untuk layar selesai.
+        const akhir = simpanRekor(akhiriRush(saatIni, "waktu"));
         batalkanLanjut();
         setRush(akhir);
         return;
@@ -525,10 +526,11 @@ export default function useSesiTekaTeki({
           : saatIni;
       if (berikut !== saatIni) {
         if (berikut.selesai) {
-          tulisRushBest(berikut.skor, berikut.durasi);
           batalkanLanjut();
+          setRush(simpanRekor(berikut));
+        } else {
+          setRush(berikut);
         }
-        setRush(berikut);
       }
     }
     // Mode Bertahan: benar = naik target rating, salah = game over.

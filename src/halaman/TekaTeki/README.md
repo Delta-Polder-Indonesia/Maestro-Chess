@@ -175,7 +175,7 @@ oleh `muatSoal()` (skema lengkap: `public/data/README.md`):
 | Sumber | Berkas | Jumlah | Filter rating/tema |
 | --- | --- | --- | --- |
 | Skakmat | `teka-teki.json` | 5.486 soal | diterapkan penuh (rating 600–2567, 50 tema) |
-| Rating | `teka-teki-rating.json` | 240 soal | dikunci mode Soal Rating; tidak ada di pemilih sumber |
+| Rating | `teka-teki-rating.json` | 240 soal | dikunci mode Soal Rating & Kilat; tidak ada di pemilih sumber |
 | Video | `teka-teki-video.json` | 6.551 soal (1.681 bertautan video) | diterapkan penuh (rating 700–2380, 9 tema) |
 | Harian | `teka-teki-harian/<tahun>.json` | 7.097 soal 2007–2026 | **dilewati** — data harian tidak punya rating/tema |
 
@@ -198,7 +198,7 @@ tombol gigi di kepala panel membuka panel pengaturan (pola En Croissant).
   (`bacaAngka/bacaTeks/bacaBoolean/tulis/tulisBoolean`), bukan config bersama.
 - Isi: rentang rating dua-thumb (600–2800, bawaan 1000–1500, dinonaktifkan saat
   progresif), tema, progresif, sembunyikan rating, langsung ke soal berikutnya,
-  dan catat waktu.
+  catat waktu, dan durasi Kilat (3/5 menit, kunci `puzzleRushDurasi`).
 - Katalog `katalogPengaturan.js` dan layar Pengaturan umum **tidak** memuat
   baris/grup/tab teka-teki.
 
@@ -252,7 +252,9 @@ tombol gigi di kepala panel membuka panel pengaturan (pola En Croissant).
   (`logika/modeLatihan.js`), digeser utuh saat menabrak batas dan dijepit ke
   `RATING_SOAL_TERTINGGI` agar pemain berating sangat tinggi tetap mendapat
   soal. Mode `kilat` (Rush): 3 pukulan, skor = jawaban benar, skor terbaik
-  disimpan (`logika/modeKilat.js`). Panel menunjukkan skor/pukulan/terbaik
+  disimpan (`logika/modeKilat.js`). Sumbernya sama dengan Soal Rating
+  (`teka-teki-rating.json`, jendela rating pemain), jadi lawan membuka setiap
+  soal lebih dulu sebelum giliran pemain. Panel menunjukkan skor/pukulan/terbaik
   alih-alih akurasi/streak saat mode ini aktif. Mode `bertahan` (Survival):
   target rating 600 + n×70 (600, 670, 740, …) naik tiap soal benar, satu
   jawaban salah = game over, skor terbaik disimpan

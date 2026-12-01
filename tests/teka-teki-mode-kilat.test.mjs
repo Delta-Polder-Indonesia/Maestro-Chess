@@ -9,8 +9,23 @@ import test from "node:test";
 
 import {
   buatAwalRush, catatBenar, catatSalah, resetRush, rushSelesai, sisaPukulan,
+  akhiriRush, bacaRushBest, tulisRushBest, simpanRekor,
   JUMLAH_PUKULAN,
 } from "../src/halaman/TekaTeki/Teka-Teki Kilat/modeKilat.js";
+
+// Penyimpanan palsu: modul membaca localStorage saat dipanggil (bukan saat
+// diimpor), jadi stub ini cukup dipasang sebelum tes berjalan. Setiap tes yang
+// menyentuh rekor mengosongkannya lebih dulu agar hasilnya tidak saling bawa.
+const gudang = new Map();
+globalThis.localStorage = {
+  getItem: (kunci) => (gudang.has(kunci) ? gudang.get(kunci) : null),
+  setItem: (kunci, nilai) => { gudang.set(kunci, String(nilai)); },
+  removeItem: (kunci) => { gudang.delete(kunci); },
+};
+
+function kosongkanGudang() {
+  gudang.clear();
+}
 
 test("konstanta: 3 pukulan sebelum game over", () => {
   assert.equal(JUMLAH_PUKULAN, 3);
@@ -94,6 +109,63 @@ test("resetRush: reset strike dan skor, simpan terbaik jika lebih tinggi", () =>
   state = catatBenar(state); // skor = 1
   const baru2 = resetRush(state);
   assert.equal(baru2.terbaik, 3);
+});
+
+test("tulisRushBest: rekor tidak pernah turun dan nilai kembarnya rekor", () => {
+  kosongkanGudang();
+  assert.equal(tulisRushBest(12, 3), 12);
+
+  // Sesi berikutnya lebih buruk: skor rendah TIDAK boleh menimpa rekor lama,
+  // dan nilai kembali tetap rekor (bukan skor sesi) untuk panel.
+  assert.equal(tulisRushBest(2, 3), 12);
+  assert.equal(bacaRushBest(3), 12);
+});
+
+test("tulisRushBest: rekor terpisah per durasi", () => {
+  kosongkanGudang();
+  tulisRushBest(12, 3);
+  tulisRushBest(40, 5);
+  assert.equal(bacaRushBest(3), 12);
+  assert.equal(bacaRushBest(5), 40);
+
+  tulisRushBest(1, 5);
+  assert.equal(bacaRushBest(5), 40, "rekor 5 menit tidak turun");
+  assert.equal(bacaRushBest(3), 12, "durasi lain tidak tersentuh");
+});
+
+test("simpanRekor: waktu habis dengan skor baru menaikkan state.terbaik", () => {
+  kosongkanGudang();
+  let state = buatAwalRush(3);
+  for (let i = 0; i < 7; i++) state = catatBenar(state);
+  state = akhiriRush(state, "waktu");
+  assert.equal(state.selesai, true);
+
+  const akhir = simpanRekor(state);
+  assert.equal(akhir.terbaik, 7, "layar selesai harus menampilkan rekor baru");
+  assert.equal(bacaRushBest(3), 7);
+});
+
+test("simpanRekor: skor lebih rendah tidak menurunkan rekor", () => {
+  kosongkanGudang();
+  tulisRushBest(12, 3);
+  let state = buatAwalRush(3);
+  state = catatBenar(catatBenar(state));
+
+  const akhir = simpanRekor(akhiriRush(state, "waktu"));
+  assert.equal(akhir.terbaik, 12);
+  assert.equal(bacaRushBest(3), 12);
+});
+
+test("simpanRekor: habis pukulan ketiga juga menyimpan rekor", () => {
+  kosongkanGudang();
+  let state = buatAwalRush(5);
+  state = catatBenar(catatBenar(catatBenar(state)));
+  state = catatSalah(catatSalah(catatSalah(state)));
+  assert.equal(state.selesai, true);
+
+  const akhir = simpanRekor(state);
+  assert.equal(akhir.terbaik, 3);
+  assert.equal(bacaRushBest(5), 3);
 });
 
 test("catatSalah tidak bertindak lanjut setelah game over", () => {

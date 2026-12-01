@@ -24,7 +24,7 @@ aplikasi**:
 | `teka-teki.json` | `src/modul/tekaTeki/pemuat.js` → `muatSoal("skakmat")` | fitur Teka-teki, sumber **Skakmat** |
 | `teka-teki-video.json` | `muatSoal("video")` | fitur Teka-teki, sumber **Video** |
 | `teka-teki-harian/<tahun>.json` | `muatSoal("harian", { tahun })` | fitur Teka-teki, sumber **Harian** |
-| `teka-teki-rating.json` | `muatSoal("rating")` | fitur Teka-teki, mode **Soal Rating** (sumber dikunci mode) |
+| `teka-teki-rating.json` | `muatSoal("rating")` | fitur Teka-teki, mode **Soal Rating** dan **Kilat** (sumber dikunci mode) |
 
 `buku-pembukaan.json` tetap **berkas sumber** offline: ia hanya dibaca
 `scripts/generasi-buku-analisa.mjs` untuk menghasilkan `buku-analisa.json`,
