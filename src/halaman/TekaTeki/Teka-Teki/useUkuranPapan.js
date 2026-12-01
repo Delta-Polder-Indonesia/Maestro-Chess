@@ -23,6 +23,6 @@ export default function useUkuranPapan(wadahRef) {
     const pengamat = new ResizeObserver(ukur);
     pengamat.observe(el);
     return () => pengamat.disconnect();
-  }, [wadahRef]);
+  }, [wadahRef, wadahRef.current]);
   return ukuran;
 }
