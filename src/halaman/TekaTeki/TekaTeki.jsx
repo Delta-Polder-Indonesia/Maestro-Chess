@@ -87,6 +87,7 @@ export default function TekaTeki({ onAnalisa }) {
 
   const mulaiRush = useCallback(() => {
     setPreGameRush(false);
+    setKunciMuat((n) => n + 1);
   }, []);
 
   const sesi = useSesiTekaTeki({
