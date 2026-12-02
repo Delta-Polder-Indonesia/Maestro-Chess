@@ -53,7 +53,7 @@ const sesiTersimpanTiruan = (() => {
         ? daftar.find((soal) => soal?.id === sesi.soalId) ?? null
         : null;
     },
-    tulisSesiTersimpan(data) { isi = JSON.stringify(data); }
+    tulisSesiTersimpan(data) { isi = JSON.stringify(data); },
     hapusSesiTersimpan() { isi = ""; },
     _kosongkan() { isi = ""; },
   };
