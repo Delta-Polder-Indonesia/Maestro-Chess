@@ -9,6 +9,9 @@ import ts from "typescript";
 import { analisa as indonesia } from "../src/lib/terjemahan/id/analisa.js";
 import { analisa as english } from "../src/lib/terjemahan/en/analisa.js";
 import { daftarRiwayat, KUNCI_FITUR } from "../src/halaman/Analisa/riwayatFitur.js";
+import { buatPemuatJsx } from "./bantuImporJsx.mjs";
+
+const svgPusat = buatPemuatJsx()("src/components/svg/index.js");
 
 // Node's test runner cannot import JSX directly. Compile the two UI components
 // and substitute only the storage/i18n boundaries.
@@ -554,7 +557,9 @@ function renderPapanAsli(dictionary, handlers = {}) {
     "../../../../lib/i18n.jsx": i18n,
     "../../../../modul/pekerjaan/index.js": { daftarRiwayat, KUNCI_FITUR, usePekerjaan: () => ({ siap: true, tersedia: true, menyimpan: false, daftar: [], aktif: {} }) },
   });
-  const Kartu = compile("../src/halaman/TekaTeki/komponen/kartuModeTekaTeki.jsx", {});
+  const Kartu = compile("../src/halaman/TekaTeki/komponen/kartuModeTekaTeki.jsx", {
+    "../../../components/svg/index.js": svgPusat,
+  });
   const daftarMode = compile("../src/halaman/TekaTeki/logika/modeTekaTeki.js", {}, "MODE_TEKA_TEKI");
   const siap = compile("../src/halaman/TekaTeki/logika/modeTekaTeki.js", {}, "adaModeSiap");
   const kunciGrup = compile("../src/halaman/TekaTeki/logika/modeTekaTeki.js", {}, "KUNCI_GRUP_TEKA_TEKI");

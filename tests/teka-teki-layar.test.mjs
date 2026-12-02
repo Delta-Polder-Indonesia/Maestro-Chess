@@ -18,8 +18,12 @@ import * as modeTekaTeki from "../src/halaman/TekaTeki/logika/modeTekaTeki.js";
 import buatJejak from "../src/halaman/TekaTeki/logika/jejakLangkah.js";
 import * as tandaBantu from "../src/halaman/TekaTeki/logika/tandaBantu.js";
 import * as animasiBidak from "../src/halaman/TekaTeki/papan/animasiBidak.js";
+import * as geometriPapan from "../src/halaman/TekaTeki/papan/geometriPapan.js";
 import { tekaTeki as kamusId } from "../src/lib/terjemahan/id/tekaTeki.js";
 import { tekaTeki as kamusEn } from "../src/lib/terjemahan/en/tekaTeki.js";
+import { buatPemuatJsx } from "./bantuImporJsx.mjs";
+
+const svgPusat = buatPemuatJsx()("src/components/svg/index.js");
 
 const require = createRequire(import.meta.url);
 const { act } = TestRenderer;
@@ -73,11 +77,16 @@ function kompilasi(path, dependencies = {}) {
     "./modeLatihan.js": pilihanMode,
     "./rating/riwayatRating.js": riwayatRatingKosong,
     "./sesiTersimpan.js": sesiTersimpanTiruan,
+    "./geometriPapan.js": geometriPapan,
+    "../../../components/svg/index.js": svgPusat,
     ...dependencies,
   };
   factory((id) => {
     if (id === "react" || id === "react/jsx-runtime") return require(id);
     if (id in semuaDependencies) return semuaDependencies[id];
+    if (id === "./usePewaktuSoal.js" || id === "./useStateModeTekaTeki.js") {
+      return kompilasi(new URL(id, filename).href, dependencies);
+    }
     throw new Error(`Unexpected dependency: ${id}`);
   }, result, result.exports);
   return result.exports;

@@ -20,109 +20,16 @@ import PieceSVG from "../../Analisa/komponen/svg/piece.jsx";
 import { urlBidak } from "../../Analisa/komponen/pengaturan/setBidak.js";
 import { boardThemes } from "../../../modul/sesi/preferensi.js";
 import { GESER_ISEPIC, durasiGeser, geseranDenganAsalEksplisit, petaBidak } from "./animasiBidak.js";
+import {
+  daftarPetak,
+  titikKePoints,
+  titikPanah,
+  WARNA_PANAH,
+  WARNA_PETAK,
+  warnaDariPeristiwa,
+  warnaTeksKoordinat,
+} from "./geometriPapan.js";
 import { useI18n } from "../../../lib/i18n.jsx";
-
-const FILE = ["a", "b", "c", "d", "e", "f", "g", "h"];
-
-/* Kontras koordinat: warna lawan dipakai bila lolos AA, else hitam/putih penuh. */
-const luminansiRelatif = (hex) => {
-  const kanal = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-  const [r, g, b] = kanal.map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-const rasioKontras = (a, b) => {
-  const la = luminansiRelatif(a);
-  const lb = luminansiRelatif(b);
-  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-};
-const warnaTeksKoordinat = (warnaLatar, warnaLawan) => {
-  const kandidat = [warnaLawan, "#000000", "#ffffff"];
-  const lolos = kandidat.find((w) => rasioKontras(w, warnaLatar) >= 4.5);
-  if (lolos) return lolos;
-  return rasioKontras("#000000", warnaLatar) >= rasioKontras("#ffffff", warnaLatar) ? "#000000" : "#ffffff";
-};
-
-const WARNA_PANAH = {
-  bawaan: "rgba(255, 170, 0, 0.8)",
-  merah: "rgba(216, 60, 60, 0.8)",
-  hijau: "rgba(0, 150, 80, 0.8)",
-  biru: "rgba(60, 90, 216, 0.8)",
-};
-const WARNA_PETAK = {
-  bawaan: "rgba(255, 255, 0, 0.5)",
-  merah: "rgba(216, 60, 60, 0.5)",
-  hijau: "rgba(0, 150, 80, 0.5)",
-  biru: "rgba(60, 90, 216, 0.5)",
-};
-function warnaDariPeristiwa(e) {
-  if (e.shiftKey) return "merah";
-  if (e.ctrlKey || e.metaKey) return "hijau";
-  if (e.altKey) return "biru";
-  return "bawaan";
-}
-
-/** 64 petak dalam urutan tampilan: orientasi "w" = putih di bawah. */
-function daftarPetak(orientasi) {
-  const petak = [];
-  const baris = orientasi === "w" ? ["8", "7", "6", "5", "4", "3", "2", "1"] : ["1", "2", "3", "4", "5", "6", "7", "8"];
-  for (const b of baris) {
-    const lajur = orientasi === "w" ? FILE : [...FILE].reverse();
-    for (const l of lajur) petak.push(l + b);
-  }
-  return petak;
-}
-function pusatPetak(petak, orientasi) {
-  const kolom = FILE.indexOf(petak[0]);
-  const baris = Number(petak[1]);
-  const kolomLayar = orientasi === "w" ? kolom : 7 - kolom;
-  return { x: (kolomLayar + 0.5) * 12.5, y: (orientasi === "w" ? 8 - baris + 0.5 : baris - 0.5) * 12.5 };
-}
-function langkahKotak(from, to) {
-  return { dx: FILE.indexOf(to[0]) - FILE.indexOf(from[0]), dy: Number(to[1]) - Number(from[1]) };
-}
-
-/* Geometri panah — direkayasa-balik dari SVG chess.com (lihat ChessClub). */
-const SETENGAH_BATANG = 1.375;
-const SETENGAH_KEPALA = 3.25;
-const JARAK_AWAL = 4.5;
-function titikPanahLurus(s, t) {
-  const dx = t.x - s.x;
-  const dy = t.y - s.y;
-  const L = Math.hypot(dx, dy) || 1;
-  const u = { x: dx / L, y: dy / L };
-  const n = { x: -u.y, y: u.x };
-  const p = (depan, samping) => ({ x: s.x + u.x * depan + n.x * samping, y: s.y + u.y * depan + n.y * samping });
-  return [
-    p(JARAK_AWAL, -SETENGAH_BATANG), p(L - JARAK_AWAL, -SETENGAH_BATANG), p(L - JARAK_AWAL, -SETENGAH_KEPALA),
-    p(L, 0), p(L - JARAK_AWAL, SETENGAH_KEPALA), p(L - JARAK_AWAL, SETENGAH_BATANG), p(JARAK_AWAL, SETENGAH_BATANG),
-  ];
-}
-function titikPanahKuda(s, t) {
-  const dx = t.x - s.x;
-  const dy = t.y - s.y;
-  let u1, u2, L1, L2;
-  if (Math.abs(dy) >= Math.abs(dx)) {
-    u1 = { x: 0, y: Math.sign(dy) || 1 }; u2 = { x: Math.sign(dx) || 1, y: 0 }; L1 = Math.abs(dy); L2 = Math.abs(dx);
-  } else {
-    u1 = { x: Math.sign(dx) || 1, y: 0 }; u2 = { x: 0, y: Math.sign(dy) || 1 }; L1 = Math.abs(dx); L2 = Math.abs(dy);
-  }
-  const p = (x, y) => ({ x: s.x + u2.x * x + u1.x * y, y: s.y + u2.y * x + u1.y * y });
-  return [
-    p(-SETENGAH_BATANG, JARAK_AWAL), p(-SETENGAH_BATANG, L1 + SETENGAH_BATANG), p(L2 - JARAK_AWAL, L1 + SETENGAH_BATANG),
-    p(L2 - JARAK_AWAL, L1 + SETENGAH_KEPALA), p(L2, L1), p(L2 - JARAK_AWAL, L1 - SETENGAH_KEPALA),
-    p(L2 - JARAK_AWAL, L1 - SETENGAH_BATANG), p(SETENGAH_BATANG, L1 - SETENGAH_BATANG), p(SETENGAH_BATANG, JARAK_AWAL),
-  ];
-}
-function titikPanah(from, to, orientasi) {
-  const s = pusatPetak(from, orientasi);
-  const t = pusatPetak(to, orientasi);
-  const { dx, dy } = langkahKotak(from, to);
-  const kuda = (Math.abs(dx) === 1 && Math.abs(dy) === 2) || (Math.abs(dx) === 2 && Math.abs(dy) === 1);
-  return kuda ? titikPanahKuda(s, t) : titikPanahLurus(s, t);
-}
-function titikKePoints(titik) {
-  return titik.map((p) => `${p.x.toFixed(3)},${p.y.toFixed(3)}`).join(" ");
-}
 
 /** Adapter bidak: karakter FEN → PieceSVG Maestro (tipe + warna, ukuran responsif). */
 function BidakPapan({ kode, set }) {
@@ -214,8 +121,10 @@ export default function PapanInteraktif({
   onTandaPanah,
   onHapusTanda,
 }) {
-  const peta = petaBidak(fen);
-  const petak = daftarPetak(orientasi);
+  const peta = useMemo(() => petaBidak(fen), [fen]);
+  const petak = useMemo(() => daftarPetak(orientasi), [orientasi]);
+  const setSasaran = useMemo(() => new Set(sasaran), [sasaran]);
+  const setSasaranTangkap = useMemo(() => new Set(sasaranTangkap), [sasaranTangkap]);
   const giliran = fen.split(" ")[1] || "w";
 
   const akar = useRef(null);
@@ -563,6 +472,11 @@ export default function PapanInteraktif({
     };
   }, [tema]);
 
+  const poligonPanah = useMemo(
+    () => tanda.panah.map((p) => ({ ...p, points: titikKePoints(titikPanah(p.from, p.to, orientasi)) })),
+    [tanda.panah, orientasi],
+  );
+
   return (
     <div
       ref={akar}
@@ -589,8 +503,8 @@ export default function PapanInteraktif({
               bidak={bidak}
               bisaSeret={!!bidak && warnaBidak === giliran && !terkunci}
               dipilih={terpilih === sq}
-              jadiSasaran={tampilTitikLangkah && sasaran.includes(sq)}
-              jadiTangkap={sasaranTangkap.includes(sq)}
+              jadiSasaran={tampilTitikLangkah && setSasaran.has(sq)}
+              jadiTangkap={setSasaranTangkap.has(sq)}
               jadiPetunjuk={!!petunjuk && (petunjuk.from === sq || petunjuk.to === sq)}
               jadiSalah={!!kesalahan && (kesalahan.from === sq || kesalahan.to === sq)}
               jadiAkhir={sorotLangkahAkhir && !!langkahAkhir && (langkahAkhir.from === sq || langkahAkhir.to === sq)}
@@ -610,8 +524,8 @@ export default function PapanInteraktif({
       </div>
 
       <svg className="arrows pointer-events-none absolute inset-0 z-30 h-full w-full" viewBox="0 0 100 100" aria-hidden="true">
-        {tanda.panah.map((p, i) => (
-          <polygon key={`${p.from}-${p.to}-${i}`} data-arrow={`${p.from}${p.to}`} className="arrow" points={titikKePoints(titikPanah(p.from, p.to, orientasi))} fill={WARNA_PANAH[p.warna]} style={{ opacity: 0.8 }} />
+        {poligonPanah.map((p, i) => (
+          <polygon key={`${p.from}-${p.to}-${i}`} data-arrow={`${p.from}${p.to}`} className="arrow" points={p.points} fill={WARNA_PANAH[p.warna]} style={{ opacity: 0.8 }} />
         ))}
         {panahSementara && panahSementara.to !== panahSementara.from && (
           <polygon className="arrow" points={titikKePoints(titikPanah(panahSementara.from, panahSementara.to, orientasi))} fill={WARNA_PANAH[panahSementara.warna]} style={{ opacity: 0.5 }} />
