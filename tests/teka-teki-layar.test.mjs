@@ -237,13 +237,27 @@ test("session loads a source on the player's own turn and records one pending en
   sesi.unmount();
 });
 
-test("a wrong move marks the puzzle incorrect without advancing, but play may continue", async (tes) => {
+test("a wrong move flashes red on the target square, then returns the piece", async (tes) => {
   const sesi = pasangHook(tes, { lompatCepat: false });
   await sesi.mount();
   const sebelum = sesi.keluaran.current.fen;
-  let keadaan = await sesi.jalankan((s) => s.mainkan({ from: "g2", to: "g3" }));
-  assert.equal(keadaan.fen, sebelum, "posisi tidak maju");
-  assert.equal(keadaan.riwayat[0].status, "salah");
+  const tujuan = modulTekaTeki.terapkanLangkah(sebelum, { from: "g2", to: "g3" });
+  // `mainkan` ditahan pada jeda snapback; `act` hanya memflush pembaruan
+  // sinkron, jadi keadaan merah di petak tujuan masih bisa diperiksa.
+  let janji;
+  await act(async () => {
+    janji = sesi.keluaran.current.mainkan({ from: "g2", to: "g3" });
+  });
+  let keadaan = sesi.keluaran.current;
+  assert.equal(keadaan.fen, tujuan, "bidak sempat melangkah ke petak tujuan");
+  assert.deepEqual(keadaan.sorotSalah, { from: null, to: "g3" }, "petak tujuan disorot merah");
+  assert.equal(keadaan.salahSementara, true, "sorotan merah hanya sementara");
+  assert.equal(keadaan.riwayat[0].status, "salah", "langkah langsung dicatat salah");
+  await act(async () => { await janji; });
+  keadaan = sesi.keluaran.current;
+  assert.equal(keadaan.fen, sebelum, "posisi kembali setelah sorotan merah");
+  assert.equal(keadaan.sorotSalah, null, "sorotan merah dibersihkan");
+  assert.equal(keadaan.salahSementara, false, "papan tidak lagi dalam keadaan salah");
   assert.equal(keadaan.pesan, "salah");
   assert.equal(keadaan.statistik.akurasi, 0);
   assert.equal(keadaan.belumSelesai, true, "paritas En Croissant: soal salah tetap boleh dilanjutkan");
@@ -2470,18 +2484,30 @@ test("animasi 2: balasan lawan meluncur terpisah setelah luncuran pemain selesai
   assert.equal(layar.aktif(), 0, "tidak ada animasi tertinggal");
 });
 
-test("animasi 3: langkah salah tidak menggerakkan bidak sama sekali", async (tes) => {
+test("animasi 3: langkah salah meluncur ke petak tujuan lalu kembali", async (tes) => {
   const jam = tes.mock.timers;
   jam.enable({ apis: ["setTimeout"], now: 1_000_000 });
   const layar = await pasangLayarAnimasi(tes, { jam }).mount();
   const awal = layar.sesi().soal.fen;
+  const tujuan = modulTekaTeki.terapkanLangkah(awal, { from: "g6", to: "g5" });
   await layar.main({ from: "g6", to: "g5" }); // legal, tetapi bukan langkah solusi
-  await layar.tick(1000);
+  // Selama jeda snapback: bidak sudah di petak tujuan dan disorot merah.
+  assert.equal(layar.papan().fen, tujuan, "bidak sempat melangkah ke petak tujuan");
+  assert.deepEqual(layar.sesi().sorotSalah, { from: null, to: "g5" });
+  assert.equal(layar.sesi().salahSementara, true);
+  assert.equal(layar.mulai().length, 1, "satu luncuran untuk langkah salah");
+  assert.equal(layar.mulai()[0].petak, "g5");
+  await layar.selesaiAnimasi();
+  await layar.tick(1000); // jeda 650 ms habis → FEN asal dipulihkan
+  const balik = layar.mulai().slice(1);
+  assert.equal(balik.length, 1, "satu luncuran balik ke posisi semula");
+  assert.equal(balik[0].petak, "g6");
+  await layar.selesaiAnimasi();
   await layar.tutup();
-  assert.deepEqual(layar.mulai(), [], "tidak ada luncuran untuk langkah salah");
-  assert.equal(layar.papan().fen, awal, "posisi tidak berubah");
+  assert.equal(layar.papan().fen, awal, "posisi kembali setelah sorotan merah");
   assert.equal(layar.sesi().indeks, 0);
   assert.equal(layar.sesi().status, modulTekaTeki.STATUS_SOAL.SALAH);
+  assert.equal(layar.sesi().salahSementara, false);
   assert.equal(layar.sesi().balasanBerjalan, false);
   assert.equal(layar.aktif(), 0);
 });

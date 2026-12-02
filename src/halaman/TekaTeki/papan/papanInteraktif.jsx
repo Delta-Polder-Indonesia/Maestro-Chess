@@ -187,6 +187,7 @@ export default function PapanInteraktif({
   petunjuk = null,
   kesalahan = null,
   langkahAkhir = null,
+  langkahLuncur = null,
   tanda = { panah: [], petak: {} },
   terkunci = false,
   membeku = false,
@@ -371,7 +372,10 @@ export default function PapanInteraktif({
     // posisi dipasang apa adanya. Tanpa penjaga ini, mengulang soal di tengah
     // luncuran akan meluncurkan bidak "kembali ke asal" — bukan langkah catur —
     // dan bertumpuk dengan luncuran lama yang masih berjalan.
-    const geseran = langkahAkhir ? geseranDenganAsalEksplisit(fenLama, fen, langkahAkhir) : [];
+    // `langkahLuncur` memisahkan asal luncuran (mis. langkah salah yang segera
+    // dikembalikan) dari `langkahAkhir` yang tetap menjadi sorotan petak.
+    const asalLuncur = langkahLuncur ?? langkahAkhir;
+    const geseran = asalLuncur ? geseranDenganAsalEksplisit(fenLama, fen, asalLuncur) : [];
     if (!geseran.length) { if (fenLama !== fen) hentikanSemuaAnimasi(); return; }
     const papanRect = wadah.getBoundingClientRect();
     if (!papanRect.width) return;
@@ -397,7 +401,7 @@ export default function PapanInteraktif({
       else ghostEl?.remove?.();
     }
     if (ada) sembunyikanBantuPilih(true);
-  }, [fen, orientasi, animasi, langkahAkhir, animasikanBidak, hentikanSemuaAnimasi, sembunyikanBantuPilih, buatGhostTertangkap]);
+  }, [fen, orientasi, animasi, langkahAkhir, langkahLuncur, animasikanBidak, hentikanSemuaAnimasi, sembunyikanBantuPilih, buatGhostTertangkap]);
   useEffect(() => () => hentikanSemuaAnimasi(), [hentikanSemuaAnimasi]);
 
   /* -------------------------------------------------------------- seret */

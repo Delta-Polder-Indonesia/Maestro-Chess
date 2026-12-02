@@ -81,6 +81,9 @@ disambungkan ke aset Maestro (PieceSVG, boardThemes, urlBidak, animasiBidak):
 
 Pembungkus (`papanTekaTeki.jsx`) memiliki keadaan interaksi dan membaca tema/set
 bidak/koordinat dari ConfigContext (Pengaturan umum); aturan main tetap di sesi.
+Papan menerima `langkahAkhir` untuk sorotan petak dan `langkahLuncur` untuk asal
+luncuran; keduanya dipisah supaya langkah salah bisa dianimasikan ke petak
+tujuan lalu kembali tanpa meninggalkan sorotan palsu.
 
 ## Tata letak (pola En Croissant)
 
@@ -182,8 +185,11 @@ hook di fitur ini hanya mengatur state:
    jalur solusi awal tidak dikirim (ilegal pada posisi yang sudah mati) dan
    indeks maju satu langkah saja. Daftar langkah memakai jalur yang benar-benar
    dimainkan (`langkahNyata`), bukan jalur solusi awal;
-3. langkah salah tidak memajukan posisi dan menandai soal salah, tetapi latihan
-   tetap bisa dilanjutkan sampai jalur selesai; papan terkunci hanya bila soal
+3. langkah salah tetap ditampilkan seperti Soal Rating: bidak melangkah ke
+   petak tujuan dan disorot merah selama 650 ms, lalu FEN dikembalikan (snap
+   back) dan soal ditandai salah. Latihan biasa tetap bisa dilanjutkan sampai
+   jalur selesai. Harian, Kesalahan, dan Rentetan tidak memakai snapback karena
+   kesalahan pertama langsung menutup soalnya; papan terkunci hanya bila soal
    sudah benar atau jalurnya dituntaskan;
 4. petunjuk bertingkat petak → panah → hapus, dan menandai soal salah;
 5. lihat solusi memutar ulang solusi (jeda 450 ms/langkah) dan menandai salah;

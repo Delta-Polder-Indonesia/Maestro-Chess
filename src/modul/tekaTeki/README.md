@@ -94,7 +94,7 @@ susunan kode repo ini (MIT) — tidak ada kode sumber yang disalin.
 | Langkah benar → balasan lawan otomatis | `nilaiLangkah().balasan` |
 | Skakmat alternatif tetap dianggap benar | `nilaiLangkah()` menerima `isCheckmate()` |
 | Permainan berakhir → tidak ada balasan lagi | `balasan = null` bila `mat` atau langkah terakhir |
-| Langkah salah tidak memajukan posisi | `nilaiLangkah().benar === false` (UI membatalkan langkah) |
+| Langkah salah ditandai merah lalu posisi dipulihkan | `nilaiLangkah().benar === false` (UI menampilkan langkah lalu mengembalikannya) |
 | Langkah ilegal ≠ salah | `nilaiLangkah().sah === false` |
 | Petunjuk bertingkat: petak → panah → hapus | `petunjukBerikutnya()` |
 | Rentang rating 600–2800, bawaan 1000–1500 | `RENTANG_RATING` |

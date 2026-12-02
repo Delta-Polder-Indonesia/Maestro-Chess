@@ -193,9 +193,10 @@ export function geseranDariFen(fenLama, fenBaru) {
 /**
  * Luncuran dengan petak asal-tujuan EKSPLISIT (konsep isepic-chess-ui:
  * langkah selalu membawa `fromBos`/`toBos`, tidak ditebak). Papan menerima
- * `langkahAkhir` {from, to} dari halaman induk — data itu kini menjadi
- * sumber utama animasi, dan simpulan diff FEN (`geseranDariFen`) hanya
- * menjadi cadangan sekaligus pemeriksa kewajaran:
+ * `langkahLuncur` (asal luncuran; jatuh ke `langkahAkhir` bila tidak diisi)
+ * dari halaman induk — data itu menjadi sumber utama animasi, dan simpulan
+ * diff FEN (`geseranDariFen`) hanya menjadi cadangan sekaligus pemeriksa
+ * kewajaran:
  *
  * - eksplisit cocok dengan simpulan FEN → pakai simpulan (rokade sudah
  *   memuat luncuran benteng pendampingnya);

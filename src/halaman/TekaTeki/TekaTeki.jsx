@@ -220,6 +220,10 @@ export default function TekaTeki({ onAnalisa }) {
   // alternatif (solusi soal menyebut langkah lain) dan saat meninjau riwayat.
   const entriTampil = jejak[tampilIndex];
   const langkahAkhir = entriTampil?.from ? { from: entriTampil.from, to: entriTampil.to } : null;
+  // Asal luncuran papan: langkah salah yang sedang ditampilkan (lalu dikembalikan)
+  // lebih tepat daripada sorotan langkah terakhir. Sorotan petak tetap memakai
+  // `langkahAkhir`, jadi setelah snapback tidak ada petak salah yang tersisa.
+  const langkahLuncur = sesi.langkahSalah ?? langkahAkhir;
 
   function navigasi(arah) {
     let baru;
@@ -258,6 +262,7 @@ export default function TekaTeki({ onAnalisa }) {
                 kesalahan={sesi.sorotSalah}
                 sorotBenar={sesi.sorotBenar}
                 langkahAkhir={langkahAkhir}
+                langkahLuncur={langkahLuncur}
                 terkunci={terkunci}
               />
             </div>

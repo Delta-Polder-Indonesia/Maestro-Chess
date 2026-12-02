@@ -168,6 +168,10 @@ export default function useSesiTekaTeki({
   // hijau saat langkah benar mendarat. Keduanya dikirim ke papan sebagai petak.
   const [sorotSalah, setSorotSalah] = useState(null);
   const [sorotBenar, setSorotBenar] = useState(null);
+  // Langkah salah yang sedang ditampilkan. Tidak masuk `langkahNyata` karena
+  // posisinya dipulihkan, tetapi papan tetap butuh asal-tujuan eksplisit agar
+  // bidak meluncur ke petak tujuan dan kembali saat snapback.
+  const [langkahSalah, setLangkahSalah] = useState(null);
   // Jeda sebelum pembuka lawan dimainkan (mode rating); papan tetap terkunci.
   const [pembukaBerjalan, setPembukaBerjalan] = useState(false);
   const [pembukaSelesai, setPembukaSelesai] = useState(false);
@@ -267,6 +271,7 @@ export default function useSesiTekaTeki({
     setPernahSalah(false);
     setSorotSalah(null);
     setSorotBenar(null);
+    setLangkahSalah(null);
     setSoal(null);
     setFen("");
     setIndeks(0);
@@ -294,6 +299,7 @@ export default function useSesiTekaTeki({
     setPernahSalah(false);
     setSorotSalah(null);
     setSorotBenar(null);
+    setLangkahSalah(null);
     setSoal(dipilih);
     setIndeks(0);
     setLangkahNyata([]);
@@ -700,7 +706,9 @@ export default function useSesiTekaTeki({
       // berubah di cabang ini, dan `hasil.uci`/`hasil.diharapkan` berasal dari
       // penilai. Mode Kesalahan memakainya sebagai soal "cari langkah terbaik".
       setCobaanSalah({ fen, salah: hasil.uci, benar: hasil.diharapkan ?? null });
-      if (!modeRating && !modeKilat && !modeBertahan) return;
+      // Harian, Kesalahan, dan Rentetan berakhir pada kesalahan pertama; tidak
+      // ada posisi yang perlu ditampilkan kembali sebelum soal ditutup.
+      if (modeHarian || modeKesalahan || modeRentetan) return;
       if (modeKilat || modeBertahan) {
         // Mode nyawa: bidak salah tampil merah 450 ms, soal dinyatakan gagal,
         // lalu soal berikutnya dibuka setelah 500 ms. TIDAK ada snapback.
@@ -726,11 +734,16 @@ export default function useSesiTekaTeki({
         }
         return;
       }
-      // Rated puzzles: bidak salah tetap terlihat sejenak di petak tujuan,
-      // merah, lalu FEN aslinya dipulihkan supaya pemain bisa mencoba lagi.
-      // `pernahSalah` menyimpan failed=true untuk penilaian akhir; status
-      // sementara kembali ke giliran setelah bidak kembali.
-      setPernahSalah(true);
+      // Soal Rating dan latihan biasa: bidak salah tetap terlihat sejenak di
+      // petak tujuan, merah, lalu FEN aslinya dipulihkan supaya pemain bisa
+      // mencoba lagi. `pernahSalah` menyimpan failed=true untuk penilaian
+      // akhir Rating; latihan biasa cukup menyimpan status `salah` seperti
+      // sebelumnya. Selama jeda, papan terkunci lewat `balasanBerjalan`.
+      if (modeRating) setPernahSalah(true);
+      // Papan memakai asal-tujuan eksplisit ini untuk meluncur ke petak tujuan
+      // lalu kembali; tanpa langkah ini latihan biasa (tanpa jejak) tidak punya
+      // asal luncuran dan bidak hanya berpindah tanpa animasi.
+      setLangkahSalah({ from: langkah.from, to: langkah.to });
       const pengendali = new AbortController();
       batalBalasan.current = pengendali;
       setBalasanBerjalan(true);
@@ -746,6 +759,9 @@ export default function useSesiTekaTeki({
       setBalasanBerjalan(false);
       return;
     }
+    // Langkah sah yang dimainkan menggantikan asal luncuran milik langkah salah
+    // sebelumnya; tanpa ini papan bisa meluncur dari petak yang sudah basi.
+    setLangkahSalah(null);
     const langkahPemain = { from: langkah.from, to: langkah.to, promotion: langkah.promotion };
     setPetunjuk({ tingkat: "kosong", petak: null, panah: null });
     if (modeRating) setSorotBenar({ from: null, to: langkah.to });
@@ -868,6 +884,9 @@ export default function useSesiTekaTeki({
     batalSolusi.current = pengendali;
     setSolusiBerjalan(true);
     setPetunjuk({ tingkat: "kosong", petak: null, panah: null });
+    // Asal luncuran langkah salah yang lama tidak boleh terbawa ke pemutaran
+    // solusi: sorotan/papan sekarang milik jalur solusi, bukan percobaan gagal.
+    setLangkahSalah(null);
     // Sumber rating berangkat dari FEN sebelum pembuka lawan. Jalur solusi
     // harus menyertakan pembuka itu supaya jejak/PGN sejajar dengan papan.
     const pembuka = (modeRating || modeKilat || modeBertahan) && soal.pembuka ? [soal.pembuka] : [];
@@ -1017,7 +1036,7 @@ export default function useSesiTekaTeki({
     // Rangkaian balasan otomatis masih meluncur → papan dikunci sebentar.
     balasanBerjalan,
     // Sorotan sementara dan keadaan pembuka lawan dipakai papan/panel rating.
-    sorotSalah, sorotBenar, pembukaBerjalan, pembukaSelesai, salahSementara,
+    sorotSalah, sorotBenar, pembukaBerjalan, pembukaSelesai, salahSementara, langkahSalah,
     pernahSalah,
     temaTersedia,
     statistik: hitungStatistik(riwayat),

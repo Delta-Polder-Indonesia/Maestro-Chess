@@ -18,7 +18,7 @@ const KOORDINAT = { no: "tidak", edge: "tepi", all: "semua" };
 
 export default function PapanTekaTeki({
   fen, pihak, ukuran, onLangkah, petunjuk, kesalahan = null, sorotBenar = null,
-  langkahAkhir, terkunci,
+  langkahAkhir, langkahLuncur, terkunci,
 }) {
   const config = useContext(ConfigContext);
   const boardTheme = config.boardTheme[0];
@@ -99,6 +99,7 @@ export default function PapanTekaTeki({
         petunjuk={sorotBenar ?? petunjukPapan}
         kesalahan={kesalahan}
         langkahAkhir={langkahAkhir}
+        langkahLuncur={langkahLuncur}
         terkunci={terkunci}
         setBidak={pieceSet}
         tema={boardTheme}
