@@ -8,7 +8,7 @@
  * sesi. Tanpa ini, pemain kehilangan soal yang sedang ia kerjakan hanya karena
  * berpindah tab.
  *
- * YANG DISIMPAN hanya SATU sesi (sumber + soal + jalur). Mode berbeda memakai
+ * YANG DISIMPAN hanya SATU sesi (sumber + mode + soal + jalur). Mode berbeda memakai
  * kolam berbeda, jadi sesi dipulihkan hanya bila `sumber`-nya sama; sesi yang
  * sudah dijawab (status bukan "belum") tidak dipulihkan supaya soal selesai
  * tidak muncul lagi sebagai soal berjalan.
@@ -29,18 +29,21 @@ function langkahSah(langkah) {
 }
 
 /** Baca sesi tersimpan untuk satu sumber; `null` bila tidak ada/tidak cocok. */
-export function bacaSesiTersimpan(sumber) {
+export function bacaSesiTersimpan(sumber, mode = "review") {
   const mentah = bacaTeks(KUNCI, "");
   if (!mentah) return null;
   try {
     const data = JSON.parse(mentah);
-    if (!data || data.sumber !== sumber || !data.soalId) return null;
+    if (!data || data.sumber !== sumber || (data.mode ?? "review") !== mode || !data.soalId) return null;
     // Soal yang sudah dijawab bukan sesi berjalan.
     if (data.status !== "belum") return null;
-    const nyata = Array.isArray(data.langkahNyata) ? data.langkahNyata.map(langkahSah).filter(Boolean) : [];
+    const mentahLangkah = Array.isArray(data.langkahNyata) ? data.langkahNyata : [];
+    const nyata = mentahLangkah.map(langkahSah);
+    if (nyata.some((langkah) => !langkah)) return null;
     const indeks = Number(data.indeks);
     return {
       soalId: String(data.soalId),
+      mode,
       indeks: Number.isFinite(indeks) && indeks >= 0 ? Math.round(indeks) : 0,
       langkahNyata: nyata,
     };
@@ -50,10 +53,11 @@ export function bacaSesiTersimpan(sumber) {
 }
 
 /** Simpan sesi berjalan. Dipanggil setiap soal/indeks/jalur berubah. */
-export function tulisSesiTersimpan({ sumber, soalId, indeks, langkahNyata, status }) {
+export function tulisSesiTersimpan({ sumber, mode = "review", soalId, indeks, langkahNyata, status }) {
   if (!sumber || !soalId) return;
   tulis(KUNCI, JSON.stringify({
     sumber,
+    mode,
     soalId,
     indeks: Number.isFinite(Number(indeks)) ? Math.max(0, Math.round(Number(indeks))) : 0,
     langkahNyata: Array.isArray(langkahNyata) ? langkahNyata.map(langkahSah).filter(Boolean) : [],
@@ -64,4 +68,11 @@ export function tulisSesiTersimpan({ sumber, soalId, indeks, langkahNyata, statu
 /** Lupakan sesi tersimpan (dipakai saat sesi dibersihkan pemain). */
 export function hapusSesiTersimpan() {
   tulis(KUNCI, "");
+}
+
+
+/** Temukan ID soal yang tersimpan di dalam kolam yang baru dimuat. */
+export function cariSoalTersimpan(daftar, sesi) {
+  if (!Array.isArray(daftar) || !sesi?.soalId) return null;
+  return daftar.find((soal) => soal?.id === sesi.soalId) ?? null;
 }
