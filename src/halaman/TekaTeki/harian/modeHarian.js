@@ -14,7 +14,7 @@
  *  Modul ini murni: semua fungsi menerima dan mengembalikan state.
  */
 
-import { bacaAngka, tulis } from "../../../modul/sesi/preferensi.js";
+import { bacaAngka, bacaTeks, tulis } from "../../../modul/sesi/preferensi.js";
 
 /** Besarnya kenaikan target rating per langkah bucket (tiap 8 hari satu siklus). */
 export const KESULAN_TAMBAH = 100;
@@ -24,6 +24,36 @@ export const RATING_TARGET_DASAR = 1400;
 
 /** Kunci penyimpanan skor terbaik Harian (streak hari berturut-turut). */
 const KUNCI_HARIAN_TERBAIK = "puzzleHarianBest";
+const KUNCI_HARIAN_SELESAI = "puzzleHarianSelesai";
+
+/** Tanggal kalender lokal dalam format YYYY-MM-DD (bukan tanggal UTC). */
+export function tanggalKalenderLokal(waktu = new Date()) {
+  const tahun = waktu.getFullYear();
+  const bulan = String(waktu.getMonth() + 1).padStart(2, "0");
+  const hari = String(waktu.getDate()).padStart(2, "0");
+  return `${tahun}-${bulan}-${hari}`;
+}
+
+/** Hasil harian hanya berlaku untuk tanggal yang sama. */
+function bacaHasilHarian(tanggal) {
+  try {
+    const data = JSON.parse(bacaTeks(KUNCI_HARIAN_SELESAI, ""));
+    if (data?.tanggal !== tanggal || !["benar", "salah"].includes(data.status)) return null;
+    return { status: data.status, skor: data.status === "benar" ? 1 : 0 };
+  } catch {
+    return null;
+  }
+}
+
+/** Persistensikan hasil harian setelah state React diperbarui. */
+export function simpanHarianSelesai(state) {
+  if (!state?.tanggal || !state.selesai || !["benar", "salah"].includes(state.status)) return;
+  tulis(KUNCI_HARIAN_SELESAI, JSON.stringify({
+    tanggal: state.tanggal,
+    status: state.status,
+  }));
+  if (state.skor > 0) tulisHarianBest(Math.max(bacaHarianBest(), state.skor));
+}
 
 /** Baca skor terbaik dari penyimpanan. */
 export function bacaHarianBest() {
@@ -51,10 +81,12 @@ export function targetRatingHarian(tanggal) {
 
 /** State awal Harian untuk sebuah tanggal. */
 export function buatAwalHarian(tanggal) {
+  const hasil = bacaHasilHarian(tanggal);
   return {
     tanggal,
-    skor: 0,
-    selesai: false,
+    skor: hasil?.skor ?? 0,
+    selesai: Boolean(hasil),
+    status: hasil?.status ?? "belum",
     terbaik: bacaHarianBest(),
     targetRating: targetRatingHarian(tanggal),
   };
@@ -65,7 +97,7 @@ export function buatAwalHarian(tanggal) {
  * Mengembalikan state baru (tidak mutasi).
  */
 export function catatBenar(state) {
-  return { ...state, skor: 1, selesai: true };
+  return { ...state, skor: 1, selesai: true, status: "benar", terbaik: Math.max(state.terbaik ?? 0, 1) };
 }
 
 /**
@@ -74,7 +106,7 @@ export function catatBenar(state) {
  */
 export function catatSalah(state) {
   if (state.selesai) return state;
-  return { ...state, selesai: true };
+  return { ...state, selesai: true, status: "salah" };
 }
 
 /**
@@ -84,10 +116,14 @@ export function catatSalah(state) {
 export function resetHarian(state, tanggalBaru) {
   const terbaik = Math.max(state.terbaik, state.skor);
   tulisHarianBest(terbaik);
+  // Main Lagi mengulang soal tanggal yang sama, bukan memilih soal baru.
+  // Hasil lama dihapus agar percobaan ulang dapat dipulihkan bila halaman ditutup.
+  tulis(KUNCI_HARIAN_SELESAI, "");
   return {
     tanggal: tanggalBaru,
     skor: 0,
     selesai: false,
+    status: "belum",
     terbaik,
     targetRating: targetRatingHarian(tanggalBaru),
   };
