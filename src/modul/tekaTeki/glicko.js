@@ -36,13 +36,52 @@ function jepit(nilai, min, max) {
   return Math.min(max, Math.max(min, nilai));
 }
 
+/**
+ * Apakah nilai tidak tersedia (`null`, `undefined`, atau string kosong/spasi).
+ * Diperiksa sebelum `Number(...)` supaya `null` dan `""` tidak berubah diam-diam
+ * menjadi `0`.
+ */
+function nilaiKosong(nilai) {
+  return nilai === null
+    || nilai === undefined
+    || (typeof nilai === "string" && nilai.trim() === "");
+}
+
+/**
+ * Mengonversi nilai skalar ke angka berhingga, atau `NaN` bila kosong (`null`,
+ * `undefined`, `""`), boolean, objek/larik, `NaN`, maupun `±Infinity`.
+ */
+function keAngkaValid(nilai) {
+  if (nilaiKosong(nilai) || typeof nilai === "boolean" || typeof nilai === "object") {
+    return Number.NaN;
+  }
+  const angka = Number(nilai);
+  return Number.isFinite(angka) ? angka : Number.NaN;
+}
+
+function ratingLawanValid(nilai) {
+  const angka = keAngkaValid(nilai);
+  return Number.isFinite(angka) ? angka : 1500;
+}
+
+function rdLawanValid(nilai) {
+  const angka = keAngkaValid(nilai);
+  return jepit(Number.isFinite(angka) ? angka : RD_SOAL, 1, RD_MAKS);
+}
+
+function lawanPeriodeSah(lawan) {
+  if (!lawan || typeof lawan !== "object") return false;
+  if (!Number.isFinite(keAngkaValid(lawan.skor))) return false;
+  return nilaiKosong(lawan.rating) || Number.isFinite(keAngkaValid(lawan.rating));
+}
+
 function normalkanSkor(skor) {
-  const angka = Number(skor);
+  const angka = keAngkaValid(skor);
   return angka >= 0.75 ? 1 : angka >= 0.25 ? 0.5 : 0;
 }
 
 function waktuValid(sekarang) {
-  const angka = Number(sekarang);
+  const angka = keAngkaValid(sekarang);
   return Number.isFinite(angka) ? angka : Date.now();
 }
 
@@ -99,21 +138,23 @@ export function ratingSah(nilai) {
   return Boolean(
     nilai
       && typeof nilai === "object"
-      && Number.isFinite(Number(nilai.rating))
-      && Number.isFinite(Number(nilai.rd))
-      && Number.isFinite(Number(nilai.vol)),
+      && Number.isFinite(keAngkaValid(nilai.rating))
+      && Number.isFinite(keAngkaValid(nilai.rd))
+      && Number.isFinite(keAngkaValid(nilai.vol)),
   );
 }
 
 /** Rating yang dinormalkan: dibulatkan, dijepit ke rentang wajar, atau rating awal. */
 export function normalkanRating(nilai) {
   if (!ratingSah(nilai)) return { ...RATING_AWAL };
+  const at = keAngkaValid(nilai.at);
+  const main = keAngkaValid(nilai.main);
   return {
-    rating: Math.round(Number(nilai.rating)),
-    rd: jepit(Math.round(Number(nilai.rd)), RD_MIN, RD_MAKS),
-    vol: jepit(Number(nilai.vol), 0.01, 1),
-    at: Number.isFinite(Number(nilai.at)) ? Number(nilai.at) : undefined,
-    main: Number.isFinite(Number(nilai.main)) ? Math.max(0, Math.round(Number(nilai.main))) : 0,
+    rating: Math.round(keAngkaValid(nilai.rating)),
+    rd: jepit(Math.round(keAngkaValid(nilai.rd)), RD_MIN, RD_MAKS),
+    vol: jepit(keAngkaValid(nilai.vol), 0.01, 1),
+    at: Number.isFinite(at) ? at : undefined,
+    main: Number.isFinite(main) ? Math.max(0, Math.round(main)) : 0,
   };
 }
 
@@ -126,7 +167,9 @@ export function rdSetelahJeda(rating, sekarang = Date.now()) {
   const dasar = normalkanRating(rating);
   // Cap waktu 0 (epoch) sah; hanya "belum pernah bermain" yang dilewati.
   if (dasar.at === undefined) return dasar.rd;
-  const hari = Math.max(0, (Number(sekarang) - dasar.at) / SATU_HARI);
+  const capSekarang = keAngkaValid(sekarang);
+  if (!Number.isFinite(capSekarang)) return dasar.rd;
+  const hari = Math.max(0, (capSekarang - dasar.at) / SATU_HARI);
   if (!Number.isFinite(hari) || hari <= 0) return dasar.rd;
   const phi = dasar.rd / SKALA_GLICKO;
   const phiBaru = Math.sqrt(phi * phi + dasar.vol * dasar.vol * hari);
@@ -147,11 +190,9 @@ export function perbaruiRatingGlicko(pemain, lawan, skor, sekarang = Date.now())
   const aku = normalkanRating(pemain);
   const dasarPhi = rdSetelahJeda(aku, capWaktu) / SKALA_GLICKO;
   const mu = (aku.rating - 1500) / SKALA_GLICKO;
-  const ratingLawan = Number(lawan?.rating);
-  const muLawan = ((Number.isFinite(ratingLawan) ? ratingLawan : 1500) - 1500) / SKALA_GLICKO;
+  const muLawan = (ratingLawanValid(lawan?.rating) - 1500) / SKALA_GLICKO;
   // RD lawan hanya dijaga dari nilai tak masuk akal; RD_MIN berlaku untuk pemain.
-  const rdLawan = Number(lawan?.rd);
-  const phiLawan = jepit(Number.isFinite(rdLawan) ? rdLawan : RD_SOAL, 1, RD_MAKS) / SKALA_GLICKO;
+  const phiLawan = rdLawanValid(lawan?.rd) / SKALA_GLICKO;
   const hasil = normalkanSkor(skor);
 
   const g = 1 / Math.sqrt(1 + (3 * phiLawan * phiLawan) / (Math.PI * Math.PI));
@@ -194,9 +235,7 @@ export function perbaruiRatingGlicko(pemain, lawan, skor, sekarang = Date.now())
  */
 export function perbaruiPeriodeGlicko(pemain, lawan, sekarang = Date.now()) {
   const capWaktu = waktuValid(sekarang);
-  const daftar = Array.isArray(lawan)
-    ? lawan.filter((l) => l && Number.isFinite(Number(l.rating)) && Number.isFinite(Number(l.skor)))
-    : [];
+  const daftar = Array.isArray(lawan) ? lawan.filter(lawanPeriodeSah) : [];
   const aku = normalkanRating(pemain);
   if (!daftar.length) {
     // Periode kosong: Glicko hanya menaikkan RD (langkah 6), rating tidak bergerak.
@@ -212,9 +251,8 @@ export function perbaruiPeriodeGlicko(pemain, lawan, sekarang = Date.now()) {
   let jumlahInvV = 0;
   let jumlahSelisih = 0;
   for (const l of daftar) {
-    const muLawan = (Number(l.rating) - 1500) / SKALA_GLICKO;
-    const rdLawan = Number(l.rd);
-    const phiLawan = jepit(Number.isFinite(rdLawan) ? rdLawan : RD_SOAL, 1, RD_MAKS) / SKALA_GLICKO;
+    const muLawan = (ratingLawanValid(l.rating) - 1500) / SKALA_GLICKO;
+    const phiLawan = rdLawanValid(l.rd) / SKALA_GLICKO;
     const g = 1 / Math.sqrt(1 + (3 * phiLawan * phiLawan) / (Math.PI * Math.PI));
     const e = jepit(1 / (1 + Math.exp(-g * (mu - muLawan))), 1e-6, 1 - 1e-6);
     const hasil = normalkanSkor(l.skor);
@@ -249,7 +287,7 @@ export function perbaruiPeriodeGlicko(pemain, lawan, sekarang = Date.now()) {
 export function peluangMenangGlicko(pemain, lawanRating) {
   const aku = normalkanRating(pemain);
   const mu = (aku.rating - 1500) / SKALA_GLICKO;
-  const muLawan = (Number(lawanRating ?? 1500) - 1500) / SKALA_GLICKO;
+  const muLawan = (ratingLawanValid(lawanRating) - 1500) / SKALA_GLICKO;
   return 1 / (1 + Math.exp(-(mu - muLawan)));
 }
 
