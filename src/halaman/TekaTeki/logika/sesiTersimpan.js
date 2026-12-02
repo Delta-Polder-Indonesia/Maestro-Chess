@@ -8,8 +8,8 @@
  * sesi. Tanpa ini, pemain kehilangan soal yang sedang ia kerjakan hanya karena
  * berpindah tab.
  *
- * YANG DISIMPAN hanya SATU sesi (sumber + mode + soal + jalur). Mode berbeda memakai
- * kolam berbeda, jadi sesi dipulihkan hanya bila `sumber`-nya sama; sesi yang
+ * YANG DISIMPAN hanya SATU sesi (sumber + mode + soal + jalur). Satu sumber
+ * dapat dipakai beberapa mode, jadi pemulihan mensyaratkan sumber dan mode sama; sesi yang
  * sudah dijawab (status bukan "belum") tidak dipulihkan supaya soal selesai
  * tidak muncul lagi sebagai soal berjalan.
  *
