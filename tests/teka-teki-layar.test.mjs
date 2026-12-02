@@ -38,16 +38,22 @@ const riwayatRatingKosong = {
 const sesiTersimpanTiruan = (() => {
   let isi = "";
   return {
-    bacaSesiTersimpan(sumber) {
+    bacaSesiTersimpan(sumber, mode = "review") {
       try {
         const data = JSON.parse(isi);
-        if (!data || data.sumber !== sumber || !data.soalId || data.status !== "belum") return null;
-        return { soalId: data.soalId, indeks: data.indeks, langkahNyata: data.langkahNyata };
+        if (!data || data.sumber !== sumber || (data.mode ?? "review") !== mode
+          || !data.soalId || data.status !== "belum") return null;
+        return { soalId: data.soalId, mode, indeks: data.indeks, langkahNyata: data.langkahNyata };
       } catch {
         return null;
       }
     },
-    tulisSesiTersimpan(data) { isi = JSON.stringify(data); },
+    cariSoalTersimpan(daftar, sesi) {
+      return Array.isArray(daftar) && sesi?.soalId
+        ? daftar.find((soal) => soal?.id === sesi.soalId) ?? null
+        : null;
+    },
+    tulisSesiTersimpan(data) { isi = JSON.stringify(data); }
     hapusSesiTersimpan() { isi = ""; },
     _kosongkan() { isi = ""; },
   };
@@ -156,6 +162,7 @@ function pasangHook(tes, { daftar = DAFTAR_UJI, ...opsi } = {}) {
         const soal = cocok ?? kolam[0] ?? null;
         return soal ? { soal, cadangan: !cocok } : null;
       },
+      simpanHarianSelesai: () => {},
     },
     "../kesalahan/modeKesalahan.js": {
       buatAwalKesalahan: () => ({ daftar: [], skor: 0, selesai: false, terbaik: 0, indeks: 0 }),
@@ -433,6 +440,7 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
         const soal = cocok ?? kolam[0] ?? null;
         return soal ? { soal, cadangan: !cocok } : null;
       },
+      simpanHarianSelesai: () => {},
     },
     "../kesalahan/modeKesalahan.js": {
       buatAwalKesalahan: () => ({ daftar: [], skor: 0, selesai: false, terbaik: 0, indeks: 0 }),
@@ -2243,6 +2251,7 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
         const soal = cocok ?? kolam[0] ?? null;
         return soal ? { soal, cadangan: !cocok } : null;
       },
+      simpanHarianSelesai: () => {},
     },
     "../kesalahan/modeKesalahan.js": {
       buatAwalKesalahan: () => ({ daftar: [], skor: 0, selesai: false, terbaik: 0, indeks: 0 }),
@@ -2871,7 +2880,7 @@ test("sesi yang sedang dikerjakan dipulihkan saat layar dibuka lagi", async (tes
 
 test("pewaktu 200 ms tidak dipasang di mode yang tidak menampilkan waktu", async (tes) => {
   const interval = pasangPenghitungInterval(tes);
-  const mode = ["modeHarian", "modeRentetan", "modeBertahan"];
+  const mode = ["modeHarian", "modeRentetan", "modeBertahan", "modeKilat"];
   for (const kunci of mode) {
     const sesi = pasangHook(tes, {
       catatWaktu: true,
