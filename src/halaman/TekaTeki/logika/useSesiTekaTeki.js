@@ -44,13 +44,13 @@ import {
 } from "../rentetan/modeRentetan.js";
 import {
   buatAwalHarian, catatBenar as catatBenarHarian, catatSalah as catatSalahHarian,
-  resetHarian, targetRatingHarianState, pilihSoalHarian,
+  resetHarian, targetRatingHarianState, pilihSoalHarian, simpanHarianSelesai,
 } from "../harian/modeHarian.js";
 import {
   buatAwalKesalahan, catatBenar as catatBenarKesalahan, catatSalah as catatSalahKesalahan,
   resetKesalahan, kesalahanSaatIni,
 } from "../kesalahan/modeKesalahan.js";
-import { bacaSesiTersimpan, tulisSesiTersimpan, hapusSesiTersimpan } from "./sesiTersimpan.js";
+import { bacaSesiTersimpan, tulisSesiTersimpan, hapusSesiTersimpan, cariSoalTersimpan } from "./sesiTersimpan.js";
 
 const JEDA_SOLUSI = 450;
 // Waktu tunggu khas Rated puzzles `usePuzzle.ts`: 550 ms sebelum pembuka lawan,
@@ -72,7 +72,7 @@ export default function useSesiTekaTeki({
   durasiKilat = DURASI_BAWAAN,
   modeKilat = false, modeBertahan = false, modeRentetan = false,
   modeHarian = false, modeKesalahan = false, modeRating = false,
-  tanggalHarian = "", ratingPemain = 0, onTandai,
+  tanggalHarian = "", modeSesi = "review", ratingPemain = 0, onTandai,
   // Mode "Soal Rating": id yang sudah pernah dikerjakan (lintas sesi) ikut
   // dihindari saat memilih soal. `kunciMuat` sengaja dipisah dari saringan:
   // mengubah saringan berlaku untuk soal BERIKUTNYA, sedangkan menaikkan
@@ -135,6 +135,9 @@ export default function useSesiTekaTeki({
   }, [modeHarian, tanggalHarian]);
   const harianRef = useRef(harian);
   harianRef.current = harian;
+  useEffect(() => {
+    if (modeHarian && harian?.selesai) simpanHarianSelesai(harian);
+  }, [modeHarian, harian]);
   // Soal harian yang tampil diambil dari pemilihan cadangan (tanggal hari ini
   // tidak ada di snapshot). Panel menandainya supaya pemain tidak mengira soal
   // acak itu memang soal bertanggal hari ini.
@@ -210,7 +213,7 @@ export default function useSesiTekaTeki({
   // jadi detak 200 ms di sana hanya me-render ulang papan + panel 5×/detik tanpa
   // satu pun piksel yang berubah. Waktu tetap dicatat sebagai 0 pada entri.
   const catatWaktuSoal = catatWaktu
-    && !modeHarian && !modeRentetan && !modeKesalahan && !modeBertahan;
+    && !modeKilat && !modeHarian && !modeRentetan && !modeKesalahan && !modeBertahan;
 
   // Batalkan rangkaian balasan yang sedang berjalan (timer + janji jedanya).
   const batalkanBalasan = useCallback(() => {
@@ -308,17 +311,23 @@ export default function useSesiTekaTeki({
     // Mode rating menunda pewaktu sampai pembuka lawan selesai dimainkan.
     setMulai(catatWaktuSoal && statusEntri === STATUS_SOAL.BELUM && !adaPembuka ? Date.now() : null);
     setJalurSelesai(statusEntri === STATUS_SOAL.BENAR);
-    // Pulihkan sesi tersimpan: jalur yang sudah dimainkan diterapkan ulang pada
-    // FEN soal, jadi papan kembali ke posisi terakhir yang ditinggalkan tanpa
-    // memutar ulang animasi pembuka lawan.
-    if (lanjutan && lanjutan.indeks > 0 && lanjutan.langkahNyata.length) {
+    // Pulihkan jalur tersimpan hanya setelah seluruh langkah tervalidasi secara
+    // legal. terapkanLangkah mengembalikan FEN asal bila langkah tidak sah.
+    if (lanjutan && lanjutan.langkahNyata.length) {
       let posisi = dipilih.fen;
-      for (const langkahLalu of lanjutan.langkahNyata) posisi = terapkanLangkah(posisi, langkahLalu);
-      setFen(posisi);
-      setIndeks(lanjutan.indeks);
-      setLangkahNyata(lanjutan.langkahNyata);
-      setPembukaSelesai(Boolean(dipilih.pembuka));
-      return;
+      let valid = true;
+      for (const langkahLalu of lanjutan.langkahNyata) {
+        const berikut = terapkanLangkah(posisi, langkahLalu);
+        if (berikut === posisi) { valid = false; break; }
+        posisi = berikut;
+      }
+      if (valid) {
+        setFen(posisi);
+        setIndeks(lanjutan.indeks);
+        setLangkahNyata(lanjutan.langkahNyata);
+        setPembukaSelesai(Boolean(dipilih.pembuka));
+        return;
+      }
     }
     if (!adaPembuka) return;
     const pengendali = new AbortController();
@@ -462,33 +471,42 @@ export default function useSesiTekaTeki({
       if (modeHarian) {
         const pilihan = pilihSoalHarian(hasil, tanggalHarian);
         if (!pilihan) { setPesan("kosong"); return; }
+        // Harian selalu memakai soal tanggal ini. Sesi tersimpan hanya dipakai
+        // bila ID-nya cocok dengan soal harian yang sudah ditentukan.
+        const tersimpanHarian = pulihkanSesi ? bacaSesiTersimpan(sumber, modeSesi) : null;
+        const soalTersimpanHarian = cariSoalTersimpan(hasil, tersimpanHarian);
+        const dipilih = soalTersimpanHarian?.id === pilihan.soal.id
+          ? soalTersimpanHarian
+          : pilihan.soal;
         setHarianCadangan(pilihan.cadangan);
-        const entri = buatEntri(pilihan.soal);
+        const hasilHarian = buatAwalHarian(tanggalHarian);
+        const entri = { ...buatEntri(dipilih), status: hasilHarian.status };
+        setHarian(hasilHarian);
         setRiwayat([entri]);
         riwayatRef.current = [entri];
         setAktif(0);
-        const tersimpanHarian = pulihkanSesi ? bacaSesiTersimpan(sumber) : null;
-        bukaSoal(pilihan.soal, entri, tersimpanHarian?.soalId === pilihan.soal.id ? tersimpanHarian : null);
+        bukaSoal(dipilih, entri, dipilih.id === tersimpanHarian?.soalId ? tersimpanHarian : null);
         return;
       }
       // Tema dinilai terhadap sumber yang baru dimuat, bukan kolam sebelumnya.
       const temaSumber = tema && daftarTema(hasil).includes(tema) ? tema : null;
-      const dipilih = perluasRating
+      // Sesi tersimpan diprioritaskan sebelum pemilihan acak. Filter
+      // preferensi berlaku untuk soal berikutnya, bukan sesi yang sedang berjalan.
+      const tersimpan = pulihkanSesi ? bacaSesiTersimpan(sumber, modeSesi) : null;
+      const soalTersimpan = cariSoalTersimpan(hasil, tersimpan);
+      const dipilih = soalTersimpan ?? (perluasRating
         ? pilihSoalRating(hasil, {
           ratingPemain, tema: temaSumber, terpakai: terpakaiRef.current,
         })
         : pilihSoal(hasil, {
           ratingMin, ratingMax, tema: temaSumber, terpakai: terpakaiRef.current,
-        });
+        }));
       if (!dipilih) { setPesan("kosong"); return; }
       const entri = buatEntri(dipilih);
       setRiwayat([entri]);
       riwayatRef.current = [entri];
       setAktif(0);
-      // Sesi tersimpan dipulihkan hanya bila sumber dan soalnya sama, sehingga
-      // membuka tab baru melanjutkan soal yang sama, bukan soal lain.
-      const tersimpan = pulihkanSesi ? bacaSesiTersimpan(sumber) : null;
-      bukaSoal(dipilih, entri, tersimpan?.soalId === dipilih.id ? tersimpan : null);
+      bukaSoal(dipilih, entri, soalTersimpan ? tersimpan : null);
     });
     return () => { hidup = false; batalSolusi.current?.abort?.(); };
     // Saringan sengaja tidak menjadi dependensi: mengubah rating/tema berlaku
@@ -497,7 +515,7 @@ export default function useSesiTekaTeki({
     // kembali ke beranda Papan, dan mode Rentetan/Harian/Kesalahan tidak
     // mengganti `sumber` — tanpa ini sesi lama tetap tampil berlabel mode baru.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sumber, kunciMuat, modeHarian, modeKesalahan, modeRentetan, modeRating, tanggalHarian]);
+  }, [sumber, kunciMuat, modeHarian, modeKesalahan, modeRentetan, modeRating, tanggalHarian, modeSesi]);
 
   // Rangkaian balasan tidak boleh hidup melewati umur komponen.
   useEffect(() => () => batalkanBalasan(), [batalkanBalasan]);
@@ -545,8 +563,8 @@ export default function useSesiTekaTeki({
   // tidak boleh muncul lagi sebagai sesi berjalan.
   useEffect(() => {
     if (!pulihkanSesi || !soal || !sumber) return;
-    tulisSesiTersimpan({ sumber, soalId: soal.id, indeks, langkahNyata, status });
-  }, [pulihkanSesi, sumber, soal, indeks, langkahNyata, status]);
+    tulisSesiTersimpan({ sumber, mode: modeSesi, soalId: soal.id, indeks, langkahNyata, status });
+  }, [pulihkanSesi, sumber, modeSesi, soal, indeks, langkahNyata, status]);
 
   // Jam Kilat: SATU deadline untuk seluruh sesi, dihitung ulang dari
   // `Date.now()` pada setiap tick. Ganti soal / jeda animasi / pencatatan waktu
