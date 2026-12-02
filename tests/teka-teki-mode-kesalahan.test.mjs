@@ -8,7 +8,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  bacaKesalahan, buatAwalKesalahan, catatBenar, catatSalah, resetKesalahan,
+  bacaKesalahan, bacaKesalahanBest, batalkanBenar, buatAwalKesalahan,
+  catatBenar, catatSalah, resetKesalahan, soalDariKesalahan,
   kesalahanSelesai, kesalahanSaatIni, adaKesalahanBerikutnya,
 } from "../src/halaman/TekaTeki/kesalahan/modeKesalahan.js";
 
@@ -139,4 +140,48 @@ test("adaKesalahanBerikutnya: true bila masih ada entri di depan indeks", () => 
 
   const terakhir = { ...state, indeks: 1 };
   assert.equal(adaKesalahanBerikutnya(terakhir), false);
+});
+
+test("soalDariKesalahan menurunkan pihak dari giliran FEN untuk Putih maupun Hitam", () => {
+  const putih = soalDariKesalahan({
+    id: "m-putih",
+    fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    langkahTerbaik: { from: "e2", to: "e4" },
+  });
+  const hitam = soalDariKesalahan({
+    id: "m-hitam",
+    fen: "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+    langkahTerbaik: { from: "e7", to: "e5" },
+  });
+  assert.equal(putih.pihak, "w");
+  assert.equal(putih.giliranFen, "w");
+  assert.equal(hitam.pihak, "b");
+  assert.equal(hitam.giliranFen, "b");
+  assert.equal(soalDariKesalahan(null), null);
+});
+
+test("catatBenar langsung menyimpan rekor terbaik tanpa menunggu reset, dan batalkanBenar menjaga rekor", (tes) => {
+  const asli = globalThis.localStorage;
+  const gudang = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (gudang.has(k) ? gudang.get(k) : null),
+    setItem: (k, v) => { gudang.set(k, String(v)); },
+    removeItem: (k) => { gudang.delete(k); },
+  };
+  tes.after(() => {
+    if (asli === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = asli;
+  });
+
+  let state = { ...buatAwalKesalahan(), skor: 4, terbaik: 4, indeks: 4 };
+  state = catatBenar(state);
+  assert.equal(state.skor, 5);
+  assert.equal(state.terbaik, 5);
+  assert.equal(bacaKesalahanBest(), 5, "rekor baru langsung tertulis ke penyimpanan");
+
+  const mundur = batalkanBenar(state);
+  assert.equal(mundur.skor, 4);
+  assert.equal(mundur.indeks, 4);
+  assert.equal(mundur.terbaik, 5, "membatalkan langkah saat ulangi soal tidak menurunkan rekor");
+  assert.equal(bacaKesalahanBest(), 5);
 });

@@ -27,9 +27,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   muatSoal, pilihSoal, daftarTema, rentangProgresif, posisiAwalPemain, nilaiLangkah, terapkanLangkah,
   petunjukBerikutnya, langkahDiharapkan, buatEntri, hitungStatistik, STATUS_SOAL,
+  RATING_AWAL, giliranDariFen,
 } from "../../../modul/tekaTeki/index.js";
 import { GESER_ISEPIC } from "../papan/animasiBidak.js";
-import { pilihSoalRating } from "./modeLatihan.js";
+import { pilihSoalRating, pilihSoalTarget } from "./modeLatihan.js";
 import {
   buatAwalRush, catatBenar, catatSalah, resetRush, sisaPukulan,
   akhiriRush, simpanRekor, DURASI_BAWAAN,
@@ -46,11 +47,48 @@ import {
   buatAwalHarian, catatBenar as catatBenarHarian, catatSalah as catatSalahHarian,
   resetHarian, targetRatingHarianState, pilihSoalHarian, simpanHarianSelesai,
 } from "../harian/modeHarian.js";
-import {
-  buatAwalKesalahan, catatBenar as catatBenarKesalahan, catatSalah as catatSalahKesalahan,
-  resetKesalahan, kesalahanSaatIni,
-} from "../kesalahan/modeKesalahan.js";
+import * as modulKesalahan from "../kesalahan/modeKesalahan.js";
 import { bacaSesiTersimpan, tulisSesiTersimpan, hapusSesiTersimpan, cariSoalTersimpan } from "./sesiTersimpan.js";
+
+const {
+  buatAwalKesalahan,
+  catatBenar: catatBenarKesalahan,
+  catatSalah: catatSalahKesalahan,
+  resetKesalahan,
+  kesalahanSaatIni,
+} = modulKesalahan;
+
+function rakitSoalKesalahan(entri) {
+  if (!entri || !entri.fen || !entri.langkahTerbaik) return null;
+  if (typeof modulKesalahan.soalDariKesalahan === "function") {
+    return modulKesalahan.soalDariKesalahan(entri);
+  }
+  const giliranFen = giliranDariFen(entri.fen);
+  return {
+    id: entri.id,
+    fen: entri.fen,
+    langkah: [entri.langkahTerbaik],
+    pembuka: null,
+    giliranFen,
+    pihak: giliranFen || "w",
+    rating: null,
+    tema: [],
+    jenis: "kesalahan",
+    tanggal: entri.tanggal ?? null,
+  };
+}
+
+function mundurkanBenarKesalahan(state) {
+  if (!state || state.selesai) return state;
+  if (typeof modulKesalahan.batalkanBenar === "function") {
+    return modulKesalahan.batalkanBenar(state);
+  }
+  return {
+    ...state,
+    skor: Math.max(0, (state.skor ?? 0) - 1),
+    indeks: Math.max(0, (state.indeks ?? 0) - 1),
+  };
+}
 
 const JEDA_SOLUSI = 450;
 // Waktu tunggu khas Rated puzzles `usePuzzle.ts`: 550 ms sebelum pembuka lawan,
@@ -103,38 +141,45 @@ export default function useSesiTekaTeki({
   const [rush, setRush] = useState(() => modeKilat ? buatAwalRush(durasiKilat) : null);
   const rushRef = useRef(rush);
   rushRef.current = rush;
+  const ratingPemainRef = useRef(ratingPemain);
+  ratingPemainRef.current = ratingPemain;
   // State mode Bertahan (Survival): skor, selesai, terbaik, targetRating.
   // Hanya aktif bila modeBertahan = true; selainnya diam.
   const [bertahan, setBertahan] = useState(() => modeBertahan ? buatAwalBertahan() : null);
+  const bertahanRef = useRef(bertahan);
+  bertahanRef.current = bertahan;
   // Jika modeBertahan berubah saat komponen sudah terpasang, reset state
   // supaya tidak terjebak pada state mode sebelumnya.
   useEffect(() => {
-    setBertahan(modeBertahan ? buatAwalBertahan() : null);
+    const awal = modeBertahan ? buatAwalBertahan() : null;
+    bertahanRef.current = awal;
+    setBertahan(awal);
   }, [modeBertahan]);
-  const bertahanRef = useRef(bertahan);
-  bertahanRef.current = bertahan;
   // State mode Rentetan (Streak): skor, selesai, terbaik, targetRating.
   // Target = max(600, ratingPemain − 300) + n×30, naik tiap soal benar.
-  // Hanya aktif bila modeRentetan = true; selainnya diam.
+  // Hanya diinisialisasi saat masuk/keluar modeRentetan — perubahan prop
+  // `ratingPemain` tidak boleh me-reset skor atau membatalkan Game Over.
   const [rentetan, setRentetan] = useState(() => modeRentetan ? buatAwalRentetan(ratingPemain) : null);
-  // Jika modeRentetan atau ratingPemain berubah saat komponen sudah terpasang,
-  // reset state supaya tidak terjebak pada state mode sebelumnya.
-  useEffect(() => {
-    setRentetan(modeRentetan ? buatAwalRentetan(ratingPemain) : null);
-  }, [modeRentetan, ratingPemain]);
   const rentetanRef = useRef(rentetan);
   rentetanRef.current = rentetan;
+  useEffect(() => {
+    const awal = modeRentetan ? buatAwalRentetan(ratingPemainRef.current) : null;
+    rentetanRef.current = awal;
+    setRentetan(awal);
+  }, [modeRentetan]);
   // State mode Harian (Daily): skor, selesai, terbaik, tanggal, targetRating.
   // Satu soal per hari berdasarkan tanggal kalender. Tidak menggerakkan rating.
   // Hanya aktif bila modeHarian = true; selainnya diam.
   const [harian, setHarian] = useState(() => modeHarian && tanggalHarian ? buatAwalHarian(tanggalHarian) : null);
+  const harianRef = useRef(harian);
+  harianRef.current = harian;
   // Jika modeHarian atau tanggalHarian berubah saat komponen sudah terpasang,
   // reset state supaya soal harian hari baru dimuat.
   useEffect(() => {
-    setHarian(modeHarian && tanggalHarian ? buatAwalHarian(tanggalHarian) : null);
+    const awal = modeHarian && tanggalHarian ? buatAwalHarian(tanggalHarian) : null;
+    harianRef.current = awal;
+    setHarian(awal);
   }, [modeHarian, tanggalHarian]);
-  const harianRef = useRef(harian);
-  harianRef.current = harian;
   useEffect(() => {
     if (modeHarian && harian?.selesai) simpanHarianSelesai(harian);
   }, [modeHarian, harian]);
@@ -143,16 +188,15 @@ export default function useSesiTekaTeki({
   // acak itu memang soal bertanggal hari ini.
   const [harianCadangan, setHarianCadangan] = useState(false);
   // State mode Kesalahan (My Mistakes): skor, selesai, terbaik, daftar, indeks.
-  // Entri diambil dari `puzzleKesalahan` di penyimpanan lokal (2 ply sebelum
-  // kesalahan lama); pemain harus mencari langkah terbaik, bukan mengulangi
-  // kesalahan. Satu salah = game over.
   // Hanya aktif bila modeKesalahan = true; selainnya diam.
   const [kesalahan, setKesalahan] = useState(() => modeKesalahan ? buatAwalKesalahan() : null);
-  useEffect(() => {
-    setKesalahan(modeKesalahan ? buatAwalKesalahan() : null);
-  }, [modeKesalahan]);
   const kesalahanRef = useRef(kesalahan);
   kesalahanRef.current = kesalahan;
+  useEffect(() => {
+    const awal = modeKesalahan ? buatAwalKesalahan() : null;
+    kesalahanRef.current = awal;
+    setKesalahan(awal);
+  }, [modeKesalahan]);
   // Waktu yang sudah dikumpulkan SEBELUM segmen berjalan sekarang. Pewaktu
   // dijumlahkan dari sini, bukan dari satu timestamp tunggal: saat pencatatan
   // dimatikan lalu dinyalakan lagi, jeda itu tidak boleh ikut terhitung.
@@ -232,11 +276,12 @@ export default function useSesiTekaTeki({
     lanjutTimer.current = null;
   }, []);
 
-  // Rush/Survival: sesi berakhir saat waktu habis atau nyawa habis.
+  // Rush/Survival/Streak: sesi berakhir saat waktu habis, nyawa habis, atau salah.
   const sesiBertahapSelesai = useCallback(() => (
     (modeKilat && rushRef.current?.selesai)
     || (modeBertahan && bertahanRef.current?.selesai)
-  ), [modeKilat, modeBertahan]);
+    || (modeRentetan && rentetanRef.current?.selesai)
+  ), [modeKilat, modeBertahan, modeRentetan]);
 
   // Pindah mode ATAU ganti durasi memasang ulang jam dari nol. Kartu 3/5 menit
   // adalah tampilan dari WebCatur; perubahan durasi tidak menyalin state lama.
@@ -349,16 +394,17 @@ export default function useSesiTekaTeki({
       setFen(posisiAwalPemain(dipilih));
       setLangkahNyata([dipilih.pembuka]);
     });
-  }, [catatWaktuSoal, batalkanBalasan, batalkanLanjut, jedaLuncuran, modeRating, modeKilat]);
+  }, [catatWaktuSoal, batalkanBalasan, batalkanLanjut, jedaLuncuran]);
 
   const soalBaru = useCallback((kolam = daftar, dasarRating = null) => {
-    // Mode Kesalahan tidak pakai kolam puzzle (entri dari puzzleKesalahan di
-    // localStorage), jadi tidak diblokir oleh kolam kosong.
+    // Mode Kesalahan tidak pakai kolam puzzle (entri dari riwayat kesalahan di
+    // penyimpanan lokal), jadi tidak diblokir oleh kolam kosong.
     if (!kolam.length && !modeKesalahan) return null;
     // Mode Harian: satu soal per hari berdasarkan tanggal kalender.
     // Cari soal yang tanggalnya cocok; jika tidak ada, gunakan indeks deterministik.
-    if (modeHarian && harian) {
-      const pilihan = pilihSoalHarian(kolam, harian.tanggal || tanggalHarian);
+    const harianSaatIni = harianRef.current;
+    if (modeHarian && harianSaatIni) {
+      const pilihan = pilihSoalHarian(kolam, harianSaatIni.tanggal || tanggalHarian);
       if (!pilihan) {
         kosongkanSesi();
         setPesan("kosong");
@@ -371,47 +417,60 @@ export default function useSesiTekaTeki({
       bukaSoal(pilihan.soal, entri);
       return pilihan.soal;
     }
-    // Mode Kesalahan: entri ke-siapa yang sedang ditampilkan diambil dari
-    // `puzzleKesalahan` (penyimpanan lokal). Langkah terbaik adalah solusi;
-    // pemain tidak boleh mengulangi kesalahan yang disimpan di `entri.langkah`.
-    if (modeKesalahan && kesalahan) {
-      const entri = kesalahanSaatIni(kesalahan);
-      if (!entri) {
+    // Mode Kesalahan: entri pada indeks aktif dibaca melalui ref agar selalu
+    // menggunakan state terbaru setelah koreksi, bukan closure lama.
+    const kesalahanSaatIniState = kesalahanRef.current;
+    if (modeKesalahan && kesalahanSaatIniState) {
+      const entri = kesalahanSaatIni(kesalahanSaatIniState);
+      const dipilih = rakitSoalKesalahan(entri);
+      if (!dipilih) {
         kosongkanSesi();
         setPesan("kosong");
         return null;
       }
-      const dipilih = {
-        id: entri.id,
-        fen: entri.fen,
-        langkah: [entri.langkahTerbaik],
-        rating: null,
-        tema: [],
-        jenis: "kesalahan",
-      };
       const entriSoal = buatEntri(dipilih);
       setRiwayat((lama) => [...lama, entriSoal]);
       setAktif(riwayatRef.current.length);
       bukaSoal(dipilih, entriSoal);
       return dipilih;
     }
-    // Mode Bertahan: target rating naik 70 tiap soal (600, 670, 740, …).
-    // Pilih soal di jendela target sampai target+100.
-    // Mode Rentetan: target = max(600, ratingPemain − 300) + n×30,
-    // pilih soal di jendela target sampai target+100.
-    const [bawah, atas] = modeBertahan && bertahan
-      ? [bertahan.targetRating ?? RATING_AWAL, (bertahan.targetRating ?? RATING_AWAL) + JENDELA_DIATAS_TARGET]
-      : modeRentetan && rentetan
-        ? [rentetan.targetRating, rentetan.targetRating + JENDELA_DIATAS_TARGET]
-        : progresif && dasarRating !== null
-          ? rentangProgresif(dasarRating)
-        : [ratingMin, ratingMax];
     // Riwayat sesi ditambah riwayat permanen mode rating. Bila soal lama ingin
     // disertakan lagi, pemanggil mengosongkan `terpakaiTambahan`.
     const terpakai = [...riwayatRef.current.map((entri) => entri.id), ...terpakaiRef.current];
-    const dipilih = perluasRating
-      ? pilihSoalRating(kolam, { ratingPemain, terpakai, tema: temaAktif || null })
-      : pilihSoal(kolam, { terpakai, ratingMin: bawah, ratingMax: atas, tema: temaAktif || null });
+    let dipilih = null;
+    if (modeBertahan && bertahanRef.current) {
+      const target = targetRatingBertahan(bertahanRef.current) ?? RATING_AWAL.rating;
+      dipilih = pilihSoalTarget(kolam, {
+        targetRating: target,
+        lebarJendela: JENDELA_DIATAS_TARGET,
+        terpakai,
+        tema: temaAktif || null,
+      });
+    } else if (modeRentetan && rentetanRef.current) {
+      const target = targetRatingRentetan(rentetanRef.current) ?? RATING_AWAL.rating;
+      dipilih = pilihSoalTarget(kolam, {
+        targetRating: target,
+        lebarJendela: JENDELA_DIATAS_TARGET,
+        terpakai,
+        tema: temaAktif || null,
+      });
+    } else if (perluasRating) {
+      dipilih = pilihSoalRating(kolam, {
+        ratingPemain: ratingPemainRef.current,
+        terpakai,
+        tema: temaAktif || null,
+      });
+    } else {
+      const [bawah, atas] = progresif && dasarRating !== null
+        ? rentangProgresif(dasarRating)
+        : [ratingMin, ratingMax];
+      dipilih = pilihSoal(kolam, {
+        terpakai,
+        ratingMin: bawah,
+        ratingMax: atas,
+        tema: temaAktif || null,
+      });
+    }
     if (!dipilih) {
       // Tidak ada kandidat: sesi lama wajib dibersihkan seluruhnya. Sebelumnya
       // hanya soal/fen yang dihapus sehingga pewaktu lama terus berjalan dan
@@ -425,10 +484,8 @@ export default function useSesiTekaTeki({
     setAktif(riwayatRef.current.length);
     bukaSoal(dipilih, entri);
     return dipilih;
-  }, [daftar, progresif, ratingMin, ratingMax, temaAktif, bukaSoal, kosongkanSesi, kesalahan, perluasRating, ratingPemain,
-    // Flag mode ikut dibaca body: tanpa ini cabang pemilihan soal memakai nilai
-    // lama saat pemain berganti mode tanpa mengganti sumber.
-    modeHarian, harian, tanggalHarian, modeKesalahan, modeBertahan, modeRentetan]);
+  }, [daftar, progresif, ratingMin, ratingMax, temaAktif, bukaSoal, kosongkanSesi, perluasRating,
+    modeHarian, tanggalHarian, modeKesalahan, modeBertahan, modeRentetan]);
 
   // Muat sumber lalu buka soal pertama. Pergantian sumber memulai sesi baru.
   useEffect(() => {
@@ -452,15 +509,8 @@ export default function useSesiTekaTeki({
       if (modeKesalahan) {
         setMemuat(false);
         const entri = kesalahanSaatIni(kesalahanRef.current);
-        if (!entri) { setPesan("kosong"); return; }
-        const dipilih = {
-          id: entri.id,
-          fen: entri.fen,
-          langkah: [entri.langkahTerbaik],
-          rating: null,
-          tema: [],
-          jenis: "kesalahan",
-        };
+        const dipilih = rakitSoalKesalahan(entri);
+        if (!dipilih) { setPesan("kosong"); return; }
         const entriSoal = buatEntri(dipilih);
         setRiwayat([entriSoal]);
         riwayatRef.current = [entriSoal];
@@ -487,6 +537,7 @@ export default function useSesiTekaTeki({
         setHarianCadangan(pilihan.cadangan);
         const hasilHarian = buatAwalHarian(tanggalHarian);
         const entri = { ...buatEntri(dipilih), status: hasilHarian.status };
+        harianRef.current = hasilHarian;
         setHarian(hasilHarian);
         setRiwayat([entri]);
         riwayatRef.current = [entri];
@@ -496,17 +547,41 @@ export default function useSesiTekaTeki({
       }
       // Tema dinilai terhadap sumber yang baru dimuat, bukan kolam sebelumnya.
       const temaSumber = tema && daftarTema(hasil).includes(tema) ? tema : null;
-      // Sesi tersimpan diprioritaskan sebelum pemilihan acak. Filter
-      // preferensi berlaku untuk soal berikutnya, bukan sesi yang sedang berjalan.
-      const tersimpan = pulihkanSesi ? bacaSesiTersimpan(sumber, modeSesi) : null;
+      // Sesi tersimpan diprioritaskan sebelum pemilihan acak untuk mode per-soal;
+      // mode run dari nol (Kilat, Bertahan, Rentetan) selalu memilih sesuai target awal.
+      const bolehPulih = pulihkanSesi && !modeKilat && !modeBertahan && !modeRentetan;
+      const tersimpan = bolehPulih ? bacaSesiTersimpan(sumber, modeSesi) : null;
       const soalTersimpan = cariSoalTersimpan(hasil, tersimpan);
-      const dipilih = soalTersimpan ?? (perluasRating
-        ? pilihSoalRating(hasil, {
-          ratingPemain, tema: temaSumber, terpakai: terpakaiRef.current,
-        })
-        : pilihSoal(hasil, {
-          ratingMin, ratingMax, tema: temaSumber, terpakai: terpakaiRef.current,
-        }));
+      let dipilih = soalTersimpan;
+      if (!dipilih) {
+        if (modeBertahan) {
+          const target = targetRatingBertahan(bertahanRef.current) ?? RATING_AWAL.rating;
+          dipilih = pilihSoalTarget(hasil, {
+            targetRating: target,
+            lebarJendela: JENDELA_DIATAS_TARGET,
+            tema: temaSumber,
+            terpakai: terpakaiRef.current,
+          });
+        } else if (modeRentetan) {
+          const target = targetRatingRentetan(rentetanRef.current) ?? RATING_AWAL.rating;
+          dipilih = pilihSoalTarget(hasil, {
+            targetRating: target,
+            lebarJendela: JENDELA_DIATAS_TARGET,
+            tema: temaSumber,
+            terpakai: terpakaiRef.current,
+          });
+        } else if (perluasRating) {
+          dipilih = pilihSoalRating(hasil, {
+            ratingPemain: ratingPemainRef.current,
+            tema: temaSumber,
+            terpakai: terpakaiRef.current,
+          });
+        } else {
+          dipilih = pilihSoal(hasil, {
+            ratingMin, ratingMax, tema: temaSumber, terpakai: terpakaiRef.current,
+          });
+        }
+      }
       if (!dipilih) { setPesan("kosong"); return; }
       const entri = buatEntri(dipilih);
       setRiwayat([entri]);
@@ -521,7 +596,7 @@ export default function useSesiTekaTeki({
     // kembali ke beranda Papan, dan mode Rentetan/Harian/Kesalahan tidak
     // mengganti `sumber` — tanpa ini sesi lama tetap tampil berlabel mode baru.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sumber, kunciMuat, modeHarian, modeKesalahan, modeRentetan, modeRating, tanggalHarian, modeSesi]);
+  }, [sumber, kunciMuat, modeBertahan, modeHarian, modeKesalahan, modeRentetan, modeRating, tanggalHarian, modeSesi]);
 
   // Rangkaian balasan tidak boleh hidup melewati umur komponen.
   useEffect(() => () => batalkanBalasan(), [batalkanBalasan]);
@@ -576,8 +651,10 @@ export default function useSesiTekaTeki({
   // `Date.now()` pada setiap tick. Ganti soal / jeda animasi / pencatatan waktu
   // per soal tidak pernah mengulang hitungan. Ini alur `PuzzleRush.tsx`,
   // bukan stopwatch 200 ms di atas yang memang milik latihan biasa.
+  const rushBerakhirPada = rush?.berakhirPada;
+  const rushSelesai = Boolean(rush?.selesai);
   useEffect(() => {
-    if (!modeKilat || !rush || rush.selesai || !rush.berakhirPada) return undefined;
+    if (!modeKilat || rushSelesai || !rushBerakhirPada) return undefined;
     const tick = () => {
       const saatIni = rushRef.current;
       if (!saatIni || saatIni.selesai || !saatIni.berakhirPada) return;
@@ -587,6 +664,7 @@ export default function useSesiTekaTeki({
         // mengembalikan `terbaik` terbaru untuk layar selesai.
         const akhir = simpanRekor(akhiriRush(saatIni, "waktu"));
         batalkanLanjut();
+        rushRef.current = akhir;
         setRush(akhir);
         return;
       }
@@ -597,7 +675,7 @@ export default function useSesiTekaTeki({
     tick();
     const id = setInterval(tick, TICK_KILAT);
     return () => clearInterval(id);
-  }, [modeKilat, rush?.berakhirPada, rush?.selesai, batalkanLanjut]);
+  }, [modeKilat, rushBerakhirPada, rushSelesai, batalkanLanjut]);
 
   // Rangkaian lanjut otomatis tidak boleh hidup melewati umur komponen.
   useEffect(() => () => batalkanLanjut(), [batalkanLanjut]);
@@ -623,8 +701,11 @@ export default function useSesiTekaTeki({
       if (berikut !== saatIni) {
         if (berikut.selesai) {
           batalkanLanjut();
-          setRush(simpanRekor(berikut));
+          const disimpan = simpanRekor(berikut);
+          rushRef.current = disimpan;
+          setRush(disimpan);
         } else {
+          rushRef.current = berikut;
           setRush(berikut);
         }
       }
@@ -641,38 +722,57 @@ export default function useSesiTekaTeki({
       if (berikut !== saatIni) {
         if (berikut.selesai) {
           batalkanLanjut();
-          setBertahan(simpanRekorBertahan(berikut));
+          const disimpan = simpanRekorBertahan(berikut);
+          bertahanRef.current = disimpan;
+          setBertahan(disimpan);
         } else {
+          bertahanRef.current = berikut;
           setBertahan(berikut);
         }
       }
     }
-    // Mode Rentetan: benar = naik target rating +30, salah = game over.
-    if (modeRentetan && rentetan) {
-      if (status === STATUS_SOAL.SALAH) {
-        setRentetan((lama) => catatSalahRentetan(lama));
-      } else if (status === STATUS_SOAL.BENAR) {
-        setRentetan((lama) => catatBenarRentetan(lama));
+    // Mode Rentetan: benar = naik target rating +30 + simpan rekor, salah = game over.
+    if (modeRentetan && rentetanRef.current && !rentetanRef.current.selesai) {
+      const saatIni = rentetanRef.current;
+      const berikut = status === STATUS_SOAL.SALAH
+        ? catatSalahRentetan(saatIni)
+        : status === STATUS_SOAL.BENAR
+          ? catatBenarRentetan(saatIni)
+          : saatIni;
+      if (berikut !== saatIni) {
+        if (berikut.selesai) batalkanLanjut();
+        rentetanRef.current = berikut;
+        setRentetan(berikut);
       }
     }
     // Mode Harian: benar = skor 1 + selesai, salah = selesai (skor 0).
-    if (modeHarian && harian) {
-      if (status === STATUS_SOAL.SALAH) {
-        setHarian((lama) => catatSalahHarian(lama));
-      } else if (status === STATUS_SOAL.BENAR) {
-        setHarian((lama) => catatBenarHarian(lama));
+    if (modeHarian && harianRef.current && !harianRef.current.selesai) {
+      const saatIni = harianRef.current;
+      const berikut = status === STATUS_SOAL.SALAH
+        ? catatSalahHarian(saatIni)
+        : status === STATUS_SOAL.BENAR
+          ? catatBenarHarian(saatIni)
+          : saatIni;
+      if (berikut !== saatIni) {
+        harianRef.current = berikut;
+        setHarian(berikut);
       }
     }
-    // Mode Kesalahan: benar = skor + 1 + indeks maju, salah = game over.
-    if (modeKesalahan && kesalahan) {
-      if (status === STATUS_SOAL.SALAH) {
-        setKesalahan((lama) => catatSalahKesalahan(lama));
-      } else if (status === STATUS_SOAL.BENAR) {
-        setKesalahan((lama) => catatBenarKesalahan(lama));
+    // Mode Kesalahan: benar = skor + 1 + rekor + indeks maju, salah = game over.
+    if (modeKesalahan && kesalahanRef.current && !kesalahanRef.current.selesai) {
+      const saatIni = kesalahanRef.current;
+      const berikut = status === STATUS_SOAL.SALAH
+        ? catatSalahKesalahan(saatIni)
+        : status === STATUS_SOAL.BENAR
+          ? catatBenarKesalahan(saatIni)
+          : saatIni;
+      if (berikut !== saatIni) {
+        kesalahanRef.current = berikut;
+        setKesalahan(berikut);
       }
     }
     onTandai?.(status, dipakai);
-  }, [aktif, mulai, soal, modeKilat, batalkanLanjut, modeBertahan, modeRentetan, rentetan, modeHarian, harian, onTandai]);
+  }, [aktif, mulai, soal, modeKilat, batalkanLanjut, modeBertahan, modeRentetan, modeHarian, modeKesalahan, onTandai]);
 
   /**
    * Dipanggil papan saat pemain melepas bidak/klik tujuan: ({from,to,promotion}).
@@ -785,7 +885,9 @@ export default function useSesiTekaTeki({
     // papan harus berhenti di tombol "Main lagi". Tanpa pengecualian ini sesi
     // membuka ulang soal hari yang sama, menambah entri riwayat duplikat, dan
     // papan tetap terkunci karena `harian.selesai` sudah true.
-    const lompat = hasil.selesai && (modeKilat || lompatCepat) && !modeKesalahan && !modeRating && !modeHarian;
+    const lompat = hasil.selesai
+      && (modeKilat || modeBertahan || modeRentetan || lompatCepat)
+      && !modeKesalahan && !modeRating && !modeHarian;
 
     if (!hasil.balasan) {
       setFen(hasil.fenBaru);
@@ -795,7 +897,7 @@ export default function useSesiTekaTeki({
       // Soal Rating sengaja TIDAK auto-next: pemain memilih sendiri kapan
       // lanjut lewat tombol Next/Retry/Analyze (paritas PuzzleRated.tsx).
       if (lompat) {
-        if (modeKilat || modeBertahan) {
+        if (modeKilat || modeBertahan || modeRentetan) {
           const pengendali = new AbortController();
           batalBalasan.current = pengendali;
           setBalasanBerjalan(true);
@@ -831,8 +933,11 @@ export default function useSesiTekaTeki({
     if (lompat) {
       // Luncuran balasan dibiarkan selesai dulu; kalau soal berikutnya langsung
       // dibuka, FEN-nya menimpa posisi ini dan balasan tidak pernah terlihat.
-      // Kilat menunggu 250 ms setelahnya (open-chess), mode lain satu luncuran.
-      await jedaLuncuran(pengendali, (modeKilat || modeBertahan) ? JEDA_LANJUT_BENAR : GESER_ISEPIC.durasi);
+      // Kilat/Bertahan/Rentetan menunggu 250 ms setelahnya, mode lain satu luncuran.
+      await jedaLuncuran(
+        pengendali,
+        (modeKilat || modeBertahan || modeRentetan) ? JEDA_LANJUT_BENAR : GESER_ISEPIC.durasi,
+      );
       if (pengendali.signal.aborted) return;
       batalBalasan.current = null;
       setBalasanBerjalan(false);
@@ -843,7 +948,8 @@ export default function useSesiTekaTeki({
     batalBalasan.current = null;
     setBalasanBerjalan(false);
   }, [soal, belumSelesai, pembukaBerjalan, solusiBerjalan, balasanBerjalan, fen, indeks, status,
-    tandai, modeRating, modeKilat, modeBertahan, lompatCepat, soalBaru, daftar, jedaLuncuran, batalkanLanjut, sesiBertahapSelesai]);
+    tandai, modeRating, modeKilat, modeBertahan, modeRentetan, modeHarian, modeKesalahan,
+    lompatCepat, soalBaru, daftar, jedaLuncuran, batalkanLanjut, sesiBertahapSelesai]);
 
   const ambilPetunjuk = useCallback(() => {
     // Selama balasan lawan meluncur, indeks sudah maju ke langkah lawan;
@@ -867,11 +973,11 @@ export default function useSesiTekaTeki({
 
   const lihatSolusi = useCallback(async () => {
     if (!soal || solusiBerjalan || balasanBerjalan
-      || (modeKilat && rush?.selesai)
-      || (modeBertahan && bertahan?.selesai)
-      || (modeRentetan && rentetan?.selesai)
-      || (modeHarian && harian?.selesai)
-      || (modeKesalahan && kesalahan?.selesai)) return;
+      || (modeKilat && rushRef.current?.selesai)
+      || (modeBertahan && bertahanRef.current?.selesai)
+      || (modeRentetan && rentetanRef.current?.selesai)
+      || (modeHarian && harianRef.current?.selesai)
+      || (modeKesalahan && kesalahanRef.current?.selesai)) return;
     const belum = status === STATUS_SOAL.BELUM;
     setPernahSalah(true);
     // Memakai solusi selalu menandai soal terbantu, termasuk setelah salah,
@@ -917,7 +1023,7 @@ export default function useSesiTekaTeki({
       }
     }
   }, [soal, solusiBerjalan, balasanBerjalan, status, tandai, modeRating, modeKilat, modeBertahan,
-    batalkanLanjut, soalBaru, daftar, sesiBertahapSelesai]);
+    modeRentetan, modeHarian, modeKesalahan, batalkanLanjut, soalBaru, daftar, sesiBertahapSelesai]);
 
   /**
    * Mode Kilat: lewati soal yang tidak bisa dijawab tanpa menampilkan solusi.
@@ -967,69 +1073,76 @@ export default function useSesiTekaTeki({
   const ulangSoal = useCallback(() => {
     if (!soal) return;
     batalSolusi.current?.abort?.();
+    if (modeKesalahan && status === STATUS_SOAL.BENAR && kesalahanRef.current && !kesalahanRef.current.selesai) {
+      const mundur = mundurkanBenarKesalahan(kesalahanRef.current);
+      kesalahanRef.current = mundur;
+      setKesalahan(mundur);
+    }
     const entri = buatEntri(soal);
     setRiwayat((lama) => lama.map((e, i) => (i === aktif ? entri : e)));
     bukaSoal(soal, entri);
-  }, [soal, aktif, bukaSoal]);
+  }, [soal, aktif, bukaSoal, modeKesalahan, status]);
 
   // Mulai ulang Rush: reset strikes/skor DAN jam, simpan terbaik, lalu buka
   // soal baru. `batalkanLanjut` mencegah soal lama menyusul setelah restart.
   const mulaiUlangRush = useCallback(() => {
     if (!modeKilat || !rushRef.current) return;
     batalkanLanjut();
-    setRush(resetRush(rushRef.current));
+    const baru = resetRush(rushRef.current);
+    rushRef.current = baru;
+    setRush(baru);
     bersihkanSesi();
   }, [modeKilat, bersihkanSesi, batalkanLanjut]);
 
   // Mulai ulang Bertahan: reset skor/nyawa/target, simpan terbaik, bersihkan sesi.
   const mulaiUlangBertahan = useCallback(() => {
-    if (!modeBertahan) return;
+    if (!modeBertahan || !bertahanRef.current) return;
     batalkanLanjut();
-    setBertahan((lama) => resetBertahan(lama));
+    const baru = resetBertahan(bertahanRef.current);
+    bertahanRef.current = baru;
+    setBertahan(baru);
     bersihkanSesi();
   }, [modeBertahan, bersihkanSesi, batalkanLanjut]);
 
   // Mulai ulang Rentetan: reset skor/target, simpan terbaik, bersihkan sesi.
   const mulaiUlangRentetan = useCallback(() => {
-    if (!modeRentetan) return;
-    setRentetan((lama) => resetRentetan(lama));
+    if (!modeRentetan || !rentetanRef.current) return;
+    batalkanLanjut();
+    const baru = resetRentetan(rentetanRef.current, ratingPemainRef.current);
+    rentetanRef.current = baru;
+    setRentetan(baru);
     bersihkanSesi();
-  }, [modeRentetan, bersihkanSesi]);
+  }, [modeRentetan, bersihkanSesi, batalkanLanjut]);
 
   // Mulai ulang Harian: reset untuk tanggal baru, simpan terbaik, bersihkan sesi.
   const mulaiUlangHarian = useCallback((tanggalBaru) => {
-    if (!modeHarian) return;
-    setHarian((lama) => resetHarian(lama, tanggalBaru));
+    if (!modeHarian || !harianRef.current) return;
+    const baru = resetHarian(harianRef.current, tanggalBaru);
+    harianRef.current = baru;
+    setHarian(baru);
     bersihkanSesi();
   }, [modeHarian, bersihkanSesi]);
 
   // Mulai ulang Kesalahan: reset skor/selesai/indeks, simpan terbaik, muat ulang
-  // entri pertama langsung (soalBaru tidak boleh dipakai karena daftar kosong
-  // untuk mode Kesalahan — entri berasal dari puzzleKesalahan di localStorage).
+  // entri pertama langsung lewat cermin ref agar tidak pernah membaca state basi.
   const mulaiUlangKesalahan = useCallback(() => {
-    if (!modeKesalahan) return;
-    const baru = resetKesalahan(kesalahan);
+    if (!modeKesalahan || !kesalahanRef.current) return;
+    const baru = resetKesalahan(kesalahanRef.current);
+    kesalahanRef.current = baru;
     setKesalahan(baru);
     kosongkanSesi();
     const entri = kesalahanSaatIni(baru);
-    if (!entri) {
+    const dipilih = rakitSoalKesalahan(entri);
+    if (!dipilih) {
       setPesan("kosong");
       return;
     }
-    const dipilih = {
-      id: entri.id,
-      fen: entri.fen,
-      langkah: [entri.langkahTerbaik],
-      rating: null,
-      tema: [],
-      jenis: "kesalahan",
-    };
     const entriSoal = buatEntri(dipilih);
     setRiwayat([entriSoal]);
     riwayatRef.current = [entriSoal];
     setAktif(0);
     bukaSoal(dipilih, entriSoal);
-  }, [kesalahan, modeKesalahan, kosongkanSesi, bukaSoal]);
+  }, [modeKesalahan, kosongkanSesi, bukaSoal]);
 
   return {
     memuat, soal, fen, indeks, langkahNyata, riwayat, aktif, pesan, petunjuk, waktu, solusiBerjalan,

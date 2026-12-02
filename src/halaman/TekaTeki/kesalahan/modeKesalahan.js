@@ -19,6 +19,7 @@
  *  Modul ini murni: semua fungsi menerima dan mengembalikan state.
  */
 import { bacaAngka, tulis } from "../../../modul/sesi/preferensi.js";
+import { giliranDariFen } from "../../../modul/tekaTeki/index.js";
 import { bacaAttempts } from "../rating/riwayatRating.js";
 
 /** Kunci penyimpanan skor terbaik Kesalahan. */
@@ -63,6 +64,28 @@ export function bacaKesalahan(baca = bacaAttempts) {
   return hasil;
 }
 
+/**
+ * Bentuk soal baku untuk satu entri kesalahan.
+ * `pihak` wajib diturunkan dari giliran FEN sumber (`giliranDariFen`) supaya
+ * orientasi papan dan indikator giliran akurat baik untuk Putih maupun Hitam.
+ */
+export function soalDariKesalahan(entri) {
+  if (!entri || !entri.fen || !entri.langkahTerbaik) return null;
+  const giliranFen = giliranDariFen(entri.fen);
+  return {
+    id: entri.id,
+    fen: entri.fen,
+    langkah: [entri.langkahTerbaik],
+    pembuka: null,
+    giliranFen,
+    pihak: giliranFen || "w",
+    rating: null,
+    tema: [],
+    jenis: "kesalahan",
+    tanggal: entri.tanggal ?? null,
+  };
+}
+
 /** State awal Kesalahan. */
 export function buatAwalKesalahan() {
   return {
@@ -75,12 +98,30 @@ export function buatAwalKesalahan() {
 }
 
 /**
- * Catat jawaban benar: kesalahan berhasil dikoreksi, skor bertambah, dan
- * indeks maju ke entri berikutnya agar soal baru ditampilkan.
+ * Catat jawaban benar: kesalahan berhasil dikoreksi, skor bertambah, rekor
+ * terbaik langsung disimpan bila terlampaui, dan indeks maju ke entri berikutnya.
  * Mengembalikan state baru (tidak mutasi).
  */
 export function catatBenar(state) {
-  return { ...state, skor: state.skor + 1, indeks: state.indeks + 1 };
+  if (state?.selesai) return state;
+  const skor = (state.skor ?? 0) + 1;
+  const terbaikLama = state.terbaik ?? 0;
+  const terbaik = skor > terbaikLama ? tulisKesalahanBest(skor) : Math.max(terbaikLama, bacaKesalahanBest());
+  return { ...state, skor, terbaik, indeks: (state.indeks ?? 0) + 1 };
+}
+
+/**
+ * Mundurkan satu pencatatan benar saat pemain memilih "Ulangi soal ini" sebelum
+ * berpindah ke entri berikutnya, agar percobaan ulang tidak melompati soal
+ * berikutnya ataupun menghitung skor dua kali. Rekor terbaik tetap utuh.
+ */
+export function batalkanBenar(state) {
+  if (!state || state.selesai) return state;
+  return {
+    ...state,
+    skor: Math.max(0, (state.skor ?? 0) - 1),
+    indeks: Math.max(0, (state.indeks ?? 0) - 1),
+  };
 }
 
 /**
@@ -89,7 +130,10 @@ export function catatBenar(state) {
  */
 export function catatSalah(state) {
   if (state.selesai) return state;
-  return { ...state, selesai: true };
+  const terbaik = (state.skor ?? 0) > (state.terbaik ?? 0)
+    ? tulisKesalahanBest(state.skor)
+    : Math.max(state.terbaik ?? 0, bacaKesalahanBest());
+  return { ...state, selesai: true, terbaik };
 }
 
 /**

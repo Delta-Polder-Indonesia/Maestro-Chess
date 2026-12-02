@@ -16,8 +16,12 @@ export default function PanelKesalahan({ t, sesi, onAnalisa }) {
   const daftar = sesi.kesalahan?.daftar ?? [];
   const indeks = sesi.kesalahan?.indeks ?? 0;
   const selesai = Boolean(sesi.kesalahan?.selesai);
-  const adaBerikutnya = indeks + 1 < daftar.length;
-  const nomor = daftar.length ? Math.min(indeks + 1, daftar.length) : 0;
+  // Begitu soal dijawab benar, `catatBenar` telah memajukan `indeks` ke entri
+  // berikutnya sementara papan masih menampilkan soal yang baru diselesaikan.
+  const sudahMaju = status === "benar";
+  const indeksTampil = sudahMaju ? Math.max(0, indeks - 1) : indeks;
+  const adaBerikutnya = sudahMaju ? indeks < daftar.length : indeks + 1 < daftar.length;
+  const nomor = daftar.length ? Math.min(indeksTampil + 1, daftar.length) : 0;
   const tampilkanGiliran = Boolean(soal) && status !== "benar" && status !== "salah";
   const giliran = soal?.pihak === "b" ? t("tekaTeki.panel.giliranHitam") : t("tekaTeki.panel.giliranPutih");
   const judulStatus = status === "benar"

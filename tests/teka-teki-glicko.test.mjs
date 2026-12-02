@@ -95,7 +95,79 @@ test("hasil modul sama dengan pembanding independen (rumus yang sama, ditulis ul
     const acuan = glickoReferensi(awal, lawan);
     assert.equal(modul.rating, acuan.rating, `rating sama untuk ${JSON.stringify(awal)}`);
     assert.ok(Math.abs(modul.rd - acuan.rd) <= 1, `RD sama (±1): ${modul.rd} vs ${acuan.rd}`);
-    assert.ok(Math.abs(modul.vol - acuan.vol) < 0.001, `volatilitas sama: ${modul.vol} vs ${acuan.vol}`);
+    assert.ok(Math.abs(modul.vol - acuan.vol) < 1e-9, `volatilitas identik: ${modul.vol} vs ${acuan.vol}`);
+  }
+});
+
+test("contoh benchmark resmi Glickman (2012): tiga partai satu periode cocok angka rujukan", () => {
+  // Contoh dari makalah Mark E. Glickman (2012), r=1500, RD=200, σ=0.06, τ=0.5:
+  // lawan (1400, RD 30, menang), (1550, RD 100, kalah), (1700, RD 300, kalah)
+  // menghasilkan r' ≈ 1464.06 (→ 1464), RD' ≈ 151.52 (→ 152), σ' ≈ 0.05999.
+  const hasil = perbaruiPeriodeGlicko(
+    { rating: 1500, rd: 200, vol: 0.06, at: 0 },
+    [
+      { rating: 1400, rd: 30, skor: 1 },
+      { rating: 1550, rd: 100, skor: 0 },
+      { rating: 1700, rd: 300, skor: 0 },
+    ],
+    0,
+  );
+  assert.equal(hasil.rating, 1464);
+  assert.equal(hasil.rd, 152);
+  assert.equal(hasil.delta, -36);
+  assert.equal(hasil.main, 3);
+  assert.ok(hasil.vol < 0.06, "volatilitas turun sedikit sesuai contoh Glickman, bukan naik");
+  assert.ok(Math.abs(hasil.vol - 0.05999598) < 1e-6, `volatilitas presisi: ${hasil.vol}`);
+});
+
+test("konsistensi satu partai: perbaruiPeriodeGlicko identik dengan perbaruiRatingGlicko", () => {
+  const skenario = [
+    { pemain: { rating: 1200, rd: 350, vol: 0.06, at: 0 }, lawan: { rating: 1200, rd: RD_SOAL }, skor: 1 },
+    { pemain: { rating: 1200, rd: 350, vol: 0.06, at: 0 }, lawan: { rating: 1200, rd: RD_SOAL }, skor: 0 },
+    { pemain: { rating: 1500, rd: 110, vol: 0.06, at: 0 }, lawan: { rating: 1550, rd: 65 }, skor: 0.5 },
+    // Kekalahan mengejutkan pemain mapan (skor = 0): volatilitas wajib naik pada kedua fungsi.
+    { pemain: { rating: 1800, rd: 50, vol: 0.06, at: 0 }, lawan: { rating: 1200, rd: 50 }, skor: 0 },
+    { pemain: { rating: 1400, rd: 90, vol: 0.05, at: 1_000 }, lawan: { rating: 1950, rd: 140 }, skor: 1 },
+  ];
+  for (const { pemain, lawan, skor } of skenario) {
+    const tunggal = perbaruiRatingGlicko(pemain, lawan, skor, 86_400_000);
+    const periode = perbaruiPeriodeGlicko(pemain, [{ ...lawan, skor }], 86_400_000);
+    assert.equal(periode.rating, tunggal.rating);
+    assert.equal(periode.rd, tunggal.rd);
+    assert.equal(periode.delta, tunggal.delta);
+    assert.equal(periode.main, tunggal.main);
+    assert.equal(periode.at, tunggal.at);
+    assert.ok(Math.abs(periode.vol - tunggal.vol) < 1e-12, `vol identik untuk skor ${skor}: ${periode.vol} vs ${tunggal.vol}`);
+  }
+});
+
+test("multi-partai menang/seri/kalah dan masukan ekstrem bebas NaN atau Infinity", () => {
+  const campuran = perbaruiPeriodeGlicko(
+    { rating: 1600, rd: 120, vol: 0.06, at: 0 },
+    [
+      { rating: 1350, rd: 45, skor: 1 },
+      { rating: 1600, rd: 80, skor: 0.5 },
+      { rating: 1850, rd: 150, skor: 0 },
+      { rating: NaN, rd: 80, skor: 1 },
+      { rating: 1500, rd: 80, skor: NaN },
+      null,
+    ],
+    Number.NaN,
+  );
+  assert.equal(campuran.main, 3, "hanya tiga lawan sah yang dihitung");
+  for (const field of ["rating", "rd", "vol", "at", "main", "delta"]) {
+    assert.ok(Number.isFinite(campuran[field]), `field ${field} harus berhingga, dapat ${campuran[field]}`);
+  }
+  assert.ok(campuran.rd >= RD_MIN && campuran.rd <= RD_MAKS);
+  assert.ok(campuran.vol >= 0.01 && campuran.vol <= 1);
+
+  const ekstrem = perbaruiPeriodeGlicko(
+    { rating: 2600, rd: 45, vol: 0.06, at: 0 },
+    Array.from({ length: 25 }, () => ({ rating: 600, rd: 45, skor: 0 })),
+    Infinity,
+  );
+  for (const field of ["rating", "rd", "vol", "at", "main", "delta"]) {
+    assert.ok(Number.isFinite(ekstrem[field]), `ekstrem ${field} tetap berhingga`);
   }
 });
 
