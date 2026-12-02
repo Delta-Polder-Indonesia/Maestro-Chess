@@ -42,11 +42,22 @@ export function KartuRantai({ label, nilai }) {
   );
 }
 
-export function TombolAksi({ label, onClick, disabled, children, aktif = false, kecil = false }) {
+export function TombolAksi({
+  label,
+  onClick,
+  disabled,
+  children,
+  aktif = false,
+  kecil = false,
+  ariaExpanded,
+  ariaControls,
+}) {
   return (
     <button
       type="button"
       aria-label={label}
+      aria-expanded={ariaExpanded}
+      aria-controls={ariaControls}
       title={label}
       onClick={onClick}
       disabled={disabled}
@@ -58,6 +69,7 @@ export function TombolAksi({ label, onClick, disabled, children, aktif = false, 
 }
 
 export function HeaderPanel({ t, sesi, sumber, onSumber, prefs, bukaPengaturan, onTogglePengaturan, pilihanSumber }) {
+  const idPanelPengaturan = "panel-pengaturan-teka-teki";
   return (
     <>
       <div className="flex items-center gap-2">
@@ -75,11 +87,19 @@ export function HeaderPanel({ t, sesi, sumber, onSumber, prefs, bukaPengaturan, 
         <TombolAksi label={t("tekaTeki.panel.bersihkanSesi")} onClick={sesi.bersihkanSesi} disabled={!sesi.riwayat.length}>
           <IkonSampah />
         </TombolAksi>
-        <TombolAksi label={t("tekaTeki.panel.pengaturan")} onClick={onTogglePengaturan} aktif={bukaPengaturan}>
+        <TombolAksi
+          label={t("tekaTeki.panel.pengaturan")}
+          onClick={onTogglePengaturan}
+          aktif={bukaPengaturan}
+          ariaExpanded={Boolean(bukaPengaturan)}
+          ariaControls={bukaPengaturan ? idPanelPengaturan : undefined}
+        >
           <IkonPengaturan />
         </TombolAksi>
       </div>
-      {bukaPengaturan ? <PengaturanTekaTeki prefs={prefs} t={t} temaTersedia={sesi.temaTersedia} /> : null}
+      {bukaPengaturan ? (
+        <PengaturanTekaTeki id={idPanelPengaturan} prefs={prefs} t={t} temaTersedia={sesi.temaTersedia} />
+      ) : null}
     </>
   );
 }

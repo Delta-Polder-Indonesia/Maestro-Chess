@@ -42,7 +42,7 @@ export const tekaTeki = {
   },
   rush: {
     judul: "Rush Puzzles",
-    tagline: "How many mate puzzles can you solve?",
+    tagline: "How many tactical puzzles can you solve?",
     durasiLabel: "Game mode",
     menitSingkat: "min",
     mulai: "Start Rush",

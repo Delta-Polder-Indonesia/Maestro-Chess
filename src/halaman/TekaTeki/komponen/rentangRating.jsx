@@ -77,13 +77,15 @@ export default function RentangRating({
 
   const kenop = (which) => {
     const nilai = which === "min" ? nilaiMin : nilaiMax;
+    const batasBawah = which === "min" ? min : nilaiMin;
+    const batasAtas = which === "min" ? nilaiMax : max;
     return (
       <div
         role="slider"
         tabIndex={disabled ? -1 : 0}
         aria-label={which === "min" ? labelMin : labelMax}
-        aria-valuemin={min}
-        aria-valuemax={max}
+        aria-valuemin={batasBawah}
+        aria-valuemax={batasAtas}
         aria-valuenow={nilai}
         aria-disabled={disabled || undefined}
         data-uji={`rentang-${which}`}

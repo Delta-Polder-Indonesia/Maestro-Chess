@@ -23,8 +23,8 @@ aplikasi**:
 | `buku-analisa.json` | `src/modul/analisis/bukuPembukaan.js` → `muatBuku()` | nama pembukaan di layar Analisa |
 | `teka-teki.json` | `src/modul/tekaTeki/pemuat.js` → `muatSoal("skakmat")` | fitur Teka-teki, sumber **Skakmat** |
 | `teka-teki-video.json` | `muatSoal("video")` | fitur Teka-teki, sumber **Video** |
-| `teka-teki-harian/<tahun>.json` | `muatSoal("harian", { tahun })` | fitur Teka-teki, sumber **Harian** |
-| `teka-teki-rating.json` | `muatSoal("rating")` | fitur Teka-teki, mode **Soal Rating** dan **Kilat** (sumber dikunci mode) |
+| `teka-teki-harian/<tahun>.json` | `muatSoal("harian", { tahun })` | fitur Teka-teki, sumber & mode **Harian** |
+| `teka-teki-rating.json` | `muatSoal("rating")` | fitur Teka-teki, mode **Soal Rating**, **Kilat**, **Bertahan**, dan **Rentetan** (sumber dikunci mode) |
 
 `buku-pembukaan.json` tetap **berkas sumber** offline: ia hanya dibaca
 `scripts/generasi-buku-analisa.mjs` untuk menghasilkan `buku-analisa.json`,
@@ -41,10 +41,12 @@ Perilaku pemuat teka-teki (`pemuat.js`):
 - Hanya berkas yang diminta diunduh — data harian dimuat **per tahun**, bukan
   20 tahun sekaligus.
 - Tahun bawaan bila pemanggil tidak menyebut tahun: **2026**
-  (`TAHUN_HARIAN_TERBARU`). Layar Teka-teki saat ini memanggil `muatSoal(sumber)`
-  tanpa tahun, jadi sumber Harian selalu memuat `2026.json`; pemilih tahun belum
-  ada (rencana Tahap 3). Soal di dalam kolam yang terunduh dipilih **acak**
-  oleh `pilihSoal()`, bukan menurut tanggal kalender.
+  (`TAHUN_HARIAN_TERBARU`), sedangkan tahun yang diberikan dijepit ke rentang
+  arsip `2007`–`2026` (`TAHUN_HARIAN_TERLAMA`–`TAHUN_HARIAN_TERBARU`). Pada mode
+  **Harian**, sesi meneruskan tahun dari `tanggalHarian` dan memilih satu soal
+  per tanggal kalender secara deterministik lewat `pilihSoalHarian()`; pada mode
+  **Review** dengan pemilih sumber `Harian`, soal dipilih acak dari arsip tahun
+  terbaru (`2026.json`).
 
 ### Aturan penyaringan per sumber
 
@@ -56,7 +58,7 @@ memperlakukan sumber secara berbeda **karena kelengkapan datanya berbeda**:
 | `skakmat` | ada di 5.486/5.486 soal (600–2567) | ada, 50 tema berbeda | **diterapkan penuh** |
 | `video` | ada di 6.551/6.551 soal (700–2380) | ada, 9 tema berbeda | **diterapkan penuh** |
 | `harian` | **tidak ada** (0/7.097) | **tidak ada** (0/7.097) | **dilewati** |
-| `rating` | ada di 240/240 soal (±1000–1500-an) | ada | **diterapkan penuh** |
+| `rating` | ada di 240/240 soal (1001–1598) | ada, 49 tema berbeda | **diterapkan penuh** |
 
 Soal harian hanya menyimpan `tanggal`, `fen`, dan `langkah`. Menerapkan filter
 rating pada sumber ini membuang **seluruh** soalnya — termasuk pada rentang
@@ -120,8 +122,9 @@ pemain di `soal.langkah`.
 
 Subset 240 soal diambil dari bucket `r1000`–`r1500` `open-chess-main` (turunan
 Lichess puzzle database, CC0), 40 soal per bucket. Semua jalur terverifikasi
-dapat dimainkan dari UCI pertama sampai terakhir; rating 1000–1500-an. Ukuran
-sengaja kecil — kolom 5.486 soal tidak ikut diunduh pada mode ini.
+dapat dimainkan dari UCI pertama sampai terakhir; rating 1001–1598 dengan 49
+tema berbeda. Ukuran sengaja kecil — kolam 5.486 soal tidak ikut diunduh pada
+keempat mode berkonvensi pembuka lawan ini.
 
 ### `teka-teki-video.json` — metadata + `{ "problems": [...] }`
 

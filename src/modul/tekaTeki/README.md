@@ -35,7 +35,7 @@ publik, ditulis dari rumusnya, bukan disalin dari proyek lain:
   global harus punya satu sumber saja.
 
 Rating disimpan per perangkat di lapisan fitur
-(`TekaTeki/logika/ratingPemain.js`), bukan di modul ini — modul tetap murni.
+(`TekaTeki/rating/ratingPemain.js`), bukan di modul ini — modul tetap murni.
 Soal **tanpa rating** (sumber harian) tidak menggerakkan rating: tidak ada lawan
 yang bisa diukur, jadi lebih jujur tidak menghitung apa pun.
 
@@ -45,21 +45,24 @@ Berkas di `public/data/` (skema lengkap: `public/data/README.md`):
 
 | Jenis | Berkas | Isi |
 | --- | --- | --- |
-| `skakmat` | `teka-teki.json` | 5.486 soal (Lichess, CC0) |
+| `skakmat` | `teka-teki.json` | 5.486 soal skakmat (Lichess, CC0) |
+| `rating` | `teka-teki-rating.json` | 240 soal taktik berating 1001–1598, 49 tema (Lichess, CC0, konvensi pembuka lawan) |
 | `video` | `teka-teki-video.json` | 6.551 soal, 1.681 bertautan video |
 | `harian` | `teka-teki-harian/<tahun>.json` | 7.097 soal 2007–2026 |
 
 **Penyaringan berbeda per sumber karena kelengkapan datanya berbeda:**
-`skakmat` dan `video` punya rating dan tema di setiap soal (5.486/5.486 dan
-6.551/6.551) sehingga `saringSoal()` menyaring penuh. Soal `harian` **tidak
-punya rating maupun tema** (0/7.097) — menerapkan filter itu membuang seluruh
-soalnya, termasuk pada rentang bawaan 1000–1500, jadi jenis `harian` dilewati.
-Jenis tak dikenal tetap disaring, dan soal reguler yang kehilangan rating tetap
-dibuang saat batas rating diminta.
+`skakmat`, `rating`, dan `video` punya rating serta tema di setiap soal sehingga
+`saringSoal()` menyaring penuh. Soal `harian` **tidak punya rating maupun tema**
+(0/7.097) — menerapkan filter itu membuang seluruh soalnya, termasuk pada rentang
+bawaan 1000–1500, jadi jenis `harian` dilewati. Jenis tak dikenal tetap disaring,
+dan soal reguler yang kehilangan rating tetap dibuang saat batas rating diminta.
 
-Semua langkah disimpan sebagai pasangan koordinat `c4-c8;b7-c8` (promosi
-`f2-f1q`). `parseLangkah` mengubahnya sekali menjadi langkah chess.js; lapisan
-UI tidak perlu tahu format berkas.
+Tiga berkas reguler (`skakmat`, `video`, `harian`) menyimpan langkah sebagai
+pasangan koordinat `c4-c8;b7-c8` (promosi `f2-f1q`) di mana **pemain jalan lebih
+dulu** pada FEN soal, sedangkan `teka-teki-rating.json` memakai langkah UCI
+ber-spasi di mana langkah pertama adalah **pembuka lawan** (`soal.pembuka`) dan
+sisa langkah adalah jalur pemain. `normalisasiSoal` menyatukan keempatnya ke
+satu bentuk baku; lapisan UI tidak perlu tahu format berkas.
 
 ### Konvensi pihak: pemain jalan lebih dulu
 
@@ -110,12 +113,13 @@ susunan kode repo ini (MIT) — tidak ada kode sumber yang disalin.
   Rantai, tombol Petunjuk & Lihat solusi), kanan bawah (kotak status + daftar
   langkah SAN bernavigasi). Pengaturan latihan kemudian dipindah **ke dalam
   layar** sebagai preferensi milik fitur (Tahap 2b), bukan katalog "satu pintu".
-- **Perbaikan audit (selesai):** penyaringan sadar jenis sumber, skakmat
-  alternatif tanpa balasan ilegal, pewaktu yang tidak menghitung jeda, dan
-  dialog promosi yang ditutup saat posisi berganti.
-- **Tahap 3 (rencana):** pemilih tahun harian, penanda video, penyaring tema dari
-  data aktif, dan penyimpanan sesi antar kunjungan. Lompat ke analisa posisi
-  sudah tersedia lewat jalur titipan PGN `src/modul/sesi/titipan.js`.
+- **Perbaikan audit & pematangan (selesai):** penyaringan sadar jenis sumber,
+  skakmat alternatif tanpa balasan ilegal, pewaktu yang tidak menghitung jeda,
+  dialog promosi yang ditutup saat posisi berganti, penjepitan arsip tahun
+  Harian (`2007`–`2026`), akurasi periode multi-partai Glicko-2 (metode
+  Illinois), penyaring tema dinamis dari kolam aktif, serta penyimpanan sesi
+  aktif antar kunjungan (`src/halaman/TekaTeki/logika/sesiTersimpan.js`). Lompat
+  ke analisa posisi tersedia lewat jalur titipan PGN `src/modul/sesi/titipan.js`.
 
 Catatan lisensi: mengadopsi **ide/perilaku** tidak menyalin karya GPL. Bila nanti
 menyalin berkas (suara, gambar, kode) dari En Croissant, lisensi dan atribusinya

@@ -298,9 +298,15 @@ export default function TekaTeki({ onAnalisa }) {
                 />
               ) : (
                 <>
-                  {sesi.memuat ? <p className="text-[13px] text-foregroundGrey">{t("tekaTeki.status.memuat")}</p> : null}
+                  {sesi.memuat ? (
+                    <p role="status" aria-live="polite" className="text-[13px] text-foregroundGrey">
+                      {t("tekaTeki.status.memuat")}
+                    </p>
+                  ) : null}
                   {!sesi.memuat && !sesi.soal ? (
-                    <p className="text-[13px] text-foregroundGrey">{t(`tekaTeki.status.${sesi.pesan === "gagal" ? "gagal" : "kosong"}`)}</p>
+                    <p role="status" aria-live="polite" className="text-[13px] text-foregroundGrey">
+                      {t(`tekaTeki.status.${sesi.pesan === "gagal" ? "gagal" : "kosong"}`)}
+                    </p>
                   ) : null}
                   <PanelTekaTeki
                     t={t}

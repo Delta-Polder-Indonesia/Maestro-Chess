@@ -42,6 +42,9 @@ export default function PanelKilat({ t, sesi }) {
               </div>
             </div>
             <div
+              role="timer"
+              aria-label={t("tekaTeki.kilat.durasiLabel")}
+              aria-live="off"
               className={`rounded-md px-3 py-1.5 font-mono text-[26px] font-bold tabular-nums ${
                 sisaDetik <= 15
                   ? "bg-lossRed text-white"

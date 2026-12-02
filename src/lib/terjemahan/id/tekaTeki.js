@@ -43,7 +43,7 @@ export const tekaTeki = {
   },
   rush: {
     judul: "Rush Teka-teki",
-    tagline: "Berapa banyak soal skakmat yang bisa kamu pecahkan?",
+    tagline: "Berapa banyak teka-teki taktik yang bisa Anda pecahkan?",
     durasiLabel: "Mode permainan",
     menitSingkat: "menit",
     mulai: "Mulai Rush",
