@@ -1978,7 +1978,10 @@ test("puzzle enters only via the Papan card; its settings live in-screen, not in
     assert.ok(!provider.includes(kunci), `${kunci} tidak lagi di config bersama`);
   }
   // Pengaturan latihan hidup di dalam layar: tombol gigi + panel buka/tutup.
-  const panel = baca("../src/halaman/TekaTeki/biasa/PanelTekaTekiBiasa.jsx");
+  const panelBiasa = baca("../src/halaman/TekaTeki/biasa/PanelTekaTekiBiasa.jsx");
+  assert.ok(panelBiasa.includes("<HeaderPanel"), "panel biasa memakai kepala panel bersama");
+  assert.ok(panelBiasa.includes("onTogglePengaturan"), "panel biasa meneruskan tombol gigi buka/tutup");
+  const panel = baca("../src/halaman/TekaTeki/komponen/komponenPanelUmum.jsx");
   assert.ok(panel.includes("onTogglePengaturan"), "panel punya tombol gigi buka/tutup");
   assert.ok(panel.includes("<PengaturanTekaTeki"), "panel merender pengaturan di tempat");
   const entri = baca("../src/halaman/TekaTeki/TekaTeki.jsx");
