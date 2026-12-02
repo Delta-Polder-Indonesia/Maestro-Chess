@@ -9,6 +9,8 @@
  * tombol pengaturan latihan, empat kartu statistik, toolbar, maupun baris
  * rating pemain.
  */
+import { IkonGiliran } from "../komponen/ikonGiliran.jsx";
+
 export default function PanelKesalahan({ t, sesi, onAnalisa }) {
   const { soal, status, belumSelesai } = sesi;
   const daftar = sesi.kesalahan?.daftar ?? [];
@@ -16,6 +18,7 @@ export default function PanelKesalahan({ t, sesi, onAnalisa }) {
   const selesai = Boolean(sesi.kesalahan?.selesai);
   const adaBerikutnya = indeks + 1 < daftar.length;
   const nomor = daftar.length ? Math.min(indeks + 1, daftar.length) : 0;
+  const tampilkanGiliran = Boolean(soal) && status !== "benar" && status !== "salah";
   const giliran = soal?.pihak === "b" ? t("tekaTeki.panel.giliranHitam") : t("tekaTeki.panel.giliranPutih");
   const judulStatus = status === "benar"
     ? t("tekaTeki.pesan.benar")
@@ -50,8 +53,9 @@ export default function PanelKesalahan({ t, sesi, onAnalisa }) {
 
       <div className="flex flex-col gap-4 p-4">
         {/* Satu blok status: giliran / benar / salah. */}
-        <div className="flex min-h-[56px] items-center rounded-[5px] border border-border bg-backgroundBox px-3.5 py-2.5">
-          <p aria-live="polite" className="truncate text-[13px] font-semibold text-foreground">
+        <div className="flex min-h-[56px] items-center gap-2.5 rounded-[5px] border border-border bg-backgroundBox px-3.5 py-2.5">
+          {tampilkanGiliran ? <IkonGiliran pihak={soal.pihak} /> : null}
+          <p aria-live="polite" className="min-w-0 flex-1 truncate text-[13px] font-semibold text-foreground">
             {judulStatus}
           </p>
         </div>

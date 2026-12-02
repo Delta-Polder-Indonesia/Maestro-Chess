@@ -38,6 +38,7 @@ src/halaman/TekaTeki/
 │   ├── papanInteraktif.jsx       # papan drag/klik adopsi ChessClub (bidak hantu, pointer capture)
 │   └── papanTekaTeki.jsx         # pembungkus: terpilih/sasaran/promosi/tanda → sesi
 ├── komponen/                     # komponen UI bersama lintas mode
+│   ├── ikonGiliran.jsx           # bidak penanda giliran (terang = Putih, gelap = Hitam)
 │   ├── kartuModeTekaTeki.jsx     # kartu pintu masuk per mode di beranda Papan
 │   ├── komponenPanelUmum.jsx     # blok UI bersama untuk panel-panel mode
 │   ├── panelTekaTeki.jsx         # router panel kanan-atas sesuai mode aktif
@@ -86,11 +87,17 @@ bidak/koordinat dari ConfigContext (Pengaturan umum); aturan main tetap di sesi.
 | Wilayah | Isi |
 | --- | --- |
 | Kiri | Papan persegi, orientasi mengikuti pihak pemain |
-| Kanan atas | Panel mode. Pola seragam: judul + **gigi** (buka/tutup pengaturan) + satu blok status + deretan tombol yang dipakai. Mode Review menambahkan satu baris angka ringkas **Rating/Waktu/Akurasi/Rantai**, baris rating pemain, chip tema soal, dan tombol **Petunjuk · Lihat solusi · Soal baru · Analisa posisi · Ulangi soal**; pemilih sumber dan **sampah** (bersihkan sesi) tinggal di dalam panel gigi bersama rentang/tema/sakelar. Mode Kilat menampilkan skor + jam + pukulan, mode Bertahan/Rentetan/Harian/Kesalahan mengikuti panel minimalnya sendiri |
-| Kanan bawah | Kotak status (pesan + id soal), daftar langkah SAN yang bisa diklik untuk meninjau posisi, baris navigasi **« ‹ › »** |
+| Kanan atas | Panel mode. Pola seragam: judul + **gigi** (buka/tutup pengaturan) + satu blok status + deretan tombol yang dipakai. Mode Review menambahkan satu baris angka ringkas **Rating/Waktu/Akurasi/Rantai**, satu baris gabungan **status giliran + rating pemain**, chip tema soal, dan tombol **Petunjuk · Lihat solusi · Soal baru · Analisa posisi · Ulangi soal**; pemilih sumber dan **sampah** (bersihkan sesi) tinggal di dalam panel gigi bersama rentang/tema/sakelar. Mode Kilat menampilkan skor + jam + pukulan, mode Bertahan/Rentetan/Harian/Kesalahan mengikuti panel minimalnya sendiri |
+| Kanan bawah | Daftar langkah SAN yang bisa diklik untuk meninjau posisi, baris navigasi **« ‹ › »** |
 
 Kolom kanan dapat digulir; meninjau langkah lama mengunci papan sampai kembali
 ke langkah terakhir (live). Di layar sempit semuanya menumpuk vertikal.
+
+Tombol bawah panel mode biasa berganti mengikuti tahap: **Petunjuk · Lihat
+solusi** saat soal berjalan, lalu **Ulangi soal ini · Soal berikutnya** setelah
+soal tuntas (benar atau solusi ditampilkan). Pemain yang mematikan sakelar
+**Langsung ke soal berikutnya** tetap punya jalan keluar dari soal yang sudah
+selesai, tanpa menunggu perpindahan otomatis.
 
 ## Panel khusus Soal Rating
 

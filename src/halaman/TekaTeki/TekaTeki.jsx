@@ -230,10 +230,6 @@ export default function TekaTeki({ onAnalisa }) {
     setTinjau(baru >= lastIndex ? null : baru);
   }
 
-  const pesan = sesi.pesan ? t(`tekaTeki.pesan.${sesi.pesan}`) : "";
-  const statusNada = sesi.pesan === "salah" ? "text-lossRed" : sesi.pesan ? "text-winGreen" : "text-foreground";
-  const giliran = sesi.soal?.pihak === "w" ? t("tekaTeki.panel.giliranPutih") : t("tekaTeki.panel.giliranHitam");
-
   return (
     <PanelLayar>
       {/* Nama fitur sudah menjadi label tab di bilah atas; kepala penjelasan
@@ -304,19 +300,13 @@ export default function TekaTeki({ onAnalisa }) {
                   {/* Bertahan, Rentetan, Harian, dan Kesalahan sengaja ringkas:
                       tanpa bilah status/riwayat/navigasi di bawah panel. */}
                   {!sesi.rush && !sesi.bertahan && !sesi.rentetan && !sesi.harian && !sesi.kesalahan ? (
-                    <>
-                      <div className="flex h-[52px] shrink-0 items-center justify-between gap-2 rounded-borderRoundness border border-border bg-backgroundBoxDarker px-3.5 text-[12.5px]">
-                        <span aria-live="polite" className={`truncate font-medium ${statusNada}`}>{pesan || (sesi.soal ? giliran : "")}</span>
-                        <span className="shrink-0 font-mono text-[11px] text-foregroundGrey">{sesi.soal?.id ?? ""}</span>
-                      </div>
-                      <RiwayatLangkah
-                        t={t}
-                        jejak={jejak}
-                        tinjau={tampilIndex}
-                        onTinjau={(i) => setTinjau(i >= lastIndex ? null : i)}
-                        onNavigasi={navigasi}
-                      />
-                    </>
+                    <RiwayatLangkah
+                      t={t}
+                      jejak={jejak}
+                      tinjau={tampilIndex}
+                      onTinjau={(i) => setTinjau(i >= lastIndex ? null : i)}
+                      onNavigasi={navigasi}
+                    />
                   ) : null}
                 </>
               )}

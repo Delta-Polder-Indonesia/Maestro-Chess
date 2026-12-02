@@ -3,6 +3,7 @@
  * (Kartu, TombolAksi, HeaderPanel, InfoRatingPemain, ToolbarDanTombolBawah).
  */
 import PilihRingkas from "../../Analisa/komponen/pengaturan/pilihRingkas.jsx";
+import { IkonGiliran } from "./ikonGiliran.jsx";
 import PengaturanTekaTeki from "./pengaturanTekaTeki.jsx";
 
 export function Kartu({ label, nilai, nada = "text-foreground" }) {
@@ -78,6 +79,30 @@ export function HeaderPanel({ t, sesi, sumber, onSumber, prefs, bukaPengaturan, 
 export function BagianBawahPanel({ t, sesi, rating, modeInfo, onAnalisa }) {
   const { soal, status, belumSelesai, solusiBerjalan, riwayat, aktif } = sesi;
   const temaSoal = riwayat[aktif]?.tema ?? [];
+  const pesan = sesi.pesan ? t(`tekaTeki.pesan.${sesi.pesan}`) : "";
+  const nadaPesan = sesi.pesan === "salah"
+    ? "text-lossRed"
+    : ["benar", "selesai", "solusi"].includes(sesi.pesan) ? "text-winGreen" : "";
+  const statusNada = nadaPesan || (status === "salah"
+    ? "text-lossRed"
+    : status === "benar" ? "text-winGreen" : "text-foreground");
+  const giliran = soal?.pihak === "w" ? t("tekaTeki.panel.giliranPutih") : t("tekaTeki.panel.giliranHitam");
+  // Pesan sesi (tepat/selesai/solusi) lebih informatif daripada label status;
+  // label status dipakai saat sesi dipulihkan tanpa pesan, mis. membuka ulang
+  // entri riwayat yang sudah dikerjakan.
+  const judulStatus = pesan
+    || (status === "benar"
+      ? t("tekaTeki.pesan.selesai")
+      : status === "salah" ? t("tekaTeki.pesan.salah") : soal ? giliran : "");
+  const tampilkanGiliran = Boolean(soal) && status !== "benar" && status !== "salah";
+  // Soal yang sudah tuntas (benar atau solusi ditampilkan) tidak lagi butuh
+  // Petunjuk/Lihat solusi; dua tombol itu berganti menjadi Ulangi & Soal
+  // berikutnya supaya pemain tidak tertahan di soal yang sudah selesai.
+  const selesai = Boolean(soal) && !belumSelesai;
+  const kelasTombol = "h-9 rounded-borderRoundness border border-border bg-backgroundDropdown text-[13px] font-medium text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40";
+  // Ajakan utama setelah soal tuntas memakai hijau aksi yang sama dengan tombol
+  // "Main lagi" di mode lain; tinggi tetap h-9 agar sejajar dengan Ulangi soal.
+  const kelasTombolUtama = "h-9 rounded-borderRoundness bg-[#81b64c] px-4 text-[13px] font-extrabold uppercase tracking-wide text-[#121212] transition-colors hover:bg-[#8ec456] disabled:cursor-not-allowed disabled:opacity-40";
 
   return (
     <>
@@ -87,10 +112,20 @@ export function BagianBawahPanel({ t, sesi, rating, modeInfo, onAnalisa }) {
         </p>
       ) : null}
 
-      {rating ? (
-        <div className="flex items-center justify-between gap-2 rounded-[5px] border border-border bg-backgroundBox px-3 py-2">
-          <span className="truncate text-[11px] text-foregroundGrey">{t("tekaTeki.panel.ratingPemain")}</span>
-          <span className="flex shrink-0 items-baseline gap-2">
+      {/* Status giliran dan rating pemain berbagi satu baris supaya panel tidak
+          kehilangan tinggi ekstra untuk dua teks pendek. */}
+      <div className="flex items-center gap-2 rounded-[5px] border border-border bg-backgroundBox px-3 py-2">
+        {tampilkanGiliran ? <IkonGiliran pihak={soal.pihak} /> : null}
+        <span
+          aria-live="polite"
+          title={soal?.id ?? undefined}
+          className={`min-w-0 flex-1 truncate text-[12px] font-medium ${statusNada}`}
+        >
+          {judulStatus}
+        </span>
+        {rating ? (
+          <span className="flex shrink-0 items-baseline gap-1.5">
+            <span className="text-[11px] text-foregroundGrey">{t("tekaTeki.panel.ratingPemain")}</span>
             <span className="font-mono text-[15px] font-semibold tabular-nums text-foreground">{rating.rating.rating}</span>
             {rating.deltaTerakhir ? (
               <span
@@ -103,8 +138,8 @@ export function BagianBawahPanel({ t, sesi, rating, modeInfo, onAnalisa }) {
               </span>
             ) : null}
           </span>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
 
       {status !== "belum" && temaSoal.length ? (
         <div className="flex flex-wrap gap-1" aria-label={t("tekaTeki.panel.temaSoal")}>
@@ -129,18 +164,37 @@ export function BagianBawahPanel({ t, sesi, rating, modeInfo, onAnalisa }) {
       </div>
 
       <div className="grid grid-cols-2 gap-2.5">
-        <button
-          type="button"
-          onClick={sesi.ambilPetunjuk}
-          disabled={!soal || !belumSelesai || solusiBerjalan}
-          className="h-9 rounded-borderRoundness border border-border bg-backgroundDropdown text-[13px] font-medium text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-        >{t("tekaTeki.panel.petunjuk")}</button>
-        <button
-          type="button"
-          onClick={sesi.lihatSolusi}
-          disabled={!soal || solusiBerjalan}
-          className="h-9 rounded-borderRoundness border border-border bg-backgroundDropdown text-[13px] font-medium text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-        >{t("tekaTeki.panel.lihatSolusi")}</button>
+        {selesai ? (
+          <>
+            <button
+              type="button"
+              onClick={sesi.ulangSoal}
+              disabled={!soal}
+              className={kelasTombol}
+            >{t("tekaTeki.panel.ulangSoal")}</button>
+            <button
+              type="button"
+              onClick={sesi.soalBaru}
+              disabled={!soal || solusiBerjalan}
+              className={kelasTombolUtama}
+            >{t("tekaTeki.panel.soalBerikutnya")}</button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={sesi.ambilPetunjuk}
+              disabled={!soal || !belumSelesai || solusiBerjalan}
+              className={kelasTombol}
+            >{t("tekaTeki.panel.petunjuk")}</button>
+            <button
+              type="button"
+              onClick={sesi.lihatSolusi}
+              disabled={!soal || solusiBerjalan}
+              className={kelasTombol}
+            >{t("tekaTeki.panel.lihatSolusi")}</button>
+          </>
+        )}
       </div>
     </>
   );

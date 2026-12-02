@@ -5,12 +5,14 @@
  * dan layar hasil akhir dengan trofi + tombol main lagi.
  */
 import { formatSisaWaktu, JUMLAH_PUKULAN } from "./modeKilat.js";
+import { IkonGiliran } from "../komponen/ikonGiliran.jsx";
 
 export default function PanelKilat({ t, sesi }) {
   const { rush, soal, status } = sesi;
   const strikes = rush?.strikes ?? 0;
   const sisaDetik = rush?.sisaDetik ?? 0;
   const selesai = Boolean(rush?.selesai);
+  const tampilkanGiliran = Boolean(soal) && status !== "benar" && status !== "salah";
   const giliran = soal?.pihak === "b" ? t("tekaTeki.panel.giliranHitam") : t("tekaTeki.panel.giliranPutih");
   // Lewati hanya boleh ditekan saat papan benar-benar menerima langkah; selama
   // pembuka/balasan/solusi meluncur tombol dikunci agar sesi tidak bertumpuk.
@@ -96,7 +98,8 @@ export default function PanelKilat({ t, sesi }) {
 
           {/* Blok status singkat */}
           <div className="flex min-h-[56px] items-center justify-between gap-2 rounded-[5px] border border-border bg-backgroundBox px-3.5 py-2.5">
-            <p aria-live="polite" className="truncate text-[13px] font-semibold text-foreground">
+            {tampilkanGiliran ? <IkonGiliran pihak={soal.pihak} /> : null}
+            <p aria-live="polite" className="min-w-0 flex-1 truncate text-[13px] font-semibold text-foreground">
               {status === "benar"
                 ? t("tekaTeki.pesan.benar")
                 : status === "salah"

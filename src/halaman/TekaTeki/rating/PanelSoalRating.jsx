@@ -2,8 +2,9 @@
  * Panel khusus mode "Soal Rating".
  */
 import { STATUS_SOAL } from "../../../modul/tekaTeki/index.js";
+import { IkonGiliran } from "../komponen/ikonGiliran.jsx";
 
-function IkonStatus({ nama }) {
+function IkonStatus({ nama, pihak }) {
   const bingkai = "h-6 w-6 shrink-0";
   if (nama === "check") {
     return (
@@ -22,11 +23,7 @@ function IkonStatus({ nama }) {
   if (nama === "spinner") {
     return <span className={`${bingkai} animate-spin rounded-full border-2 border-border border-t-foregroundGrey`} aria-hidden="true" />;
   }
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={`${bingkai} text-foregroundGrey`} aria-hidden="true">
-      <path d="M5 18h14M7 18v-4h10v4M9 14V8l3-3 3 3v6M9.5 9.5h5" />
-    </svg>
-  );
+  return <IkonGiliran pihak={pihak} />;
 }
 
 export default function PanelSoalRating({ t, sesi, rating, attempts, onAnalisa, onSertakanSeen, bisaSertakanSeen }) {
@@ -80,7 +77,7 @@ export default function PanelSoalRating({ t, sesi, rating, attempts, onAnalisa, 
     <div className="flex shrink-0 flex-col gap-3.5 rounded-borderRoundness border border-border bg-backgroundBoxDarker p-3.5">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[13px] font-semibold text-foreground">{t("tekaTeki.rating.judul")}</p>
+          <p className="text-[16px] font-semibold text-foreground">{t("tekaTeki.rating.judul")}</p>
           <p className="mt-0.5 text-[11px] leading-4 text-foregroundGrey">{t("tekaTeki.rating.keterangan")}</p>
         </div>
         <div className="flex shrink-0 items-baseline gap-1.5 rounded-full border border-border bg-backgroundBox px-2.5 py-1" aria-label={t("tekaTeki.panel.ratingPemain")}>
@@ -94,7 +91,7 @@ export default function PanelSoalRating({ t, sesi, rating, attempts, onAnalisa, 
       </div>
 
       <div className="flex min-h-[76px] items-center gap-3 rounded-[5px] border border-border bg-backgroundBox px-3.5 py-3">
-        <IkonStatus nama={statusIkon} />
+        <IkonStatus nama={statusIkon} pihak={soal?.pihak} />
         <div className="min-w-0">
           <p aria-live="polite" className="text-[13px] font-semibold text-foreground">{statusJudul}</p>
           {statusDetail ? <p className="mt-0.5 text-[11px] leading-4 text-foregroundGrey">{statusDetail}</p> : null}

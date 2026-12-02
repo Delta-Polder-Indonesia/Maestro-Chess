@@ -9,6 +9,8 @@
  * status, dan dua tombol yang memang dipakai (Petunjuk/Lihat solusi saat
  * bermain; Main lagi/Analisa posisi setelah soal hari ini dijawab).
  */
+import { IkonGiliran } from "../komponen/ikonGiliran.jsx";
+
 /** Tanggal singkat untuk kepala panel; ISO apa adanya bila Intl gagal. */
 function formatTanggal(tanggal, locale) {
   const waktu = new Date(`${tanggal}T00:00:00`);
@@ -28,6 +30,7 @@ export default function PanelHarian({ t, sesi, onAnalisa, locale = "id" }) {
   const tanggalTampil = formatTanggal(tanggal, locale);
   // Soal cadangan: snapshot tahun berjalan tidak punya entri untuk tanggal ini.
   const cadangan = Boolean(sesi.harianCadangan);
+  const tampilkanGiliran = Boolean(soal) && status !== "benar" && status !== "salah";
   const giliran = soal?.pihak === "b" ? t("tekaTeki.panel.giliranHitam") : t("tekaTeki.panel.giliranPutih");
   const judulStatus = status === "benar"
     ? t("tekaTeki.pesan.benar")
@@ -68,8 +71,9 @@ export default function PanelHarian({ t, sesi, onAnalisa, locale = "id" }) {
 
       <div className="flex flex-col gap-4 p-4">
         {/* Satu blok status: giliran / benar / salah. */}
-        <div className="flex min-h-[56px] items-center rounded-[5px] border border-border bg-backgroundBox px-3.5 py-2.5">
-          <p aria-live="polite" className="truncate text-[13px] font-semibold text-foreground">
+        <div className="flex min-h-[56px] items-center gap-2.5 rounded-[5px] border border-border bg-backgroundBox px-3.5 py-2.5">
+          {tampilkanGiliran ? <IkonGiliran pihak={soal.pihak} /> : null}
+          <p aria-live="polite" className="min-w-0 flex-1 truncate text-[13px] font-semibold text-foreground">
             {judulStatus}
           </p>
         </div>

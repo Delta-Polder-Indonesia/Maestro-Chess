@@ -9,11 +9,14 @@
  * toolbar soal baru/analisa/ulangi, maupun tombol petunjuk & lihat solusi —
  * semuanya tidak dipakai saat pemain hanya mengejar panjang rentetan.
  */
+import { IkonGiliran } from "../komponen/ikonGiliran.jsx";
+
 export default function PanelRentetan({ t, sesi }) {
   const { soal, status } = sesi;
   const skor = sesi.rentetan?.skor ?? 0;
   const terbaik = sesi.rentetan?.terbaik ?? 0;
   const selesai = Boolean(sesi.rentetan?.selesai);
+  const tampilkanGiliran = Boolean(soal) && status !== "benar" && status !== "salah";
   const giliran = soal?.pihak === "b" ? t("tekaTeki.panel.giliranHitam") : t("tekaTeki.panel.giliranPutih");
 
   // Status yang dibaca pemain: benar/salah dari hasil langkah, giliran saat
@@ -54,8 +57,9 @@ export default function PanelRentetan({ t, sesi }) {
           </div>
 
           {/* Satu blok status: giliran / benar / salah. Tanpa id soal, tanpa tema. */}
-          <div className="flex min-h-[56px] items-center rounded-[5px] border border-border bg-backgroundBox px-3.5 py-2.5">
-            <p aria-live="polite" className="truncate text-[13px] font-semibold text-foreground">
+          <div className="flex min-h-[56px] items-center gap-2.5 rounded-[5px] border border-border bg-backgroundBox px-3.5 py-2.5">
+            {tampilkanGiliran ? <IkonGiliran pihak={soal.pihak} /> : null}
+            <p aria-live="polite" className="min-w-0 flex-1 truncate text-[13px] font-semibold text-foreground">
               {judulStatus}
             </p>
           </div>
