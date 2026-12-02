@@ -204,6 +204,71 @@ Struktur ini adalah panduan pengelompokan, bukan instruksi untuk memindahkan sem
 6. Tambahkan tes/cek bila proyek memiliki pengujian kontrak komponen atau batas arsitektur. Pastikan aksesibilitas dan ukuran tetap benar.
 7. Catat komponen baru pada dokumentasi indeks bila katalog SVG proyek memilikinya.
 
+## Standar Badge dan Notifikasi
+
+### Larangan badge/lencana dekoratif
+
+**Jangan menggunakan badge/lencana sebagai wadah dekoratif** untuk label, teks pendek, ikon, tombol, status, kategori, atau metadata.
+
+Larangan ini berlaku untuk:
+- Komponen Badge yang sudah tersedia.
+- Komponen baru yang meniru tampilan badge.
+- Label berbentuk kapsul atau pill berwarna.
+- Chip kategori atau status.
+- Ikon yang dibungkus latar berbentuk badge.
+- Tombol yang tampilannya menyerupai badge dekoratif.
+
+Jangan menggunakan varian/palet berikut untuk membuat badge, lencana, chip, atau label dekoratif.
+
+**Palet brand:**
+- `default`
+- `primary`
+- `secondary`
+- `aegold`
+- `aered`
+- `aegreen`
+- `aeblack`
+
+**Palet aksen/kategori:**
+- `techblue`
+- `seablue`
+- `camel`
+- `desert`
+- `fuchsia`
+- `slate`
+- `purple`
+- `pink`
+- `indigo`
+- `lime`
+
+Aturan ini secara khusus melarang penggunaan nama varian/palet tersebut pada badge/lencana. Ini bukan larangan menggunakan token warna semantik yang memang diperlukan oleh komponen antarmuka lain sesuai standar warna proyek.
+
+Gunakan bentuk penyampaian sesuai fungsinya:
+
+1. Label dan metadata ditampilkan sebagai teks biasa dengan hierarki tipografi yang jelas.
+2. Ikon ditampilkan sebagai ikon mandiri, tanpa dibungkus badge dekoratif.
+3. Aksi ditampilkan sebagai tombol dengan semantik dan perilaku tombol yang benar, bukan tombol yang disamarkan sebagai badge.
+4. Status disampaikan melalui teks yang eksplisit. Ikon mandiri boleh ditambahkan bila membantu pemahaman.
+5. Jangan mengandalkan warna saja untuk menyampaikan status.
+6. Jika komponen lama menggunakan badge, jangan menambah pemakaian baru. Perubahan atau penggantian komponen lama harus mengikuti ruang lingkup tugas dan tidak menjadi alasan melakukan refactor massal.
+
+### Notifikasi dan pesan kesalahan
+
+Notifikasi, toast, dan pesan kesalahan sementara **tidak boleh mengubah alur layout halaman** ketika muncul atau menghilang.
+
+Ketentuan implementasi:
+
+1. Gunakan komponen atau pola notifikasi yang sudah tersedia di proyek. Periksa implementasi dan pemakaiannya terlebih dahulu. Jangan membuat sistem notifikasi baru jika komponen yang ada dapat digunakan.
+2. Tampilkan notifikasi sebagai elemen mengambang di **kanan bawah viewport**, mengikuti pola dialog/toast yang sudah digunakan proyek.
+3. Tempatkan notifikasi di luar normal document flow, misalnya melalui portal dan/atau `position: fixed`. Notifikasi tidak boleh menambah tinggi parent, mengambil ruang layout, atau mendorong konten di bawahnya.
+4. Kemunculan, pergantian isi, penumpukan, dan penutupan notifikasi tidak boleh menyebabkan pergeseran posisi konten halaman (layout shift).
+5. Atur lapisan tampilan dan posisi agar notifikasi tidak menutupi kontrol penting, area input aktif, navigasi, atau tindakan yang sedang diperlukan. Perhitungkan beberapa notifikasi sekaligus dan safe area pada perangkat mobile.
+6. Sediakan cara menutup notifikasi bila sesuai dengan durasi dan jenis pesannya. Pesan penting tidak boleh hilang terlalu cepat sehingga pengguna tidak sempat membacanya.
+7. Pertahankan aksesibilitas: gunakan live region/role yang sesuai dengan tingkat urgensi pesan, label aksesibel untuk tombol tutup, urutan fokus yang wajar, serta kontras teks yang memadai.
+8. Jangan mengubah tinggi container utama, menambahkan spacer, atau memakai margin/padding pada konten halaman untuk menyediakan tempat bagi notifikasi.
+
+Jika notifikasi yang sudah ada ternyata berada dalam normal flow atau menimbulkan pergeseran layout, perbaiki pada komponen/pola bersama yang menjadi sumbernya sesuai ruang lingkup tugas. Jangan menambal setiap halaman secara terpisah.
+
 ## Pendukung lain
 
 - Terjemahan per fitur: `src/lib/terjemahan/{id,en}/<fitur>.js`.
@@ -253,6 +318,8 @@ src/halaman/MainCatur/
 - [ ] SVG memiliki warna dan atribut aksesibilitas yang sesuai.
 - [ ] Terjemahan, aset, dan tes ditempatkan pada kelompoknya masing-masing.
 - [ ] Tes batas modul dan gerbang pemeriksaan terkait tetap lulus.
+- [ ] Tidak ada badge/lencana dekoratif untuk label, ikon, tombol, status, kategori, atau metadata; varian palet terlarang tidak digunakan pada badge.
+- [ ] Notifikasi menggunakan pola bersama yang mengambang di kanan bawah, tidak mengubah normal flow, dan tidak menyebabkan layout shift.
 
 ## Referensi
 
