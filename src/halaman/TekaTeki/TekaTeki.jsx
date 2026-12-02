@@ -15,6 +15,7 @@ import usePreferensiTekaTeki from "./logika/usePreferensiTekaTeki.js";
 import useRatingTekaTeki from "./rating/useRatingTekaTeki.js";
 import { rentangEfektif } from "./logika/modeLatihan.js";
 import { cariMode } from "./logika/modeTekaTeki.js";
+import { tanggalKalenderLokal } from "./harian/modeHarian.js";
 import { bacaAttempts, catatAttempt, seenIds } from "./rating/riwayatRating.js";
 import { STATUS_SOAL } from "../../modul/tekaTeki/index.js";
 import useUkuranPapan from "./logika/useUkuranPapan.js";
@@ -81,7 +82,7 @@ export default function TekaTeki({ onAnalisa }) {
   // Mode Kesalahan (My Mistakes): posisi 2 ply sebelum kesalahan lama, cari
   // langkah terbaik (bukan ulangi kesalahan), satu salah = game over.
   const isKesalahan = modeAktif?.kunci === "kesalahan";
-  const tanggalHariIni = new Date().toISOString().slice(0, 10);
+  const tanggalHariIni = tanggalKalenderLokal();
   // Pintu masuk Rush: pemilihan 3 menit / 5 menit / Bertahan sebelum mulai.
   const [preGameRush, setPreGameRush] = useState(isKilat || isBertahan);
   const [pilihanRush, setPilihanRush] = useState(isBertahan ? "bertahan" : prefs.durasiKilat);
@@ -126,6 +127,7 @@ export default function TekaTeki({ onAnalisa }) {
     modeHarian: isHarian,
     modeKesalahan: isKesalahan,
     modeRating: isRating,
+    modeSesi: modeAktif?.kunci ?? "review",
     tanggalHarian: isHarian ? tanggalHariIni : "",
     ratingPemain: rating.rating.rating,
     // Soal yang sedang dikerjakan bertahan saat tab ditutup/dibuka ulang.
