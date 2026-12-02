@@ -480,6 +480,7 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
     // Rentang dari mode: import asli dipakai agar tes melihat perilaku nyata.
     "./logika/modeLatihan.js": pilihanMode,
     "./logika/modeTekaTeki.js": modeTekaTeki,
+    "./harian/modeHarian.js": { tanggalKalenderLokal: () => "2026-01-01" },
     "./rating/useRatingTekaTeki.js": {
       default: () => ({
         rating: { ...modulTekaTeki.RATING_AWAL, main: 0 },
@@ -2284,6 +2285,7 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
     // Rentang dari mode: import asli dipakai agar tes melihat perilaku nyata.
     "./logika/modeLatihan.js": pilihanMode,
     "./logika/modeTekaTeki.js": modeTekaTeki,
+    "./harian/modeHarian.js": { tanggalKalenderLokal: () => "2026-01-01" },
     "./rating/useRatingTekaTeki.js": {
       default: () => ({
         rating: { ...modulTekaTeki.RATING_AWAL, main: 0 },
