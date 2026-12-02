@@ -21,9 +21,14 @@ export default function PapanTekaTeki({
   langkahAkhir, langkahLuncur, terkunci,
 }) {
   const config = useContext(ConfigContext);
-  const boardTheme = config.boardTheme[0];
-  const pieceSet = config.pieceSet?.[0] ?? "cburnett";
-  const coordinates = config.coordinates?.[0] ?? "edge";
+  const boardTheme = config?.boardTheme?.[0] ?? 0;
+  const pieceSet = config?.pieceSet?.[0] ?? "cburnett";
+  const coordinates = config?.coordinates?.[0] ?? "edge";
+  const tampilTitikLangkah = config?.showLegalMoves?.[0] ?? true;
+  const sorotLangkahAkhir = config?.moveHighlight?.[0] ?? true;
+  const animasi = (config?.animateMoves?.[0] ?? true) && config?.animationSpeed?.[0] !== "disabled";
+  const promosiOtomatis = config?.autoPromote?.[0] ?? false;
+  const hapusTandaSaatKlik = config?.eraseArrowsOnClick?.[0] ?? true;
   const [terpilih, setTerpilih] = useState(null);
   const [promosi, setPromosi] = useState(null); // { from, to, warna }
   const { tanda, tandaPetak, tandaPanah, hapusSemuaTanda } = useTandaBantu();
@@ -54,7 +59,15 @@ export default function PapanTekaTeki({
     const bidak = game.get(from);
     const legal = game.moves({ square: from, verbose: true }).some((m) => m.to === to);
     const butuhPromosi = bidak?.type === "p" && (to[1] === "8" || to[1] === "1") && legal;
-    if (butuhPromosi && !promo) { setPromosi({ from, to, warna: bidak.color }); return; }
+    if (butuhPromosi && !promo) {
+      if (promosiOtomatis) {
+        setTerpilih(null);
+        onLangkah({ from, to, promotion: "q" });
+        return;
+      }
+      setPromosi({ from, to, warna: bidak.color });
+      return;
+    }
     setTerpilih(null);
     onLangkah(promo ? { from, to, promotion: promo } : { from, to });
   }
@@ -104,6 +117,10 @@ export default function PapanTekaTeki({
         setBidak={pieceSet}
         tema={boardTheme}
         tampilKoordinat={KOORDINAT[coordinates] ?? "tepi"}
+        tampilTitikLangkah={tampilTitikLangkah}
+        sorotLangkahAkhir={sorotLangkahAkhir}
+        animasi={animasi}
+        hapusTandaSaatKlik={hapusTandaSaatKlik}
         onKlik={klikPetak}
         onPilih={pilihPetak}
         onMulaiSeret={pilihPetak}
@@ -112,6 +129,7 @@ export default function PapanTekaTeki({
           cobaLangkah(from, to);
         }}
         onBatalSeret={() => setTerpilih(null)}
+        onBatalPilih={() => setTerpilih(null)}
         onJatuh={cobaLangkah}
         onTandaPetak={tandaPetak}
         onTandaPanah={tandaPanah}

@@ -19,7 +19,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import PieceSVG from "../../Analisa/komponen/svg/piece.jsx";
 import { urlBidak } from "../../Analisa/komponen/pengaturan/setBidak.js";
 import { boardThemes } from "../../../modul/sesi/preferensi.js";
-import { GESER_ISEPIC, geseranDenganAsalEksplisit, petaBidak } from "./animasiBidak.js";
+import { GESER_ISEPIC, durasiGeser, geseranDenganAsalEksplisit, petaBidak } from "./animasiBidak.js";
 import { useI18n } from "../../../lib/i18n.jsx";
 
 const FILE = ["a", "b", "c", "d", "e", "f", "g", "h"];
@@ -132,16 +132,19 @@ function BidakPapan({ kode, set }) {
 
 const Petak = memo(function Petak({
   sq, baris, kolom, bidak, bisaSeret, dipilih, jadiSasaran, jadiTangkap, jadiPetunjuk,
-  jadiSalah, jadiAkhir, sedangDiseret, warnaMark, warnaPapan, setBidak, tampilKoordinat, onTekan, onKlik,
+  jadiSalah, jadiAkhir, sedangDiseret, warnaMark, warnaPapan, setBidak, tampilKoordinat,
+  tabIndex = -1, onTekan, onKlik, onFokus, onTombol,
 }) {
   const { t } = useI18n();
   const terang = (baris + kolom) % 2 === 0;
-  const tampilLajur = tampilKoordinat === "semua" || (tampilKoordinat === "tepi" && baris === 7);
-  const tampilBaris = tampilKoordinat === "semua" || (tampilKoordinat === "tepi" && kolom === 0);
+  const tampilLajur = tampilKoordinat === "tepi" && baris === 7 || tampilKoordinat === "semua";
+  const tampilBaris = tampilKoordinat === "tepi" && kolom === 0 || tampilKoordinat === "semua";
   return (
     <button
       type="button"
+      tabIndex={tabIndex}
       data-petak={sq}
+      aria-pressed={dipilih || undefined}
       aria-label={t(bidak ? "tekaTeki.ariaPetakBidak" : "tekaTeki.ariaPetakKosong", {
         sq,
         bidak: bidak ? t(`tekaTeki.namaBidak.${bidak.toLowerCase()}`) : "",
@@ -149,6 +152,8 @@ const Petak = memo(function Petak({
       })}
       onPointerDown={(e) => onTekan(e, sq)}
       onClick={() => onKlik(sq)}
+      onFocus={() => onFokus?.(sq)}
+      onKeyDown={(e) => onTombol?.(e, sq)}
       style={{ backgroundColor: terang ? warnaPapan.terang : warnaPapan.gelap, touchAction: bisaSeret ? "none" : undefined }}
       className={`relative flex items-center justify-center border-0 p-0 outline-none focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 ${bisaSeret ? "cursor-grab" : ""}`}
     >
@@ -197,12 +202,14 @@ export default function PapanInteraktif({
   tampilTitikLangkah = true,
   sorotLangkahAkhir = true,
   animasi = true,
+  hapusTandaSaatKlik = true,
   onKlik,
   onPilih,
   onJatuh,
   onMulaiSeret,
   onSelesaiSeret,
   onBatalSeret,
+  onBatalPilih,
   onTandaPetak,
   onTandaPanah,
   onHapusTanda,
@@ -215,6 +222,7 @@ export default function PapanInteraktif({
   const geometri = useRef({ kiri: 0, atas: 0, kotak: 0 });
   const seretRef = useRef(null); // { dari, x0, y0, pindah, terpilihSebelumnya, pointerId }
   const [seret, setSeret] = useState(null); // { from } → bidak hantu terpasang
+  const [petakFokus, setPetakFokus] = useState("e4");
   const hantuRef = useRef(null);
   const posisiTertahanRef = useRef(null);
   const abaikanKlikRef = useRef(false);
@@ -226,6 +234,9 @@ export default function PapanInteraktif({
   const onTekanPetak = useCallback((e, sq) => padaTekanRef.current(e, sq), []);
   const padaKlikPetakRef = useRef(null);
   const onKlikPetak = useCallback((sq) => padaKlikPetakRef.current(sq), []);
+  const onFokusPetak = useCallback((sq) => setPetakFokus(sq), []);
+  const padaTombolRef = useRef(null);
+  const onTombolPetak = useCallback((e, sq) => padaTombolRef.current?.(e, sq), []);
 
   const fenSebelumRef = useRef(fen);
   const orientasiSebelumRef = useRef(orientasi);
@@ -257,6 +268,8 @@ export default function PapanInteraktif({
   // Klik kanan di seluruh dokumen selama seret → batalkan; telan klik "hantu"
   // pasca-seret HANYA di dalam papan (tombol di luar papan tetap bereaksi).
   useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    const dok = document;
     function saatKlikKanan(e) {
       if (!seretRef.current) return;
       e.preventDefault();
@@ -278,19 +291,19 @@ export default function PapanInteraktif({
       e.stopPropagation();
     }
     function onPointerUp() { if (baruBatalRef.current) baruBatalRef.current = false; }
-    document.addEventListener("pointerdown", onPointerDown, true);
-    document.addEventListener("mousedown", onMouseDown, true);
-    document.addEventListener("contextmenu", onContextMenu, true);
-    document.addEventListener("pointermove", onPointerMove, true);
-    document.addEventListener("click", onClick, true);
-    document.addEventListener("pointerup", onPointerUp, true);
+    dok.addEventListener("pointerdown", onPointerDown, true);
+    dok.addEventListener("mousedown", onMouseDown, true);
+    dok.addEventListener("contextmenu", onContextMenu, true);
+    dok.addEventListener("pointermove", onPointerMove, true);
+    dok.addEventListener("click", onClick, true);
+    dok.addEventListener("pointerup", onPointerUp, true);
     return () => {
-      document.removeEventListener("pointerdown", onPointerDown, true);
-      document.removeEventListener("mousedown", onMouseDown, true);
-      document.removeEventListener("contextmenu", onContextMenu, true);
-      document.removeEventListener("pointermove", onPointerMove, true);
-      document.removeEventListener("click", onClick, true);
-      document.removeEventListener("pointerup", onPointerUp, true);
+      dok.removeEventListener("pointerdown", onPointerDown, true);
+      dok.removeEventListener("mousedown", onMouseDown, true);
+      dok.removeEventListener("contextmenu", onContextMenu, true);
+      dok.removeEventListener("pointermove", onPointerMove, true);
+      dok.removeEventListener("click", onClick, true);
+      dok.removeEventListener("pointerup", onPointerUp, true);
     };
   }, []);
 
@@ -321,7 +334,8 @@ export default function PapanInteraktif({
     animasiJalanRef.current.get(el)?.cancel?.();
     el.style.zIndex = "20";
     el.style.willChange = "transform";
-    const gerak = el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0px, 0px)" }], { duration: GESER_ISEPIC.durasi, easing: GESER_ISEPIC.kurva });
+    const durasi = typeof durasiGeser === "function" ? durasiGeser() : GESER_ISEPIC.durasi;
+    const gerak = el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0px, 0px)" }], { duration: durasi, easing: GESER_ISEPIC.kurva });
     animasiJalanRef.current.set(el, gerak);
     const bersih = () => {
       ghostEl?.remove?.();
@@ -431,7 +445,7 @@ export default function PapanInteraktif({
       return;
     }
     if (e.button !== 0) return;
-    onHapusTanda?.();
+    if (hapusTandaSaatKlik) onHapusTanda?.();
     if (terkunci) return;
     baruBatalRef.current = false;
     const bidak = peta[petakAwal];
@@ -504,8 +518,40 @@ export default function PapanInteraktif({
     if (abaikanKlikRef.current) { abaikanKlikRef.current = false; return; }
     onKlik?.(sq);
   }
+  function padaTombolPetak(e, sq) {
+    if (e.key === "Escape") {
+      if (seretRef.current) { e.preventDefault(); batalkanSeretInternal(); return; }
+      if (terpilih) {
+        e.preventDefault();
+        if (onBatalPilih) onBatalPilih();
+        else onBatalSeretRef.current?.();
+      }
+      return;
+    }
+    const idx = petak.indexOf(sq);
+    if (idx < 0) return;
+    const baris = Math.floor(idx / 8);
+    const kolom = idx % 8;
+    let tujuanIdx = -1;
+    if (e.key === "ArrowLeft" && kolom > 0) tujuanIdx = idx - 1;
+    else if (e.key === "ArrowRight" && kolom < 7) tujuanIdx = idx + 1;
+    else if (e.key === "ArrowUp" && baris > 0) tujuanIdx = idx - 8;
+    else if (e.key === "ArrowDown" && baris < 7) tujuanIdx = idx + 8;
+    else if (e.key === "Home") tujuanIdx = baris * 8;
+    else if (e.key === "End") tujuanIdx = baris * 8 + 7;
+    if (tujuanIdx < 0) return;
+    e.preventDefault();
+    const tujuanSq = petak[tujuanIdx];
+    setPetakFokus(tujuanSq);
+    akar.current?.querySelector?.(`[data-petak="${tujuanSq}"]`)?.focus?.();
+  }
   padaTekanRef.current = padaTekan;
   padaKlikPetakRef.current = padaKlikPetak;
+  padaTombolRef.current = padaTombolPetak;
+
+  const petakFokusAktif = petak.includes(petakFokus)
+    ? petakFokus
+    : (terpilih && petak.includes(terpilih) ? terpilih : petak[0]);
 
   const warnaPapan = useMemo(() => {
     const palet = boardThemes[tema] || boardThemes[0];
@@ -553,8 +599,11 @@ export default function PapanInteraktif({
               warnaPapan={warnaPapan}
               setBidak={setBidak}
               tampilKoordinat={tampilKoordinat}
+              tabIndex={sq === petakFokusAktif ? 0 : -1}
               onTekan={onTekanPetak}
               onKlik={onKlikPetak}
+              onFokus={onFokusPetak}
+              onTombol={onTombolPetak}
             />
           );
         })}

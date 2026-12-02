@@ -40,7 +40,6 @@ export default function TekaTeki({ onAnalisa }) {
   // Indeks jejak yang sedang ditinjau; null = posisi live (langkah terakhir).
   const [tinjau, setTinjau] = useState(null);
   const wadahPapan = useRef(null);
-  const ukuran = useUkuranPapan(wadahPapan);
 
   /*
    * Mode yang dipilih di beranda Papan menentukan rentang soal. Mode "Soal
@@ -84,16 +83,30 @@ export default function TekaTeki({ onAnalisa }) {
   const isKesalahan = modeAktif?.kunci === "kesalahan";
   const tanggalHariIni = tanggalKalenderLokal();
   // Pintu masuk Rush: pemilihan 3 menit / 5 menit / Bertahan sebelum mulai.
-  const [preGameRush, setPreGameRush] = useState(isKilat || isBertahan);
+  // Transisi di dalam keluarga Rush (3m ↔ 5m ↔ Bertahan saat klik Mulai) tidak
+  // boleh membuka ulang layar pra-Rush pada klik pertama.
+  const dalamKeluargaRush = isKilat || isBertahan;
+  const [preGameRush, setPreGameRush] = useState(dalamKeluargaRush);
+  const ukuran = useUkuranPapan(wadahPapan, !preGameRush);
   const [pilihanRush, setPilihanRush] = useState(isBertahan ? "bertahan" : prefs.durasiKilat);
   // Durasi Rush adalah preferensi fitur (`puzzleRushDurasi`), bukan state layar,
   // supaya pilihan 3/5 menit bertahan saat layar dibuka lagi.
   const durasiRush = prefs.durasiKilat;
 
   useEffect(() => {
-    setPreGameRush(isKilat || isBertahan);
-    setPilihanRush(isBertahan ? "bertahan" : prefs.durasiKilat);
-  }, [isKilat, isBertahan, prefs.durasiKilat]);
+    setPreGameRush(dalamKeluargaRush);
+  }, [dalamKeluargaRush]);
+
+  useEffect(() => {
+    if (preGameRush) {
+      setPilihanRush(isBertahan ? "bertahan" : prefs.durasiKilat);
+    }
+  }, [preGameRush, isBertahan, prefs.durasiKilat]);
+
+  useEffect(() => {
+    setTinjau(null);
+    setBukaPengaturan(false);
+  }, [prefs.mode]);
 
   const mulaiRush = useCallback(() => {
     if (pilihanRush === "bertahan") {
@@ -277,7 +290,11 @@ export default function TekaTeki({ onAnalisa }) {
                     setSertakanSeen(true);
                     setKunciMuat((n) => n + 1);
                   }}
-                  onAnalisa={() => onAnalisa?.(pgnDariSoal(sesi.soal))}
+                  onAnalisa={() => onAnalisa?.(pgnDariSoal(sesi.soal, {
+                    langkahNyata: sesi.langkahNyata,
+                    belumSelesai: sesi.belumSelesai,
+                    status: sesi.status,
+                  }))}
                 />
               ) : (
                 <>
@@ -299,7 +316,11 @@ export default function TekaTeki({ onAnalisa }) {
                     bukaPengaturan={bukaPengaturan}
                     onTogglePengaturan={() => setBukaPengaturan((b) => !b)}
                     pilihanSumber={pilihanSumber}
-                    onAnalisa={() => onAnalisa?.(pgnDariSoal(sesi.soal))}
+                    onAnalisa={() => onAnalisa?.(pgnDariSoal(sesi.soal, {
+                      langkahNyata: sesi.langkahNyata,
+                      belumSelesai: sesi.belumSelesai,
+                      status: sesi.status,
+                    }))}
                   />
                   {/* Bertahan, Rentetan, Harian, dan Kesalahan sengaja ringkas:
                       tanpa bilah status/riwayat/navigasi di bawah panel. */}
