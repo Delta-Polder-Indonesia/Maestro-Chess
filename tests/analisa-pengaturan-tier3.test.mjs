@@ -440,7 +440,7 @@ test("board syncs the sound collection and forwards onWheel to the board root", 
     "../Gambar.jsx": { default: kosong },
     "../../../../lib/asets.js": { berkasPublik: (p) => p },
     "../../../TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
-    "../../../../lib/suara.js": { aturVolumePengguna: (v) => panggilan.volume.push(v), aturKoleksiPengguna: (k) => panggilan.koleksi.push(k) },
+    "../../../../lib/suara.js": { aturSuaraAktif: noop, mainkanSuara: noop, suaraLangkah: () => "move-self", aturVolumePengguna: (v) => panggilan.volume.push(v), aturKoleksiPengguna: (k) => panggilan.koleksi.push(k) },
   }).default;
   const onWheel = noop;
   function Harness() {
@@ -476,6 +476,7 @@ test("game wires the wheel handler to the board and the boardScroll preference g
   const panggilan = [];
   const BoardStub = (props) => React.createElement("div", { "data-uji": "papan", onWheel: props.onWheel });
   const Game = kompilasi("../src/halaman/Analisa/komponen/game/game.jsx", {
+    "../../../../lib/suara.js": { aturSuaraAktif: noop, aturVolumePengguna: noop, aturKoleksiPengguna: noop },
     "./board.jsx": { default: BoardStub },
     "./clock.jsx": { default: kosong },
     "./name.jsx": { default: kosong },

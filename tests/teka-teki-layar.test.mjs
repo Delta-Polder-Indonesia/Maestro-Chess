@@ -539,6 +539,7 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
     "../../modul/tekaTeki/index.js": modulTekaTeki,
     "../Analisa/komponen/nav/PanelLayar.jsx": { default: (p) => React.createElement("div", null, p.children) },
     "./logika/useSesiTekaTeki.js": { default: hook },
+    "./logika/suaraOtomatis.js": { bunyikanLangkahOtomatis: () => {} },
     "./logika/usePreferensiTekaTeki.js": {
       default: () => ({
         ratingMin: 1000, ratingMax: 1500, tema: "", progresif: false,
@@ -2372,6 +2373,7 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
     "../../modul/tekaTeki/index.js": modulTekaTeki,
     "../Analisa/komponen/nav/PanelLayar.jsx": { default: (p) => React.createElement("div", null, p.children) },
     "./logika/useSesiTekaTeki.js": { default: hook },
+    "./logika/suaraOtomatis.js": { bunyikanLangkahOtomatis: () => {} },
     "./logika/usePreferensiTekaTeki.js": {
       default: () => ({
         ratingMin: 600, ratingMax: 1500, tema: "", progresif: false,
@@ -3008,4 +3010,23 @@ test("pewaktu 200 ms tidak dipasang di mode yang tidak menampilkan waktu", async
     assert.equal(interval.size, 0, `tidak ada detak pewaktu di ${kunci}`);
     sesi.unmount();
   }
+});
+
+test("balasan dan setiap langkah solusi mengirim satu peristiwa suara otomatis", async (tes) => {
+  const events = [];
+  const sesi = pasangHook(tes, { daftar: [SOAL_PANJANG], lompatCepat: false, ratingMin: 600,
+    onLangkahOtomatis: (...args) => events.push(args) });
+  await sesi.mount();
+  const sebelum = sesi.keluaran.current.fen;
+  await sesi.jalankan((s) => s.mainkan(SOAL_PANJANG.langkah[0]));
+  assert.equal(events.length, 1);
+  assert.equal(events[0][0], modulTekaTeki.terapkanLangkah(sebelum, SOAL_PANJANG.langkah[0]));
+  assert.deepEqual(events[0][1], SOAL_PANJANG.langkah[1]);
+  assert.equal(events[0][2], true);
+  events.length = 0;
+  await sesi.jalankan((s) => s.lihatSolusi());
+  assert.equal(events.length, SOAL_PANJANG.langkah.length);
+  assert.deepEqual(events.map((event) => event[1]), SOAL_PANJANG.langkah);
+  assert.deepEqual(events.map((event) => event[2]), [false, true, false]);
+  sesi.unmount();
 });
