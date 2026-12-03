@@ -81,7 +81,7 @@ Alasannya:
 | Teka-Teki `rentetan` | Rentetan | `analisa.papan.kartu.tekaTeki.rentetan.judul` |
 | Teka-Teki `harian` | Soal Harian | `analisa.papan.kartu.tekaTeki.harian.judul` |
 | Teka-Teki `kesalahan` | Kesalahan Saya | `analisa.papan.kartu.tekaTeki.kesalahan.judul` |
-| Deteksi Engine | Deteksi engine | `analisa.nav.deteksiEngine` |
+| Deteksi Engine | Deteksi Engine | `analisa.nav.deteksiEngine` |
 | Wawasan | Wawasan | `analisa.nav.wawasan` |
 
 Catatan:
@@ -356,12 +356,13 @@ GAP-1, GAP-2, GAP-3, dan GAP-4 sudah dikerjakan (mode Teka-Teki per tab, judul t
 - **Bukti uji:** `tests/analisa-tab-kerja.test.mjs` (layar samping tidak mengubah identitas, sesi lama dinormalkan), `tests/analisa-sesi-model-karakterisasi.test.mjs`, dan `tests/analisa-riwayat-navigasi.test.mjs` (skenario TAB-03/TAB-04: buka Teka-Teki, buka Akun/Database/Engine/Pengaturan, kembali ke Papan → Teka-Teki mode yang sama di tab yang sama).
 - **Rujukan:** §3, §4, §6 aturan 4.
 
-### GAP-5 — Label "Deteksi engine" berbeda kapitalisasi (P3)
+### GAP-5 — Label "Deteksi engine" berbeda kapitalisasi (P3) — **selesai**
 
-- **Gejala:** tab memakai "Deteksi engine", kartu memakai "Deteksi Engine".
-- **Bukti:** `analisa.nav.deteksiEngine` versus `analisa.papan.kartu.deteksiEngine.judul`.
+- **Dulu:** tab memakai "Deteksi engine" (`analisa.nav.deteksiEngine`), kartu memakai "Deteksi Engine" (`analisa.papan.kartu.deteksiEngine.judul`).
+- **Sekarang:** label nav di kedua kamus memakai bentuk judul kartunya — "Deteksi Engine" (`id`) dan "Engine Detection" (`en`) — jadi label tab dan judul kartu beranda berbunyi sama persis. Bentuk kartu yang dipilih karena itu nama fitur; label nav hanya mengikutinya.
 - **Dampak:** kosmetik; bukan alasan menghilangkan tab.
-- **Tindakan:** pilih satu bentuk, lalu kunci dengan tes.
+- **Bukti uji:** `tests/analisa-tab-bar.test.mjs` (label tab setiap fitur Papan dibandingkan dengan judul kartunya di kamus `id` dan `en`, termasuk "Deteksi Engine").
+- **Rujukan:** §4.2.
 
 ### GAP-6 — Sinkronisasi judul saat pindah dan memulihkan (belum terbukti celah)
 

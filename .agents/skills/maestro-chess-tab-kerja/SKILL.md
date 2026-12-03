@@ -72,7 +72,7 @@ Judul tab harus pendek, stabil, dan bisa diprediksi. Gunakan label terjemahan, j
 | Teka-Teki mode rentetan | Rentetan | `analisa.papan.kartu.tekaTeki.rentetan.judul` |
 | Teka-Teki mode harian | Soal Harian | `analisa.papan.kartu.tekaTeki.harian.judul` |
 | Teka-Teki mode kesalahan | Kesalahan Saya | `analisa.papan.kartu.tekaTeki.kesalahan.judul` |
-| Deteksi Engine | Deteksi engine | `analisa.nav.deteksiEngine` |
+| Deteksi Engine | Deteksi Engine | `analisa.nav.deteksiEngine` |
 | Wawasan | Wawasan | `analisa.nav.wawasan` |
 
 Akun, Database, Engine, dan Pengaturan **tidak** punya judul tab karena bukan tab. Jangan membuat tab untuk layar itu.
@@ -84,7 +84,7 @@ Aturan judul:
 - **Jangan** membiarkan judul berkedip ke layar lama saat berpindah. Judul harus mengikuti fitur Papan yang benar-benar tampil, bukan catatan yang baru ditulis setelah render.
 - **Jangan** mengubah label hanya karena teksnya panjang. Potong secara visual dengan elipsis dan sediakan tooltip; label aslinya tetap.
 - Saat memulihkan sesi, tampilkan judul dari fitur Papan yang tersimpan supaya bilah tidak berkedip.
-- `analisa.nav.deteksiEngine` saat ini berbunyi "Deteksi engine", sedangkan judul kartunya "Deteksi Engine". Samakan penulisan saat memperbaiki, lalu kunci dengan tes. Perbedaan kapitalisasi bukan alasan menghilangkan tab.
+- `analisa.nav.deteksiEngine` harus berbunyi persis seperti judul kartu berandanya ("Deteksi Engine"). Perbedaan kapitalisasi bukan alasan menghilangkan tab.
 
 ### 4.3 Nav samping berada di luar sistem tab
 

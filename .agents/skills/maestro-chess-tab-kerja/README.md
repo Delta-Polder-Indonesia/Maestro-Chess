@@ -39,9 +39,11 @@ Sudah sesuai standar juga: tab dengan layar tersimpan yang tidak dikenal tidak d
 
 Sudah sesuai standar juga: membuka Akun, Database, Engine, atau Pengaturan tidak mengubah identitas tab. Fitur Papan terakhir tetap tersimpan (field `layarSamping` hanya mencatat layar yang sedang dilihat), dan menekan Papan dari nav samping membuka lagi fitur itu — bukan New Tab.
 
+Sudah sesuai standar juga: label tab **Deteksi Engine** sama persis dengan judul kartunya di beranda Papan ("Deteksi Engine"; `en`: "Engine Detection"), dikunci oleh tes kamus.
+
 Belum diterapkan:
 
-- GAP-5 (kapitalisasi label "Deteksi engine") dan GAP-6 (pengujian sinkronisasi judul) di [§10](references/standar-perilaku-tab-kerja.md#10-celah-yang-harus-diperiksa-saat-audit).
+- GAP-6 (pengujian sinkronisasi judul) di [§10](references/standar-perilaku-tab-kerja.md#10-celah-yang-harus-diperiksa-saat-audit).
 
 Daftar beserta bukti kodenya ada di [Standar Perilaku Tab Kerja §10](references/standar-perilaku-tab-kerja.md#10-celah-yang-harus-diperiksa-saat-audit). Perilaku yang belum diterapkan **bukan** pengecualian yang disetujui; jangan memasukkannya ke tabel pengecualian.
 

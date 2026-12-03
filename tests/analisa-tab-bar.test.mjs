@@ -8,6 +8,8 @@ import TestRenderer from "react-test-renderer";
 import ts from "typescript";
 import { KUNCI_FITUR, KUNCI_MODE_TEKA_TEKI, kunciJudulTab } from "../src/modul/pekerjaan/index.js";
 import { MODE_TEKA_TEKI } from "../src/halaman/TekaTeki/logika/modeTekaTeki.js";
+import { analisa as analisaId } from "../src/lib/terjemahan/id/analisa.js";
+import { analisa as analisaEn } from "../src/lib/terjemahan/en/analisa.js";
 
 const require = createRequire(import.meta.url);
 const { act } = TestRenderer;
@@ -109,6 +111,31 @@ test("every Papan feature tab is labelled with its own feature name, including T
   );
   assert.equal(renderer.root.findAllByProps({ "data-uji": "tab-kerja-tutup" })[2].props["aria-label"], "Tutup tab Teka-Teki");
   act(() => renderer.unmount());
+});
+
+test("Papan feature tab labels are spelled exactly like their home card titles", () => {
+  // GAP-5: tab berbunyi "Deteksi engine" sementara kartu beranda berbunyi
+  // "Deteksi Engine". Label tab diambil dari KUNCI_FITUR, jadi teksnya harus
+  // sama persis dengan judul kartu fiturnya — bukan hanya mirip.
+  const kartu = {
+    bermain: "analisa.papan.kartu.report.judul",
+    impor: "analisa.papan.kartu.impor.judul",
+    "teka-teki": "analisa.papan.kartu.tekaTeki.review.judul",
+    "deteksi-engine": "analisa.papan.kartu.deteksiEngine.judul",
+    wawasan: "analisa.papan.kartu.wawasan.judul",
+  };
+  const ambil = (kamus, kunci) => kunci.split(".").slice(1).reduce((simpul, bagian) => simpul?.[bagian], kamus);
+  for (const [bahasa, kamus] of [["id", analisaId], ["en", analisaEn]]) {
+    for (const [fitur, kunciKartu] of Object.entries(kartu)) {
+      assert.equal(
+        ambil(kamus, KUNCI_FITUR[fitur]),
+        ambil(kamus, kunciKartu),
+        `${bahasa}: label tab ${fitur} sama dengan judul kartunya`,
+      );
+    }
+  }
+  assert.equal(ambil(analisaId, KUNCI_FITUR["deteksi-engine"]), "Deteksi Engine");
+  assert.equal(ambil(analisaEn, KUNCI_FITUR["deteksi-engine"]), "Engine Detection");
 });
 
 test("a Teka-Teki tab is labelled with the mode that tab actually opened", () => {

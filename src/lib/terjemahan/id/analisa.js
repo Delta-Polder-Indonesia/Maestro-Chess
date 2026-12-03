@@ -391,7 +391,7 @@ export const analisa = {
       baruKonfirmasi: "Yakin? Tekan lagi",
       akun: "Akun",
       engine: "Engine",
-      deteksiEngine: "Deteksi engine",
+      deteksiEngine: "Deteksi Engine",
       wawasan: "Wawasan",
       database: "Database",
       impor: "Impor permainan",
