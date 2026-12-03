@@ -1,6 +1,6 @@
 ---
 name: maestro-chess-board-behavior
-description: Standar bersama perilaku bidak dan papan catur Maestro Chess: aturan langkah, seleksi, drag/tap, legal moves, capture, animasi, highlight, orientasi, aksesibilitas, suara, mode analisis/latihan/editor, dan integrasi papan lintas halaman. Gunakan setiap kali membuat, mengubah, mengaudit, atau menyamakan perilaku papan catur.
+description: Standar bersama perilaku bidak dan papan catur Maestro Chess: aturan langkah, seleksi, drag/tap, legal moves, capture, animasi, highlight, orientasi, aksesibilitas, suara, mode analisis/latihan/editor, integrasi papan lintas halaman, serta audit konsistensi perilaku dan audio antar papan. Gunakan setiap kali membuat, mengubah, mengaudit, atau menyamakan perilaku papan catur dan suaranya.
 ---
 
 # Maestro Chess — Board & Piece Behavior Standard
@@ -33,6 +33,7 @@ Gunakan skill ini ketika:
 - menambah mode latihan, teka-teki, editor posisi, atau permainan;
 - menyamakan perilaku papan pada dua halaman atau lebih;
 - mengaudit regresi visual/interaksi papan;
+- mengaudit kesetaraan perilaku dan konsistensi audio lintas papan;
 - mengubah integrasi chess.js, state papan, atau adaptor rendering.
 
 Jangan gunakan skill ini untuk mengubah desain halaman yang tidak menyentuh papan, atau untuk mengubah aturan permainan tanpa kebutuhan yang jelas.
@@ -459,6 +460,7 @@ Jangan menambahkan preferensi baru atau mengganti storage key/schema tanpa perse
 - Jangan memuat ulang audio asset pada setiap langkah.
 - Tangani audio belum siap atau gagal tanpa menggagalkan langkah catur.
 - Hindari suara ganda akibat event handler ganda atau render ulang.
+- Katalog peristiwa audio (SND-01…SND-20), aturan pemicu, dan prosedur auditnya ada di [Standar Audit Perilaku Papan Catur dan Konsistensi Audio](references/standar-audit-perilaku-papan-catur.md). Pengecualian yang disetujui dicatat di [README.md](README.md).
 
 ## 13. Aksesibilitas dan input alternatif
 
@@ -499,7 +501,7 @@ Skill struktur modular wajib dipatuhi. Logika lintas fitur diletakkan pada modul
 
 ## 15. Standar pengujian dan penerimaan
 
-Baca `.agents/skills/maestro-chess-board-behavior/references/verification-matrix.md` untuk matriks pengujian lengkap. Minimal, perubahan papan harus diuji pada:
+Baca `.agents/skills/maestro-chess-board-behavior/references/verification-matrix.md` untuk matriks pengujian lengkap. Untuk audit lintas papan dan konsistensi audio, gunakan [Standar Audit Perilaku Papan Catur dan Konsistensi Audio](references/standar-audit-perilaku-papan-catur.md); temuan dan pengecualian yang belum dibenarkan tidak boleh dinyatakan lulus, dan setiap pengecualian yang disetujui dicatat di [README.md](README.md). Minimal, perubahan papan harus diuji pada:
 - seluruh enam bidak dan kondisi legal/ilegal;
 - click, tap, drag, keyboard, cancel dan input ganda;
 - capture, castling, en passant, promotion;
@@ -548,6 +550,8 @@ Baca referensi sesuai kebutuhan:
 - [Interaksi, indikator dan animasi](references/interaction-and-animation.md)
 - [Mode papan dan integrasi lintas fitur](references/modes-and-integration.md)
 - [Matriks verifikasi dan acceptance criteria](references/verification-matrix.md)
+- [Standar audit perilaku papan dan konsistensi audio](references/standar-audit-perilaku-papan-catur.md)
+- [Kebijakan pengecualian perilaku papan](README.md)
 - [Referensi perilaku Chess.com dan batas adaptasi](references/chesscom-reference.md)
 
 ## 18. Prinsip akhir

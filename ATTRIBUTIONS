@@ -85,10 +85,12 @@ License: public/licenses/flag-icons-MIT.txt.
 
 Board sounds
 ------------
-The MP3 files in public/sounds/ are from the Lichess standard sound set,
+The MP3 files in public/sounds/standard/ and public/sounds/klasik/ are from the
+Lichess standard sound set,
 https://github.com/lichess-org/lila/tree/master/public/sound/standard,
-AGPL-3.0. Some filenames reuse the same upstream sound. Full license:
-public/licenses/lichess-AGPL-3.0.txt.
+AGPL-3.0. The klasik collection keeps the original Maestro naming but stores one
+file per distinct sound, reused by several events (move, game start/end). Full
+license: public/licenses/lichess-AGPL-3.0.txt.
 
 Additional sound collections (public/sounds/futuristic, lisp, nes, piano,
 robot, sfx, woodland) are the Lichess sound sets redistributed by En
