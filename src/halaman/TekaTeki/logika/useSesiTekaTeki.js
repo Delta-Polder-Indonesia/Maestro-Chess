@@ -470,16 +470,19 @@ export default function useSesiTekaTeki({
     const hasil = nilaiLangkah({ fen, langkahSoal: soal.langkah, indeks, pemain: langkah });
     if (!hasil.sah) return;
     if (!hasil.benar) {
-      if (status === STATUS_SOAL.BELUM) tandai(STATUS_SOAL.SALAH);
+      // Harian/Kesalahan/Rentetan: konsekuensi mode (selesai/streak/nyawa)
+      // baru diproses SETELAH umpan balik visual selesai, supaya game-over
+      // tidak mendahului luncuran pulang bidak. Mode lain mencatat seperti biasa.
+      const modeKonsekuensiAkhir = modeHarian || modeKesalahan || modeRentetan;
+      if (!modeKonsekuensiAkhir && status === STATUS_SOAL.BELUM) tandai(STATUS_SOAL.SALAH);
       setPesan("salah");
       setCobaanSalah({ fen, salah: hasil.uci, benar: hasil.diharapkan ?? null });
-      if (modeHarian || modeKesalahan || modeRentetan) return;
       if (modeKilat || modeBertahan) {
         const pengendali = new AbortController();
         batalBalasan.current = pengendali;
         setBalasanBerjalan(true);
         setSalahSementara(true);
-        setSorotSalah({ from: null, to: langkah.to });
+        setSorotSalah({ from: langkah.from, to: langkah.to });
         setFen(hasil.fenBaru);
         await jedaLuncuran(pengendali, JEDA_SALAH_KILAT);
         if (pengendali.signal.aborted) return;
@@ -503,7 +506,7 @@ export default function useSesiTekaTeki({
       batalBalasan.current = pengendali;
       setBalasanBerjalan(true);
       setSalahSementara(true);
-      setSorotSalah({ from: null, to: langkah.to });
+      setSorotSalah({ from: langkah.from, to: langkah.to });
       setFen(hasil.fenBaru);
       await jedaLuncuran(pengendali, JEDA_SALAH);
       if (pengendali.signal.aborted) return;
@@ -512,6 +515,7 @@ export default function useSesiTekaTeki({
       setSalahSementara(false);
       batalBalasan.current = null;
       setBalasanBerjalan(false);
+      if (modeKonsekuensiAkhir && status === STATUS_SOAL.BELUM) tandai(STATUS_SOAL.SALAH);
       return;
     }
 

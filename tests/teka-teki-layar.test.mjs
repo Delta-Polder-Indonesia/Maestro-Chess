@@ -259,9 +259,11 @@ test("a wrong move flashes red on the target square, then returns the piece", as
   });
   let keadaan = sesi.keluaran.current;
   assert.equal(keadaan.fen, tujuan, "bidak sempat melangkah ke petak tujuan");
-  assert.deepEqual(keadaan.sorotSalah, { from: null, to: "g3" }, "petak tujuan disorot merah");
+  assert.deepEqual(keadaan.sorotSalah, { from: "g2", to: "g3" }, "petak asal dan tujuan sama-sama disorot merah");
   assert.equal(keadaan.salahSementara, true, "sorotan merah hanya sementara");
   assert.equal(keadaan.riwayat[0].status, "salah", "langkah langsung dicatat salah");
+  assert.equal(keadaan.indeks, 0, "indeks solusi tidak berubah oleh langkah salah");
+  assert.equal(keadaan.langkahNyata.length, 0, "riwayat solusi tidak berubah oleh langkah salah");
   await act(async () => { await janji; });
   keadaan = sesi.keluaran.current;
   assert.equal(keadaan.fen, sebelum, "posisi kembali setelah sorotan merah");
@@ -275,6 +277,54 @@ test("a wrong move flashes red on the target square, then returns the piece", as
   assert.equal(keadaan.riwayat[0].status, "salah", "status salah tidak berubah menjadi benar");
   assert.equal(keadaan.pesan, "selesai");
   assert.equal(keadaan.belumSelesai, false, "jalur selesai mengunci papan");
+  sesi.unmount();
+});
+
+test("MC-AUD-BOARD-01/02: langkah salah Kilat juga menyorot petak asal dan tujuan", async (tes) => {
+  const sesi = pasangHook(tes, { modeKilat: true });
+  await sesi.mount();
+  let janji;
+  await act(async () => { janji = sesi.keluaran.current.mainkan({ from: "g2", to: "g3" }); });
+  assert.deepEqual(sesi.keluaran.current.sorotSalah, { from: "g2", to: "g3" });
+  await act(async () => { await janji; });
+  assert.equal(sesi.keluaran.current.sorotSalah, null);
+  sesi.unmount();
+});
+
+test("MC-AUD-BOARD-02: langkah salah Rentetan tampil merah asal+tujuan dulu, konsekuensi mode setelah bidak kembali", async (tes) => {
+  const sesi = pasangHook(tes, { modeRentetan: true });
+  await sesi.mount();
+  const sebelum = sesi.keluaran.current.fen;
+  const tujuan = modulTekaTeki.terapkanLangkah(sebelum, { from: "g2", to: "g3" });
+  let janji;
+  await act(async () => { janji = sesi.keluaran.current.mainkan({ from: "g2", to: "g3" }); });
+  let keadaan = sesi.keluaran.current;
+  assert.equal(keadaan.fen, tujuan, "bidak Rentetan sempat melangkah visual ke tujuan");
+  assert.deepEqual(keadaan.sorotSalah, { from: "g2", to: "g3" }, "petak asal dan tujuan Rentetan sama-sama merah");
+  assert.equal(keadaan.rentetan.selesai, false, "konsekuensi Rentetan belum diproses selama animasi umpan balik");
+  assert.equal(keadaan.indeks, 0);
+  await act(async () => { await janji; });
+  keadaan = sesi.keluaran.current;
+  assert.equal(keadaan.fen, sebelum, "posisi logis Rentetan kembali utuh setelah snapback");
+  assert.equal(keadaan.sorotSalah, null);
+  assert.equal(keadaan.rentetan.selesai, true, "satu kesalahan Rentetan mengakhiri run setelah umpan balik selesai");
+  assert.equal(keadaan.langkahNyata.length, 0);
+  sesi.unmount();
+});
+
+test("MC-AUD-BOARD-02: langkah salah Harian tampil merah asal+tujuan dulu, status Harian selesai setelah bidak kembali", async (tes) => {
+  const sesi = pasangHook(tes, { modeHarian: true, tanggalHarian: "2026-01-01" });
+  await sesi.mount();
+  const sebelum = sesi.keluaran.current.fen;
+  let janji;
+  await act(async () => { janji = sesi.keluaran.current.mainkan({ from: "g2", to: "g3" }); });
+  let keadaan = sesi.keluaran.current;
+  assert.deepEqual(keadaan.sorotSalah, { from: "g2", to: "g3" });
+  assert.equal(keadaan.harian.selesai, false, "status Harian belum selesai selama animasi umpan balik");
+  await act(async () => { await janji; });
+  keadaan = sesi.keluaran.current;
+  assert.equal(keadaan.fen, sebelum);
+  assert.equal(keadaan.harian.selesai, true, "Harian ditandai selesai setelah umpan balik selesai");
   sesi.unmount();
 });
 
@@ -1785,6 +1835,11 @@ function pasangPapan(tes, { fen, terkunci = false } = {}) {
   const Komponen = kompilasi("../src/halaman/TekaTeki/papan/papanTekaTeki.jsx", {
     "chess.js": require("chess.js"),
     "../../../modul/sesi/preferensi.js": { ConfigContext },
+    "../../../lib/suara.js": {
+      mainkanSuara: () => {},
+      suaraLangkah: () => "move-self",
+      SUARA: { ilegal: "illegal" },
+    },
     "../../Analisa/mesin/engine.js": { formatSquare: (x) => x },
     "./papanInteraktif.jsx": { default: PapanStub },
     "./dialogPromosi.jsx": { default: DialogStub },
@@ -1849,6 +1904,21 @@ test("puzzle board: click a piece shows legal targets, click a target plays the 
   assert.ok(props().sasaran.includes("e4"), "titik langkah sah tampil");
   act(() => props().onKlik("e4"));
   assert.deepEqual(panggilan.at(-1), { from: "e2", to: "e4" });
+});
+
+test("MC-AUD-BOARD-04: petak raja yang sedang skak diteruskan sebagai indikator dari chess.js", (tes) => {
+  const skak = pasangPapan(tes, { fen: "4r3/8/8/8/8/8/8/4K2k w - - 0 1" });
+  assert.equal(skak.props().petakSkak, "e1", "raja putih yang diserang benteng e8 ditandai skak");
+  const aman = pasangPapan(tes, { fen: new Chess().fen() });
+  assert.equal(aman.props().petakSkak, null, "posisi awal tanpa skak tidak menandai petak apa pun");
+});
+
+test("MC-AUD-BOARD-06: drop drag ke petak ilegal ditolak tanpa mengirim langkah ke sesi", (tes) => {
+  const { panggilan, props } = pasangPapan(tes, { fen: new Chess().fen() });
+  act(() => props().onSelesaiSeret("e2", "e5", false));
+  assert.equal(panggilan.length, 0, "langkah ilegal menurut chess.js tidak diteruskan ke sesi");
+  act(() => props().onSelesaiSeret("g1", "e2", false));
+  assert.equal(panggilan.length, 0, "mendarat di bidak sendiri juga ditolak");
 });
 
 test("puzzle board: re-clicking the selected piece deselects it", (tes) => {
@@ -2202,6 +2272,11 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
   const PapanTekaTekiAsli = kompilasi("../src/halaman/TekaTeki/papan/papanTekaTeki.jsx", {
     "chess.js": require("chess.js"),
     "../../../modul/sesi/preferensi.js": { ConfigContext },
+    "../../../lib/suara.js": {
+      mainkanSuara: () => {},
+      suaraLangkah: () => "move-self",
+      SUARA: { ilegal: "illegal" },
+    },
     "../../Analisa/mesin/engine.js": { formatSquare: (x) => x },
     "./papanInteraktif.jsx": { default: PapanSpy },
     "./dialogPromosi.jsx": { default: DialogStub },
@@ -2505,7 +2580,7 @@ test("animasi 3: langkah salah meluncur ke petak tujuan lalu kembali", async (te
   await layar.main({ from: "g6", to: "g5" }); // legal, tetapi bukan langkah solusi
   // Selama jeda snapback: bidak sudah di petak tujuan dan disorot merah.
   assert.equal(layar.papan().fen, tujuan, "bidak sempat melangkah ke petak tujuan");
-  assert.deepEqual(layar.sesi().sorotSalah, { from: null, to: "g5" });
+  assert.deepEqual(layar.sesi().sorotSalah, { from: "g6", to: "g5" }, "petak asal dan tujuan sama-sama disorot merah");
   assert.equal(layar.sesi().salahSementara, true);
   assert.equal(layar.mulai().length, 1, "satu luncuran untuk langkah salah");
   assert.equal(layar.mulai()[0].petak, "g5");

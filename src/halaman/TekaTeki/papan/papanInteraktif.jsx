@@ -39,7 +39,7 @@ function BidakPapan({ kode, set }) {
 
 const Petak = memo(function Petak({
   sq, baris, kolom, bidak, bisaSeret, dipilih, jadiSasaran, jadiTangkap, jadiPetunjuk,
-  jadiSalah, jadiAkhir, sedangDiseret, warnaMark, warnaPapan, setBidak, tampilKoordinat,
+  jadiSalah, jadiSkak, jadiAkhir, sedangDiseret, warnaMark, warnaPapan, setBidak, tampilKoordinat,
   tabIndex = -1, onTekan, onKlik, onFokus, onTombol,
 }) {
   const { t } = useI18n();
@@ -67,6 +67,7 @@ const Petak = memo(function Petak({
       {jadiAkhir && <span className="pointer-events-none absolute inset-0" style={{ backgroundColor: "rgba(205, 210, 106, 0.5)" }} aria-hidden="true" />}
       {jadiPetunjuk && <span className="pointer-events-none absolute inset-0" style={{ backgroundColor: "rgba(0, 150, 80, 0.5)" }} aria-hidden="true" />}
       {jadiSalah && <span className="pointer-events-none absolute inset-0" style={{ backgroundColor: "rgba(216, 60, 60, 0.55)" }} aria-hidden="true" />}
+      {jadiSkak && <span data-skak="1" className="pointer-events-none absolute inset-0" style={{ backgroundColor: "rgba(216, 60, 60, 0.65)" }} aria-hidden="true" />}
       {dipilih && <span data-bantu-pilih="1" className="pointer-events-none absolute inset-0" style={{ backgroundColor: "rgba(255, 255, 0, 0.45)" }} aria-hidden="true" />}
       {warnaMark && <span data-tanda-petak={warnaMark} className="pointer-events-none absolute inset-0" style={{ backgroundColor: WARNA_PETAK[warnaMark] }} aria-hidden="true" />}
       {tampilLajur && (
@@ -98,6 +99,7 @@ export default function PapanInteraktif({
   sasaranTangkap = [],
   petunjuk = null,
   kesalahan = null,
+  petakSkak = null,
   langkahAkhir = null,
   langkahLuncur = null,
   tanda = { panah: [], petak: {} },
@@ -507,6 +509,7 @@ export default function PapanInteraktif({
               jadiTangkap={setSasaranTangkap.has(sq)}
               jadiPetunjuk={!!petunjuk && (petunjuk.from === sq || petunjuk.to === sq)}
               jadiSalah={!!kesalahan && (kesalahan.from === sq || kesalahan.to === sq)}
+              jadiSkak={petakSkak === sq}
               jadiAkhir={sorotLangkahAkhir && !!langkahAkhir && (langkahAkhir.from === sq || langkahAkhir.to === sq)}
               sedangDiseret={!!seret && seret.from === sq}
               warnaMark={tanda.petak[sq] || null}

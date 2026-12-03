@@ -103,6 +103,35 @@ batal pilih), serta menghormati `prefers-reduced-motion: reduce` pada
 `langkahLuncur` untuk asal luncuran; keduanya dipisah supaya langkah salah bisa
 dianimasikan ke petak tujuan lalu kembali tanpa meninggalkan sorotan palsu.
 
+## Kontrak perilaku papan bersama (Teka-Teki ↔ Analisa)
+
+Dua papan di repo ini **tidak** digabung menjadi satu komponen — papan Analisa
+(`Analisa/komponen/game/board.jsx`) dan papan Teka-Teki (`papan/papanInteraktif.jsx`)
+tetap terpisah karena kebijakan fiturnya berbeda. Yang disamakan adalah kontrak
+perilaku dasarnya, dengan `chess.js` sebagai satu-satunya sumber kebenaran aturan:
+
+**Perilaku universal (wajib sama di semua papan):** pemilihan bidak segiliran;
+klik bidak lain untuk berpindah pilihan; klik petak yang sama untuk membatalkan;
+klik/drag ke tujuan legal; drop di petak ilegal ditolak tanpa mengubah posisi
+logis maupun visual (papan Teka-Teki memberi bunyi `illegal` bila suara aktif);
+drop di luar papan dan pembatalan drag (klik kanan/`pointercancel`) mengembalikan
+bidak ke asal tanpa state sementara; promosi, rokade, en passant, dan jalur
+terhalang mengikuti legalitas chess.js; animasi memakai konstanta bersama
+`GESER_ISEPIC` (300 ms `ease`, 120 ms saat reduced-motion) dari
+`papan/animasiBidak.js`; petak raja yang skak diturunkan dari `isCheck()` chess.js;
+suara langkah/menangkap/rokade/promosi/skak memakai sistem bersama
+`src/lib/suara.js` dan menghormati preferensi `boardSounds` yang sama dengan
+Analisa; flip papan hanya mengubah pemetaan visual `daftarPetak(orientasi)`,
+tidak pernah mengubah koordinat logis, FEN, atau riwayat.
+
+**Kebijakan khusus fitur (tetap berbeda, tidak diseragamkan):** langkah legal
+tetapi salah pada solusi dinilai sesi teka-teki — bidak ditampilkan meluncur ke
+tujuan dengan petak asal **dan** tujuan merah, lalu meluncur kembali dan posisi
+logis tidak berubah; konsekuensi khas mode (skor Kilat/Bertahan, akhir run
+Rentetan/Kesalahan, penyelesaian Harian) diproses sesuai aturan masing-masing,
+untuk Harian/Kesalahan/Rentetan baru **setelah** umpan balik visual selesai.
+Riwayat dan navigasi langkah analisis tetap menjadi kebijakan halaman Analisa.
+
 ## Tata letak (pola En Croissant)
 
 | Wilayah | Isi |

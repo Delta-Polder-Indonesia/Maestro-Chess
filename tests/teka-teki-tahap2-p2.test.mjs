@@ -367,6 +367,7 @@ test("MC-TT-007: PapanTekaTeki mematuhi showLegalMoves, moveHighlight, animateMo
     "src/modul/sesi/preferensi.js": modulPreferensi,
     "src/halaman/Analisa/komponen/svg/piece.jsx": { default: () => React.createElement("span") },
     "src/lib/i18n.jsx": { useI18n: () => ({ t: (k, o) => (o?.sq ? `${o.sq}` : k), bahasa: "id" }) },
+    "src/lib/suara.js": { mainkanSuara: () => {}, suaraLangkah: () => "move-self", SUARA: { ilegal: "illegal" } },
   }, {
     "chess.js": chessPkg,
   });
