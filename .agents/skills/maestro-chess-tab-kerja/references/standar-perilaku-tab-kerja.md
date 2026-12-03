@@ -359,7 +359,7 @@ GAP-1, GAP-2, GAP-3, dan GAP-4 sudah dikerjakan (mode Teka-Teki per tab, judul t
 ### GAP-5 — Label "Deteksi engine" berbeda kapitalisasi (P3) — **selesai**
 
 - **Dulu:** tab memakai "Deteksi engine" (`analisa.nav.deteksiEngine`), kartu memakai "Deteksi Engine" (`analisa.papan.kartu.deteksiEngine.judul`).
-- **Sekarang:** label nav di kedua kamus memakai bentuk judul kartunya — "Deteksi Engine" (`id`) dan "Engine Detection" (`en`) — jadi label tab dan judul kartu beranda berbunyi sama persis. Bentuk kartu yang dipilih karena itu nama fitur; label nav hanya mengikutinya.
+- **Sekarang:** label nav di kedua kamus memakai bentuk judul kartunya — "Deteksi Engine" (`id`) dan "Engine Detection" (`en`) — jadi label tab dan judul kartu beranda berbunyi sama persis. Bentuk kartu yang dipilih karena itu nama fitur; label nav hanya mengikutinya. Judul aksesibel di dalam layar (`analisa.antiCheat.judul`) memakai penulisan yang sama.
 - **Dampak:** kosmetik; bukan alasan menghilangkan tab.
 - **Bukti uji:** `tests/analisa-tab-bar.test.mjs` (label tab setiap fitur Papan dibandingkan dengan judul kartunya di kamus `id` dan `en`, termasuk "Deteksi Engine").
 - **Rujukan:** §4.2.

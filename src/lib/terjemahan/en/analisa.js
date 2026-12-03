@@ -586,7 +586,7 @@ export const analisa = {
 
     },
     antiCheat: {
-      judul: "Engine detection",
+      judul: "Engine Detection",
       skor: "Suspicion score",
       tingkat: "Level",
       level: {

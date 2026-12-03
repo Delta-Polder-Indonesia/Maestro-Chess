@@ -136,6 +136,9 @@ test("Papan feature tab labels are spelled exactly like their home card titles",
   }
   assert.equal(ambil(analisaId, KUNCI_FITUR["deteksi-engine"]), "Deteksi Engine");
   assert.equal(ambil(analisaEn, KUNCI_FITUR["deteksi-engine"]), "Engine Detection");
+  // Judul aksesibel di dalam layar Deteksi Engine memakai penulisan yang sama.
+  assert.equal(ambil(analisaId, "analisa.antiCheat.judul"), ambil(analisaId, kartu["deteksi-engine"]));
+  assert.equal(ambil(analisaEn, "analisa.antiCheat.judul"), ambil(analisaEn, kartu["deteksi-engine"]));
 });
 
 test("a Teka-Teki tab is labelled with the mode that tab actually opened", () => {
