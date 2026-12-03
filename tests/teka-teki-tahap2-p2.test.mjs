@@ -52,7 +52,7 @@ import { durasiGeser, DURASI_GESER, DURASI_GESER_MINIM } from "../src/halaman/Te
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 
 const { Chess } = chessPkg;
-const { ConfigContext, tulis, tulisBoolean } = modulPreferensi;
+const { ConfigContext, bacaTeks, tulis, tulisBoolean } = modulPreferensi;
 const { act } = TestRenderer;
 
 function percepatJeda(tes) {
@@ -96,11 +96,13 @@ function pasangLayarPenuh(tes, {
   tanggal = "2026-01-01",
   onAnalisa = () => {},
   onMuatSoal = null,
+  muatSoalKustom = null,
 } = {}) {
   let papanProps = null;
   let panelProps = null;
   let panelRatingProps = null;
   let praRushProps = null;
+  let ketukanRender = 0;
 
   const muat = buatPemuatJsx({
     "src/lib/i18n.jsx": { useI18n: () => ({ t: (k) => k, bahasa: "id" }) },
@@ -125,6 +127,7 @@ function pasangLayarPenuh(tes, {
       JENIS_SOAL: modulTekaTeki.JENIS_SOAL,
       muatSoal: async (jenis, opsi) => {
         onMuatSoal?.(jenis, opsi);
+        if (muatSoalKustom) return muatSoalKustom(jenis, opsi);
         return kolamPerSumber[jenis] ?? [];
       },
       resetCacheSoal: () => {},
@@ -144,9 +147,16 @@ function pasangLayarPenuh(tes, {
     async mount(nodeFactory = null) {
       await act(async () => {
         renderer = TestRenderer.create(
-          React.createElement(TekaTeki, { onAnalisa }),
+          React.createElement(TekaTeki, { onAnalisa, ketukanRender }),
           nodeFactory ? { createNodeMock: nodeFactory } : undefined,
         );
+      });
+      return this;
+    },
+    async perbarui() {
+      ketukanRender += 1;
+      await act(async () => {
+        renderer.update(React.createElement(TekaTeki, { onAnalisa, ketukanRender }));
       });
       return this;
     },
@@ -156,7 +166,12 @@ function pasangLayarPenuh(tes, {
     panelRating: () => panelRatingProps,
     praRush: () => praRushProps,
     adaPraRush: () => (renderer ? renderer.root.findAllByProps({ "data-pra-rush": true }).length > 0 : false),
-    sesi: () => panelProps?.sesi ?? panelRatingProps?.sesi,
+    sesi: () => {
+      if (renderer?.root.findAllByProps({ "data-panel-rating": true }).length > 0) {
+        return panelRatingProps?.sesi;
+      }
+      return panelProps?.sesi ?? panelRatingProps?.sesi;
+    },
     async tungguEfek() {
       await act(async () => { await jedaSingkat(); });
     },
@@ -651,4 +666,610 @@ test("MC-TT-008: modeBertahan & modeKilat langsung menyimpan rekor saat catatBen
   assert.equal(jejak[1].san, "a3");
   assert.equal(jejak[2].san, "Re1#");
   layarRentetan.unmount();
+});
+
+test("regresi persistensi mode Kesalahan: memulai, bermain, reload, serta isolasi penuh terhadap sesi aktif Review & soal selesai", async (tes) => {
+  percepatJeda(tes);
+  pasangStorageMemori(tes);
+
+  const soalReviewMulti = modulTekaTeki.normalisasiSoal({
+    problemid: 7701,
+    fen: "6k1/5ppp/8/8/8/8/8/3R2K1 w - - 0 1",
+    moves: "d1-d7;g8-f8;d7-d8",
+    rating: 1200,
+    type: "Mate in Two",
+  }, "skakmat");
+  const soalReviewCadangan = modulTekaTeki.normalisasiSoal({
+    problemid: 7702,
+    fen: "6k1/5ppp/8/8/8/8/8/4R1K1 w - - 0 1",
+    moves: "e1-e8",
+    rating: 1200,
+    type: "Mate in One",
+  }, "skakmat");
+
+  // Siapkan dua kesalahan lama di riwayat Soal Rating (`puzzleAttempts`) untuk mode Kesalahan.
+  tulis("puzzleAttempts", JSON.stringify([
+    {
+      id: "err-1",
+      rating: 1250,
+      benar: false,
+      terbantu: false,
+      momen: { fen: "6k1/5ppp/8/8/8/8/8/3R2K1 w - - 0 1", salah: "d1d2", benar: { from: "d1", to: "d8" } },
+      waktuTanda: 1700000001000,
+    },
+    {
+      id: "err-2",
+      rating: 1300,
+      benar: false,
+      terbantu: false,
+      momen: { fen: "6k1/5ppp/8/8/8/8/8/4R1K1 w - - 0 1", salah: "e1e2", benar: { from: "e1", to: "e8" } },
+      waktuTanda: 1700000002000,
+    },
+  ]));
+  const kolamRating = [buatSoalRatingUji(9901, 1200)];
+
+  // Langkah A: Mulai mode Review dan mainkan langkah pertama soal multi-langkah agar ada sesi berjalan.
+  tulis("puzzleMode", "review");
+  tulisBoolean("puzzleLompatCepat", false);
+  const reviewAwal = pasangLayarPenuh(tes, {
+    kolamPerSumber: { skakmat: [soalReviewMulti] },
+  });
+  await reviewAwal.mount();
+  await reviewAwal.tungguEfek();
+  assert.equal(reviewAwal.sesi().soal.id, "skakmat-7701");
+
+  await reviewAwal.jalankan(() => reviewAwal.sesi().mainkan({ from: "d1", to: "d7" }));
+  await jedaSingkat(30);
+  await reviewAwal.tungguEfek();
+  assert.equal(reviewAwal.sesi().status, "belum", "soal Review belum selesai setelah langkah pertama");
+  assert.equal(reviewAwal.sesi().indeks, 2, "langkah pemain + balasan lawan tercatat");
+  const fenReviewTersimpan = reviewAwal.sesi().fen;
+  const mentahSesiReview = bacaTeks("puzzleSesiAktif", "");
+  assert.ok(mentahSesiReview, "sesi Review berjalan tersimpan di puzzleSesiAktif");
+  assert.equal(JSON.parse(mentahSesiReview).mode, "review");
+  reviewAwal.unmount();
+
+  // Langkah 1 & 2: Mulai mode Kesalahan dan mainkan beberapa langkah (koreksi err-1 lalu maju ke err-2).
+  tulis("puzzleMode", "kesalahan");
+  const layarKesalahan1 = pasangLayarPenuh(tes, {
+    kolamPerSumber: { skakmat: [soalReviewMulti], rating: kolamRating },
+  });
+  await layarKesalahan1.mount();
+  await layarKesalahan1.tungguEfek();
+  assert.equal(layarKesalahan1.sesi().soal.id, "err-1", "mode Kesalahan membuka kesalahan pertama");
+  assert.equal(
+    bacaTeks("puzzleSesiAktif", ""),
+    mentahSesiReview,
+    "membuka mode Kesalahan tidak menimpa sesi Review tersimpan",
+  );
+
+  await layarKesalahan1.jalankan(() => layarKesalahan1.sesi().mainkan({ from: "d1", to: "d8" }));
+  await layarKesalahan1.tungguEfek();
+  assert.equal(layarKesalahan1.sesi().status, "benar");
+  assert.equal(layarKesalahan1.sesi().kesalahan.skor, 1);
+
+  await layarKesalahan1.jalankan(() => layarKesalahan1.sesi().soalBaru());
+  await layarKesalahan1.tungguEfek();
+  assert.equal(layarKesalahan1.sesi().soal.id, "err-2", "maju ke kesalahan kedua");
+  await layarKesalahan1.jalankan(() => layarKesalahan1.sesi().mainkan({ from: "e1", to: "e7" }));
+  await layarKesalahan1.tungguEfek();
+  assert.equal(layarKesalahan1.sesi().kesalahan.selesai, true, "langkah salah mengakhiri run Kesalahan");
+  assert.equal(
+    bacaTeks("puzzleSesiAktif", ""),
+    mentahSesiReview,
+    "seluruh langkah di mode Kesalahan tidak pernah menimpa puzzleSesiAktif",
+  );
+  layarKesalahan1.unmount();
+
+  // Langkah 3 & 4: Muat ulang aplikasi pada mode Kesalahan -> memulai run segar dari awal antrean.
+  const layarKesalahanReload = pasangLayarPenuh(tes, {
+    kolamPerSumber: { skakmat: [soalReviewMulti], rating: kolamRating },
+  });
+  await layarKesalahanReload.mount();
+  await layarKesalahanReload.tungguEfek();
+  assert.equal(layarKesalahanReload.sesi().soal.id, "err-1", "reload mode Kesalahan memulai ulang antrean segar");
+  assert.equal(layarKesalahanReload.sesi().kesalahan.skor, 0);
+  assert.equal(layarKesalahanReload.sesi().kesalahan.selesai, false);
+  layarKesalahanReload.unmount();
+
+  // Langkah 5 & 6: Berpindah kembali ke mode Review -> sesi Review yang belum selesai tetap pulih utuh.
+  tulis("puzzleMode", "review");
+  const reviewPulih = pasangLayarPenuh(tes, {
+    kolamPerSumber: { skakmat: [soalReviewCadangan, soalReviewMulti] },
+  });
+  await reviewPulih.mount();
+  await reviewPulih.tungguEfek();
+  assert.equal(reviewPulih.sesi().soal.id, "skakmat-7701", "soal Review aktif tetap pulih");
+  assert.equal(reviewPulih.sesi().indeks, 2, "indeks langkah Review tetap pulih");
+  assert.equal(reviewPulih.sesi().fen, fenReviewTersimpan, "posisi papan Review tetap pulih");
+  assert.equal(reviewPulih.sesi().status, "belum");
+
+  // Langkah 7: Tuntaskan soal Review lalu reload -> sesi yang sudah selesai tidak dipulihkan sebagai sesi aktif.
+  await reviewPulih.jalankan(() => reviewPulih.sesi().mainkan({ from: "d7", to: "d8" }));
+  await reviewPulih.tungguEfek();
+  assert.equal(reviewPulih.sesi().status, "benar");
+  assert.equal(JSON.parse(bacaTeks("puzzleSesiAktif", "")).status, "benar");
+  reviewPulih.unmount();
+
+  const reviewPascaSelesai = pasangLayarPenuh(tes, {
+    kolamPerSumber: { skakmat: [soalReviewMulti, soalReviewCadangan] },
+  });
+  await reviewPascaSelesai.mount();
+  await reviewPascaSelesai.tungguEfek();
+  assert.equal(reviewPascaSelesai.sesi().indeks, 0, "soal selesai tidak dipulihkan sebagai sesi setengah jalan");
+  assert.equal(reviewPascaSelesai.sesi().langkahNyata.length, 0);
+  reviewPascaSelesai.unmount();
+});
+
+test("MC-AUD-PR39-01: transisi in-place tanpa unmount (Kesalahan, Kilat, Bertahan, Rentetan, batal muat, Rating, Harian) menjaga kepemilikan sesi", async (tes) => {
+  percepatJeda(tes);
+  pasangStorageMemori(tes);
+
+  const soalReviewMulti = modulTekaTeki.normalisasiSoal({
+    problemid: 7701,
+    fen: "6k1/5ppp/8/8/8/8/8/3R2K1 w - - 0 1",
+    moves: "d1-d7;g8-f8;d7-d8",
+    rating: 1200,
+    type: "Mate in Two",
+  }, "skakmat");
+  const soalReviewCadangan = modulTekaTeki.normalisasiSoal({
+    problemid: 7702,
+    fen: "6k1/5ppp/8/8/8/8/8/4R1K1 w - - 0 1",
+    moves: "e1-e8",
+    rating: 1200,
+    type: "Mate in One",
+  }, "skakmat");
+  const soalRatingMulti = modulTekaTeki.normalisasiSoal({
+    problemid: 7801,
+    fen: "6k1/5ppp/p7/8/8/8/8/3R2K1 b - - 0 1",
+    moves: "a6a5 d1d7 g8f8 d7d8",
+    rating: 1200,
+    tema: "mateIn2",
+  }, "rating");
+  const soalRatingCadangan = buatSoalRatingUji(7802, 1200);
+  const soalHarianMulti = modulTekaTeki.normalisasiSoal({
+    problemid: 7901,
+    fen: "6k1/5ppp/8/8/8/8/8/3R2K1 w - - 0 1",
+    moves: "d1-d7;g8-f8;d7-d8",
+    tanggal: "2026-01-01",
+  }, "harian");
+
+  tulis("puzzleAttempts", JSON.stringify([
+    {
+      id: "err-1",
+      rating: 1250,
+      benar: false,
+      terbantu: false,
+      momen: { fen: "6k1/5ppp/8/8/8/8/8/3R2K1 w - - 0 1", salah: "d1d2", benar: { from: "d1", to: "d8" } },
+      waktuTanda: 1700000001000,
+    },
+  ]));
+
+  let skakmatKolam = [soalReviewMulti];
+  let ratingKolam = [soalRatingMulti, soalRatingCadangan];
+  let tundaRating = null;
+
+  tulis("puzzleMode", "review");
+  tulisBoolean("puzzleLompatCepat", false);
+
+  const layar = pasangLayarPenuh(tes, {
+    tanggal: "2026-01-01",
+    muatSoalKustom: async (jenis) => {
+      if (jenis === "skakmat") return skakmatKolam;
+      if (jenis === "rating") {
+        if (tundaRating) await tundaRating;
+        return ratingKolam;
+      }
+      if (jenis === "harian") return [soalHarianMulti];
+      return [];
+    },
+  });
+
+  await layar.mount();
+  await layar.tungguEfek();
+  assert.equal(layar.sesi().soal.id, "skakmat-7701");
+
+  // Buat sesi aktif Review setengah jalan (indeks 2).
+  await layar.jalankan(() => layar.sesi().mainkan({ from: "d1", to: "d7" }));
+  await jedaSingkat(30);
+  await layar.tungguEfek();
+  assert.equal(layar.sesi().indeks, 2);
+  const fenReview = layar.sesi().fen;
+  const sesiReviewTersimpan = bacaTeks("puzzleSesiAktif", "");
+  assert.equal(JSON.parse(sesiReviewTersimpan).soalId, "skakmat-7701");
+  assert.equal(JSON.parse(sesiReviewTersimpan).indeks, 2);
+
+  // Taruh soalReviewCadangan di urutan pertama untuk memastikan pemulihan benar-benar membaca puzzleSesiAktif.
+  skakmatKolam = [soalReviewCadangan, soalReviewMulti];
+
+  // 1) Kesalahan -> Review tanpa unmount (ketika soal err-1 masih terbuka di state).
+  tulis("puzzleMode", "kesalahan");
+  await layar.perbarui();
+  await layar.tungguEfek();
+  assert.equal(layar.sesi().soal.id, "err-1");
+  assert.equal(bacaTeks("puzzleSesiAktif", ""), sesiReviewTersimpan, "masuk Kesalahan tidak menimpa sesi Review");
+
+  tulis("puzzleMode", "review");
+  await layar.perbarui();
+  assert.equal(
+    bacaTeks("puzzleSesiAktif", ""),
+    sesiReviewTersimpan,
+    "render transisi Kesalahan -> Review tidak menimpa puzzleSesiAktif dengan err-1 sebelum pulih",
+  );
+  await layar.tungguEfek();
+  assert.equal(layar.sesi().soal.id, "skakmat-7701");
+  assert.equal(layar.sesi().indeks, 2);
+  assert.equal(layar.sesi().fen, fenReview);
+  assert.equal(bacaTeks("puzzleSesiAktif", ""), sesiReviewTersimpan);
+
+  // 2) Kilat -> Review tanpa unmount (termasuk layar pra-Rush, mulai, dan mulaiUlangRush/bersihkanSesi).
+  tulis("puzzleMode", "kilat");
+  await layar.perbarui();
+  await layar.tungguEfek();
+  assert.equal(layar.adaPraRush(), true);
+  assert.equal(bacaTeks("puzzleSesiAktif", ""), sesiReviewTersimpan);
+
+  await layar.jalankan(() => layar.praRush().onMulai());
+  await jedaSingkat(30);
+  await layar.tungguEfek();
+  assert.equal(layar.adaPraRush(), false);
+  await layar.jalankan(() => layar.sesi().mulaiUlangRush());
+  await jedaSingkat(30);
+  await layar.tungguEfek();
+  assert.equal(bacaTeks("puzzleSesiAktif", ""), sesiReviewTersimpan, "mulaiUlangRush tidak menghapus sesi Review");
+
+  tulis("puzzleMode", "review");
+  await layar.perbarui();
+  assert.equal(bacaTeks("puzzleSesiAktif", ""), sesiReviewTersimpan, "transisi Kilat -> Review tidak menimpa sesi Review");
+  await layar.tungguEfek();
+  assert.equal(layar.sesi().soal.id, "skakmat-7701");
+  assert.equal(layar.sesi().indeks, 2);
+  assert.equal(layar.sesi().fen, fenReview);
+
+  // 3) Bertahan -> Review tanpa unmount (termasuk mulaiUlangBertahan/bersihkanSesi).
+  tulis("puzzleMode", "bertahan");
+  await layar.perbarui();
+  await layar.tungguEfek();
+  assert.equal(layar.adaPraRush(), true);
+  await layar.jalankan(() => layar.praRush().onMulai());
+  await jedaSingkat(30);
+  await layar.tungguEfek();
+  await layar.jalankan(() => layar.sesi().mulaiUlangBertahan());
+  await jedaSingkat(30);
+  await layar.tungguEfek();
+  assert.equal(bacaTeks("puzzleSesiAktif", ""), sesiReviewTersimpan, "mulaiUlangBertahan tidak menghapus sesi Review");
+
+  tulis("puzzleMode", "review");
+  await layar.perbarui();
+  assert.equal(bacaTeks("puzzleSesiAktif", ""), sesiReviewTersimpan, "transisi Bertahan -> Review tidak menimpa sesi Review");
+  await layar.tungguEfek();
+  assert.equal(layar.sesi().soal.id, "skakmat-7701");
+  assert.equal(layar.sesi().indeks, 2);
+
+  // 4) Rentetan -> Review tanpa unmount (termasuk mulaiUlangRentetan/bersihkanSesi).
+  tulis("puzzleMode", "rentetan");
+  await layar.perbarui();
+  await jedaSingkat(30);
+  await layar.tungguEfek();
+  await layar.jalankan(() => layar.sesi().mulaiUlangRentetan());
+  await jedaSingkat(30);
+  await layar.tungguEfek();
+  assert.equal(bacaTeks("puzzleSesiAktif", ""), sesiReviewTersimpan, "mulaiUlangRentetan tidak menghapus sesi Review");
+
+  tulis("puzzleMode", "review");
+  await layar.perbarui();
+  assert.equal(bacaTeks("puzzleSesiAktif", ""), sesiReviewTersimpan, "transisi Rentetan -> Review tidak menimpa sesi Review");
+  await layar.tungguEfek();
+  assert.equal(layar.sesi().soal.id, "skakmat-7701");
+  assert.equal(layar.sesi().indeks, 2);
+
+  // 5) Perubahan mode saat pemulihan/pemuatan belum selesai tidak menulis state salah ke penyimpanan.
+  let lepasTundaRating = null;
+  tundaRating = new Promise((resolve) => { lepasTundaRating = resolve; });
+  tulis("puzzleMode", "rating");
+  await layar.perbarui();
+  assert.equal(
+    bacaTeks("puzzleSesiAktif", ""),
+    sesiReviewTersimpan,
+    "selama muatSoal Rating belum selesai, soal Review lama tidak ditulis sebagai sesi Rating",
+  );
+  // Batalkan sebelum muatSoal Rating selesai dengan pindah ke Kesalahan.
+  tulis("puzzleMode", "kesalahan");
+  await layar.perbarui();
+  tundaRating = null;
+  lepasTundaRating();
+  await jedaSingkat(30);
+  await layar.tungguEfek();
+  assert.equal(bacaTeks("puzzleSesiAktif", ""), sesiReviewTersimpan, "janji muatSoal Rating basi tidak menimpa sesi Review");
+
+  tulis("puzzleMode", "review");
+  await layar.perbarui();
+  await layar.tungguEfek();
+  assert.equal(layar.sesi().soal.id, "skakmat-7701");
+  assert.equal(layar.sesi().indeks, 2);
+
+  // 6) Penyimpanan & pemulihan mode Soal Rating tanpa unmount tetap bekerja.
+  ratingKolam = [soalRatingMulti];
+  tulis("puzzleMode", "rating");
+  await layar.perbarui();
+  await jedaSingkat(30);
+  await layar.tungguEfek();
+  assert.equal(layar.sesi().soal.id, "rating-7801");
+  await layar.jalankan(() => layar.sesi().mainkan({ from: "d1", to: "d7" }));
+  await jedaSingkat(30);
+  await layar.tungguEfek();
+  assert.equal(layar.sesi().indeks, 2);
+  const sesiRatingTersimpan = bacaTeks("puzzleSesiAktif", "");
+  assert.equal(JSON.parse(sesiRatingTersimpan).mode, "rating");
+  assert.equal(JSON.parse(sesiRatingTersimpan).soalId, "rating-7801");
+  assert.equal(JSON.parse(sesiRatingTersimpan).indeks, 2);
+
+  ratingKolam = [soalRatingCadangan, soalRatingMulti];
+  tulis("puzzleMode", "kesalahan");
+  await layar.perbarui();
+  await layar.tungguEfek();
+  assert.equal(bacaTeks("puzzleSesiAktif", ""), sesiRatingTersimpan);
+  tulis("puzzleMode", "rating");
+  await layar.perbarui();
+  await jedaSingkat(30);
+  await layar.tungguEfek();
+  assert.equal(layar.sesi().soal.id, "rating-7801", "sesi Soal Rating pulih utuh pasca-transisi tanpa unmount");
+  assert.equal(layar.sesi().indeks, 2);
+
+  // 7) Penyimpanan & pemulihan mode Harian tanpa unmount tetap bekerja.
+  tulis("puzzleMode", "harian");
+  await layar.perbarui();
+  await layar.tungguEfek();
+  assert.equal(layar.sesi().soal.id, "harian-2026-01-01");
+  await layar.jalankan(() => layar.sesi().mainkan({ from: "d1", to: "d7" }));
+  await jedaSingkat(30);
+  await layar.tungguEfek();
+  assert.equal(layar.sesi().indeks, 2);
+  const sesiHarianTersimpan = bacaTeks("puzzleSesiAktif", "");
+  assert.equal(JSON.parse(sesiHarianTersimpan).mode, "harian");
+  assert.equal(JSON.parse(sesiHarianTersimpan).soalId, "harian-2026-01-01");
+
+  tulis("puzzleMode", "rentetan");
+  await layar.perbarui();
+  await jedaSingkat(30);
+  await layar.tungguEfek();
+  assert.equal(bacaTeks("puzzleSesiAktif", ""), sesiHarianTersimpan);
+  tulis("puzzleMode", "harian");
+  await layar.perbarui();
+  await layar.tungguEfek();
+  assert.equal(layar.sesi().soal.id, "harian-2026-01-01", "sesi Harian pulih utuh pasca-transisi tanpa unmount");
+  assert.equal(layar.sesi().indeks, 2);
+
+  layar.unmount();
+});
+
+test("MC-AUD-PR39-01 lanjutan: transisi LANGSUNG Rating -> Harian dan Harian -> Rating tanpa unmount aman pada slot sesi tunggal", async (tes) => {
+  percepatJeda(tes);
+  pasangStorageMemori(tes);
+
+  // Penyimpanan sesi aplikasi memang SATU slot (puzzleSesiAktif). Karena itu
+  // yang dibuktikan di sini bukan dua sesi hidup bersamaan, melainkan:
+  // (1) transisi langsung tidak pernah menulis soal lama dengan konteks mode
+  //     baru (state basi), dan (2) slot hanya diambil alih oleh sesi sah milik
+  //     mode yang sedang aktif setelah pemuatannya sendiri selesai, dan
+  // (3) sesi yang sedang menempati slot pulih utuh saat mode-nya ditinggalkan
+  //     ke mode yang tidak menulis sesi lalu kembali — dibuktikan pada test
+  //     MC-AUD-PR39-01 utama; di sini fokusnya pasangan langsung Rating/Harian.
+  const soalRatingMulti = modulTekaTeki.normalisasiSoal({
+    problemid: 7801,
+    fen: "6k1/5ppp/p7/8/8/8/8/3R2K1 b - - 0 1",
+    moves: "a6a5 d1d7 g8f8 d7d8",
+    rating: 1200, tema: "mateIn2",
+  }, "rating");
+  const soalHarianMulti = modulTekaTeki.normalisasiSoal({
+    problemid: 7901,
+    fen: "6k1/5ppp/8/8/8/8/8/3R2K1 w - - 0 1",
+    moves: "d1-d7;g8-f8;d7-d8",
+    tanggal: "2026-01-01",
+  }, "harian");
+
+  let ratingKolam = [soalRatingMulti];
+  tulis("puzzleMode", "rating");
+  tulisBoolean("puzzleLompatCepat", false);
+  const layar = pasangLayarPenuh(tes, {
+    tanggal: "2026-01-01",
+    muatSoalKustom: async (jenis) => (jenis === "rating" ? ratingKolam : jenis === "harian" ? [soalHarianMulti] : []),
+  });
+
+  // Satu renderer yang sama untuk seluruh test: tidak pernah unmount di tengah.
+  await layar.mount();
+  await jedaSingkat(30);
+  await layar.tungguEfek();
+
+  /* --- Skenario A: Rating -> Harian (langsung) --- */
+  assert.equal(layar.sesi().soal.id, "rating-7801");
+  await layar.jalankan(() => layar.sesi().mainkan({ from: "d1", to: "d7" }));
+  await jedaSingkat(30);
+  await layar.tungguEfek();
+  assert.equal(layar.sesi().indeks, 2);
+  const fenRating = layar.sesi().fen;
+  const slotRating = bacaTeks("puzzleSesiAktif", "");
+  assert.deepEqual(
+    (({ sumber, mode, soalId, indeks }) => ({ sumber, mode, soalId, indeks }))(JSON.parse(slotRating)),
+    { sumber: "rating", mode: "rating", soalId: "rating-7801", indeks: 2 },
+  );
+
+  tulis("puzzleMode", "harian");
+  await layar.perbarui();
+  await layar.tungguEfek();
+  // Harian tampil dengan soal & FEN-nya sendiri, bukan soal Rating lama.
+  assert.equal(layar.sesi().soal.id, "harian-2026-01-01");
+  assert.equal(layar.sesi().fen, soalHarianMulti.fen);
+  // Slot diambil alih HANYA oleh sesi Harian yang sah: konteks konsisten
+  // (sumber=harian, mode=harian, soalId Harian) — soal Rating lama tidak
+  // pernah tertulis ulang dengan label konteks Harian.
+  const slotHarianAwal = JSON.parse(bacaTeks("puzzleSesiAktif", ""));
+  assert.deepEqual(
+    (({ sumber, mode, soalId, indeks }) => ({ sumber, mode, soalId, indeks }))(slotHarianAwal),
+    { sumber: "harian", mode: "harian", soalId: "harian-2026-01-01", indeks: 0 },
+  );
+
+  await layar.jalankan(() => layar.sesi().mainkan({ from: "d1", to: "d7" }));
+  await jedaSingkat(30);
+  await layar.tungguEfek();
+  assert.equal(layar.sesi().indeks, 2);
+  const fenHarian = layar.sesi().fen;
+  const slotHarian = bacaTeks("puzzleSesiAktif", "");
+  assert.equal(JSON.parse(slotHarian).indeks, 2);
+  assert.equal(JSON.parse(slotHarian).mode, "harian");
+
+  /* --- Skenario B: Harian -> Rating (langsung) --- */
+  ratingKolam = [soalRatingMulti];
+  tulis("puzzleMode", "rating");
+  await layar.perbarui();
+  await jedaSingkat(30);
+  await layar.tungguEfek();
+  // Rating tampil dengan soal Rating (bukan soal Harian yang diberi label
+  // Rating), dan slot kini milik konteks Rating yang konsisten.
+  assert.equal(layar.sesi().soal.id, "rating-7801");
+  const slotRatingBaru = JSON.parse(bacaTeks("puzzleSesiAktif", ""));
+  assert.equal(slotRatingBaru.sumber, "rating");
+  assert.equal(slotRatingBaru.mode, "rating");
+  assert.equal(slotRatingBaru.soalId, "rating-7801");
+  assert.notEqual(slotRatingBaru.soalId, JSON.parse(slotHarian).soalId);
+
+  await layar.jalankan(() => layar.sesi().mainkan({ from: "d1", to: "d7" }));
+  await jedaSingkat(30);
+  await layar.tungguEfek();
+  assert.equal(layar.sesi().indeks, 2);
+  assert.equal(layar.sesi().fen, fenRating, "posisi Rating yang dimainkan konsisten dengan sesi Rating awal");
+  const slotRatingDimainkan = bacaTeks("puzzleSesiAktif", "");
+  assert.equal(JSON.parse(slotRatingDimainkan).indeks, 2);
+
+  /* --- Kembali langsung ke Harian: sesi Harian tidak tertukar Rating --- */
+  tulis("puzzleMode", "harian");
+  await layar.perbarui();
+  await layar.tungguEfek();
+  assert.equal(layar.sesi().soal.id, "harian-2026-01-01");
+  assert.equal(layar.sesi().fen, soalHarianMulti.fen);
+  const slotAkhir = JSON.parse(bacaTeks("puzzleSesiAktif", ""));
+  assert.deepEqual(
+    (({ sumber, mode, soalId }) => ({ sumber, mode, soalId }))(slotAkhir),
+    { sumber: "harian", mode: "harian", soalId: "harian-2026-01-01" },
+  );
+  assert.ok(fenHarian && fenRating && fenHarian !== fenRating);
+
+  layar.unmount();
+});
+
+test("MC-AUD-PR39-02: bersihkanSesi selalu memakai bolehSimpanPulih terbaru tanpa stale closure maupun re-memoisasi sia-sia", async (tes) => {
+  percepatJeda(tes);
+  pasangStorageMemori(tes);
+
+  const soal1 = modulTekaTeki.normalisasiSoal({
+    problemid: 8101,
+    fen: "6k1/5ppp/8/8/8/8/8/3R2K1 w - - 0 1",
+    moves: "d1-d7;g8-f8;d7-d8",
+    rating: 1200,
+    type: "Mate in Two",
+  }, "skakmat");
+  const soal2 = modulTekaTeki.normalisasiSoal({
+    problemid: 8102,
+    fen: "6k1/5ppp/8/8/8/8/8/4R1K1 w - - 0 1",
+    moves: "e1-e8",
+    rating: 1200,
+    type: "Mate in One",
+  }, "skakmat");
+
+  const muat = buatPemuatJsx({
+    "src/modul/tekaTeki/pemuat.js": {
+      VERSI_DATA: "uji",
+      JENIS_SOAL: modulTekaTeki.JENIS_SOAL,
+      muatSoal: async () => [soal1, soal2],
+      resetCacheSoal: () => {},
+    },
+  }, {
+    "chess.js": chessPkg,
+  });
+  const useSesiTekaTeki = muat("src/halaman/TekaTeki/logika/useSesiTekaTeki.js").default;
+
+  let hasilSesi = null;
+  function PembungkusUji({ pulihkanSesi, ketuk }) {
+    hasilSesi = useSesiTekaTeki({
+      sumber: "skakmat",
+      modeSesi: "review",
+      pulihkanSesi,
+    });
+    return React.createElement("div", { "data-ketuk": ketuk });
+  }
+
+  let renderer = null;
+  tes.after(() => { if (renderer) act(() => renderer.unmount()); });
+
+  await act(async () => {
+    renderer = TestRenderer.create(React.createElement(PembungkusUji, { pulihkanSesi: true, ketuk: 0 }));
+  });
+  await act(async () => { await jedaSingkat(25); });
+
+  const refAwal = hasilSesi.bersihkanSesi;
+  // Render ulang dengan pulihkanSesi tetap true -> referensi callback stabil (tanpa pembuatan ulang sia-sia).
+  await act(async () => {
+    renderer.update(React.createElement(PembungkusUji, { pulihkanSesi: true, ketuk: 1 }));
+  });
+  assert.equal(hasilSesi.bersihkanSesi, refAwal, "bersihkanSesi stabil ketika dependency tidak berubah");
+
+  // Simpan sesi berharga di penyimpanan, lalu matikan izin pemulihan TANPA mengubah daftar/soalBaru/batalkanBalasan.
+  const sesiDilindungi = JSON.stringify({
+    sumber: "skakmat", mode: "review", soalId: "skakmat-8101", indeks: 2,
+    langkahNyata: [{ from: "d1", to: "d7" }, { from: "g8", to: "f8" }], status: "belum",
+  });
+  tulis("puzzleSesiAktif", sesiDilindungi);
+
+  await act(async () => {
+    renderer.update(React.createElement(PembungkusUji, { pulihkanSesi: false, ketuk: 2 }));
+  });
+  const refSaatMati = hasilSesi.bersihkanSesi;
+  assert.notEqual(refSaatMati, refAwal, "bersihkanSesi diperbarui saat bolehSimpanPulih berubah true -> false");
+
+  await act(async () => { hasilSesi.bersihkanSesi(); });
+  assert.equal(
+    bacaTeks("puzzleSesiAktif", ""),
+    sesiDilindungi,
+    "bersihkanSesi terbaru dengan bolehSimpanPulih=false tidak menghapus puzzleSesiAktif",
+  );
+
+  // Nyalakan kembali pulihkanSesi (false -> true) lalu panggil bersihkanSesi(): wajib menghapus puzzleSesiAktif.
+  let hapusTerpanggil = false;
+  const asliSetItem = globalThis.localStorage.setItem;
+  globalThis.localStorage.setItem = (k, v) => {
+    if (k.endsWith("puzzleSesiAktif") && v === "") hapusTerpanggil = true;
+    asliSetItem(k, v);
+  };
+  await act(async () => {
+    renderer.update(React.createElement(PembungkusUji, { pulihkanSesi: true, ketuk: 3 }));
+  });
+  assert.notEqual(hasilSesi.bersihkanSesi, refSaatMati, "bersihkanSesi diperbarui saat bolehSimpanPulih berubah false -> true");
+
+  await act(async () => { hasilSesi.bersihkanSesi(); });
+  globalThis.localStorage.setItem = asliSetItem;
+  // (1) Penghapusan benar-benar terjadi.
+  assert.equal(hapusTerpanggil, true, "bersihkanSesi terbaru dengan bolehSimpanPulih=true memanggil hapusSesiTersimpan()");
+
+  // (2)+(3) Setelah seluruh efek React selesai (act di atas sudah mem-flush
+  // efek simpan), bedakan penghapusan dari penulisan ulang yang sah:
+  // bersihkanSesi membuka soal baru lewat soalBaru(), dan efek simpan boleh
+  // menyimpan sesi BARU tersebut. Jadi keadaan akhir yang benar BUKAN slot
+  // kosong dan BUKAN data lama yang tertinggal, melainkan sesi baru yang
+  // konsisten dengan soal yang sedang tampil di state hook saat ini.
+  assert.ok(hasilSesi.soal, "setelah bersihkanSesi ada soal baru yang terbuka");
+  const akhir = JSON.parse(bacaTeks("puzzleSesiAktif", "{}"));
+  assert.equal(akhir.soalId, hasilSesi.soal.id, "slot akhir berisi soal baru yang sedang tampil, bukan soal lama");
+  assert.equal(akhir.sumber, "skakmat");
+  assert.equal(akhir.mode, "review");
+  assert.equal(akhir.indeks, hasilSesi.indeks, "indeks slot akhir konsisten dengan state sesi baru");
+  assert.deepEqual(akhir.langkahNyata, hasilSesi.langkahNyata, "langkah slot akhir konsisten dengan state sesi baru");
+  assert.notDeepEqual(
+    akhir,
+    JSON.parse(sesiDilindungi),
+    "data sesi lama yang dilindungi tidak tertinggal sebagai keadaan akhir",
+  );
+  assert.ok(
+    !(akhir.soalId === "skakmat-8101" && akhir.indeks === 2),
+    "kombinasi soal+indeks lama (skakmat-8101 indeks 2) sudah tidak menjadi keadaan akhir",
+  );
 });

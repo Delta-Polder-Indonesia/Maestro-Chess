@@ -53,7 +53,7 @@ src/halaman/TekaTeki/
     ├── modeLatihan.js            # pemilih soal rating (±150..seluruh kolam) & target progresif
     ├── modeTekaTeki.js           # daftar mode latihan + urutan tahapnya
     ├── pgnDariSoal.js            # PGN aman (tanpa bocor kunci jawaban saat belum selesai) untuk Analisa
-    ├── sesiTersimpan.js          # penyimpanan & pemulihan sesi per-soal aktif lintas tab/kunjungan
+    ├── sesiTersimpan.js          # penyimpanan sesi berjalan mode per-soal (review, rating, harian)
     ├── tandaBantu.js             # toggle mark petak + panah (klik kanan, ala chess.com)
     ├── usePewaktuSoal.js         # sub-hook pewaktu per-soal bebas kebocoran durasi jeda
     ├── usePreferensiTekaTeki.js  # preferensi milik fitur (bukan config umum)
@@ -63,8 +63,13 @@ src/halaman/TekaTeki/
 ```
 
 Seluruh ikon SVG antarmuka fitur ini tidak lagi ditanam inline, melainkan dimuat
-terpusat melalui pintu tunggal `src/components/svg/index.js` (`catur/`, `ikon/`,
-`navigasi/`, `status/`).
+terpusat melalui pintu tunggal `src/components/svg/index.js`:
+
+- `src/components/svg/catur/IkonGiliranPapan.jsx`
+- `src/components/svg/ikon/IkonKontrolPanel.jsx`
+- `src/components/svg/ikon/IkonModeTekaTeki.jsx`
+- `src/components/svg/navigasi/IkonNavigasiLangkah.jsx`
+- `src/components/svg/status/IkonStatusTekaTeki.jsx`
 
 ## Papan interaktif (adopsi ChessClub)
 
@@ -165,13 +170,13 @@ satu kartu besar yang mewakili seluruh latihan.
   perlu menyentuh beranda.
 - Urutan array = urutan tahap pembangunan: `review` (sudah hidup), lalu
   `rating`, `kilat`, `bertahan`, `rentetan`, `harian`, `kesalahan`.
-- Mode yang belum dibangun tetap tampil dengan lencana "Segera hadir" dan
+- Mode yang belum dibangun tetap tampil dengan teks keterangan "Segera hadir" dan
   **tombol mati**, jadi tidak ada tombol yang membuka layar kosong. Kelompok
   disembunyikan seluruhnya bila tidak ada satu pun mode yang bisa dibuka.
-- Mode yang sudah bisa dimainkan tetapi belum final memakai lencana **"Versi
-  Beta"** dengan tombol tetap aktif. Saat ini Rentetan, Harian, dan Kesalahan
-  memakai status `beta: true`; lencananya mengikuti bahasa aktif (en: "Beta
-  version").
+- Mode yang sudah bisa dimainkan tetapi belum final menampilkan teks keterangan
+  **"Versi Beta"** (tanpa kapsul/lencana dekoratif) dengan tombol tetap aktif.
+  Saat ini Rentetan, Harian, dan Kesalahan memakai status `beta: true`; teksnya
+  mengikuti bahasa aktif (en: "Beta version").
 - **Bertahan** tidak punya kartu beranda sendiri: ia dipilih dari layar pra-Rush
   (opsi 3 menit / 5 menit / Bertahan), karena masih satu keluarga Rush.
 - Semua kartu memakai `onClick` pembuka layar teka-teki yang sama; tahap
@@ -302,7 +307,7 @@ tombol gigi di kepala panel membuka panel pengaturan (pola En Croissant).
   pewaktu tidak menghitung jeda saat pencatatan mati dan bisa dinyalakan di
   tengah soal; dialog promosi ditutup saat posisi berganti/papan terkunci.
 - **Pintu masuk mode** (selesai): kartu mode di beranda Papan sudah hidup untuk
-  `review`, `rating`, `kilat`, `bertahan`, `rentetan`, dan `harian`. Kunci mode
+  `review`, `rating`, `kilat`, `bertahan`, `rentetan`, `harian`, dan `kesalahan`. Kunci mode
   ikut dikirim saat kartu diklik, diingat di preferensi fitur (`puzzleMode`,
   divalidasi `modeSah`), dan dibaca layar untuk menentukan sifat sesi. Mode
   `rating` memakai jendela ±150 di sekitar rating pemain
@@ -370,13 +375,17 @@ Tes:
 - `tests/teka-teki-modul.test.mjs`
 - `tests/teka-teki-glicko.test.mjs`
 - `tests/teka-teki-layar.test.mjs`
-- `tests/teka-teki-mode-rating.test.mjs`
-- `tests/teka-teki-harian-sesi.test.mjs`
+- `tests/teka-teki-harian-pilih.test.mjs`
 - `tests/teka-teki-ikon-giliran.test.mjs`
+- `tests/teka-teki-mode-bertahan.test.mjs`
+- `tests/teka-teki-mode-kesalahan.test.mjs`
+- `tests/teka-teki-mode-kilat.test.mjs`
+- `tests/teka-teki-mode-rating.test.mjs`
 - `tests/teka-teki-panel-biasa.test.mjs`
 - `tests/teka-teki-panel-bertahan.test.mjs`
 - `tests/teka-teki-panel-harian.test.mjs`
 - `tests/teka-teki-panel-kesalahan.test.mjs`
+- `tests/teka-teki-rating-riwayat.test.mjs`
 - `tests/teka-teki-tahap1-p1.test.mjs`
 - `tests/teka-teki-tahap2-p2.test.mjs`
 - `tests/teka-teki-tahap3-arsitektur.test.mjs`

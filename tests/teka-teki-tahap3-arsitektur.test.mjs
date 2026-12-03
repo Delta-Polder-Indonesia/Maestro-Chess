@@ -186,6 +186,14 @@ test("MC-TT-010: seluruh ikon UI Teka-Teki terpusat di src/components/svg/index.
   assert.equal(bermakna.props["aria-label"], "Mode Kilat");
   assert.equal(bermakna.props["aria-hidden"], undefined);
 
+  // Token desain semantik pada ikon kalender harian & status langkah (bukan HEX mentah #81b64c / #34A853 / #EA4335).
+  const kalender = TestRenderer.create(React.createElement(svgPusat.IkonKalenderHarian)).toJSON();
+  assert.equal(kalender.props.stroke, "var(--backgroundBoxBoxHighlighted)");
+  const langkahBenar = TestRenderer.create(React.createElement(svgPusat.IkonHasilLangkah, { benar: true })).toJSON();
+  const langkahSalah = TestRenderer.create(React.createElement(svgPusat.IkonHasilLangkah, { benar: false })).toJSON();
+  assert.equal(langkahBenar.props.fill, "var(--winGreen)");
+  assert.equal(langkahSalah.props.fill, "var(--lossRed)");
+
   // Rak src/components/svg/** dilarang mengimpor rak halaman fitur.
   for (const berkas of kumpulkanBerkas(join(akarRepo, "src/components/svg"))) {
     const isi = readFileSync(berkas, "utf8");

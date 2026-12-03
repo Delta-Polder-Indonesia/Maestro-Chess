@@ -19,6 +19,7 @@
 import { bacaTeks, tulis } from "../../../modul/sesi/preferensi.js";
 
 const KUNCI = "puzzleSesiAktif";
+const MODE_TANPA_SESI_AKTIF = new Set(["kilat", "bertahan", "rentetan", "kesalahan"]);
 
 /** Bentuk langkah yang layak dipulihkan (from/to wajib, promosi opsional). */
 function langkahSah(langkah) {
@@ -30,6 +31,7 @@ function langkahSah(langkah) {
 
 /** Baca sesi tersimpan untuk satu sumber; `null` bila tidak ada/tidak cocok. */
 export function bacaSesiTersimpan(sumber, mode = "review") {
+  if (MODE_TANPA_SESI_AKTIF.has(mode)) return null;
   const mentah = bacaTeks(KUNCI, "");
   if (!mentah) return null;
   try {
@@ -54,7 +56,7 @@ export function bacaSesiTersimpan(sumber, mode = "review") {
 
 /** Simpan sesi berjalan. Dipanggil setiap soal/indeks/jalur berubah. */
 export function tulisSesiTersimpan({ sumber, mode = "review", soalId, indeks, langkahNyata, status }) {
-  if (!sumber || !soalId) return;
+  if (!sumber || !soalId || MODE_TANPA_SESI_AKTIF.has(mode)) return;
   tulis(KUNCI, JSON.stringify({
     sumber,
     mode,

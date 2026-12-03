@@ -68,9 +68,14 @@ export default function useSesiTekaTeki({
   perluasRating = false,
   pulihkanSesi = false,
 } = {}) {
+  const bolehSimpanPulih = Boolean(
+    pulihkanSesi && !modeKilat && !modeBertahan && !modeRentetan && !modeKesalahan,
+  );
+  const tanggalKonteks = modeHarian ? tanggalHarian : "";
   const [daftar, setDaftar] = useState([]);
   const [memuat, setMemuat] = useState(true);
   const [soal, setSoal] = useState(null);
+  const [pemilikSoal, setPemilikSoal] = useState(null);
   const [fen, setFen] = useState("");
   const [indeks, setIndeks] = useState(0);
   const [langkahNyata, setLangkahNyata] = useState([]);
@@ -94,6 +99,9 @@ export default function useSesiTekaTeki({
   const batalBalasan = useRef(null);
   const batalSolusi = useRef(null);
   const lanjutTimer = useRef(null);
+  const siklusMuatRef = useRef(0);
+  const siklusSiapRef = useRef(0);
+  const pemilikSoalRef = useRef(null);
   const riwayatRef = useRef([]);
   riwayatRef.current = riwayat;
   const terpakaiRef = useRef(terpakaiTambahan);
@@ -203,6 +211,8 @@ export default function useSesiTekaTeki({
     setSorotSalah(null);
     setSorotBenar(null);
     setLangkahSalah(null);
+    pemilikSoalRef.current = null;
+    setPemilikSoal(null);
     setSoal(null);
     setFen("");
     setIndeks(0);
@@ -229,6 +239,15 @@ export default function useSesiTekaTeki({
     setSorotSalah(null);
     setSorotBenar(null);
     setLangkahSalah(null);
+    const pemilikBaru = {
+      soalId: dipilih.id,
+      sumber,
+      mode: modeSesi,
+      tanggal: tanggalKonteks,
+      siklus: siklusMuatRef.current,
+    };
+    pemilikSoalRef.current = pemilikBaru;
+    setPemilikSoal(pemilikBaru);
     setSoal(dipilih);
     setIndeks(0);
     setLangkahNyata([]);
@@ -273,7 +292,7 @@ export default function useSesiTekaTeki({
       setFen(posisiAwalPemain(dipilih));
       setLangkahNyata([dipilih.pembuka]);
     });
-  }, [catatWaktuSoal, batalkanBalasan, batalkanLanjut, jedaLuncuran, resetPewaktu]);
+  }, [catatWaktuSoal, batalkanBalasan, batalkanLanjut, jedaLuncuran, resetPewaktu, sumber, modeSesi, tanggalKonteks]);
 
   const catatDanBukaSoalBaru = useCallback((dipilih) => {
     const entri = buatEntri(dipilih);
@@ -341,6 +360,8 @@ export default function useSesiTekaTeki({
 
   useEffect(() => {
     let hidup = true;
+    const siklus = ++siklusMuatRef.current;
+    siklusSiapRef.current = 0;
     setMemuat(true);
     kosongkanSesi();
     setDaftar([]);
@@ -352,7 +373,7 @@ export default function useSesiTekaTeki({
       : NaN;
     const unduhan = Number.isFinite(tahunHarian) ? muatSoal(sumber, { tahun: tahunHarian }) : muatSoal(sumber);
     unduhan.then((hasil) => {
-      if (!hidup) return;
+      if (!hidup || siklusMuatRef.current !== siklus) return;
       if (modeKesalahan) {
         setMemuat(false);
         const dipilih = rakitSoalKesalahan(kesalahanSaatIni(kesalahanRef.current));
@@ -361,6 +382,7 @@ export default function useSesiTekaTeki({
         setRiwayat([entriSoal]);
         riwayatRef.current = [entriSoal];
         setAktif(0);
+        siklusSiapRef.current = siklus;
         bukaSoal(dipilih, entriSoal);
         return;
       }
@@ -370,7 +392,7 @@ export default function useSesiTekaTeki({
       if (modeHarian) {
         const pilihan = pilihSoalHarian(hasil, tanggalHarian);
         if (!pilihan) { setPesan("kosong"); return; }
-        const tersimpanHarian = pulihkanSesi ? bacaSesiTersimpan(sumber, modeSesi) : null;
+        const tersimpanHarian = bolehSimpanPulih ? bacaSesiTersimpan(sumber, modeSesi) : null;
         const soalTersimpanHarian = cariSoalTersimpan(hasil, tersimpanHarian);
         const dipilih = soalTersimpanHarian?.id === pilihan.soal.id
           ? soalTersimpanHarian
@@ -383,12 +405,12 @@ export default function useSesiTekaTeki({
         setRiwayat([entri]);
         riwayatRef.current = [entri];
         setAktif(0);
+        siklusSiapRef.current = siklus;
         bukaSoal(dipilih, entri, dipilih.id === tersimpanHarian?.soalId ? tersimpanHarian : null);
         return;
       }
       const temaSumber = tema && daftarTema(hasil).includes(tema) ? tema : null;
-      const bolehPulih = pulihkanSesi && !modeKilat && !modeBertahan && !modeRentetan;
-      const tersimpan = bolehPulih ? bacaSesiTersimpan(sumber, modeSesi) : null;
+      const tersimpan = bolehSimpanPulih ? bacaSesiTersimpan(sumber, modeSesi) : null;
       const soalTersimpan = cariSoalTersimpan(hasil, tersimpan);
       const dipilih = soalTersimpan || pilihDariKolam(hasil, {
         terpakai: terpakaiRef.current,
@@ -400,11 +422,12 @@ export default function useSesiTekaTeki({
       setRiwayat([entri]);
       riwayatRef.current = [entri];
       setAktif(0);
+      siklusSiapRef.current = siklus;
       bukaSoal(dipilih, entri, soalTersimpan ? tersimpan : null);
     });
     return () => { hidup = false; batalSolusi.current?.abort?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sumber, kunciMuat, modeBertahan, modeHarian, modeKesalahan, modeRentetan, modeRating, tanggalHarian, modeSesi]);
+  }, [sumber, kunciMuat, modeKilat, modeBertahan, modeHarian, modeKesalahan, modeRentetan, modeRating, tanggalHarian, modeSesi]);
 
   useEffect(() => () => {
     batalkanBalasan();
@@ -413,10 +436,22 @@ export default function useSesiTekaTeki({
 
   useEffect(() => () => batalkanLanjut(), [batalkanLanjut]);
 
+  // Kepemilikan soal dicap sinkron di pemilikSoalRef dan dicerminkan ke state
+  // pemilikSoal agar efek simpan ikut terpicu ulang saat konteks berganti.
+  const p = pemilikSoalRef.current;
+  const konteksSoalSah = Boolean(
+    soal && pemilikSoal && p && siklusSiapRef.current === siklusMuatRef.current
+    && pemilikSoal.soalId === soal.id && p.soalId === soal.id
+    && pemilikSoal.sumber === sumber && p.sumber === sumber
+    && pemilikSoal.mode === modeSesi && p.mode === modeSesi
+    && pemilikSoal.tanggal === tanggalKonteks && p.tanggal === tanggalKonteks
+    && pemilikSoal.siklus === siklusMuatRef.current && p.siklus === siklusMuatRef.current,
+  );
+
   useEffect(() => {
-    if (!pulihkanSesi || !soal || !sumber) return;
+    if (!bolehSimpanPulih || !konteksSoalSah) return;
     tulisSesiTersimpan({ sumber, mode: modeSesi, soalId: soal.id, indeks, langkahNyata, status });
-  }, [pulihkanSesi, sumber, modeSesi, soal, indeks, langkahNyata, status]);
+  }, [bolehSimpanPulih, konteksSoalSah, sumber, modeSesi, soal, indeks, langkahNyata, status]);
 
   const tandai = useCallback((statusBaru) => {
     const dipakai = bekukanPewaktu();
@@ -666,7 +701,7 @@ export default function useSesiTekaTeki({
   ]);
 
   const bersihkanSesi = useCallback(() => {
-    hapusSesiTersimpan();
+    if (bolehSimpanPulih) hapusSesiTersimpan();
     batalSolusi.current?.abort?.();
     batalkanBalasan();
     setBalasanBerjalan(false);
@@ -674,7 +709,7 @@ export default function useSesiTekaTeki({
     riwayatRef.current = [];
     setAktif(-1);
     soalBaru(daftar, null);
-  }, [daftar, soalBaru, batalkanBalasan]);
+  }, [bolehSimpanPulih, daftar, soalBaru, batalkanBalasan]);
 
   const pilihRiwayat = useCallback((i) => {
     const entri = riwayat[i];
@@ -798,7 +833,7 @@ export default function useSesiTekaTeki({
     mulaiUlangRentetan: modeRentetan ? mulaiUlangRentetan : null,
     harian: modeHarian ? harian : null,
     harianCadangan: modeHarian ? harianCadangan : null,
-    targetRatingHarian: modeHarian ? targetRatingHarianState(harian) : null,
+    targetRatingHarian: modeHarian && harian ? targetRatingHarianState(harian) : null,
     mulaiUlangHarian: modeHarian ? mulaiUlangHarian : null,
     kesalahan: modeKesalahan ? kesalahan : null,
     mulaiUlangKesalahan: modeKesalahan ? mulaiUlangKesalahan : null,

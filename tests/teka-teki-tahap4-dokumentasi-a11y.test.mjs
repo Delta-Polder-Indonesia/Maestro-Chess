@@ -11,7 +11,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, extname, join, resolve } from "node:path";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -97,6 +97,16 @@ test("MC-TT-014: README fitur TekaTeki & modul tekaTeki selaras dengan pohon ber
     assert.ok(!readmeFitur.includes(usang), `README fitur masih memuat teks usang: ${usang}`);
   }
   assert.match(readmeFitur, /src\/components\/svg\/index\.js/);
+
+  // Setiap berkas tes atau komponen SVG yang disebut pada README wajib benar-benar ada di disk.
+  const pathDisebut = [
+    ...(readmeFitur.match(/tests\/[\w.-]+\.mjs/g) || []),
+    ...(readmeFitur.match(/src\/components\/svg\/[\w/.-]+\.(?:jsx|js)/g) || []),
+  ];
+  assert.ok(pathDisebut.length >= 18);
+  for (const relPath of pathDisebut) {
+    assert.ok(existsSync(join(ROOT, relPath)), `Path terdokumentasi wajib ada di disk: ${relPath}`);
+  }
 
   const readmeModul = readFileSync(join(ROOT, "src/modul/tekaTeki/README.md"), "utf8");
   assert.match(readmeModul, /teka-teki-rating\.json/);

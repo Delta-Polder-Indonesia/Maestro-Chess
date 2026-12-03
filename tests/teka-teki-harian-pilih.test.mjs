@@ -122,6 +122,24 @@ test("sesi selesai atau langkah rusak tidak dipulihkan", () => {
   assert.equal(bacaSesiTersimpan("skakmat", "review"), null);
 });
 
+test("mode run (kesalahan, kilat, bertahan, rentetan) tidak pernah menimpa atau memulihkan puzzleSesiAktif", () => {
+  simpanan.clear();
+  tulisSesiTersimpan({
+    sumber: "skakmat", mode: "review", soalId: "review-aktif", indeks: 2,
+    langkahNyata: [{ from: "d1", to: "d7" }, { from: "g8", to: "f8" }], status: "belum",
+  });
+  for (const modeRun of ["kesalahan", "kilat", "bertahan", "rentetan"]) {
+    tulisSesiTersimpan({
+      sumber: "rating", mode: modeRun, soalId: `soal-${modeRun}`, indeks: 0,
+      langkahNyata: [], status: "belum",
+    });
+    assert.equal(bacaSesiTersimpan("rating", modeRun), null, `${modeRun} tidak memiliki sesi aktif tersimpan`);
+  }
+  const pulihReview = bacaSesiTersimpan("skakmat", "review");
+  assert.equal(pulihReview?.soalId, "review-aktif", "sesi aktif Review tetap utuh dan tidak tertimpa");
+  assert.equal(pulihReview?.indeks, 2);
+});
+
 test("ID soal tersimpan dicari langsung dari kolam, bukan memilih acak lagi", () => {
   const kolam = [{ id: "soal-1" }, { id: "soal-2" }, { id: "soal-3" }];
   assert.equal(cariSoalTersimpan(kolam, { soalId: "soal-2" }), kolam[1]);

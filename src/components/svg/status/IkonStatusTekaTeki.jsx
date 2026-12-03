@@ -29,7 +29,7 @@ export function IkonLingkaranSilang({ className = "h-6 w-6 shrink-0 text-lossRed
 export function IkonHasilLangkah({ benar, ukuran = 18, ariaLabel }) {
   const a11y = ariaLabel ? { role: "img", "aria-label": ariaLabel } : { "aria-hidden": "true" };
   return (
-    <svg width={ukuran} height={ukuran} viewBox="0 0 24 24" fill={benar ? "#34A853" : "#EA4335"} {...a11y}>
+    <svg width={ukuran} height={ukuran} viewBox="0 0 24 24" fill={benar ? "var(--winGreen)" : "var(--lossRed)"} {...a11y}>
       <path d={benar ? JALUR_HASIL_BENAR : JALUR_HASIL_SALAH} />
     </svg>
   );

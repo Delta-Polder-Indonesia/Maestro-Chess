@@ -143,9 +143,10 @@ export default function TekaTeki({ onAnalisa }) {
     tanggalHarian: isHarian ? tanggalHariIni : "",
     ratingPemain: rating.rating.rating,
     // Soal yang sedang dikerjakan bertahan saat tab ditutup/dibuka ulang
-    // untuk mode per-soal (Review, Soal Rating, Harian); mode run bertarget/berjam
-    // (Kilat, Bertahan, Rentetan) dan layar pra-Rush selalu memulai run segar.
-    pulihkanSesi: !preGameRush && !isKilat && !isBertahan && !isRentetan,
+    // untuk mode per-soal (Review, Soal Rating, Harian); mode antrean/run
+    // (Kilat, Bertahan, Rentetan, Kesalahan) dan layar pra-Rush selalu memulai
+    // run segar tanpa menimpa sesi aktif mode lain.
+    pulihkanSesi: !preGameRush && !isKilat && !isBertahan && !isRentetan && !isKesalahan,
   });
   const pilihanSumber = useMemo(() => [
     { id: "skakmat", label: t("tekaTeki.sumber.skakmat") },

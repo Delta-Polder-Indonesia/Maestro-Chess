@@ -40,7 +40,7 @@ export function IkonJamBertahan({ warna = "#e3742f", className = "h-5 w-5 shrink
   );
 }
 
-export function IkonKalenderHarian({ warna = "#81b64c", className = "h-5 w-5 shrink-0", ariaLabel }) {
+export function IkonKalenderHarian({ warna = "var(--backgroundBoxBoxHighlighted)", className = "h-5 w-5 shrink-0", ariaLabel }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke={warna} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} {...atributA11y(ariaLabel)}>
       <rect x="3" y="5" width="18" height="16" rx="2" />
