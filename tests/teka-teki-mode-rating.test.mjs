@@ -10,8 +10,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import * as mode from "../src/halaman/TekaTeki/Teka-Teki/modeTekaTeki.js";
-import { BATAS_RATING, JENDELA_RATING, RATING_SOAL_TERTINGGI, rentangEfektif, rentangUntukMode } from "../src/halaman/TekaTeki/Teka-Teki/modeLatihan.js";
+import * as mode from "../src/halaman/TekaTeki/logika/modeTekaTeki.js";
+import { BATAS_RATING, JENDELA_RATING, RATING_SOAL_TERTINGGI, rentangEfektif, rentangUntukMode } from "../src/halaman/TekaTeki/logika/modeLatihan.js";
 
 const modeRating = mode.cariMode("rating");
 const modeReview = mode.cariMode("review");
@@ -120,7 +120,7 @@ test("pintu masuk mode: beranda mengirim kunci, layar membacanya", () => {
 });
 
 test("mode tersimpan disaring: kunci asing jatuh ke mode bawaan", () => {
-  const berkas = readFileSync(new URL("../src/halaman/TekaTeki/Teka-Teki/usePreferensiTekaTeki.js", import.meta.url), "utf8");
+  const berkas = readFileSync(new URL("../src/halaman/TekaTeki/logika/usePreferensiTekaTeki.js", import.meta.url), "utf8");
   assert.ok(berkas.includes("modeSah(tersimpan) ? tersimpan : MODE_BAWAAN"), "nilai tersimpan tak dikenal tidak dipakai");
   assert.ok(berkas.includes('bacaTeks("puzzleMode"'), "mode dibaca dari penyimpanan preferensi");
 });
@@ -143,7 +143,7 @@ test("mode Kilat memakai kumpulan Soal Rating, jadi lawan yang membuka soal", as
 test("pemain berating sangat tinggi tetap mendapat soal, bukan layar kosong", async () => {
   const { readFileSync } = await import("node:fs");
   const mod = await import("../src/modul/tekaTeki/index.js");
-  const { RATING_SOAL_TERTINGGI } = await import("../src/halaman/TekaTeki/Teka-Teki/modeLatihan.js");
+  const { RATING_SOAL_TERTINGGI } = await import("../src/halaman/TekaTeki/logika/modeLatihan.js");
 
   // Patokan konstanta harus benar-benar di bawah soal tersulit yang ada.
   const data = JSON.parse(readFileSync(new URL("../public/data/teka-teki.json", import.meta.url), "utf8"));

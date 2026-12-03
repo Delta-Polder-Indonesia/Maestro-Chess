@@ -16,11 +16,12 @@ export const DAFTAR_AKSEN = [
 ];
 
 // Koleksi suara yang tersedia (adopsi En Croissant SoundSelect). "standard"
-// memakai berkas public/sounds/*.mp3 Maestro semula; koleksi lain memakai
-// berkas Move/Capture/Check(/Castles) di public/sounds/<koleksi>/. Daftar ini
+// memakai berkas public/sounds/standard/*.mp3; "klasik" memakai set Maestro
+// lama di public/sounds/klasik/*.mp3; koleksi lain memakai berkas
+// Move/Capture/Check(/Castles) di public/sounds/<koleksi>/. Daftar ini
 // adalah sumber tunggal untuk validasi preferensi dan pilihan UI; lib/suara.js
 // menjaga daftar asetnya sendiri dan keduanya dikunci sejajar oleh tes.
-export const DAFTAR_KOLEKSI_SUARA = ["standard", "futuristic", "lisp", "nes", "piano", "robot", "sfx", "woodland"];
+export const DAFTAR_KOLEKSI_SUARA = ["standard", "klasik", "futuristic", "lisp", "nes", "piano", "robot", "sfx", "woodland"];
 
 export const defaultUsedRatings = {
   brilliant: true,

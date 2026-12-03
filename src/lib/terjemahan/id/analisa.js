@@ -1135,6 +1135,7 @@ export const analisa = {
       },
       koleksi: {
         standard: "Standar",
+        klasik: "Klasik",
         futuristic: "Futuristic",
         lisp: "Lisp",
         nes: "NES",

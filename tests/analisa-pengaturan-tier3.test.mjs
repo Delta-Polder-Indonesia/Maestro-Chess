@@ -276,13 +276,24 @@ test("sound collection whitelist matches the settings list and resolves collecti
   assert.equal(alamatSuara("move-check"), "/sounds/piano/Check.mp3");
   assert.equal(alamatSuara("castle"), "/sounds/piano/Move.mp3", "rokade tanpa Castles jatuh ke Move");
   assert.equal(alamatSuara("promote"), "/sounds/piano/Move.mp3");
-  assert.equal(alamatSuara("game-end"), "/sounds/game-end.mp3", "peristiwa non-bidak tetap standar");
-  assert.equal(alamatSuara("illegal"), "/sounds/illegal.mp3");
+  assert.equal(alamatSuara("game-end"), "/sounds/standard/game-end.mp3", "peristiwa non-bidak tetap standar");
+  assert.equal(alamatSuara("illegal"), "/sounds/standard/illegal.mp3");
   aturKoleksiPengguna("lisp");
   assert.equal(alamatSuara("castle"), "/sounds/lisp/Castles.mp3");
   aturKoleksiPengguna("standard");
-  assert.equal(alamatSuara("move-self"), "/sounds/move-self.mp3");
-  assert.equal(alamatSuara("castle"), "/sounds/castle.mp3");
+  assert.equal(alamatSuara("move-self"), "/sounds/standard/move-self.mp3");
+  assert.equal(alamatSuara("castle"), "/sounds/standard/castle.mp3");
+  aturKoleksiPengguna("klasik");
+  assert.equal(alamatSuara("move-self"), "/sounds/klasik/move.mp3");
+  assert.equal(alamatSuara("move-opponent"), "/sounds/klasik/move.mp3");
+  assert.equal(alamatSuara("castle"), "/sounds/klasik/move.mp3");
+  assert.equal(alamatSuara("move-check"), "/sounds/klasik/move.mp3");
+  assert.equal(alamatSuara("promote"), "/sounds/klasik/move.mp3");
+  assert.equal(alamatSuara("capture"), "/sounds/klasik/capture.mp3");
+  assert.equal(alamatSuara("illegal"), "/sounds/klasik/illegal.mp3");
+  assert.equal(alamatSuara("game-start"), "/sounds/klasik/game.mp3");
+  assert.equal(alamatSuara("game-end"), "/sounds/klasik/game.mp3");
+  assert.equal(alamatSuara("game-win"), "/sounds/standard/game-win.mp3", "tanpa padanan klasik tetap standar");
   aturKoleksiPengguna(semula);
 });
 
@@ -428,7 +439,7 @@ test("board syncs the sound collection and forwards onWheel to the board root", 
     "../svg/result.jsx": { default: kosong },
     "../Gambar.jsx": { default: kosong },
     "../../../../lib/asets.js": { berkasPublik: (p) => p },
-    "../../../TekaTeki/komponen/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
+    "../../../TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
     "../../../../lib/suara.js": { aturVolumePengguna: (v) => panggilan.volume.push(v), aturKoleksiPengguna: (k) => panggilan.koleksi.push(k) },
   }).default;
   const onWheel = noop;
@@ -561,8 +572,8 @@ test("Tier 3 controls persist switches, collection, font size, accent and theme 
   const trigger = renderer.root.findAllByProps({ "aria-haspopup": "listbox" }).find((n) => n.props["aria-label"] === "analisa.pengaturan.koleksiSuara");
   await act(async () => { trigger.props.onClick(); });
   const listbox = renderer.root.findAllByProps({ role: "listbox" }).find((n) => n.props["aria-label"] === "analisa.pengaturan.koleksiSuara");
-  // Urutan opsi = DAFTAR_KOLEKSI_SUARA: standard, futuristic, lisp, nes, piano, ...
-  await act(async () => { listbox.findAllByProps({ role: "option" })[4].findByType("button").props.onClick(); });
+  // Urutan opsi = DAFTAR_KOLEKSI_SUARA: standard, klasik, futuristic, lisp, nes, piano, ...
+  await act(async () => { listbox.findAllByProps({ role: "option" })[5].findByType("button").props.onClick(); });
   assert.deepEqual(tulisan.at(-1), ["soundCollection", "piano"]);
   // Kontrol angka font (NumberField) menulis angka yang dijepit.
   const slider = renderer.root.findByProps({ type: "number", "aria-label": "analisa.pengaturan.ukuranFont" });

@@ -39,7 +39,7 @@ export function posisiAwalPemain(soalAtauFen) {
  */
 export function nilaiLangkah({ fen, langkahSoal, indeks, pemain }) {
   const uci = uciLangkah(pemain);
-  const kosong = { sah: false, benar: false, selesai: false, balasan: null, uci, fenBaru: null };
+  const kosong = { sah: false, benar: false, selesai: false, balasan: null, uci, fenBaru: null, diharapkan: null };
   if (!pemain || !Array.isArray(langkahSoal) || !langkahSoal.length) return kosong;
   let papan;
   try {
@@ -51,7 +51,11 @@ export function nilaiLangkah({ fen, langkahSoal, indeks, pemain }) {
   const diharapkan = uciLangkah(langkahSoal[indeks]);
   const mat = papan.isCheckmate();
   const benar = uci === diharapkan || mat;
-  if (!benar) return { sah: true, benar: false, selesai: false, balasan: null, uci, fenBaru: papan.fen() };
+  // `diharapkan` dikembalikan juga saat salah: mode Kesalahan menyimpan langkah
+  // yang seharusnya supaya penyimpanan tidak perlu menebak dari jalur solusi.
+  if (!benar) {
+    return { sah: true, benar: false, selesai: false, balasan: null, uci, fenBaru: papan.fen(), diharapkan: langkahSoal[indeks] ?? null };
+  }
   const terakhir = indeks >= langkahSoal.length - 1;
   // Skakmat alternatif mengakhiri permainan saat itu juga: balasan dari jalur
   // solusi awal TIDAK boleh dikembalikan. Kalau tetap dikirim, hook mencoba
@@ -71,6 +75,7 @@ export function nilaiLangkah({ fen, langkahSoal, indeks, pemain }) {
     balasan,
     uci,
     fenBaru: papan.fen(),
+    diharapkan: langkahSoal[indeks] ?? null,
   };
 }
 

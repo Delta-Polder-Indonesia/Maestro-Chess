@@ -18,7 +18,7 @@
 import PanelLayar from "./PanelLayar.jsx";
 import DaftarPekerjaan from "./daftarPekerjaan.jsx";
 import KartuModeTekaTeki from "../../../TekaTeki/komponen/kartuModeTekaTeki.jsx";
-import { MODE_TEKA_TEKI, adaModeSiap, KUNCI_GRUP_TEKA_TEKI } from "../../../TekaTeki/Teka-Teki/modeTekaTeki.js";
+import { MODE_TEKA_TEKI, adaModeSiap, KUNCI_GRUP_TEKA_TEKI } from "../../../TekaTeki/logika/modeTekaTeki.js";
 import { useI18n } from "../../../../lib/i18n.jsx";
 
 /* ── Ikon kartu (monokrom, ikut warna teks kartu) ───────────────────── */

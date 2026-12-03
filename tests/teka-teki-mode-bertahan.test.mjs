@@ -9,7 +9,7 @@ import {
   buatAwalBertahan, catatBenar, catatSalah, daftarHasilBertahan,
   resetBertahan, simpanRekor, bertahanSelesai, sisaNyawa,
   targetRatingBertahan, JUMLAH_NYAWA, RATING_AWAL,
-} from "../src/halaman/TekaTeki/Teka-Teki/modeBertahan.js";
+} from "../src/halaman/TekaTeki/bertahan/modeBertahan.js";
 
 const gudang = new Map();
 globalThis.localStorage = {
