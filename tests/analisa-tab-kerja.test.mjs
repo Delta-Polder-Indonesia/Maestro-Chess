@@ -88,7 +88,11 @@ test("damaged or blocked session storage does not break a fresh workspace", (t) 
   }));
   assert.deepEqual(bacaSesiTab(storage), {
     aktifId: "tab:1",
-    daftar: [{ id: "tab:1", tampilan: "database", tampilanPapan: "papan", laporanId: null, drafId: "draf:1", modeTekaTeki: "review", akun: { platform: "chessCom", username: "" } }],
+    daftar: [
+      { id: "tab:1", tampilan: "database", tampilanPapan: "papan", laporanId: null, drafId: "draf:1", modeTekaTeki: "review", akun: { platform: "chessCom", username: "" } },
+      // Layar tak dikenal tidak membuang tab; tab itu kembali ke Papan.
+      { id: "tab:2", tampilan: "papan", tampilanPapan: "papan", laporanId: null, drafId: null, modeTekaTeki: "review", akun: { platform: "chessCom", username: "" } },
+    ],
   });
   const terblokir = { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } };
   assert.equal(bacaSesiTab(terblokir), null);
@@ -100,6 +104,29 @@ test("damaged or blocked session storage does not break a fresh workspace", (t) 
     "Gagal membaca sesi tab Analisa:",
     "Gagal menyimpan sesi tab Analisa:",
   ]);
+});
+
+test("an unknown saved screen keeps its tab and returns it to Papan instead of dropping it", () => {
+  const storage = storageMemori();
+  // Skenario TAB-16: sesi lama menyimpan layar yang tidak dikenal aplikasi ini.
+  // Satu entri rusak tidak boleh mengurangi jumlah tab pengguna.
+  storage.setItem(KUNCI_SESI_TAB, JSON.stringify({ versi: 1, aktifId: "tab:aneh", daftar: [
+    { id: "tab:aneh", tampilan: "layar-masa-depan", laporanId: "laporan:1", drafId: "draf:1" },
+    { id: "tab:normal", tampilan: "impor", drafId: "draf:2" },
+    { id: "tab:aneh-2", tampilan: 42 },
+  ] }));
+  const pulih = bacaSesiTab(storage);
+  assert.deepEqual(pulih.daftar.map((tab) => tab.id), ["tab:aneh", "tab:normal", "tab:aneh-2"]);
+  assert.deepEqual(pulih.daftar.map((tab) => tab.tampilan), ["papan", "impor", "papan"]);
+  assert.equal(pulih.aktifId, "tab:aneh");
+  // Kembali ke Papan, bukan ke laporan: layar fitur yang hilang tidak boleh
+  // memaksa tab membuka sesuatu yang tidak diminta.
+  assert.equal(pulih.daftar[0].tampilanPapan, "papan");
+  // Penunjuk yang masih sah tidak ikut dibuang, jadi draf/laporan tidak hilang.
+  assert.equal(pulih.daftar[0].laporanId, "laporan:1");
+  assert.equal(pulih.daftar[0].drafId, "draf:1");
+  assert.equal(pulih.daftar[1].drafId, "draf:2");
+  assert.equal(pulih.daftar[2].laporanId, null);
 });
 
 test("Teka-Teki mode belongs to the tab, so two tabs can open different modes and keep them across reload", () => {

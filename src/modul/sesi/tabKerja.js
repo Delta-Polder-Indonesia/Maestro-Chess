@@ -37,6 +37,11 @@ function layarPapan(tampilan) {
   return tampilan === "papan" || tampilan === "bermain";
 }
 
+/** Layar yang dikenal model tab: Papan atau fitur Papan yang punya label tab. */
+function layarDikenal(tampilan) {
+  return tampilan === "papan" || Object.hasOwn(KUNCI_FITUR, tampilan);
+}
+
 /** Tujuan terakhir tiap tab di area Papan, terpisah dari layar fitur aktif. */
 function tujuanPapan(tab) {
   if (layarPapan(tab.tampilan)) return tab.tampilan;
@@ -55,13 +60,16 @@ export function bacaSesiTab(storage) {
     const daftar = [];
     const idTerlihat = new Set();
     for (const tab of nilai.daftar) {
-      if (!idAman(tab?.id) || idTerlihat.has(tab.id) ||
-        (tab.tampilan !== "papan" && !Object.hasOwn(KUNCI_FITUR, tab.tampilan))) continue;
+      if (!idAman(tab?.id) || idTerlihat.has(tab.id)) continue;
       idTerlihat.add(tab.id);
+      // Layar yang tidak dikenal tidak membuang tab: satu entri rusak tidak
+      // boleh mengurangi ruang kerja pengguna. Tab itu dikembalikan ke Papan,
+      // sedangkan penunjuk laporan/draf yang masih sah tetap dipertahankan.
+      const tampilan = layarDikenal(tab.tampilan) ? tab.tampilan : "papan";
       daftar.push({
         id: tab.id,
-        tampilan: tab.tampilan,
-        tampilanPapan: tujuanPapan(tab),
+        tampilan,
+        tampilanPapan: tujuanPapan({ ...tab, tampilan }),
         laporanId: idAman(tab.laporanId) ? tab.laporanId : null,
         drafId: idAman(tab.drafId) ? tab.drafId : null,
         modeTekaTeki: modeTekaTekiSah(tab.modeTekaTeki) ? tab.modeTekaTeki : MODE_TEKA_TEKI_BAWAAN,

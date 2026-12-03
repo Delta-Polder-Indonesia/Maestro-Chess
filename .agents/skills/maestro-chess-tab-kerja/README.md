@@ -35,9 +35,10 @@ Sudah sesuai standar: bilah tab hanya tampil untuk fitur Papan. Menyembunyikanny
 
 Sudah sesuai standar juga: judul tab mengikuti mode Teka-Teki dan mode itu disimpan per tab (`modeTekaTeki`), sehingga dua tab bisa membuka mode berbeda dan bertahan setelah muat ulang.
 
+Sudah sesuai standar juga: tab dengan layar tersimpan yang tidak dikenal tidak dibuang; tab itu dipulihkan sebagai tab Papan.
+
 Belum diterapkan:
 
-- pemulihan sesi masih membuang tab dengan layar tak dikenal;
 - tab Papan yang membuka nav samping belum tentu kembali ke fiturnya (masih bisa berubah menjadi New Tab).
 
 Daftar beserta bukti kodenya ada di [Standar Perilaku Tab Kerja §10](references/standar-perilaku-tab-kerja.md#10-celah-yang-harus-diperiksa-saat-audit). Perilaku yang belum diterapkan **bukan** pengecualian yang disetujui; jangan memasukkannya ke tabel pengecualian.

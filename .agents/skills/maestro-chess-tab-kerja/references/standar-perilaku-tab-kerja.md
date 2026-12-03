@@ -325,7 +325,7 @@ Bagian ini mencatat kondisi yang terverifikasi saat skill dibuat. Ini **bukan** 
 
 **Sudah sesuai standar dan harus dipertahankan:** bilah tab hanya tampil untuk fitur Papan. `tampilkanBilahTab` di `areaKerja.jsx` mengizinkan PAPAN, BERMAIN, IMPOR, TEKA_TEKI, DETEKSI_ENGINE, dan WAWASAN; Akun, Database, Engine, dan Pengaturan tidak termasuk. Tes yang mengunci perilaku ini di `tests/analisa-tab-bar.test.mjs` dan `tests/analisa-riwayat-navigasi.test.mjs` **benar** dan jangan diubah hanya karena bilah tab tersembunyi di nav samping.
 
-GAP-1 dan GAP-2 sudah dikerjakan (mode Teka-Teki per tab dan judul tab per mode). Empat celah lain di bawah masih menyimpang dari standar. Setiap celah memakai urutan yang sama: **gejala → bukti → dampak → rujukan standar**, agar mudah dibandingkan dengan temuan audit.
+GAP-1, GAP-2, dan GAP-3 sudah dikerjakan (mode Teka-Teki per tab, judul tab per mode, dan tab berlayar tak dikenal tetap dipulihkan sebagai tab Papan). Tiga celah lain di bawah masih menyimpang dari standar. Setiap celah memakai urutan yang sama: **gejala → bukti → dampak → rujukan standar**, agar mudah dibandingkan dengan temuan audit.
 
 ### GAP-1 — Semua mode Teka-Teki memakai satu judul (P2) — **selesai**
 
@@ -341,11 +341,11 @@ GAP-1 dan GAP-2 sudah dikerjakan (mode Teka-Teki per tab dan judul tab per mode)
 - **Bukti uji:** `tests/analisa-tab-kerja.test.mjs` (dua tab dengan mode berbeda, bertahan setelah muat ulang, mode asing tidak membuang tab).
 - **Rujukan:** §1, §7.
 
-### GAP-3 — Pemulihan sesi membuang tab dengan layar tak dikenal (P1)
+### GAP-3 — Pemulihan sesi membuang tab dengan layar tak dikenal (P1) — **selesai**
 
-- **Gejala:** satu entri rusak mengurangi jumlah tab tanpa persetujuan pengguna.
-- **Bukti:** `bacaSesiTab` di `tabKerja.js` melewati entri yang `tampilan`-nya bukan `papan` dan bukan kunci `KUNCI_FITUR`.
-- **Dampak:** ruang kerja pengguna hilang setelah muat ulang.
+- **Dulu:** `bacaSesiTab` di `tabKerja.js` melewati entri yang `tampilan`-nya bukan `papan` dan bukan kunci `KUNCI_FITUR`, sehingga satu entri rusak mengurangi jumlah tab.
+- **Sekarang:** `layarDikenal()` hanya menyaring layar yang tidak dikenal, bukan tabnya; layar itu dikembalikan ke Papan dan penunjuk `laporanId`/`drafId` yang sah tetap dipertahankan.
+- **Bukti uji:** `tests/analisa-tab-kerja.test.mjs` (skenario TAB-16: layar asing dan `tampilan` bukan teks tetap menjadi tab Papan) dan `tests/analisa-sesi-model-karakterisasi.test.mjs`.
 - **Rujukan:** §6 aturan 3.
 
 ### GAP-4 — Layar nav samping menimpa identitas tab (P2)

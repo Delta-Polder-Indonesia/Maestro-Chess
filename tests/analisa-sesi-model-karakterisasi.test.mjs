@@ -77,7 +77,6 @@ test("reader requires a v1 envelope and a valid surviving active tab", () => {
     { versi: 1, daftar: {}, aktifId: "tab:1" },
     { versi: 1, daftar: [{ id: "tab:1", tampilan: "papan" }], aktifId: "" },
     { versi: 1, daftar: [{ id: "tab:1", tampilan: "papan" }], aktifId: "x".repeat(201) },
-    { versi: 1, daftar: [{ id: "tab:1", tampilan: "unknown" }], aktifId: "tab:1" },
     { versi: 1, daftar: [{ id: "tab:2", tampilan: "papan" }], aktifId: "tab:1" },
   ]) assert.equal(model.bacaSesiTab(storageMemori(JSON.stringify(nilai))), null);
   assert.equal(model.bacaSesiTab(null), null);
@@ -95,7 +94,7 @@ test("reader filters invalid and duplicate tabs, projects known fields and prese
     { id: "y".repeat(201), tampilan: "papan" },
   ] }));
   assert.deepEqual(model.bacaSesiTab(storage), { aktifId: "tab:1", daftar: [
-    { id: "tab:1", tampilan: "akun", tampilanPapan: "papan", laporanId: null, drafId: "draf:1", modeTekaTeki: "review", akun: { platform: "lichessOrg", username: "Alice" } },
+    { id: "tab:1", tampilan: "papan", tampilanPapan: "papan", laporanId: null, drafId: null, modeTekaTeki: "review", akun: { platform: "chessCom", username: "" } },
     { id: panjang, tampilan: "bermain", tampilanPapan: "bermain", laporanId: "l".repeat(200), drafId: null, modeTekaTeki: "review", akun: { platform: "chessCom", username: "" } },
   ] });
 });
