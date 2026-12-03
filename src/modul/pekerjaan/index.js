@@ -5,5 +5,8 @@ export {
   simpanDrafImpor, simpanLaporanAktif, snapshotLaporanAman, sumberPekerjaan,
 } from "./pekerjaan.js";
 export { buatManajerLaporan } from "./manajerLaporan.js";
-export { KUNCI_FITUR, catatFitur, daftarRiwayat } from "./riwayatFitur.js";
+export {
+  KUNCI_FITUR, KUNCI_MODE_TEKA_TEKI, MODE_TEKA_TEKI_BAWAAN, catatFitur, daftarRiwayat,
+  kunciJudulTab, modeTekaTekiSah,
+} from "./riwayatFitur.js";
 export { usePekerjaan } from "./usePekerjaan.js";

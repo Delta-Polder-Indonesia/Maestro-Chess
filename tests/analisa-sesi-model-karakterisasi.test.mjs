@@ -33,6 +33,7 @@ test("original tab model exposes twelve named exports and generates tab-prefixed
   assert.equal(model.idTabBaru(), "tab:fixed-uuid");
   assert.deepEqual(model.tabBaru(undefined, { platform: "lichessOrg", username: " Alice " }), {
     id: "tab:fixed-uuid", tampilan: "papan", tampilanPapan: "papan", laporanId: null, drafId: null,
+    modeTekaTeki: "review", layarSamping: null,
     akun: { platform: "lichessOrg", username: "Alice" },
   });
   const sesi = model.sesiBaru();
@@ -76,7 +77,6 @@ test("reader requires a v1 envelope and a valid surviving active tab", () => {
     { versi: 1, daftar: {}, aktifId: "tab:1" },
     { versi: 1, daftar: [{ id: "tab:1", tampilan: "papan" }], aktifId: "" },
     { versi: 1, daftar: [{ id: "tab:1", tampilan: "papan" }], aktifId: "x".repeat(201) },
-    { versi: 1, daftar: [{ id: "tab:1", tampilan: "unknown" }], aktifId: "tab:1" },
     { versi: 1, daftar: [{ id: "tab:2", tampilan: "papan" }], aktifId: "tab:1" },
   ]) assert.equal(model.bacaSesiTab(storageMemori(JSON.stringify(nilai))), null);
   assert.equal(model.bacaSesiTab(null), null);
@@ -94,8 +94,8 @@ test("reader filters invalid and duplicate tabs, projects known fields and prese
     { id: "y".repeat(201), tampilan: "papan" },
   ] }));
   assert.deepEqual(model.bacaSesiTab(storage), { aktifId: "tab:1", daftar: [
-    { id: "tab:1", tampilan: "akun", tampilanPapan: "papan", laporanId: null, drafId: "draf:1", akun: { platform: "lichessOrg", username: "Alice" } },
-    { id: panjang, tampilan: "bermain", tampilanPapan: "bermain", laporanId: "l".repeat(200), drafId: null, akun: { platform: "chessCom", username: "" } },
+    { id: "tab:1", tampilan: "papan", tampilanPapan: "papan", layarSamping: null, laporanId: null, drafId: null, modeTekaTeki: "review", akun: { platform: "chessCom", username: "" } },
+    { id: panjang, tampilan: "bermain", tampilanPapan: "bermain", layarSamping: null, laporanId: "l".repeat(200), drafId: null, modeTekaTeki: "review", akun: { platform: "chessCom", username: "" } },
   ] });
 });
 
@@ -132,10 +132,14 @@ test("tab edits preserve original objects for no-op changes, including untracked
   assert.equal(berubah.daftar[0].tambahan, "ikut");
   assert.equal(berubah.daftar[0].tampilanPapan, "bermain");
   assert.equal(satu.laporanId, null);
+  // Layar nav samping bukan identitas tab: hanya dicatat sebagai layar terlihat.
   const fitur = model.perbaruiTab(berubah, "tab:1", { tampilan: "akun" });
+  assert.equal(fitur.daftar[0].tampilan, "bermain");
   assert.equal(fitur.daftar[0].tampilanPapan, "bermain");
-  const tujuan = model.perbaruiTab(fitur, "tab:1", { tampilanPapan: "papan" });
-  assert.equal(tujuan.daftar[0].tampilanPapan, "papan");
+  assert.equal(fitur.daftar[0].layarSamping, "akun");
+  assert.strictEqual(model.perbaruiTab(fitur, "tab:1", { tampilan: "akun" }), fitur);
+  const tujuan = model.perbaruiTab(fitur, "tab:1", { tampilan: "impor" });
+  assert.equal(tujuan.daftar[0].tampilanPapan, "impor");
 });
 
 test("selection, replacement and shared account deletion retain their original identity semantics", () => {

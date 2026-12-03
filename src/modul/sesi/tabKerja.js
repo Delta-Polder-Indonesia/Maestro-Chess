@@ -1,4 +1,4 @@
-import { KUNCI_FITUR } from "../pekerjaan/index.js";
+import { KUNCI_FITUR, MODE_TEKA_TEKI_BAWAAN, modeTekaTekiSah } from "../pekerjaan/index.js";
 
 export const KUNCI_SESI_TAB = "maestro-analisa-tab-v1";
 
@@ -15,8 +15,15 @@ export function normalisasiAkunTab(akun) {
   };
 }
 
+// `modeTekaTeki` adalah identitas tab, bukan preferensi global: dua tab boleh
+// membuka mode berbeda dan judul masing-masing mengikuti mode itu (§7 skill).
 export function tabBaru(id = idTabBaru(), akun = null) {
-  return { id, tampilan: "papan", tampilanPapan: "papan", laporanId: null, drafId: null, akun: normalisasiAkunTab(akun) };
+  return {
+    id, tampilan: "papan", tampilanPapan: "papan", laporanId: null, drafId: null,
+    modeTekaTeki: MODE_TEKA_TEKI_BAWAAN, akun: normalisasiAkunTab(akun),
+    // Layar nav samping yang sedang dilihat (bukan identitas tab).
+    layarSamping: null,
+  };
 }
 
 export function sesiBaru() {
@@ -28,8 +35,17 @@ function idAman(id) {
   return typeof id === "string" && id.length > 0 && id.length <= 200;
 }
 
+/**
+ * Layar nav samping (Akun, Database, Engine, Pengaturan). Layar itu tampil di
+ * luar sistem tab, jadi tidak pernah menjadi identitas tab.
+ */
+const LAYAR_NAV_SAMPING = new Set(["akun", "database", "engine", "pengaturan"]);
+
+/** Beranda dan seluruh fitur Papan: satu-satunya isi sah ruang kerja tab. */
+const LAYAR_PAPAN = new Set(["papan", ...Object.keys(KUNCI_FITUR).filter((fitur) => !LAYAR_NAV_SAMPING.has(fitur))]);
+
 function layarPapan(tampilan) {
-  return tampilan === "papan" || tampilan === "bermain";
+  return LAYAR_PAPAN.has(tampilan);
 }
 
 /** Tujuan terakhir tiap tab di area Papan, terpisah dari layar fitur aktif. */
@@ -50,15 +66,31 @@ export function bacaSesiTab(storage) {
     const daftar = [];
     const idTerlihat = new Set();
     for (const tab of nilai.daftar) {
-      if (!idAman(tab?.id) || idTerlihat.has(tab.id) ||
-        (tab.tampilan !== "papan" && !Object.hasOwn(KUNCI_FITUR, tab.tampilan))) continue;
+      if (!idAman(tab?.id) || idTerlihat.has(tab.id)) continue;
       idTerlihat.add(tab.id);
+      // Layar yang tidak dikenal tidak membuang tab: satu entri rusak tidak
+      // boleh mengurangi ruang kerja pengguna. Tab itu dikembalikan ke Papan,
+      // sedangkan penunjuk laporan/draf yang masih sah tetap dipertahankan.
+      // Layar nav samping bukan identitas tab: sesi lama yang menyimpannya
+      // dikembalikan ke tujuan Papan terakhirnya, sementara layar sampingnya
+      // tetap diingat supaya muat ulang tidak memindahkan pengguna dari sana.
+      // Layar yang sama sekali tidak dikenal tetap menjadi tab Papan biasa.
+      let tujuan;
+      if (layarPapan(tab.tampilan)) tujuan = tab.tampilan;
+      else if (LAYAR_NAV_SAMPING.has(tab.tampilan)) tujuan = tujuanPapan(tab);
+      else tujuan = "papan";
+      // `layarSamping` hanya layar yang terlihat; sesi lama menyimpannya di
+      // `tampilan`, yang sekarang dipakai untuk identitas tab.
+      const layarSamping = LAYAR_NAV_SAMPING.has(tab.layarSamping) ? tab.layarSamping
+        : LAYAR_NAV_SAMPING.has(tab.tampilan) ? tab.tampilan : null;
       daftar.push({
         id: tab.id,
-        tampilan: tab.tampilan,
-        tampilanPapan: tujuanPapan(tab),
+        tampilan: tujuan,
+        tampilanPapan: tujuan,
+        layarSamping,
         laporanId: idAman(tab.laporanId) ? tab.laporanId : null,
         drafId: idAman(tab.drafId) ? tab.drafId : null,
+        modeTekaTeki: modeTekaTekiSah(tab.modeTekaTeki) ? tab.modeTekaTeki : MODE_TEKA_TEKI_BAWAAN,
         akun: normalisasiAkunTab(tab.akun),
       });
     }
@@ -83,14 +115,36 @@ export function simpanSesiTab(storage, sesi) {
 
 export function perbaruiTab(sesi, id, perubahan) {
   let berubah = false;
+  // Layar nav samping tampil di luar sistem tab, jadi tidak boleh mengubah
+  // fitur Papan yang tersimpan pada tab (identitas tab tetap). Layar itu hanya
+  // dicatat sebagai layar yang sedang terlihat.
+  const perubahanSah = { ...perubahan };
+  let layarSamping = null;
+  if (Object.hasOwn(perubahanSah, "tampilan")) {
+    if (LAYAR_NAV_SAMPING.has(perubahanSah.tampilan)) {
+      layarSamping = perubahanSah.tampilan;
+      delete perubahanSah.tampilan;
+    } else if (layarPapan(perubahanSah.tampilan)) {
+      layarSamping = null; // kembali ke area Papan menutup layar samping
+    }
+  }
   const daftar = sesi.daftar.map((tab) => {
     if (tab.id !== id) return tab;
-    const berikut = { ...tab, ...perubahan };
+    const berikut = {
+      ...tab, ...perubahanSah,
+      layarSamping: Object.hasOwn(perubahan, "tampilan") ? layarSamping : (tab.layarSamping ?? null),
+    };
     berikut.tampilanPapan = layarPapan(berikut.tampilan) ? berikut.tampilan
-      : layarPapan(perubahan.tampilanPapan) ? perubahan.tampilanPapan : tujuanPapan(tab);
-    if (Object.hasOwn(perubahan, "akun")) berikut.akun = normalisasiAkunTab(perubahan.akun);
+      : layarPapan(perubahanSah.tampilanPapan) ? perubahanSah.tampilanPapan : tujuanPapan(tab);
+    if (Object.hasOwn(perubahanSah, "akun")) berikut.akun = normalisasiAkunTab(perubahanSah.akun);
+    // Mode asing tidak boleh merusak tab: kembali ke mode bawaan, tab tetap ada.
+    if (Object.hasOwn(perubahanSah, "modeTekaTeki") && !modeTekaTekiSah(berikut.modeTekaTeki)) {
+      berikut.modeTekaTeki = MODE_TEKA_TEKI_BAWAAN;
+    }
     if (tab.tampilan === berikut.tampilan && tab.tampilanPapan === berikut.tampilanPapan &&
+      (tab.layarSamping ?? null) === berikut.layarSamping &&
       tab.laporanId === berikut.laporanId && tab.drafId === berikut.drafId &&
+      tab.modeTekaTeki === berikut.modeTekaTeki &&
       tab.akun?.platform === berikut.akun?.platform && tab.akun?.username === berikut.akun?.username) return tab;
     berubah = true;
     return berikut;

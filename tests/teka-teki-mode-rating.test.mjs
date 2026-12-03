@@ -111,11 +111,13 @@ test("pintu masuk mode: beranda mengirim kunci, layar membacanya", () => {
   assert.ok(papan.includes("onTekaTeki?.(mode.kunci)"), "kartu mengirim kunci mode yang diklik");
 
   const area = readFileSync(new URL("../src/halaman/Analisa/komponen/areaKerja.jsx", import.meta.url), "utf8");
-  assert.ok(area.includes('tulis("puzzleMode", mode)'), "mode diingat sebelum layar dibuka");
+  assert.ok(area.includes('tulis("puzzleMode", mode)'), "preferensi global tetap menjadi nilai awal tab baru");
+  assert.ok(area.includes("catat(tab.id, { modeTekaTeki: mode })"), "mode disimpan pada tab yang membukanya");
 
   const layar = readFileSync(new URL("../src/halaman/TekaTeki/TekaTeki.jsx", import.meta.url), "utf8");
   assert.ok(layar.includes("rentangEfektif"), "layar memakai rentang efektif");
-  assert.ok(layar.includes("cariMode(prefs.mode)"), "layar membaca mode dari preferensi fitur");
+  assert.ok(layar.includes("modeAwal ?? prefs.mode"), "mode tab menjadi sumber kebenaran, preferensi hanya cadangan");
+  assert.ok(layar.includes("cariMode(modeEfektif)"), "layar membaca mode efektif tab");
   assert.ok(layar.includes("modeInfo={rentang.dariMode ? rentang : null}"), "keterangan hanya untuk mode yang menentukan rentang");
 });
 
