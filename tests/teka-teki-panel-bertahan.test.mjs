@@ -14,12 +14,12 @@ const muat = buatPemuatJsx({
   "src/halaman/TekaTeki/komponen/komponenPanelUmum.jsx": {
     Kartu: ({ label, nilai }) => React.createElement("div", { "data-uji": "kartu" }, label, nilai),
   },
-  "src/halaman/TekaTeki/Teka-Teki/modeBertahan.js": {
+  "src/halaman/TekaTeki/bertahan/modeBertahan.js": {
     JUMLAH_NYAWA: 3,
     daftarHasilBertahan: (s) => (Array.isArray(s?.hasil) ? s.hasil : []),
   },
 });
-const PanelBertahan = muat("src/halaman/TekaTeki/panel/PanelBertahan.jsx").default;
+const PanelBertahan = muat("src/halaman/TekaTeki/bertahan/PanelBertahan.jsx").default;
 
 const t = (kunci, opsi) => (opsi ? `${kunci}:${opsi.n}` : kunci);
 
@@ -50,7 +50,7 @@ test("tiga jawaban benar lalu satu salah: empat ikon berurutan dengan warna bena
     "bertahan-hasil-1", "bertahan-hasil-2", "bertahan-hasil-3", "bertahan-hasil-4",
   ]);
   assert.deepEqual(ikon.map((node) => node.findByType("svg").props.fill), [
-    "#34A853", "#34A853", "#34A853", "#EA4335",
+    "var(--winGreen)", "var(--winGreen)", "var(--winGreen)", "var(--lossRed)",
   ]);
   assert.deepEqual(ikon.map((node) => node.props["aria-label"]), [
     "tekaTeki.panel.langkahBenar:1",

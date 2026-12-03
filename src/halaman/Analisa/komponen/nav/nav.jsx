@@ -263,7 +263,7 @@ export default function Nav() {
         Saat terbuka (dipin atau hover-peek), bilah jadi overlay absolute
         selebar 188px agar konten di kanan tidak bergeser.
       */}
-      <div className={`navTop:pt-1 navTop:pb-6 navTop:px-2 navTop:h-full w-full overflow-y-auto navTop:overflow-x-hidden bg-backgroundBox flex navTop:flex-col flex-row justify-between select-none navTop:items-start items-stretch ${tampilTerbuka ? "navTop:absolute navTop:left-0 navTop:top-0 navTop:w-[188px] navTop:z-[950] navTop:bg-backgroundBoxDarker navTop:shadow-xl" : ""}`}>
+      <div className={`navTop:pt-1 navTop:pb-6 navTop:px-2 navTop:h-full w-full overflow-y-auto navTop:overflow-x-hidden bg-backgroundBox flex navTop:flex-col flex-row justify-between select-none navTop:items-start items-stretch ${tampilTerbuka ? "navTop:absolute navTop:left-0 navTop:top-0 navTop:w-[188px] navTop:z-[950] navTop:bg-backgroundBoxDarker navTop:shadow-xl" : "navTop:border-r navTop:border-border"}`}>
         <div className="flex navTop:flex-col flex-row navTop:w-full navTop:min-w-0">
           {/*
             Baris kepala: burger + wordmark. Burger hanya ada di bilah tegak
