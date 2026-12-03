@@ -6,7 +6,7 @@ import { runInThisContext } from "node:vm";
 import React from "react";
 import TestRenderer from "react-test-renderer";
 import ts from "typescript";
-import { KUNCI_FITUR, KUNCI_MODE_TEKA_TEKI, kunciJudulTab } from "../src/halaman/Analisa/riwayatFitur.js";
+import { KUNCI_FITUR, KUNCI_MODE_TEKA_TEKI, kunciJudulTab } from "../src/modul/pekerjaan/index.js";
 import { MODE_TEKA_TEKI } from "../src/halaman/TekaTeki/logika/modeTekaTeki.js";
 
 const require = createRequire(import.meta.url);
