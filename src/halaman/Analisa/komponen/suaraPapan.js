@@ -1,7 +1,7 @@
 /**
  * Suara papan untuk halaman Analisa.
  *
- * Berkasnya MP3 Lichess dari `public/sounds/`, dimuat dan di-cache oleh
+ * Berkasnya MP3 Lichess dari `public/sounds/standard/`, dimuat dan di-cache oleh
  * `src/lib/suara.js`.
  *
  * API-nya tetap meniru subset Howl yang dipakai komponen papan, jadi

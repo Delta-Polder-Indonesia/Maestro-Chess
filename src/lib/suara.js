@@ -1,7 +1,9 @@
 /**
  * Suara papan bersama — dipakai Papan Interaktif, Teka-Teki, dan Analisa.
  *
- * Sumber bunyi: berkas Lichess MP3 yang sudah ada di `public/sounds/`.
+ * Sumber bunyi: berkas Lichess MP3 di `public/sounds/standard/` (set standar),
+ * `public/sounds/klasik/` (set Maestro lama, sudah dideduplikasi), dan
+ * `public/sounds/<koleksi>/` (koleksi tema).
  * Berkasnya dimuat sesuai kebutuhan lalu disimpan di memori.
  *
  * Cara mainnya memakai Web Audio API (fetch → decodeAudioData → AudioBuffer),
@@ -24,7 +26,7 @@ import { antrekanLatar } from "./waktuSenggang.js";
 /** Kunci localStorage untuk sakelar suara (dipakai bersama semua papan). */
 const KUNCI_SIMPAN = "maestro-suara-papan";
 
-/** Nama bunyi = nama berkas di `public/sounds/` tanpa `.mp3`. */
+/** Nama bunyi = nama berkas di `public/sounds/standard/` tanpa `.mp3`. */
 export const SUARA = {
   langkahSendiri: "move-self",
   langkahLawan: "move-opponent",
@@ -86,11 +88,13 @@ export function bacaVolumePengguna() {
 }
 
 // Koleksi suara pengguna (adopsi En Croissant SoundSelect, "1 pintu" lewat
-// Pengaturan Analisa). "standard" = berkas Maestro semula; koleksi lain hanya
+// Pengaturan Analisa). "standard" = set Lichess lengkap di
+// public/sounds/standard/; "klasik" = set Maestro lama di public/sounds/klasik/
+// (satu berkas dipakai bersama beberapa peristiwa); koleksi lain hanya
 // menyediakan bunyi langkah/makan/skak/rokade (Move/Capture/Check/Castles dari
 // set Lichess yang didistribusikan En Croissant) — peristiwa lain (ilegal,
 // mulai/selesai partai, klik, teka-teki, ...) tetap memakai suara standar.
-const KOLEKSI_TERSEDIA = new Set(["standard", "futuristic", "lisp", "nes", "piano", "robot", "sfx", "woodland"]);
+const KOLEKSI_TERSEDIA = new Set(["standard", "klasik", "futuristic", "lisp", "nes", "piano", "robot", "sfx", "woodland"]);
 // Nama peristiwa papan → nama berkas dalam koleksi. "Castles" hanya ada di
 // koleksi lisp; koleksi lain jatuh kembali ke Move untuk rokade.
 const PETA_KOLEKSI = {
@@ -100,6 +104,21 @@ const PETA_KOLEKSI = {
   [SUARA.rokade]: "Castles",
   [SUARA.skak]: "Check",
   [SUARA.promosi]: "Move",
+};
+// Peta koleksi "klasik" (set Maestro lama). Berkasnya sudah dideduplikasi:
+// bunyi yang dulu disalin ke lima berkas (move-self/move-opponent/castle/
+// move-check/promote) kini satu berkas "move"; game-start/game-end berbagi
+// "game". Peristiwa yang tidak punya padanan tetap memakai set standar.
+const PETA_KLASIK = {
+  [SUARA.langkahSendiri]: "move",
+  [SUARA.langkahLawan]: "move",
+  [SUARA.rokade]: "move",
+  [SUARA.skak]: "move",
+  [SUARA.promosi]: "move",
+  [SUARA.makan]: "capture",
+  [SUARA.ilegal]: "illegal",
+  [SUARA.mulai]: "game",
+  [SUARA.selesai]: "game",
 };
 let KOLEKSI_PENGGUNA = "standard";
 
@@ -124,11 +143,14 @@ export function bacaKoleksiPengguna() {
 
 /**
  * URL publik satu bunyi menurut koleksi aktif. Diekspor untuk uji/inspeksi:
- * standar dan peristiwa tanpa padanan koleksi selalu ke /sounds/<nama>.mp3.
+ * set standar dan peristiwa tanpa padanan koleksi selalu ke
+ * /sounds/standard/<nama>.mp3; "klasik" memakai berkas bersama di
+ * /sounds/klasik/.
  */
 export function alamatSuara(nama) {
-  const berkas = PETA_KOLEKSI[nama];
-  if (KOLEKSI_PENGGUNA === "standard" || !berkas) return berkasPublik(`/sounds/${nama}.mp3`);
+  if (KOLEKSI_PENGGUNA === "standard") return berkasPublik(`/sounds/standard/${nama}.mp3`);
+  const berkas = KOLEKSI_PENGGUNA === "klasik" ? PETA_KLASIK[nama] : PETA_KOLEKSI[nama];
+  if (!berkas) return berkasPublik(`/sounds/standard/${nama}.mp3`);
   const khusus = berkas === "Castles" && KOLEKSI_PENGGUNA !== "lisp" ? "Move" : berkas;
   return berkasPublik(`/sounds/${KOLEKSI_PENGGUNA}/${khusus}.mp3`);
 }
