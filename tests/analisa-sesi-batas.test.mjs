@@ -6,7 +6,9 @@ import test from "node:test";
 import React from "react";
 import TestRenderer from "react-test-renderer";
 import ts from "typescript";
-import { ID_DRAF_IMPOR, KUNCI_FITUR } from "../src/modul/pekerjaan/index.js";
+import {
+  ID_DRAF_IMPOR, KUNCI_FITUR, MODE_TEKA_TEKI_BAWAAN, modeTekaTekiSah,
+} from "../src/modul/pekerjaan/index.js";
 import * as modelLama from "../src/halaman/Analisa/tabKerja.js";
 import * as modelPublik from "../src/modul/sesi/model.js";
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
@@ -123,7 +125,7 @@ function diDalam(path, folder) {
 function muatDenganPekerjaanTiruan() {
   return buatPemuatJsx({
     "src/modul/pekerjaan/index.js": {
-      ID_DRAF_IMPOR, KUNCI_FITUR,
+      ID_DRAF_IMPOR, KUNCI_FITUR, MODE_TEKA_TEKI_BAWAAN, modeTekaTekiSah,
       buatIdDrafImpor: () => "draf:uji",
       pekerjaan: { init: async () => {}, snapshot: () => ({ daftar: [] }), tetapkanDrafAktif: () => {} },
     },
