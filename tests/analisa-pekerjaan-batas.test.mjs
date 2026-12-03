@@ -30,7 +30,7 @@ const expected = {
   ],
   manajerLaporan: ["buatManajerLaporan"],
   riwayatFitur: [
-    "FITUR_PAPAN", "KUNCI_FITUR", "KUNCI_MODE_TEKA_TEKI", "MODE_TEKA_TEKI_BAWAAN", "catatFitur", "daftarRiwayat",
+    "KUNCI_FITUR", "KUNCI_MODE_TEKA_TEKI", "MODE_TEKA_TEKI_BAWAAN", "catatFitur", "daftarRiwayat",
     "kunciJudulTab", "modeTekaTekiSah",
   ],
   usePekerjaan: ["usePekerjaan"],

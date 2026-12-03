@@ -1,4 +1,4 @@
-import { FITUR_PAPAN, KUNCI_FITUR, MODE_TEKA_TEKI_BAWAAN, modeTekaTekiSah } from "../pekerjaan/index.js";
+import { KUNCI_FITUR, MODE_TEKA_TEKI_BAWAAN, modeTekaTekiSah } from "../pekerjaan/index.js";
 
 export const KUNCI_SESI_TAB = "maestro-analisa-tab-v1";
 
@@ -35,14 +35,14 @@ function idAman(id) {
   return typeof id === "string" && id.length > 0 && id.length <= 200;
 }
 
-/** Beranda dan seluruh fitur Papan: satu-satunya isi sah ruang kerja tab. */
-const LAYAR_PAPAN = new Set(["papan", ...FITUR_PAPAN]);
-
 /**
  * Layar nav samping (Akun, Database, Engine, Pengaturan). Layar itu tampil di
  * luar sistem tab, jadi tidak pernah menjadi identitas tab.
  */
-const LAYAR_NAV_SAMPING = new Set(Object.keys(KUNCI_FITUR).filter((fitur) => !FITUR_PAPAN.includes(fitur)));
+const LAYAR_NAV_SAMPING = new Set(["akun", "database", "engine", "pengaturan"]);
+
+/** Beranda dan seluruh fitur Papan: satu-satunya isi sah ruang kerja tab. */
+const LAYAR_PAPAN = new Set(["papan", ...Object.keys(KUNCI_FITUR).filter((fitur) => !LAYAR_NAV_SAMPING.has(fitur))]);
 
 function layarPapan(tampilan) {
   return LAYAR_PAPAN.has(tampilan);

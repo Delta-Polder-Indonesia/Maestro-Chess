@@ -6,7 +6,7 @@ export {
 } from "./pekerjaan.js";
 export { buatManajerLaporan } from "./manajerLaporan.js";
 export {
-  FITUR_PAPAN, KUNCI_FITUR, KUNCI_MODE_TEKA_TEKI, MODE_TEKA_TEKI_BAWAAN, catatFitur, daftarRiwayat,
+  KUNCI_FITUR, KUNCI_MODE_TEKA_TEKI, MODE_TEKA_TEKI_BAWAAN, catatFitur, daftarRiwayat,
   kunciJudulTab, modeTekaTekiSah,
 } from "./riwayatFitur.js";
 export { usePekerjaan } from "./usePekerjaan.js";
