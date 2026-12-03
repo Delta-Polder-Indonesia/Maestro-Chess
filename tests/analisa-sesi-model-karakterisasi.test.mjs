@@ -33,6 +33,7 @@ test("original tab model exposes twelve named exports and generates tab-prefixed
   assert.equal(model.idTabBaru(), "tab:fixed-uuid");
   assert.deepEqual(model.tabBaru(undefined, { platform: "lichessOrg", username: " Alice " }), {
     id: "tab:fixed-uuid", tampilan: "papan", tampilanPapan: "papan", laporanId: null, drafId: null,
+    modeTekaTeki: "review",
     akun: { platform: "lichessOrg", username: "Alice" },
   });
   const sesi = model.sesiBaru();
@@ -94,8 +95,8 @@ test("reader filters invalid and duplicate tabs, projects known fields and prese
     { id: "y".repeat(201), tampilan: "papan" },
   ] }));
   assert.deepEqual(model.bacaSesiTab(storage), { aktifId: "tab:1", daftar: [
-    { id: "tab:1", tampilan: "akun", tampilanPapan: "papan", laporanId: null, drafId: "draf:1", akun: { platform: "lichessOrg", username: "Alice" } },
-    { id: panjang, tampilan: "bermain", tampilanPapan: "bermain", laporanId: "l".repeat(200), drafId: null, akun: { platform: "chessCom", username: "" } },
+    { id: "tab:1", tampilan: "akun", tampilanPapan: "papan", laporanId: null, drafId: "draf:1", modeTekaTeki: "review", akun: { platform: "lichessOrg", username: "Alice" } },
+    { id: panjang, tampilan: "bermain", tampilanPapan: "bermain", laporanId: "l".repeat(200), drafId: null, modeTekaTeki: "review", akun: { platform: "chessCom", username: "" } },
   ] });
 });
 

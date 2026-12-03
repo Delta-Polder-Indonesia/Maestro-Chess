@@ -49,8 +49,8 @@ test("session keeps separate feature, report and draft pointers through tab oper
   sesi = perbaruiTab(sesi, second.id, { tampilan: "impor", drafId: "draf:2", akun: { platform: "lichessOrg", username: "Bob" } });
   sesi = aktifkanTab(sesi, first.id);
   assert.deepEqual(sesi.daftar, [
-    { id: "tab:1", tampilan: "bermain", tampilanPapan: "bermain", laporanId: "laporan:1", drafId: null, akun: { platform: "chessCom", username: "Alice" } },
-    { id: "tab:2", tampilan: "impor", tampilanPapan: "papan", laporanId: null, drafId: "draf:2", akun: { platform: "lichessOrg", username: "Bob" } },
+    { id: "tab:1", tampilan: "bermain", tampilanPapan: "bermain", laporanId: "laporan:1", drafId: null, modeTekaTeki: "review", akun: { platform: "chessCom", username: "Alice" } },
+    { id: "tab:2", tampilan: "impor", tampilanPapan: "papan", laporanId: null, drafId: "draf:2", modeTekaTeki: "review", akun: { platform: "lichessOrg", username: "Bob" } },
   ]);
   assert.equal(sesi.aktifId, first.id);
 
@@ -88,7 +88,7 @@ test("damaged or blocked session storage does not break a fresh workspace", (t) 
   }));
   assert.deepEqual(bacaSesiTab(storage), {
     aktifId: "tab:1",
-    daftar: [{ id: "tab:1", tampilan: "database", tampilanPapan: "papan", laporanId: null, drafId: "draf:1", akun: { platform: "chessCom", username: "" } }],
+    daftar: [{ id: "tab:1", tampilan: "database", tampilanPapan: "papan", laporanId: null, drafId: "draf:1", modeTekaTeki: "review", akun: { platform: "chessCom", username: "" } }],
   });
   const terblokir = { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } };
   assert.equal(bacaSesiTab(terblokir), null);
@@ -100,6 +100,36 @@ test("damaged or blocked session storage does not break a fresh workspace", (t) 
     "Gagal membaca sesi tab Analisa:",
     "Gagal menyimpan sesi tab Analisa:",
   ]);
+});
+
+test("Teka-Teki mode belongs to the tab, so two tabs can open different modes and keep them across reload", () => {
+  const storage = storageMemori();
+  let sesi = { daftar: [tabBaru("tab:1"), tabBaru("tab:2")], aktifId: "tab:1" };
+  assert.equal(sesi.daftar[0].modeTekaTeki, "review", "a new tab starts in the default mode");
+  sesi = perbaruiTab(sesi, "tab:1", { tampilan: "teka-teki", modeTekaTeki: "rating" });
+  sesi = perbaruiTab(sesi, "tab:2", { tampilan: "teka-teki", modeTekaTeki: "kilat" });
+  assert.deepEqual(sesi.daftar.map((tab) => tab.modeTekaTeki), ["rating", "kilat"]);
+  assert.deepEqual(sesi.daftar.map((tab) => tab.tampilan), ["teka-teki", "teka-teki"]);
+  simpanSesiTab(storage, sesi);
+  assert.deepEqual(bacaSesiTab(storage).daftar.map((tab) => tab.modeTekaTeki), ["rating", "kilat"]);
+
+  // Mode asing tidak menghapus tab dan tidak mengubah layarnya.
+  sesi = perbaruiTab(sesi, "tab:1", { modeTekaTeki: "tidak-ada" });
+  assert.equal(sesi.daftar[0].modeTekaTeki, "review");
+  assert.equal(sesi.daftar[0].tampilan, "teka-teki");
+  assert.equal(sesi.daftar[1].modeTekaTeki, "kilat", "other tabs keep their own mode");
+  // Menulis mode yang sama tidak membuat sesi baru.
+  assert.equal(perbaruiTab(sesi, "tab:1", { modeTekaTeki: "review" }), sesi);
+
+  // Sesi lama tanpa mode kembali ke mode bawaan, dan mode sah tetap dibaca.
+  storage.setItem(KUNCI_SESI_TAB, JSON.stringify({ versi: 1, aktifId: "tab:lama", daftar: [
+    { id: "tab:lama", tampilan: "teka-teki", modeTekaTeki: "kilat" },
+    { id: "tab:tanpa-mode", tampilan: "teka-teki" },
+    { id: "tab:mode-asing", tampilan: "teka-teki", modeTekaTeki: "mosi" },
+  ] }));
+  const pulih = bacaSesiTab(storage);
+  assert.deepEqual(pulih.daftar.map((tab) => tab.modeTekaTeki), ["kilat", "review", "review"]);
+  assert.deepEqual(pulih.daftar.map((tab) => tab.id), ["tab:lama", "tab:tanpa-mode", "tab:mode-asing"]);
 });
 
 test("account selection is per tab and deleting a shared account clears only matching selections", () => {

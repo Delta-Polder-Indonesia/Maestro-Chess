@@ -15,6 +15,42 @@ export const KUNCI_FITUR = Object.freeze({
   pengaturan: "analisa.nav.pengaturan",
 });
 
+/*
+ * Label tab untuk setiap mode Teka-Teki.
+ *
+ * Mode adalah identitas tab, bukan preferensi global: tab yang membuka mode
+ * `rating` berjudul "Soal Rating", bukan "Teka-Teki". Peta ini dipakai bilah tab
+ * dan pembaca sesi (untuk memvalidasi mode tersimpan), sehingga keduanya tidak
+ * perlu mengimpor halaman fitur Teka-Teki — arah dependensi tetap modul → modul.
+ */
+export const KUNCI_MODE_TEKA_TEKI = Object.freeze({
+  review: "analisa.papan.kartu.tekaTeki.review.judul",
+  rating: "analisa.papan.kartu.tekaTeki.rating.judul",
+  kilat: "analisa.papan.kartu.tekaTeki.kilat.judul",
+  bertahan: "analisa.papan.kartu.tekaTeki.bertahan.judul",
+  rentetan: "analisa.papan.kartu.tekaTeki.rentetan.judul",
+  harian: "analisa.papan.kartu.tekaTeki.harian.judul",
+  kesalahan: "analisa.papan.kartu.tekaTeki.kesalahan.judul",
+});
+
+/** Mode Teka-Teki bawaan untuk tab baru dan sesi lama tanpa mode tersimpan. */
+export const MODE_TEKA_TEKI_BAWAAN = "review";
+
+/** Apakah `mode` adalah mode Teka-Teki yang dikenal model tab? */
+export const modeTekaTekiSah = (mode) => Object.hasOwn(KUNCI_MODE_TEKA_TEKI, mode);
+
+/**
+ * Kunci label tab untuk sebuah fitur Papan.
+ *
+ * Teka-Teki memakai label mode yang benar-benar dibuka tab itu, jadi dua tab
+ * dengan mode berbeda tidak lagi berbagai satu judul "Teka-Teki". Mode yang
+ * tidak dikenal kembali ke label fitur supaya tab tidak kehilangan namanya.
+ */
+export function kunciJudulTab(fitur, mode) {
+  if (fitur === "teka-teki") return KUNCI_MODE_TEKA_TEKI[mode] ?? KUNCI_FITUR[fitur];
+  return KUNCI_FITUR[fitur];
+}
+
 // Scope "File Terbaru": hanya fitur pada nav papan (beranda) yang dicatat dan
 // ditampilkan — Report Analisa (bermain), Impor Permainan, Teka-Teki, Deteksi
 // Engine, dan Wawasan. Menu bilah samping (Akun/Database/Engine/Pengaturan)

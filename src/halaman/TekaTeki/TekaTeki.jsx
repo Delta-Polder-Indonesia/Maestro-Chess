@@ -27,7 +27,7 @@ import PanelSoalRating from "./rating/PanelSoalRating.jsx";
 import RiwayatLangkah from "./komponen/riwayatLangkah.jsx";
 import LayarPraRush from "./kilat/layarPraRush.jsx";
 
-export default function TekaTeki({ onAnalisa }) {
+export default function TekaTeki({ onAnalisa, modeAwal, onMode }) {
   const { t, bahasa: locale } = useI18n();
   const prefs = usePreferensiTekaTeki();
   const rating = useRatingTekaTeki();
@@ -49,7 +49,8 @@ export default function TekaTeki({ onAnalisa }) {
    * tersimpan, dan pengaturan di dalam layar tetap bisa menimpanya (pemain
    * tidak terkunci pada pintu masuk yang dipilihnya).
    */
-  const modeAktif = useMemo(() => cariMode(prefs.mode) ?? null, [prefs.mode]);
+  const modeEfektif = modeAwal ?? prefs.mode;
+  const modeAktif = useMemo(() => cariMode(modeEfektif) ?? null, [modeEfektif]);
   const rentang = useMemo(
     () => rentangEfektif({ mode: modeAktif, ratingPemain: rating.rating.rating, prefs }),
     [modeAktif, rating.rating.rating, prefs],
@@ -106,20 +107,30 @@ export default function TekaTeki({ onAnalisa }) {
   useEffect(() => {
     setTinjau(null);
     setBukaPengaturan(false);
-  }, [prefs.mode]);
+  }, [modeEfektif]);
+
+  /*
+   * Mengganti mode berarti mengganti identitas tab, bukan sekadar preferensi
+   * tampilan: beri tahu pemilik tab supaya judul tab mengikuti mode baru.
+   * Preferensi global tetap ditulis sebagai nilai awal tab baru.
+   */
+  const gantiMode = useCallback((mode) => {
+    if (onMode) onMode(mode);
+    prefs.ubah("mode", mode);
+  }, [onMode, prefs]);
 
   const mulaiRush = useCallback(() => {
     if (pilihanRush === "bertahan") {
       setPreGameRush(false);
-      prefs.ubah("mode", "bertahan");
+      gantiMode("bertahan");
       setKunciMuat((n) => n + 1);
       return;
     }
     prefs.ubah("durasiKilat", pilihanRush);
-    prefs.ubah("mode", "kilat");
+    gantiMode("kilat");
     setPreGameRush(false);
     setKunciMuat((n) => n + 1);
-  }, [pilihanRush, prefs]);
+  }, [pilihanRush, prefs, gantiMode]);
 
   const sesi = useSesiTekaTeki({
     sumber: sumberEfektif,

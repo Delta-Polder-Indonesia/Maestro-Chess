@@ -6,7 +6,8 @@ import { runInThisContext } from "node:vm";
 import React from "react";
 import TestRenderer from "react-test-renderer";
 import ts from "typescript";
-import { KUNCI_FITUR } from "../src/halaman/Analisa/riwayatFitur.js";
+import { KUNCI_FITUR, KUNCI_MODE_TEKA_TEKI, kunciJudulTab } from "../src/halaman/Analisa/riwayatFitur.js";
+import { MODE_TEKA_TEKI } from "../src/halaman/TekaTeki/logika/modeTekaTeki.js";
 
 const require = createRequire(import.meta.url);
 const { act } = TestRenderer;
@@ -22,13 +23,19 @@ function komponenTab() {
     "analisa.papan.kartu.report.judul": "Report Analisa",
     "analisa.papan.kartu.impor.judul": "Impor Permainan",
     "analisa.papan.kartu.tekaTeki.review.judul": "Teka-Teki",
+    "analisa.papan.kartu.tekaTeki.rating.judul": "Soal Rating",
+    "analisa.papan.kartu.tekaTeki.kilat.judul": "Teka-Teki Kilat",
+    "analisa.papan.kartu.tekaTeki.bertahan.judul": "Bertahan",
+    "analisa.papan.kartu.tekaTeki.rentetan.judul": "Rentetan",
+    "analisa.papan.kartu.tekaTeki.harian.judul": "Soal Harian",
+    "analisa.papan.kartu.tekaTeki.kesalahan.judul": "Kesalahan Saya",
     "analisa.nav.deteksiEngine": "Deteksi Engine",
     "analisa.nav.wawasan": "Wawasan",
   };
   const dependencies = {
     "lucide-react": require("lucide-react"),
     "../../../lib/i18n.jsx": { useI18n: () => ({ t: (key, nilai) => (terjemahan[key] ?? key).replace("{nama}", nilai?.nama ?? "") }) },
-    "../../../modul/pekerjaan/index.js": { KUNCI_FITUR },
+    "../../../modul/pekerjaan/index.js": { KUNCI_FITUR, kunciJudulTab },
   };
   const filename = new URL("../src/halaman/Analisa/komponen/tabBar.jsx", import.meta.url);
   const compiled = ts.transpileModule(readFileSync(filename, "utf8"), {
@@ -102,6 +109,59 @@ test("every Papan feature tab is labelled with its own feature name, including T
   );
   assert.equal(renderer.root.findAllByProps({ "data-uji": "tab-kerja-tutup" })[2].props["aria-label"], "Tutup tab Teka-Teki");
   act(() => renderer.unmount());
+});
+
+test("a Teka-Teki tab is labelled with the mode that tab actually opened", () => {
+  const TabBar = komponenTab();
+  // Judul mode adalah identitas tab: dua tab boleh membuka mode berbeda dan
+  // masing-masing memakai namanya sendiri, bukan satu label "Teka-Teki".
+  const mode = [
+    ["review", "Teka-Teki"],
+    ["rating", "Soal Rating"],
+    ["kilat", "Teka-Teki Kilat"],
+    ["bertahan", "Bertahan"],
+    ["rentetan", "Rentetan"],
+    ["harian", "Soal Harian"],
+    ["kesalahan", "Kesalahan Saya"],
+  ];
+  const daftar = mode.map(([modeTekaTeki], indeks) => ({ id: `tab:${indeks}`, tampilan: "teka-teki", modeTekaTeki }));
+  const props = { daftar, aktifId: "tab:1", sibuk: false, tampilanAktif: "teka-teki", onPilih() {}, onTutup() {}, onTambah() {} };
+  let renderer;
+  act(() => { renderer = TestRenderer.create(React.createElement(TabBar, props)); });
+  const judul = () => renderer.root.findAll((node) => node.props.role === "tab").map((node) => node.children.join(""));
+  assert.deepEqual(judul(), mode.map(([, nama]) => nama));
+  // Nama tab juga dipakai tombol tutup, jadi pembaca layar menyebut mode yang benar.
+  assert.equal(
+    renderer.root.findAllByProps({ "data-uji": "tab-kerja-tutup" })[1].props["aria-label"],
+    "Tutup tab Soal Rating",
+  );
+
+  // Mode yang tidak tersimpan atau tidak dikenal tidak menghilangkan tab dan
+  // tidak menampilkan kunci terjemahan mentah.
+  act(() => {
+    renderer.update(React.createElement(TabBar, {
+      ...props,
+      daftar: [
+        { id: "tab:tanpa-mode", tampilan: "teka-teki" },
+        { id: "tab:mode-asing", tampilan: "teka-teki", modeTekaTeki: "mosi" },
+      ],
+      aktifId: "tab:tanpa-mode",
+    }));
+  });
+  assert.deepEqual(judul(), ["Teka-Teki", "Teka-Teki"]);
+  act(() => renderer.unmount());
+});
+
+test("the tab title map covers exactly the Teka-Teki modes the feature can open", () => {
+  // Peta label tab dan daftar mode fitur hidup di dua modul berbeda; tes ini
+  // menjaga agar mode baru tidak lupa diberi label tab (dan sebaliknya).
+  assert.deepEqual(Object.keys(KUNCI_MODE_TEKA_TEKI).sort(), MODE_TEKA_TEKI.map((m) => m.kunci).sort());
+  for (const { kunci } of MODE_TEKA_TEKI) {
+    assert.equal(KUNCI_MODE_TEKA_TEKI[kunci], `analisa.papan.kartu.tekaTeki.${kunci}.judul`);
+  }
+  // Fitur lain tetap memakai label fiturnya sendiri.
+  assert.equal(kunciJudulTab("bermain"), KUNCI_FITUR.bermain);
+  assert.equal(kunciJudulTab("teka-teki", "rating"), KUNCI_MODE_TEKA_TEKI.rating);
 });
 
 test("Papan feature screens leave their name to the tab bar instead of an in-screen explanation header", () => {

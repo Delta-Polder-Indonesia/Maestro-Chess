@@ -613,10 +613,15 @@ function LapisanLayar({
                         onReport={() => { void bukaLaporanAktif(); }}
                         onImpor={keImpor}
                         onTekaTeki={(mode) => {
-                          // Mode yang diklik di beranda diingat dulu: layar
-                          // Teka-Teki membacanya untuk menentukan rentang soal
-                          // (mode "Soal Rating" mengikuti rating pemain).
-                          if (mode) tulis("puzzleMode", mode);
+                          // Mode adalah identitas tab ini: disimpan pada tab
+                          // supaya dua tab bisa membuka mode berbeda dan judul
+                          // tab mengikuti mode (mode "Soal Rating" juga memakai
+                          // rentang rating pemain). Preferensi global hanya
+                          // menjadi nilai awal untuk tab baru berikutnya.
+                          if (mode) {
+                            catat(tab.id, { modeTekaTeki: mode });
+                            tulis("puzzleMode", mode);
+                          }
                           if (masihAktif()) setTampilan(TAMPILAN_ANALISA.TEKA_TEKI);
                         }}
                         onDeteksiEngine={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.DETEKSI_ENGINE); }}
@@ -629,7 +634,11 @@ function LapisanLayar({
                     ) : null}
                     {layar === TAMPILAN_ANALISA.PENGATURAN ? <LayarPengaturan aktif={aktif} /> : null}
                     {layar === TAMPILAN_ANALISA.TEKA_TEKI ? (
-                      <LayarTekaTeki onAnalisa={(pgn) => { if (pgn) muatPartai({ format: "pgn", string: pgn }); }} />
+                      <LayarTekaTeki
+                        modeAwal={tab.modeTekaTeki}
+                        onMode={(mode) => catat(tab.id, { modeTekaTeki: mode })}
+                        onAnalisa={(pgn) => { if (pgn) muatPartai({ format: "pgn", string: pgn }); }}
+                      />
                     ) : null}
                     {layar === TAMPILAN_ANALISA.DETEKSI_ENGINE ? (
                       <LayarDeteksiEngine aktif={aktif} akunTab={akunTab} onBukaAkun={() => { if (masihAktif()) keAkun(); }} />
