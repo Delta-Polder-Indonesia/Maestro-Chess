@@ -22,7 +22,7 @@ function BarisSakelar({ label, deskripsi, checked, onChange }) {
   );
 }
 
-export default function PengaturanTekaTeki({ prefs, t, temaTersedia = [] }) {
+export default function PengaturanTekaTeki({ id = "panel-pengaturan-teka-teki", prefs, t, temaTersedia = [] }) {
   // Katalog tema = tema yang benar-benar ada pada sumber aktif (dihitung sesi
   // dari data yang sudah dimuat). Daftar statis sebelumnya hanya memuat 13 tema
   // sehingga 37 dari 50 tema skakmat dan 4 dari 9 tema video tidak bisa dipilih,
@@ -36,7 +36,7 @@ export default function PengaturanTekaTeki({ prefs, t, temaTersedia = [] }) {
   const temaTampil = prefs.tema && temaTersedia.includes(prefs.tema) ? prefs.tema : "semua";
 
   return (
-    <div className="flex flex-col gap-4 border-b border-border pb-3.5" data-uji="pengaturan-teka-teki">
+    <div id={id} className="flex flex-col gap-4 border-b border-border pb-3.5" data-uji="pengaturan-teka-teki">
       <div className="px-1">
         <div className="mb-2 text-[13px] font-medium text-foreground">{t("tekaTeki.pengaturan.rentangRating")}</div>
         <RentangRating

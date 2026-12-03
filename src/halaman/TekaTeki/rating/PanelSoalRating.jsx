@@ -1,27 +1,19 @@
 /**
  * Panel khusus mode "Soal Rating".
  */
+import {
+  IkonLingkaranCentang,
+  IkonLingkaranSilang,
+} from "../../../components/svg/index.js";
 import { STATUS_SOAL } from "../../../modul/tekaTeki/index.js";
+import { KELAS_TOMBOL_SEKUNDER } from "../komponen/gayaPanelTekaTeki.js";
 import { IkonGiliran } from "../komponen/ikonGiliran.jsx";
 
 function IkonStatus({ nama, pihak }) {
-  const bingkai = "h-6 w-6 shrink-0";
-  if (nama === "check") {
-    return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`${bingkai} text-winGreen`} aria-hidden="true">
-        <circle cx="12" cy="12" r="9" /><path d="m8 12 2.7 2.7L16 9.5" />
-      </svg>
-    );
-  }
-  if (nama === "cross") {
-    return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`${bingkai} text-lossRed`} aria-hidden="true">
-        <circle cx="12" cy="12" r="9" /><path d="m9 9 6 6M15 9l-6 6" />
-      </svg>
-    );
-  }
+  if (nama === "check") return <IkonLingkaranCentang />;
+  if (nama === "cross") return <IkonLingkaranSilang />;
   if (nama === "spinner") {
-    return <span className={`${bingkai} animate-spin rounded-full border-2 border-border border-t-foregroundGrey`} aria-hidden="true" />;
+    return <span className="h-6 w-6 shrink-0 animate-spin rounded-full border-2 border-border border-t-foregroundGrey" aria-hidden="true" />;
   }
   return <IkonGiliran pihak={pihak} />;
 }
@@ -70,9 +62,6 @@ export default function PanelSoalRating({ t, sesi, rating, attempts, onAnalisa, 
     statusDetail = sebelumLangkah ? t("tekaTeki.rating.status.cobaLagi") : t("tekaTeki.rating.status.cari");
   }
 
-  const tombolSekunder =
-    "h-9 rounded-borderRoundness border border-border bg-backgroundDropdown text-[13px] font-medium text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40";
-
   return (
     <div className="flex shrink-0 flex-col gap-3.5 rounded-borderRoundness border border-border bg-backgroundBoxDarker p-3.5">
       <div className="flex items-start justify-between gap-2">
@@ -80,7 +69,7 @@ export default function PanelSoalRating({ t, sesi, rating, attempts, onAnalisa, 
           <p className="text-[16px] font-semibold text-foreground">{t("tekaTeki.rating.judul")}</p>
           <p className="mt-0.5 text-[11px] leading-4 text-foregroundGrey">{t("tekaTeki.rating.keterangan")}</p>
         </div>
-        <div className="flex shrink-0 items-baseline gap-1.5 rounded-full border border-border bg-backgroundBox px-2.5 py-1" aria-label={t("tekaTeki.panel.ratingPemain")}>
+        <div className="flex shrink-0 items-baseline gap-1.5" aria-label={t("tekaTeki.panel.ratingPemain")}>
           <span className="font-mono text-[15px] font-semibold tabular-nums text-foreground">{rating.rating.rating}</span>
           {delta ? (
             <span aria-live="polite" className={`font-mono text-[11px] font-semibold tabular-nums ${delta > 0 ? "text-winGreen" : "text-lossRed"}`}>
@@ -107,7 +96,7 @@ export default function PanelSoalRating({ t, sesi, rating, attempts, onAnalisa, 
 
       {!soal && !memuat ? (
         <div className="flex flex-col gap-2 rounded-[5px] border border-border bg-backgroundBox px-3 py-3">
-          <button type="button" onClick={sesi.soalBaru} className={tombolSekunder}>{t("tekaTeki.panel.soalBaru")}</button>
+          <button type="button" onClick={sesi.soalBaru} className={KELAS_TOMBOL_SEKUNDER}>{t("tekaTeki.panel.soalBaru")}</button>
           {bisaSertakanSeen ? (
             <button type="button" onClick={onSertakanSeen} className="h-9 rounded-borderRoundness border border-border bg-backgroundBox text-[12px] text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foreground">
               {t("tekaTeki.rating.sertakanSeen")}
@@ -142,14 +131,14 @@ export default function PanelSoalRating({ t, sesi, rating, attempts, onAnalisa, 
             {t("tekaTeki.rating.soalBerikutnya")}
           </button>
           <div className="grid grid-cols-2 gap-2.5">
-            <button type="button" onClick={sesi.ulangSoal} className={tombolSekunder}>{t("tekaTeki.panel.ulangSoal")}</button>
-            <button type="button" onClick={onAnalisa} className={tombolSekunder}>{t("tekaTeki.panel.analisaPosisi")}</button>
+            <button type="button" onClick={sesi.ulangSoal} className={KELAS_TOMBOL_SEKUNDER}>{t("tekaTeki.panel.ulangSoal")}</button>
+            <button type="button" onClick={onAnalisa} disabled={!soal || solusiBerjalan} className={KELAS_TOMBOL_SEKUNDER}>{t("tekaTeki.panel.analisaPosisi")}</button>
           </div>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-2.5">
-          <button type="button" onClick={sesi.ambilPetunjuk} disabled={!soal || !belumSelesai || solusiBerjalan} className={tombolSekunder}>{t("tekaTeki.panel.petunjuk")}</button>
-          <button type="button" onClick={sesi.lihatSolusi} disabled={!soal || solusiBerjalan} className={tombolSekunder}>{t("tekaTeki.panel.lihatSolusi")}</button>
+          <button type="button" onClick={sesi.ambilPetunjuk} disabled={!soal || !belumSelesai || solusiBerjalan} className={KELAS_TOMBOL_SEKUNDER}>{t("tekaTeki.panel.petunjuk")}</button>
+          <button type="button" onClick={sesi.lihatSolusi} disabled={!soal || solusiBerjalan} className={KELAS_TOMBOL_SEKUNDER}>{t("tekaTeki.panel.lihatSolusi")}</button>
         </div>
       )}
     </div>

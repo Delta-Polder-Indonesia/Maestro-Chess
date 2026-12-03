@@ -112,12 +112,14 @@ export function buatAwalRush(durasi = DURASI_BAWAAN) {
 }
 
 /**
- * Catat jawaban benar: skor bertambah, pukulan tidak berubah.
+ * Catat jawaban benar: skor bertambah, pukulan tidak berubah, rekor langsung tersimpan.
  * Mengembalikan state baru (tidak mutasi).
  */
 export function catatBenar(state) {
   if (state?.selesai) return state;
-  return { ...state, skor: state.skor + 1 };
+  const skor = state.skor + 1;
+  const terbaik = tulisRushBest(Math.max(state.terbaik ?? 0, skor), state.durasi);
+  return { ...state, skor, terbaik };
 }
 
 /**

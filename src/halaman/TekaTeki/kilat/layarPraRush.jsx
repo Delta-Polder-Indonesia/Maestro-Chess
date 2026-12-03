@@ -34,9 +34,9 @@ export default function LayarPraRush({ t, pilihanRush, onPilih, onMulai }) {
             className="w-20 h-20 shrink-0 object-contain"
           />
           <div className="text-left">
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foregroundHighlighted leading-tight">
+            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foregroundHighlighted leading-tight">
               {t("tekaTeki.rush.judul")}
-            </h1>
+            </h2>
             <p className="mt-1 text-sm sm:text-base leading-snug text-foregroundGrey">
               {t("tekaTeki.rush.tagline")}
             </p>
@@ -44,8 +44,8 @@ export default function LayarPraRush({ t, pilihanRush, onPilih, onMulai }) {
         </div>
 
         {/* Baris 2: label + pilihan mode Rush */}
-        <div className="flex flex-col gap-2.5">
-          <p className="text-xs font-bold uppercase tracking-[0.1em] text-foregroundGrey">
+        <div className="flex flex-col gap-2.5" role="radiogroup" aria-labelledby="rush-mode-label">
+          <p id="rush-mode-label" className="text-xs font-bold uppercase tracking-[0.1em] text-foregroundGrey">
             {t("tekaTeki.rush.durasiLabel")}
           </p>
           <div className="grid grid-cols-3 gap-4">

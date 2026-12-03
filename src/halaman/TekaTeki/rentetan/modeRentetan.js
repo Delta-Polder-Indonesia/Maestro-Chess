@@ -13,6 +13,7 @@
  */
 
 import { bacaAngka, tulis } from "../../../modul/sesi/preferensi.js";
+import { RATING_AWAL } from "../../../modul/tekaTeki/index.js";
 
 /** Besarnya kenaikan target rating setelah setiap soal benar. */
 export const KESULAN_TAMBAH = 30;
@@ -32,9 +33,11 @@ export function bacaRentetanBest() {
   return Number.isFinite(nilai) && nilai >= 0 ? Math.round(nilai) : 0;
 }
 
-/** Simpan skor terbaik. */
+/** Simpan skor terbaik. Rekor hanya boleh naik. */
 export function tulisRentetanBest(nilai) {
-  tulis(KUNCI_RENTE_TERBAIK, String(Math.max(0, Math.round(nilai))));
+  const terbaik = Math.max(bacaRentetanBest(), Math.max(0, Math.round(Number(nilai)) || 0));
+  tulis(KUNCI_RENTE_TERBAIK, String(terbaik));
+  return terbaik;
 }
 
 /**
@@ -42,8 +45,11 @@ export function tulisRentetanBest(nilai) {
  * target = max(600, ratingPemain − 300) + n×30
  */
 export function hitungTargetRentetan(ratingPemain, n) {
-  const dasar = Math.max(RATING_TARGET_MINIMUM, ratingPemain - JARAK_DIBAWAH_RATING);
-  return dasar + n * KESULAN_TAMBAH;
+  const angkaRating = Number(ratingPemain);
+  const ratingSah = Number.isFinite(angkaRating) && angkaRating > 0 ? angkaRating : RATING_AWAL.rating;
+  const langkah = Number.isFinite(Number(n)) && Number(n) >= 0 ? Math.floor(Number(n)) : 0;
+  const dasar = Math.max(RATING_TARGET_MINIMUM, ratingSah - JARAK_DIBAWAH_RATING);
+  return dasar + langkah * KESULAN_TAMBAH;
 }
 
 /** State awal Rentetan. */
@@ -58,48 +64,56 @@ export function buatAwalRentetan(ratingPemain) {
 }
 
 /**
- * Catat jawaban benar: skor bertambah, target rating naik 30.
+ * Catat jawaban benar: skor bertambah, target rating naik 30, dan rekor
+ * terbaik langsung disimpan ke perangkat begitu tercapai.
  * Mengembalikan state baru (tidak mutasi).
  */
 export function catatBenar(state) {
+  if (state?.selesai) return state;
+  const skor = (state.skor ?? 0) + 1;
+  const terbaikLama = state.terbaik ?? 0;
+  const terbaik = skor > terbaikLama ? tulisRentetanBest(skor) : Math.max(terbaikLama, bacaRentetanBest());
   return {
     ...state,
-    skor: state.skor + 1,
-    targetRating: hitungTargetRentetan(state.ratingPemain, state.skor + 1),
+    skor,
+    terbaik,
+    targetRating: hitungTargetRentetan(state.ratingPemain, skor),
   };
 }
 
 /**
- * Catat jawaban salah: rentetan berakhir (game over).
+ * Catat jawaban salah: rentetan berakhir (game over), rekor tetap terjaga.
  * Mengembalikan state baru (tidak mutasi).
  */
 export function catatSalah(state) {
   if (state.selesai) return state;
-  return { ...state, selesai: true };
+  const terbaik = (state.skor ?? 0) > (state.terbaik ?? 0)
+    ? tulisRentetanBest(state.skor)
+    : Math.max(state.terbaik ?? 0, bacaRentetanBest());
+  return { ...state, selesai: true, terbaik };
 }
 
 /**
  * Mulai ulang Rentetan: reset skor dan target, simpan terbaik jika lebih tinggi.
  * Mengembalikan state baru (tidak mutasi).
  */
-export function resetRentetan(state) {
-  const terbaik = Math.max(state.terbaik, state.skor);
-  tulisRentetanBest(terbaik);
+export function resetRentetan(state, ratingPemainBaru = state?.ratingPemain) {
+  const terbaik = tulisRentetanBest(Math.max(state?.terbaik ?? 0, state?.skor ?? 0));
   return {
     skor: 0,
     selesai: false,
     terbaik,
-    ratingPemain: state.ratingPemain,
-    targetRating: hitungTargetRentetan(state.ratingPemain, 0),
+    ratingPemain: ratingPemainBaru,
+    targetRating: hitungTargetRentetan(ratingPemainBaru, 0),
   };
 }
 
 /** Apakah latihan Rentetan sudah berakhir (salah pertama). */
 export function rentetanSelesai(state) {
-  return Boolean(state.selesai);
+  return Boolean(state?.selesai);
 }
 
 /** Rating target soal berikutnya. */
 export function targetRatingRentetan(state) {
-  return state.targetRating;
+  return state?.targetRating ?? hitungTargetRentetan(state?.ratingPemain, 0);
 }

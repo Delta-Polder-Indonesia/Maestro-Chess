@@ -68,15 +68,18 @@ export function daftarHasilBertahan(state) {
 }
 
 /**
- * Catat jawaban benar: skor bertambah, target rating naik 70.
+ * Catat jawaban benar: skor bertambah, target rating naik 70, rekor langsung tersimpan.
  * Mengembalikan state baru (tidak mutasi).
  */
 export function catatBenar(state) {
   if (state.selesai) return state;
+  const skor = state.skor + 1;
+  const terbaik = tulisBertahanBest(Math.max(state.terbaik ?? 0, skor));
   return {
     ...state,
-    skor: state.skor + 1,
-    targetRating: RATING_AWAL + (state.skor + 1) * KESULAN_TAMBAH,
+    skor,
+    terbaik,
+    targetRating: RATING_AWAL + skor * KESULAN_TAMBAH,
     hasil: [...daftarHasilBertahan(state), true],
   };
 }

@@ -95,7 +95,79 @@ test("hasil modul sama dengan pembanding independen (rumus yang sama, ditulis ul
     const acuan = glickoReferensi(awal, lawan);
     assert.equal(modul.rating, acuan.rating, `rating sama untuk ${JSON.stringify(awal)}`);
     assert.ok(Math.abs(modul.rd - acuan.rd) <= 1, `RD sama (±1): ${modul.rd} vs ${acuan.rd}`);
-    assert.ok(Math.abs(modul.vol - acuan.vol) < 0.001, `volatilitas sama: ${modul.vol} vs ${acuan.vol}`);
+    assert.ok(Math.abs(modul.vol - acuan.vol) < 1e-9, `volatilitas identik: ${modul.vol} vs ${acuan.vol}`);
+  }
+});
+
+test("contoh benchmark resmi Glickman (2012): tiga partai satu periode cocok angka rujukan", () => {
+  // Contoh dari makalah Mark E. Glickman (2012), r=1500, RD=200, σ=0.06, τ=0.5:
+  // lawan (1400, RD 30, menang), (1550, RD 100, kalah), (1700, RD 300, kalah)
+  // menghasilkan r' ≈ 1464.06 (→ 1464), RD' ≈ 151.52 (→ 152), σ' ≈ 0.05999.
+  const hasil = perbaruiPeriodeGlicko(
+    { rating: 1500, rd: 200, vol: 0.06, at: 0 },
+    [
+      { rating: 1400, rd: 30, skor: 1 },
+      { rating: 1550, rd: 100, skor: 0 },
+      { rating: 1700, rd: 300, skor: 0 },
+    ],
+    0,
+  );
+  assert.equal(hasil.rating, 1464);
+  assert.equal(hasil.rd, 152);
+  assert.equal(hasil.delta, -36);
+  assert.equal(hasil.main, 3);
+  assert.ok(hasil.vol < 0.06, "volatilitas turun sedikit sesuai contoh Glickman, bukan naik");
+  assert.ok(Math.abs(hasil.vol - 0.05999598) < 1e-6, `volatilitas presisi: ${hasil.vol}`);
+});
+
+test("konsistensi satu partai: perbaruiPeriodeGlicko identik dengan perbaruiRatingGlicko", () => {
+  const skenario = [
+    { pemain: { rating: 1200, rd: 350, vol: 0.06, at: 0 }, lawan: { rating: 1200, rd: RD_SOAL }, skor: 1 },
+    { pemain: { rating: 1200, rd: 350, vol: 0.06, at: 0 }, lawan: { rating: 1200, rd: RD_SOAL }, skor: 0 },
+    { pemain: { rating: 1500, rd: 110, vol: 0.06, at: 0 }, lawan: { rating: 1550, rd: 65 }, skor: 0.5 },
+    // Kekalahan mengejutkan pemain mapan (skor = 0): volatilitas wajib naik pada kedua fungsi.
+    { pemain: { rating: 1800, rd: 50, vol: 0.06, at: 0 }, lawan: { rating: 1200, rd: 50 }, skor: 0 },
+    { pemain: { rating: 1400, rd: 90, vol: 0.05, at: 1_000 }, lawan: { rating: 1950, rd: 140 }, skor: 1 },
+  ];
+  for (const { pemain, lawan, skor } of skenario) {
+    const tunggal = perbaruiRatingGlicko(pemain, lawan, skor, 86_400_000);
+    const periode = perbaruiPeriodeGlicko(pemain, [{ ...lawan, skor }], 86_400_000);
+    assert.equal(periode.rating, tunggal.rating);
+    assert.equal(periode.rd, tunggal.rd);
+    assert.equal(periode.delta, tunggal.delta);
+    assert.equal(periode.main, tunggal.main);
+    assert.equal(periode.at, tunggal.at);
+    assert.ok(Math.abs(periode.vol - tunggal.vol) < 1e-12, `vol identik untuk skor ${skor}: ${periode.vol} vs ${tunggal.vol}`);
+  }
+});
+
+test("multi-partai menang/seri/kalah dan masukan ekstrem bebas NaN atau Infinity", () => {
+  const campuran = perbaruiPeriodeGlicko(
+    { rating: 1600, rd: 120, vol: 0.06, at: 0 },
+    [
+      { rating: 1350, rd: 45, skor: 1 },
+      { rating: 1600, rd: 80, skor: 0.5 },
+      { rating: 1850, rd: 150, skor: 0 },
+      { rating: NaN, rd: 80, skor: 1 },
+      { rating: 1500, rd: 80, skor: NaN },
+      null,
+    ],
+    Number.NaN,
+  );
+  assert.equal(campuran.main, 3, "hanya tiga lawan sah yang dihitung");
+  for (const field of ["rating", "rd", "vol", "at", "main", "delta"]) {
+    assert.ok(Number.isFinite(campuran[field]), `field ${field} harus berhingga, dapat ${campuran[field]}`);
+  }
+  assert.ok(campuran.rd >= RD_MIN && campuran.rd <= RD_MAKS);
+  assert.ok(campuran.vol >= 0.01 && campuran.vol <= 1);
+
+  const ekstrem = perbaruiPeriodeGlicko(
+    { rating: 2600, rd: 45, vol: 0.06, at: 0 },
+    Array.from({ length: 25 }, () => ({ rating: 600, rd: 45, skor: 0 })),
+    Infinity,
+  );
+  for (const field of ["rating", "rd", "vol", "at", "main", "delta"]) {
+    assert.ok(Number.isFinite(ekstrem[field]), `ekstrem ${field} tetap berhingga`);
   }
 });
 
@@ -172,6 +244,145 @@ test("masukan rusak jatuh ke rating awal, bukan NaN", () => {
   // Hasil dari rating rusak tetap angka yang sah, bukan NaN yang merambat.
   const hasil = perbaruiRatingGlicko(null, { rating: 1200, rd: RD_SOAL }, 1, 0);
   assert.ok(Number.isFinite(hasil.rating) && Number.isFinite(hasil.rd), "hasil tetap angka sah");
+});
+
+test("regresi validasi input lawan (satu pertandingan): null, undefined, dan string kosong memakai fallback RD_SOAL/1500, bukan 0", () => {
+  const pemain = { rating: 1500, rd: 200, vol: 0.06, at: 0 };
+
+  // Acuan eksplisit dengan fallback baku (rating 1500, RD 80) dan jebakan 0 (rating 0 / RD 1).
+  const acuanRdBaku = perbaruiRatingGlicko(pemain, { rating: 1850, rd: RD_SOAL }, 1, 0);
+  const jebakanRdNol = perbaruiRatingGlicko(pemain, { rating: 1850, rd: 0 }, 1, 0);
+  assert.notEqual(acuanRdBaku.vol, jebakanRdNol.vol, "RD_SOAL (80) berbeda nyata dari RD 0→1");
+
+  for (const rdKosong of [null, undefined, "", "   "]) {
+    const hasil = perbaruiRatingGlicko(pemain, { rating: 1850, rd: rdKosong }, 1, 0);
+    assert.deepEqual(hasil, acuanRdBaku, `rd=${JSON.stringify(rdKosong)} wajib jatuh ke RD_SOAL`);
+    assert.notEqual(hasil.vol, jebakanRdNol.vol, `rd=${JSON.stringify(rdKosong)} tidak boleh dianggap 0`);
+  }
+
+  const acuanRatingBaku = perbaruiRatingGlicko(pemain, { rating: 1500, rd: 95 }, 0, 0);
+  const jebakanRatingNol = perbaruiRatingGlicko(pemain, { rating: 0, rd: 95 }, 0, 0);
+  assert.notEqual(acuanRatingBaku.rating, jebakanRatingNol.rating, "lawan 1500 berbeda jauh dari lawan 0");
+
+  for (const ratingKosong of [null, undefined, "", "   "]) {
+    const hasil = perbaruiRatingGlicko(pemain, { rating: ratingKosong, rd: 95 }, 0, 0);
+    assert.deepEqual(hasil, acuanRatingBaku, `rating=${JSON.stringify(ratingKosong)} wajib jatuh ke 1500`);
+    assert.notEqual(hasil.rating, jebakanRatingNol.rating, `rating=${JSON.stringify(ratingKosong)} tidak boleh dianggap 0`);
+  }
+
+  // RD dan rating numerik valid tetap dipakai apa adanya (termasuk string angka valid).
+  const acuanValid = perbaruiRatingGlicko(pemain, { rating: 1725, rd: 140 }, 1, 0);
+  assert.deepEqual(perbaruiRatingGlicko(pemain, { rating: "1725", rd: "140" }, 1, 0), acuanValid);
+  assert.notEqual(acuanValid.rating, perbaruiRatingGlicko(pemain, { rating: 1500, rd: 140 }, 1, 0).rating);
+  assert.notEqual(acuanValid.vol, perbaruiRatingGlicko(pemain, { rating: 1725, rd: RD_SOAL }, 1, 0).vol);
+
+  // NaN dan ±Infinity pada satu pertandingan tetap jatuh ke fallback 1500 / RD_SOAL.
+  const acuanPenuh = perbaruiRatingGlicko(pemain, { rating: 1500, rd: RD_SOAL }, 1, 0);
+  for (const takHingga of [Number.NaN, Infinity, -Infinity]) {
+    assert.deepEqual(perbaruiRatingGlicko(pemain, { rating: takHingga, rd: RD_SOAL }, 1, 0), acuanPenuh);
+    assert.deepEqual(perbaruiRatingGlicko(pemain, { rating: 1500, rd: takHingga }, 1, 0), acuanPenuh);
+  }
+});
+
+test("regresi validasi input lawan (multi-pertandingan perbaruiPeriodeGlicko): konsisten memakai fallback dan tidak menganggap kosong sebagai 0", () => {
+  const pemain = { rating: 1500, rd: 200, vol: 0.06, at: 0 };
+
+  // 1. Konsistensi penuh dengan jalur satu pertandingan untuk null, undefined, dan "".
+  for (const kosong of [null, undefined, "", "   "]) {
+    const tunggalRd = perbaruiRatingGlicko(pemain, { rating: 1850, rd: kosong }, 1, 0);
+    const periodeRd = perbaruiPeriodeGlicko(pemain, [{ rating: 1850, rd: kosong, skor: 1 }], 0);
+    assert.deepEqual(periodeRd, tunggalRd, `periode rd=${JSON.stringify(kosong)} identik dengan satu pertandingan`);
+
+    const tunggalRating = perbaruiRatingGlicko(pemain, { rating: kosong, rd: 95 }, 0, 0);
+    const periodeRating = perbaruiPeriodeGlicko(pemain, [{ rating: kosong, rd: 95, skor: 0 }], 0);
+    assert.deepEqual(periodeRating, tunggalRating, `periode rating=${JSON.stringify(kosong)} identik dengan satu pertandingan`);
+  }
+
+  // 2. Multi-pertandingan sesungguhnya: campuran rd/rating kosong harus identik dengan fallback eksplisit,
+  //    serta berbeda dari jebakan konversi 0 (rating 0 atau rd 0→1).
+  const periodeKosong = perbaruiPeriodeGlicko(
+    pemain,
+    [
+      { rating: null, rd: null, skor: 0 },
+      { rating: undefined, rd: undefined, skor: 1 },
+      { rating: "", rd: "", skor: 0 },
+      { rating: 1720, rd: 135, skor: 1 },
+    ],
+    0,
+  );
+  const periodeAcuan = perbaruiPeriodeGlicko(
+    pemain,
+    [
+      { rating: 1500, rd: RD_SOAL, skor: 0 },
+      { rating: 1500, rd: RD_SOAL, skor: 1 },
+      { rating: 1500, rd: RD_SOAL, skor: 0 },
+      { rating: 1720, rd: 135, skor: 1 },
+    ],
+    0,
+  );
+  const periodeJebakanNol = perbaruiPeriodeGlicko(
+    pemain,
+    [
+      { rating: 0, rd: 0, skor: 0 },
+      { rating: 1500, rd: RD_SOAL, skor: 1 },
+      { rating: 0, rd: 0, skor: 0 },
+      { rating: 1720, rd: 135, skor: 1 },
+    ],
+    0,
+  );
+  assert.deepEqual(periodeKosong, periodeAcuan, "multi-pertandingan memakai 1500 dan RD_SOAL pada field kosong");
+  assert.notEqual(periodeKosong.rating, periodeJebakanNol.rating, "field kosong tidak pernah diperlakukan sebagai angka 0");
+
+  // 3. NaN dan ±Infinity tetap ditangani sesuai validasi yang berlaku:
+  //    rating NaN/±Infinity atau skor kosong/NaN/±Infinity diabaikan dari daftar periode,
+  //    sedangkan rd NaN/±Infinity pada lawan berating sah memakai RD_SOAL.
+  const denganRusak = perbaruiPeriodeGlicko(
+    pemain,
+    [
+      { rating: 1650, rd: Number.NaN, skor: 1 },
+      { rating: 1400, rd: Infinity, skor: 0 },
+      { rating: Number.NaN, rd: 80, skor: 1 },
+      { rating: Infinity, rd: 80, skor: 1 },
+      { rating: -Infinity, rd: 80, skor: 0 },
+      { rating: 1500, rd: 80, skor: null },
+      { rating: 1500, rd: 80, skor: "" },
+      { rating: 1500, rd: 80, skor: Infinity },
+    ],
+    0,
+  );
+  const hanyaSah = perbaruiPeriodeGlicko(
+    pemain,
+    [
+      { rating: 1650, rd: RD_SOAL, skor: 1 },
+      { rating: 1400, rd: RD_SOAL, skor: 0 },
+    ],
+    0,
+  );
+  assert.equal(denganRusak.main, 2);
+  assert.deepEqual(denganRusak, hanyaSah);
+});
+
+test("regresi validasi ratingSah, normalkanRating, dan peluangMenangGlicko terhadap null dan string kosong", () => {
+  for (const kosong of [null, undefined, "", "   "]) {
+    assert.equal(ratingSah({ rating: kosong, rd: 80, vol: 0.06 }), false);
+    assert.equal(ratingSah({ rating: 1500, rd: kosong, vol: 0.06 }), false);
+    assert.equal(ratingSah({ rating: 1500, rd: 80, vol: kosong }), false);
+    assert.deepEqual(normalkanRating({ rating: kosong, rd: kosong, vol: kosong }), { ...RATING_AWAL });
+  }
+
+  // Cap waktu `at: null` atau `at: ""` tidak boleh berubah menjadi epoch 0.
+  assert.equal(normalkanRating({ rating: 1500, rd: 80, vol: 0.06, at: null }).at, undefined);
+  assert.equal(normalkanRating({ rating: 1500, rd: 80, vol: 0.06, at: "" }).at, undefined);
+  assert.equal(normalkanRating({ rating: 1500, rd: 80, vol: 0.06, at: 0 }).at, 0);
+
+  // peluangMenangGlicko dengan lawan kosong/NaN/Infinity memakai fallback 1500, bukan 0.
+  const pemain1500 = { rating: 1500, rd: 80, vol: 0.06 };
+  for (const lawanKosong of [null, undefined, "", "   ", Number.NaN, Infinity, -Infinity]) {
+    assert.ok(
+      Math.abs(peluangMenangGlicko(pemain1500, lawanKosong) - 0.5) < 1e-9,
+      `peluang terhadap ${JSON.stringify(lawanKosong)} wajib memakai lawan 1500`,
+    );
+  }
 });
 
 test("RD dan volatilitas yang tidak masuk akal dijepit ke rentang wajar", () => {

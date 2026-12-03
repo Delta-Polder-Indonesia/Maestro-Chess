@@ -4,13 +4,7 @@
  * << < > >>. Meninjau posisi lama mengunci papan sampai kembali ke langkah
  * terakhir (live), sama seperti menelusuri pohon langkah di papan puzzle.
  */
-function IkonNav({ arah }) {
-  const umum = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", className: "h-[15px] w-[15px]", "aria-hidden": true };
-  if (arah === "awal") return <svg {...umum}><polyline points="11 17 6 12 11 7" /><polyline points="18 17 13 12 18 7" /></svg>;
-  if (arah === "sebelum") return <svg {...umum}><polyline points="15 18 9 12 15 6" /></svg>;
-  if (arah === "berikut") return <svg {...umum}><polyline points="9 18 15 12 9 6" /></svg>;
-  return <svg {...umum}><polyline points="13 17 18 12 13 7" /><polyline points="6 17 11 12 6 7" /></svg>;
-}
+import { IkonNavigasiLangkah } from "../../../components/svg/index.js";
 
 function TombolNav({ label, arah, onClick, disabled }) {
   return (
@@ -21,7 +15,7 @@ function TombolNav({ label, arah, onClick, disabled }) {
       onClick={onClick}
       disabled={disabled}
       className="flex h-[34px] items-center justify-center rounded-borderRoundness border border-border bg-backgroundDropdown text-foreground transition-colors hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-40"
-    ><IkonNav arah={arah} /></button>
+    ><IkonNavigasiLangkah arah={arah} /></button>
   );
 }
 
@@ -42,8 +36,6 @@ export default function RiwayatLangkah({ t, jejak, tinjau, onTinjau, onNavigasi 
             {langkah.map((l, i) => {
               const idx = i + 1;
               const nomor = l.warna === "w" ? `${l.nomor}. ` : (i === 0 ? `${l.nomor}… ` : "");
-              // Struktur list asli (ul/li) dengan tombol di dalamnya: memberi
-              // role="listitem" pada <button> menimpa semantik tombol interaktif.
               return (
                 <li key={idx}>
                   <button

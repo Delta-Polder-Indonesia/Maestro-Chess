@@ -305,7 +305,8 @@ export function konfigurasiGeser(gaya) {
 /** Pengguna meminta animasi dikurangi (setelan sistem)? */
 export function kurangiGerak() {
   try {
-    return !!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    const cocokMedia = globalThis.matchMedia ?? globalThis.window?.matchMedia;
+    return !!cocokMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   } catch {
     return false;
   }

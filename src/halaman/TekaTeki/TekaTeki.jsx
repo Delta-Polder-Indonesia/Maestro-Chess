@@ -40,7 +40,6 @@ export default function TekaTeki({ onAnalisa }) {
   // Indeks jejak yang sedang ditinjau; null = posisi live (langkah terakhir).
   const [tinjau, setTinjau] = useState(null);
   const wadahPapan = useRef(null);
-  const ukuran = useUkuranPapan(wadahPapan);
 
   /*
    * Mode yang dipilih di beranda Papan menentukan rentang soal. Mode "Soal
@@ -84,16 +83,30 @@ export default function TekaTeki({ onAnalisa }) {
   const isKesalahan = modeAktif?.kunci === "kesalahan";
   const tanggalHariIni = tanggalKalenderLokal();
   // Pintu masuk Rush: pemilihan 3 menit / 5 menit / Bertahan sebelum mulai.
-  const [preGameRush, setPreGameRush] = useState(isKilat || isBertahan);
+  // Transisi di dalam keluarga Rush (3m ↔ 5m ↔ Bertahan saat klik Mulai) tidak
+  // boleh membuka ulang layar pra-Rush pada klik pertama.
+  const dalamKeluargaRush = isKilat || isBertahan;
+  const [preGameRush, setPreGameRush] = useState(dalamKeluargaRush);
+  const ukuran = useUkuranPapan(wadahPapan, !preGameRush);
   const [pilihanRush, setPilihanRush] = useState(isBertahan ? "bertahan" : prefs.durasiKilat);
   // Durasi Rush adalah preferensi fitur (`puzzleRushDurasi`), bukan state layar,
   // supaya pilihan 3/5 menit bertahan saat layar dibuka lagi.
   const durasiRush = prefs.durasiKilat;
 
   useEffect(() => {
-    setPreGameRush(isKilat || isBertahan);
-    setPilihanRush(isBertahan ? "bertahan" : prefs.durasiKilat);
-  }, [isKilat, isBertahan, prefs.durasiKilat]);
+    setPreGameRush(dalamKeluargaRush);
+  }, [dalamKeluargaRush]);
+
+  useEffect(() => {
+    if (preGameRush) {
+      setPilihanRush(isBertahan ? "bertahan" : prefs.durasiKilat);
+    }
+  }, [preGameRush, isBertahan, prefs.durasiKilat]);
+
+  useEffect(() => {
+    setTinjau(null);
+    setBukaPengaturan(false);
+  }, [prefs.mode]);
 
   const mulaiRush = useCallback(() => {
     if (pilihanRush === "bertahan") {
@@ -112,10 +125,9 @@ export default function TekaTeki({ onAnalisa }) {
     sumber: sumberEfektif,
     terpakaiTambahan,
     kunciMuat,
-    // Jendela rating melebar bertahap bila tidak ada soal pas; soal lama tetap
-    // dilewati di setiap tahap perluasan. Kilat memakai kumpulan rating yang
-    // sama (240 soal), jadi perluasan itu juga yang menjaganya tidak kosong.
-    perluasRating: isRating || isKilat || isBertahan || isRentetan,
+    // Jendela rating di sekitar ratingPemain dipakai Soal Rating dan Kilat;
+    // Bertahan & Rentetan memakai pemilih berbasis targetRating progresifnya.
+    perluasRating: isRating || isKilat,
     ratingMin: rentang.ratingMin, ratingMax: rentang.ratingMax, tema: prefs.tema,
     progresif: rentang.progresif,
     lompatCepat: prefs.lompatCepat,
@@ -130,8 +142,11 @@ export default function TekaTeki({ onAnalisa }) {
     modeSesi: modeAktif?.kunci ?? "review",
     tanggalHarian: isHarian ? tanggalHariIni : "",
     ratingPemain: rating.rating.rating,
-    // Soal yang sedang dikerjakan bertahan saat tab ditutup/dibuka ulang.
-    pulihkanSesi: true,
+    // Soal yang sedang dikerjakan bertahan saat tab ditutup/dibuka ulang
+    // untuk mode per-soal (Review, Soal Rating, Harian); mode antrean/run
+    // (Kilat, Bertahan, Rentetan, Kesalahan) dan layar pra-Rush selalu memulai
+    // run segar tanpa menimpa sesi aktif mode lain.
+    pulihkanSesi: !preGameRush && !isKilat && !isBertahan && !isRentetan && !isKesalahan,
   });
   const pilihanSumber = useMemo(() => [
     { id: "skakmat", label: t("tekaTeki.sumber.skakmat") },
@@ -146,60 +161,58 @@ export default function TekaTeki({ onAnalisa }) {
     [sesi.soal, sesi.indeks, sesi.langkahNyata, sesi.pembukaSelesai],
   );
   /*
-   * Rating hanya dicatat SEKALI untuk tiap soal, dan pada mode rating baru
-   * setelah soal benar-benar tuntas (paritas `finish()` pada Rated puzzles).
-   * Salah langkah hanya memutar bidak kembali: belum ada hasil rating sampai
-   * pemain menuntaskan jalur atau memakai solusi. Penjaga `soalTercatat`
-   * memakai id soal, bukan status, supaya meninjau riwayat atau memutar solusi
-   * tidak menghitung soal yang sama dua kali.
+   * Rating Glicko-2 hanya boleh bergerak di mode "Soal Rating" (`isRating`),
+   * tercatat SEKALI per soal setelah jalur tuntas, dan diam bila pemain memakai
+   * bantuan (petunjuk / lihat solusi). Mode non-rating (Review, Kilat, Bertahan,
+   * Rentetan, Harian, Kesalahan) terisolasi penuh dari mutasi rating pemain.
    */
   const soalTercatat = useRef(null);
+  const ratingRef = useRef(rating);
+  ratingRef.current = rating;
   // Cermin riwayat permanen. Mode rating memakainya sebagai sumber kebenaran:
   // layar yang dibuka ulang tidak boleh menggeser rating untuk soal lama.
   const attemptsRef = useRef(attempts);
   attemptsRef.current = attempts;
   useEffect(() => {
+    if (!isRating) return;
     const soal = sesi.soal;
-    if (!soal || sesi.status === STATUS_SOAL.BELUM) return;
-    // Rated puzzles merekam saat `finish`, bukan begitu langkah salah tampil.
-    // Snapback mengembalikan bidak dan status ke giliran, jadi rating masih
-    // menunggu: hanya jalur tuntas / solusi yang mengakhiri soal.
-    if (isRating && sesi.belumSelesai) return;
-    if (isRating) {
-      if (attemptsRef.current.some((entri) => entri.id === soal.id)) return;
-    } else if (soalTercatat.current === soal.id) return;
+    if (!soal || sesi.status === STATUS_SOAL.BELUM || sesi.belumSelesai) return;
+    if (soalTercatat.current === soal.id || attemptsRef.current.some((entri) => entri.id === soal.id)) return;
     soalTercatat.current = soal.id;
     // `pernahSalah` menggantikan failed=true pada usePuzzle.ts: menyelesaikan
     // jalur setelah satu kesalahan tetap dinilai gagal untuk rating.
-    const gagal = isRating && (sesi.pernahSalah || sesi.dibantu);
+    const gagal = sesi.pernahSalah || sesi.dibantu;
     const benar = sesi.status === STATUS_SOAL.BENAR && !gagal;
-    const sebelum = rating.rating.rating;
+    const sebelum = ratingRef.current.rating.rating;
     // Petunjuk / lihat solusi menandai soal terbantu dan rating tidak bergerak.
     // Kesalahan biasa TETAP berating: bila pemain salah lalu menuntaskan jalur,
     // hasilnya gagal dan rating turun (paritas failed=true pada Rated puzzles).
-    const terhitung = !isRating || !sesi.dibantu;
-    const delta = terhitung ? rating.catatHasil(soal, benar) : 0;
-    if (isRating) {
-      setAttempts((lama) => catatAttempt(lama, {
-        id: soal.id,
-        rating: soal.rating ?? null,
-        benar: terhitung ? benar : false,
-        terbantu: !terhitung,
-        ratingAfter: terhitung ? sebelum + (delta || 0) : sebelum,
-        waktu: sesi.waktu,
-        waktuTanda: Date.now(),
-        // Momen langkah salah dipakai mode Kesalahan sebagai sumber entri.
-        momen: sesi.cobaanSalah ?? null,
-      }));
-    }
-    // Objek `rating`/`sesi` berubah tiap render, jadi yang dipakai sebagai
-    // dependensi hanya field penentu hasil — bukan objeknya.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sesi.soal?.id, sesi.status, sesi.belumSelesai, sesi.pernahSalah, sesi.dibantu, sesi.cobaanSalah, isRating]);
-  // Soal baru membuka kembali pencatatan dan menyembunyikan selisih lama.
+    const terhitung = !sesi.dibantu;
+    const delta = terhitung ? ratingRef.current.catatHasil(soal, benar) : 0;
+    setAttempts((lama) => catatAttempt(lama, {
+      id: soal.id,
+      rating: soal.rating ?? null,
+      benar: terhitung ? benar : false,
+      terbantu: !terhitung,
+      ratingAfter: terhitung ? sebelum + (delta || 0) : sebelum,
+      waktu: sesi.waktu,
+      waktuTanda: Date.now(),
+      // Momen langkah salah dipakai mode Kesalahan sebagai sumber entri.
+      momen: sesi.cobaanSalah ?? null,
+    }));
+  }, [
+    isRating,
+    sesi.soal,
+    sesi.status,
+    sesi.belumSelesai,
+    sesi.pernahSalah,
+    sesi.dibantu,
+    sesi.cobaanSalah,
+    sesi.waktu,
+  ]);
+  // Soal baru menyembunyikan selisih lama.
   useEffect(() => {
-    rating.lupakanDelta();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    ratingRef.current.lupakanDelta();
   }, [sesi.soal?.id]);
   const lastIndex = Math.max(0, jejak.length - 1);
   // Setiap soal/jalur maju kembali ke tampilan live.
@@ -278,13 +291,23 @@ export default function TekaTeki({ onAnalisa }) {
                     setSertakanSeen(true);
                     setKunciMuat((n) => n + 1);
                   }}
-                  onAnalisa={() => onAnalisa?.(pgnDariSoal(sesi.soal))}
+                  onAnalisa={() => onAnalisa?.(pgnDariSoal(sesi.soal, {
+                    langkahNyata: sesi.langkahNyata,
+                    belumSelesai: sesi.belumSelesai,
+                    status: sesi.status,
+                  }))}
                 />
               ) : (
                 <>
-                  {sesi.memuat ? <p className="text-[13px] text-foregroundGrey">{t("tekaTeki.status.memuat")}</p> : null}
+                  {sesi.memuat ? (
+                    <p role="status" aria-live="polite" className="text-[13px] text-foregroundGrey">
+                      {t("tekaTeki.status.memuat")}
+                    </p>
+                  ) : null}
                   {!sesi.memuat && !sesi.soal ? (
-                    <p className="text-[13px] text-foregroundGrey">{t(`tekaTeki.status.${sesi.pesan === "gagal" ? "gagal" : "kosong"}`)}</p>
+                    <p role="status" aria-live="polite" className="text-[13px] text-foregroundGrey">
+                      {t(`tekaTeki.status.${sesi.pesan === "gagal" ? "gagal" : "kosong"}`)}
+                    </p>
                   ) : null}
                   <PanelTekaTeki
                     t={t}
@@ -300,7 +323,11 @@ export default function TekaTeki({ onAnalisa }) {
                     bukaPengaturan={bukaPengaturan}
                     onTogglePengaturan={() => setBukaPengaturan((b) => !b)}
                     pilihanSumber={pilihanSumber}
-                    onAnalisa={() => onAnalisa?.(pgnDariSoal(sesi.soal))}
+                    onAnalisa={() => onAnalisa?.(pgnDariSoal(sesi.soal, {
+                      langkahNyata: sesi.langkahNyata,
+                      belumSelesai: sesi.belumSelesai,
+                      status: sesi.status,
+                    }))}
                   />
                   {/* Bertahan, Rentetan, Harian, dan Kesalahan sengaja ringkas:
                       tanpa bilah status/riwayat/navigasi di bawah panel. */}

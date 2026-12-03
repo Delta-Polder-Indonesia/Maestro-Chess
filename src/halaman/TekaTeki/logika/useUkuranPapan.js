@@ -8,10 +8,11 @@ import { useLayoutEffect, useState } from "react";
 const MINIMUM = 320;
 const MAKSIMUM = 800;
 
-export default function useUkuranPapan(wadahRef) {
+export default function useUkuranPapan(wadahRef, aktif = true) {
   const [ukuran, setUkuran] = useState(360);
   useLayoutEffect(() => {
-    const el = wadahRef.current;
+    if (!aktif) return undefined;
+    const el = wadahRef?.current;
     if (!el || typeof el.getBoundingClientRect !== "function") return undefined;
     const ukur = () => {
       const kotak = el.getBoundingClientRect();
@@ -23,6 +24,6 @@ export default function useUkuranPapan(wadahRef) {
     const pengamat = new ResizeObserver(ukur);
     pengamat.observe(el);
     return () => pengamat.disconnect();
-  }, [wadahRef, wadahRef.current]);
+  }, [wadahRef, aktif]);
   return ukuran;
 }

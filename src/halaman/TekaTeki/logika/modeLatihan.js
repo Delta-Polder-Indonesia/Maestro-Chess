@@ -17,7 +17,7 @@
  *
  * Modul ini murni: tidak menyentuh React maupun DOM.
  */
-import { pilihSoal, rentangProgresif } from "../../../modul/tekaTeki/pemilih.js";
+import { pilihSoal, rentangProgresif, saringSoal } from "../../../modul/tekaTeki/pemilih.js";
 import { cariMode, modeSah } from "./modeTekaTeki.js";
 
 /**
@@ -127,6 +127,90 @@ export function pilihSoalRating(daftar, {
   // Semua soal sudah pernah dikerjakan: lebih baik mengulang daripada layar
   // kosong, tetapi ini terjadi hanya setelah seluruh jendela dicoba.
   return pilih(semua, seluruh);
+}
+
+/**
+ * Rentang rating nyata (`{ min, maks }`) yang benar-benar tersedia pada
+ * kumpulan soal setelah penyaringan tema. Mengembalikan `null` bila tidak ada
+ * soal berating sah, agar pemanggil tidak mengklaim rentang semu yang kosong.
+ */
+export function rentangRatingTersedia(daftar, { tema = null } = {}) {
+  const kandidat = saringSoal(daftar ?? [], { tema });
+  let min = Infinity;
+  let maks = -Infinity;
+  for (const soal of kandidat) {
+    const r = Number(soal?.rating);
+    if (!Number.isFinite(r) || r <= 0) continue;
+    if (r < min) min = r;
+    if (r > maks) maks = r;
+  }
+  return min <= maks ? { min, maks } : null;
+}
+
+/**
+ * Pilih soal berdasarkan `targetRating` progresif (dipakai Bertahan & Rentetan).
+ *
+ * Berbeda dari `pilihSoalRating` yang berpusat di `ratingPemain` statis, fungsi
+ * ini menambatkan pencarian pada `[targetRating, targetRating + lebarJendela]`
+ * di dalam batas nyata dataset (`rentangRatingTersedia`):
+ *  - bila `targetRating` di bawah rating terendah dataset (mis. target 600 pada
+ *    kolam 1001–1598), jendela dijepit secara eksplisit ke pita termudah yang
+ *    tersedia `[minData, minData + lebarJendela]`;
+ *  - bila `targetRating` melampaui batas atas dataset, jendela dijepit ke pita
+ *    tersulit yang tersedia `[maksData - lebarJendela, maksData]`;
+ *  - bila pita utama kehabisan soal segar, jendela dilebarkan bertahap di dalam
+ *    batas dataset sebelum akhirnya mengizinkan pengulangan soal pada pita target.
+ */
+export function pilihSoalTarget(daftar, {
+  targetRating, lebarJendela = 100, terpakai = [], tema = null, acak = Math.random,
+} = {}) {
+  const semua = saringSoal(daftar ?? [], { tema }).filter(
+    (soal) => Number.isFinite(Number(soal?.rating)) && Number(soal.rating) > 0,
+  );
+  const batasData = rentangRatingTersedia(semua);
+  if (!batasData) return null;
+
+  const lebar = Number.isFinite(Number(lebarJendela)) && Number(lebarJendela) >= 0
+    ? Math.round(Number(lebarJendela))
+    : 100;
+  const angkaTarget = Number(targetRating);
+  const target = Number.isFinite(angkaTarget) && angkaTarget > 0
+    ? Math.round(angkaTarget)
+    : batasData.min;
+
+  let bawah;
+  let atas;
+  if (target <= batasData.min) {
+    bawah = batasData.min;
+    atas = Math.min(batasData.maks, batasData.min + lebar);
+  } else if (target >= batasData.maks - lebar) {
+    atas = batasData.maks;
+    bawah = Math.max(batasData.min, batasData.maks - lebar);
+  } else {
+    bawah = target;
+    atas = target + lebar;
+  }
+
+  const sudah = new Set(terpakai);
+  const segar = semua.filter((soal) => !sudah.has(soal.id));
+  const perluasan = [0, 75, 150, 300, null];
+
+  const cariDiKolam = (kolam) => {
+    if (!kolam.length) return null;
+    for (const tambah of perluasan) {
+      const jendela = tambah === null
+        ? { ratingMin: batasData.min, ratingMax: batasData.maks }
+        : {
+          ratingMin: Math.max(batasData.min, bawah - tambah),
+          ratingMax: Math.min(batasData.maks, atas + tambah),
+        };
+      const dipilih = pilihSoal(kolam, { ...jendela, acak });
+      if (dipilih) return dipilih;
+    }
+    return null;
+  };
+
+  return cariDiKolam(segar) ?? cariDiKolam(semua);
 }
 
 /**
