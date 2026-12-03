@@ -955,7 +955,9 @@ test("a PGN handoff keeps the saved tabs and opens a fresh one", async (t) => {
   assert.equal(navigasi.tab.perluPulih, false);
   assert.equal(navigasi.tab.daftar.length, 2);
   assert.equal(navigasi.tab.daftar[0].id, "tab:lama");
-  assert.equal(navigasi.tab.daftar[0].tampilan, "akun");
+  // Akun bukan identitas tab: tab lama tetap tab Papan, layar Akun diingat terpisah.
+  assert.equal(navigasi.tab.daftar[0].tampilan, "papan");
+  assert.equal(navigasi.tab.daftar[0].layarSamping, "akun");
   assert.notEqual(navigasi.tab.aktifId, "tab:lama");
   assert.equal(navigasi.tab.daftar[1].tampilan, "papan");
   await act(async () => { renderer.unmount(); await store.tungguTulis(); });
@@ -1027,6 +1029,45 @@ test("sidebar screens preserve and return to the selected report tab without rel
     assert.equal(navigasi.gameRenders, renderAwal);
     assert.equal(navigasi.gameMounts, 1);
   }
+  await act(async () => { renderer.unmount(); await store.tungguTulis(); });
+});
+
+test("opening a sidebar screen keeps a Teka-Teki tab's identity and its mode", async (t) => {
+  pasangDocument(t);
+  const nilai = pasangSession(t, { versi: 1, aktifId: "tab:soal", daftar: [
+    { id: "tab:soal", tampilan: "papan", modeTekaTeki: "rating" },
+  ] });
+  const store = buatPenyimpananPekerjaan(adapterMemori());
+  const navigasi = {};
+  let renderer;
+  await act(async () => { renderer = TestRenderer.create(React.createElement(siapkanAreaKerja(store, navigasi))); await flush(); });
+  await act(async () => { navigasi.papan.onTekaTeki(); await flush(); });
+  assert.equal(navigasi.tampilan, "teka-teki");
+  assert.equal(navigasi.tab.daftar[0].tampilan, "teka-teki");
+  assert.equal(navigasi.tab.daftar[0].modeTekaTeki, "rating");
+
+  // Akun, Database, Engine, dan Pengaturan tampil di luar sistem tab: tab tetap
+  // memegang fitur Papan yang sama (Soal Rating), hanya layarnya yang berganti.
+  for (const layar of ["akun", "database", "engine", "pengaturan"]) {
+    await act(async () => { navigasi.setTampilan(layar); await flush(); });
+    assert.equal(navigasi.tampilan, layar);
+    assert.equal(navigasi.tab.daftar[0].tampilan, "teka-teki", `${layar} bukan identitas tab`);
+    assert.equal(navigasi.tab.daftar[0].tampilanPapan, "teka-teki");
+    assert.equal(navigasi.tab.daftar[0].modeTekaTeki, "rating");
+    const tersimpan = JSON.parse(nilai.get(modelTab.KUNCI_SESI_TAB)).daftar[0];
+    assert.equal(tersimpan.tampilan, "teka-teki");
+    assert.equal(tersimpan.layarSamping, layar);
+    assert.equal(tersimpan.modeTekaTeki, "rating");
+  }
+
+  // Kembali ke Papan membuka Teka-Teki dengan mode yang sama, di tab yang sama.
+  await act(async () => { await navigasi.tab.bukaPapan(); await flush(); });
+  assert.equal(navigasi.tampilan, "teka-teki");
+  assert.equal(navigasi.tab.aktifId, "tab:soal");
+  assert.equal(navigasi.tabBar.tampilanAktif, "teka-teki");
+  assert.equal(navigasi.tab.daftar[0].tampilan, "teka-teki");
+  assert.equal(navigasi.tab.daftar[0].layarSamping, null);
+  assert.equal(navigasi.tab.daftar[0].modeTekaTeki, "rating");
   await act(async () => { renderer.unmount(); await store.tungguTulis(); });
 });
 

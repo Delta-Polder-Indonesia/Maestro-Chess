@@ -56,7 +56,13 @@ export function kunciJudulTab(fitur, mode) {
 // Engine, dan Wawasan. Menu bilah samping (Akun/Database/Engine/Pengaturan)
 // sengaja tidak dicatat. Kartu papan yang belum tersedia (Main Catur, Papan
 // Analisis, Repertoar Baru) belum punya layar sehingga belum bisa dikunjungi.
-const FITUR_DICATAT = Object.freeze(["bermain", "impor", "teka-teki", "deteksi-engine", "wawasan"]);
+/**
+ * Fitur yang menjadi isi ruang kerja tab Papan. Akun, Database, Engine, dan
+ * Pengaturan sengaja tidak termasuk: layar itu bukan identitas tab.
+ */
+export const FITUR_PAPAN = Object.freeze(["bermain", "impor", "teka-teki", "deteksi-engine", "wawasan"]);
+
+const FITUR_DICATAT = FITUR_PAPAN;
 
 function targetSah(fitur, id) {
   return typeof id === "string" && (

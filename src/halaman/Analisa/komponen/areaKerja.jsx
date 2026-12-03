@@ -89,6 +89,17 @@ const LayarTekaTeki = lazy(() => import("../../TekaTeki/TekaTeki.jsx"));
  * melihat tab fitur yang sedang dibuka. Menu bilah samping (Akun/Database/
  * Engine/Pengaturan) bukan fitur Papan, jadi tetap tanpa bilah tab.
  */
+/**
+ * Layar nav samping tampil di luar sistem tab: tidak punya judul tab dan tidak
+ * boleh menjadi identitas tab Papan yang sedang dipakai.
+ */
+const LAYAR_NAV_SAMPING = [
+  TAMPILAN_ANALISA.AKUN,
+  TAMPILAN_ANALISA.BASIS_DATA,
+  TAMPILAN_ANALISA.ENGINE,
+  TAMPILAN_ANALISA.PENGATURAN,
+];
+
 function tampilkanBilahTab(tampilan) {
   return [
     TAMPILAN_ANALISA.PAPAN,
@@ -268,6 +279,12 @@ function LapisanLayar({
       try {
         await pekerjaan.init();
         if (!masihDipilih()) return;
+        // Muat ulang tidak memindahkan pengguna dari layar nav samping yang
+        // sedang dibukanya; tab tetap menyimpan fitur Papan sebagai identitas.
+        if (target?.layarSamping && LAYAR_NAV_SAMPING.includes(target.layarSamping)) {
+          setTampilan(target.layarSamping);
+          return;
+        }
         if (target?.tampilan === TAMPILAN_ANALISA.BERMAIN && target.laporanId) {
           const keadaan = pekerjaan.snapshot();
           const metadata = keadaan.daftar.find((item) => item.jenis === "laporan" && item.id === target.laporanId);
@@ -496,9 +513,12 @@ function LapisanLayar({
       minta({ jenis: "buka", item: { jenis: "draf", id: target.drafId }, tabTujuan: id, hapusId });
     } else {
       if (hapusId) panelTerpasangRef.current.delete(hapusId);
-      peralihanTabRef.current = { aktifId: id, tampilan: target.tampilan };
+      // Layar nav samping yang sedang dibuka tab itu ikut dipulihkan, tanpa
+      // mengubah fitur Papan yang menjadi identitas tab.
+      const layar = target.layarSamping ?? target.tampilan;
+      peralihanTabRef.current = { aktifId: id, tampilan: layar };
       aktifkan(id, hapusId);
-      setTampilan(target.tampilan);
+      setTampilan(layar);
     }
   }
 
@@ -541,6 +561,16 @@ function LapisanLayar({
       return undefined;
     }
     if (aktif?.tampilanPapan === TAMPILAN_ANALISA.BERMAIN) return bukaLaporanAktif();
+    // Kembali dari Akun/Database/Engine/Pengaturan: buka lagi fitur Papan
+    // terakhir tab ini (Soal Rating, Impor, Wawasan, …), bukan beranda kosong.
+    // Beranda tetap terbuka bila pengguna menekan Papan dari dalam fitur Papan.
+    if (LAYAR_NAV_SAMPING.includes(tampilanRef.current) && aktif?.tampilanPapan) {
+      if (aktif.tampilanPapan === TAMPILAN_ANALISA.IMPOR) return keImpor();
+      if (aktif.tampilanPapan !== TAMPILAN_ANALISA.PAPAN) {
+        setTampilan(aktif.tampilanPapan);
+        return undefined;
+      }
+    }
     setTampilan(TAMPILAN_ANALISA.PAPAN);
     return undefined;
   };
@@ -562,8 +592,10 @@ function LapisanLayar({
 
   const wadahDialog = typeof document === "undefined" ? undefined : document.querySelector(".analisa-root") ?? undefined;
   // Saat memulihkan sesi, layar awal masih Papan meski tab tersimpan mungkin
-  // menunjuk fitur. Ikuti tujuan tersimpan agar bilah tidak sempat berkedip.
-  const layarBilah = perluPulih ? daftarTab.find((tab) => tab.id === aktifId)?.tampilan ?? tampilan : tampilan;
+  // menunjuk fitur atau layar nav samping. Ikuti tujuan tersimpan agar bilah
+  // tidak sempat berkedip sebelum pemulihan selesai.
+  const tabTersimpan = perluPulih ? daftarTab.find((tab) => tab.id === aktifId) : null;
+  const layarBilah = tabTersimpan ? tabTersimpan.layarSamping ?? tabTersimpan.tampilan : tampilan;
   const tabTerlihat = tampilkanBilahTab(layarBilah);
   return (
     <main className="flex min-h-0 min-w-0 w-full flex-1 flex-col">

@@ -325,7 +325,7 @@ Bagian ini mencatat kondisi yang terverifikasi saat skill dibuat. Ini **bukan** 
 
 **Sudah sesuai standar dan harus dipertahankan:** bilah tab hanya tampil untuk fitur Papan. `tampilkanBilahTab` di `areaKerja.jsx` mengizinkan PAPAN, BERMAIN, IMPOR, TEKA_TEKI, DETEKSI_ENGINE, dan WAWASAN; Akun, Database, Engine, dan Pengaturan tidak termasuk. Tes yang mengunci perilaku ini di `tests/analisa-tab-bar.test.mjs` dan `tests/analisa-riwayat-navigasi.test.mjs` **benar** dan jangan diubah hanya karena bilah tab tersembunyi di nav samping.
 
-GAP-1, GAP-2, dan GAP-3 sudah dikerjakan (mode Teka-Teki per tab, judul tab per mode, dan tab berlayar tak dikenal tetap dipulihkan sebagai tab Papan). Tiga celah lain di bawah masih menyimpang dari standar. Setiap celah memakai urutan yang sama: **gejala → bukti → dampak → rujukan standar**, agar mudah dibandingkan dengan temuan audit.
+GAP-1, GAP-2, GAP-3, dan GAP-4 sudah dikerjakan (mode Teka-Teki per tab, judul tab per mode, tab berlayar tak dikenal tetap dipulihkan sebagai tab Papan, dan layar nav samping tidak lagi menimpa identitas tab). Dua catatan lain di bawah masih terbuka. Setiap celah memakai urutan yang sama: **gejala → bukti → dampak → rujukan standar**, agar mudah dibandingkan dengan temuan audit.
 
 ### GAP-1 — Semua mode Teka-Teki memakai satu judul (P2) — **selesai**
 
@@ -344,16 +344,16 @@ GAP-1, GAP-2, dan GAP-3 sudah dikerjakan (mode Teka-Teki per tab, judul tab per 
 ### GAP-3 — Pemulihan sesi membuang tab dengan layar tak dikenal (P1) — **selesai**
 
 - **Dulu:** `bacaSesiTab` di `tabKerja.js` melewati entri yang `tampilan`-nya bukan `papan` dan bukan kunci `KUNCI_FITUR`, sehingga satu entri rusak mengurangi jumlah tab.
-- **Sekarang:** `layarDikenal()` hanya menyaring layar yang tidak dikenal, bukan tabnya; layar itu dikembalikan ke Papan dan penunjuk `laporanId`/`drafId` yang sah tetap dipertahankan.
+- **Sekarang:** `bacaSesiTab()` hanya menyaring entri tanpa identitas, bukan tab karena layarnya; layar tak dikenal dikembalikan ke Papan dan penunjuk `laporanId`/`drafId` yang sah tetap dipertahankan.
 - **Bukti uji:** `tests/analisa-tab-kerja.test.mjs` (skenario TAB-16: layar asing dan `tampilan` bukan teks tetap menjadi tab Papan) dan `tests/analisa-sesi-model-karakterisasi.test.mjs`.
 - **Rujukan:** §6 aturan 3.
 
-### GAP-4 — Layar nav samping menimpa identitas tab (P2)
+### GAP-4 — Layar nav samping menimpa identitas tab (P2) — **selesai**
 
-- **Gejala:** tab Soal Rating bisa berubah menjadi **New Tab** setelah pengguna membuka Pengaturan lalu kembali ke Papan.
-- **Bukti:** efek `catat` di `areaKerja.jsx` menulis `tampilan` pada tab aktif untuk setiap perubahan layar, termasuk Akun, Database, Engine, dan Pengaturan. `KUNCI_FITUR` di `riwayatFitur.js` juga memuat `akun`, `database`, `engine`, dan `pengaturan`, sehingga `bacaSesiTab` menerima layar nav samping sebagai `tampilan` tab yang sah. `tujuanPapan` di `tabKerja.js` hanya memulihkan `papan` dan `bermain`, jadi fitur Papan lain (Teka-Teki, Impor, Wawasan, Deteksi Engine) kembali ke beranda.
-- **Dampak:** identitas tab Papan tertimpa layar yang bukan bagian ruang kerja tab.
-- **Catatan:** jalur **Report Analisa** sudah ditangani — `bukaLaporanAktif` memanggil `kePapan()` bila `laporanId` sama dengan `data.pekerjaanId`, sehingga laporan tidak dimuat ulang. Verifikasi juga bahwa `laporanId` tidak berubah saat membuka nav samping.
+- **Dulu:** efek `catat` di `areaKerja.jsx` menulis `tampilan` tab aktif untuk setiap perubahan layar, termasuk Akun, Database, Engine, dan Pengaturan, sehingga tab Soal Rating berubah menjadi **New Tab** setelah pengguna kembali ke Papan. `tujuanPapan` juga hanya mengenali `papan` dan `bermain`, jadi Teka-Teki, Impor, Wawasan, dan Deteksi Engine kembali ke beranda.
+- **Sekarang:** `FITUR_PAPAN` di `riwayatFitur.js` memisahkan fitur Papan dari layar nav samping. `perbaruiTab` di `tabKerja.js` tidak lagi memakai layar nav samping sebagai `tampilan` (identitas); layar itu hanya dicatat di field `layarSamping` milik tab, yang dipakai `areaKerja.jsx` saat memilih tab, memulihkan sesi, dan menentukan visibilitas bilah. `bacaSesiTab` mengembalikan sesi lama berlayar samping ke tujuan Papan terakhirnya, dan `bukaRuangPapanRef` membuka lagi fitur Papan tab itu (termasuk Impor lewat `keImpor`) ketika pengguna menekan Papan dari nav samping.
+- **Dampak yang dijaga:** `laporanId`/`drafId`/`modeTekaTeki` tidak berubah, laporan tidak dimuat ulang (`bukaLaporanAktif` tetap memakai `kePapan()` bila `data.pekerjaanId` sama), dan muat ulang saat Pengaturan terbuka tetap menampilkan Pengaturan.
+- **Bukti uji:** `tests/analisa-tab-kerja.test.mjs` (layar samping tidak mengubah identitas, sesi lama dinormalkan), `tests/analisa-sesi-model-karakterisasi.test.mjs`, dan `tests/analisa-riwayat-navigasi.test.mjs` (skenario TAB-03/TAB-04: buka Teka-Teki, buka Akun/Database/Engine/Pengaturan, kembali ke Papan → Teka-Teki mode yang sama di tab yang sama).
 - **Rujukan:** §3, §4, §6 aturan 4.
 
 ### GAP-5 — Label "Deteksi engine" berbeda kapitalisasi (P3)

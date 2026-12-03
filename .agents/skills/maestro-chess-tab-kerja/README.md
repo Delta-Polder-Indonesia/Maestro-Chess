@@ -37,9 +37,11 @@ Sudah sesuai standar juga: judul tab mengikuti mode Teka-Teki dan mode itu disim
 
 Sudah sesuai standar juga: tab dengan layar tersimpan yang tidak dikenal tidak dibuang; tab itu dipulihkan sebagai tab Papan.
 
+Sudah sesuai standar juga: membuka Akun, Database, Engine, atau Pengaturan tidak mengubah identitas tab. Fitur Papan terakhir tetap tersimpan (field `layarSamping` hanya mencatat layar yang sedang dilihat), dan menekan Papan dari nav samping membuka lagi fitur itu — bukan New Tab.
+
 Belum diterapkan:
 
-- tab Papan yang membuka nav samping belum tentu kembali ke fiturnya (masih bisa berubah menjadi New Tab).
+- GAP-5 (kapitalisasi label "Deteksi engine") dan GAP-6 (pengujian sinkronisasi judul) di [§10](references/standar-perilaku-tab-kerja.md#10-celah-yang-harus-diperiksa-saat-audit).
 
 Daftar beserta bukti kodenya ada di [Standar Perilaku Tab Kerja §10](references/standar-perilaku-tab-kerja.md#10-celah-yang-harus-diperiksa-saat-audit). Perilaku yang belum diterapkan **bukan** pengecualian yang disetujui; jangan memasukkannya ke tabel pengecualian.
 
