@@ -391,7 +391,7 @@ export const analisa = {
       baruKonfirmasi: "Sure? Press again",
       akun: "Accounts",
       engine: "Engine",
-      deteksiEngine: "Engine detection",
+      deteksiEngine: "Engine Detection",
       wawasan: "Insights",
       database: "Database",
       impor: "Import game",
@@ -586,7 +586,7 @@ export const analisa = {
 
     },
     antiCheat: {
-      judul: "Engine detection",
+      judul: "Engine Detection",
       skor: "Suspicion score",
       tingkat: "Level",
       level: {

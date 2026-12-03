@@ -337,8 +337,10 @@ tombol gigi di kepala panel membuka panel pengaturan (pola En Croissant).
   tengah soal; dialog promosi ditutup saat posisi berganti/papan terkunci.
 - **Pintu masuk mode** (selesai): kartu mode di beranda Papan sudah hidup untuk
   `review`, `rating`, `kilat`, `bertahan`, `rentetan`, `harian`, dan `kesalahan`. Kunci mode
-  ikut dikirim saat kartu diklik, diingat di preferensi fitur (`puzzleMode`,
-  divalidasi `modeSah`), dan dibaca layar untuk menentukan sifat sesi. Mode
+  ikut dikirim saat kartu diklik, disimpan pada tab kerja (`modeTekaTeki`, §7
+  standar tab), dan dibaca layar untuk menentukan sifat sesi. Preferensi fitur
+  (`puzzleMode`, divalidasi `modeSah`) kini hanya nilai awal tab baru, sehingga
+  dua tab bisa membuka mode berbeda tanpa saling menimpa. Mode
   `rating` memakai jendela ±150 di sekitar rating pemain
   (`logika/modeLatihan.js`), digeser utuh saat menabrak batas dan dijepit ke
   `RATING_SOAL_TERTINGGI` agar pemain berating sangat tinggi tetap mendapat

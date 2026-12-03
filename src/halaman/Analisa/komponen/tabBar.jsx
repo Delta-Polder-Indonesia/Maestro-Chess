@@ -1,7 +1,7 @@
 import { Plus, X } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import { useI18n } from "../../../lib/i18n.jsx";
-import { KUNCI_FITUR } from "../../../modul/pekerjaan/index.js";
+import { kunciJudulTab } from "../../../modul/pekerjaan/index.js";
 
 function tampilkanTabAktif(daftar) {
   const tombol = daftar?.querySelector('[aria-selected="true"]');
@@ -56,7 +56,8 @@ export default function TabBar({ daftar, aktifId, sibuk, tampilanAktif, onPilih,
   function namaTab(tab) {
     const fitur = fiturTab(tab);
     if (fitur === "papan") return t("analisa.tabKerja.baru");
-    return t(KUNCI_FITUR[fitur]);
+    // Teka-Teki memakai nama mode yang benar-benar dibuka tab itu.
+    return t(kunciJudulTab(fitur, tab.modeTekaTeki));
   }
 
   function tekanPanah(e) {

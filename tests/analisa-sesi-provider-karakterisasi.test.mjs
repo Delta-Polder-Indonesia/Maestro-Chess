@@ -3,7 +3,9 @@ import test from "node:test";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import TestRenderer from "react-test-renderer";
-import { ID_DRAF_IMPOR, KUNCI_FITUR } from "../src/modul/pekerjaan/index.js";
+import {
+  ID_DRAF_IMPOR, KUNCI_FITUR, MODE_TEKA_TEKI_BAWAAN, modeTekaTekiSah,
+} from "../src/modul/pekerjaan/index.js";
 import { KUNCI_PGN_TITIPAN } from "../src/lib/titipanAnalisa.js";
 import { KUNCI_SESI_TAB } from "../src/halaman/Analisa/tabKerja.js";
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
@@ -46,7 +48,8 @@ function siapkanProvider(tes, store = storePalsu()) {
   let nomorDraf = 0;
   const muat = buatPemuatJsx({
     "src/modul/pekerjaan/index.js": {
-      ID_DRAF_IMPOR, KUNCI_FITUR, pekerjaan: store, buatIdDrafImpor: () => `draf:generated-${++nomorDraf}`,
+      ID_DRAF_IMPOR, KUNCI_FITUR, MODE_TEKA_TEKI_BAWAAN, modeTekaTekiSah,
+      pekerjaan: store, buatIdDrafImpor: () => `draf:generated-${++nomorDraf}`,
     },
   });
   const api = muat("src/halaman/Analisa/konteks/tabKerja.jsx");

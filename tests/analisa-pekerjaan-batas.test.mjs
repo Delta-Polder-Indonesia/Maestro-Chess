@@ -29,7 +29,10 @@ const expected = {
     "snapshotLaporanAman", "sumberPekerjaan",
   ],
   manajerLaporan: ["buatManajerLaporan"],
-  riwayatFitur: ["KUNCI_FITUR", "catatFitur", "daftarRiwayat"],
+  riwayatFitur: [
+    "KUNCI_FITUR", "KUNCI_MODE_TEKA_TEKI", "MODE_TEKA_TEKI_BAWAAN", "catatFitur", "daftarRiwayat",
+    "kunciJudulTab", "modeTekaTekiSah",
+  ],
   usePekerjaan: ["usePekerjaan"],
 };
 
