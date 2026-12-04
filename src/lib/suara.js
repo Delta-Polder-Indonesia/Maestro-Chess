@@ -75,6 +75,14 @@ const VOLUME_UTAMA = 0.7;
 // oleh layar Pengaturan Analisa lewat `aturVolumePengguna`; balancing relatif
 // tiap bunyi (VOLUME) tetap dipertahankan karena hanya dikalikan, bukan diganti.
 let VOLUME_PENGGUNA = 1;
+let SUARA_AKTIF = true;
+let generasiPemutaran = 0;
+
+/** Membatalkan pemutaran tertunda saat suara dinonaktifkan. */
+export function aturSuaraAktif(aktif) {
+  if (SUARA_AKTIF && !aktif) generasiPemutaran++;
+  SUARA_AKTIF = Boolean(aktif);
+}
 
 /** Setel master volume pengguna (0..1). Nilai di luar rentang dijepit. */
 export function aturVolumePengguna(nilai) {
@@ -121,6 +129,7 @@ const PETA_KLASIK = {
   [SUARA.selesai]: "game",
 };
 let KOLEKSI_PENGGUNA = "standard";
+let generasiKoleksi = 0;
 
 /**
  * Setel koleksi suara aktif. Nilai tak dikenal jatuh ke "standard". Saat
@@ -131,6 +140,7 @@ export function aturKoleksiPengguna(nilai) {
   const baru = KOLEKSI_TERSEDIA.has(nilai) ? nilai : "standard";
   if (baru === KOLEKSI_PENGGUNA) return;
   KOLEKSI_PENGGUNA = baru;
+  generasiKoleksi++;
   byteCache.clear();
   bufferCache.clear();
   elemenCache.clear();
@@ -217,13 +227,14 @@ function pasangHangatAudio() {
  */
 function unduh(nama) {
   if (!byteCache.has(nama)) {
+    const generasi = generasiKoleksi;
     const janji = fetch(alamat(nama))
       .then((res) => (res.ok ? res.arrayBuffer() : null))
       .catch(() => null);
     byteCache.set(
       nama,
       janji.then((data) => {
-        if (!data) byteCache.delete(nama);
+        if (!data && generasi === generasiKoleksi) byteCache.delete(nama);
         return data;
       })
     );
@@ -239,19 +250,22 @@ function muat(nama) {
   const tersimpan = bufferCache.get(nama);
   if (tersimpan) return tersimpan;
 
+  const generasi = generasiKoleksi;
   const janji = unduh(nama)
     .then((data) => {
       if (!data) throw new Error(`suara ${nama}: unduhan kosong`);
       return audio.decodeAudioData(data);
     })
     .then((buffer) => {
-      bufferCache.set(nama, buffer);
+      if (generasi === generasiKoleksi) bufferCache.set(nama, buffer);
       return buffer;
     })
     .catch(() => {
       // Gagal unduh/decode: jangan cache kegagalan selamanya, cukup diamkan.
-      bufferCache.delete(nama);
-      byteCache.delete(nama);
+      if (generasi === generasiKoleksi) {
+        bufferCache.delete(nama);
+        byteCache.delete(nama);
+      }
       return null;
     });
 
@@ -302,28 +316,27 @@ function bunyikanElemen(nama, volume) {
  * termuat, ia dimuat dulu lalu dibunyikan (hanya kali pertama yang telat).
  */
 export function mainkanSuara(nama, { volume } = {}) {
-  if (!nama || typeof window === "undefined") return;
-  const keras = (volume ?? VOLUME[nama] ?? 1) * VOLUME_UTAMA * VOLUME_PENGGUNA;
-
+  if (!nama || typeof window === "undefined" || !SUARA_AKTIF) return;
+  const generasi = generasiPemutaran;
+  const koleksi = generasiKoleksi;
+  const putar = (buffer, fallback = false) => {
+    if (!SUARA_AKTIF || generasi !== generasiPemutaran || koleksi !== generasiKoleksi) return;
+    const keras = (volume ?? VOLUME[nama] ?? 1) * VOLUME_UTAMA * VOLUME_PENGGUNA;
+    if (keras <= 0) return;
+    try {
+      if (fallback) bunyikanElemen(nama, keras);
+      else bunyikan(buffer, keras);
+    } catch { /* audio tidak boleh mengganggu papan */ }
+  };
   const audio = konteksAudio();
-  if (!audio) {
-    bunyikanElemen(nama, keras);
-    return;
-  }
-
+  if (!audio) { putar(null, true); return; }
   const hasil = muat(nama);
-  if (!hasil) {
-    bunyikanElemen(nama, keras);
-    return;
-  }
+  if (!hasil) { putar(null, true); return; }
   if (typeof hasil.then === "function") {
-    hasil.then((buffer) => {
-      if (buffer) bunyikan(buffer, keras);
-      else bunyikanElemen(nama, keras);
-    });
+    hasil.then((buffer) => putar(buffer, !buffer));
     return;
   }
-  bunyikan(hasil, keras);
+  putar(hasil);
 }
 
 /**
@@ -349,18 +362,18 @@ export function panaskanSuara(daftar = INTI) {
  * @param {{lawan?: boolean}} opsi `lawan: true` bila langkah dijalankan
  *        komputer/solusi, bukan oleh pengguna.
  */
-export function suaraLangkah(pindah, game, { lawan = false } = {}) {
+export function suaraLangkah(pindah, game, { lawan = false, akhir = false } = {}) {
   if (!pindah) return SUARA.ilegal;
   const flags = pindah.flags || "";
   try {
-    if (game?.isCheckmate?.()) return SUARA.selesai;
+    if (akhir || game?.isCheckmate?.()) return SUARA.selesai;
     if (game?.isGameOver?.()) return SUARA.remis;
     if (game?.isCheck?.()) return SUARA.skak;
   } catch {
     /* posisi tidak dapat dibaca — pakai bunyi langkah biasa */
   }
-  if (flags.includes("k") || flags.includes("q")) return SUARA.rokade;
-  if (flags.includes("p")) return SUARA.promosi;
+  if (flags.includes("p") || pindah.promotion || /=([QRBN])/.test(pindah.san || "")) return SUARA.promosi;
+  if (flags.includes("k") || flags.includes("q") || pindah.castle) return SUARA.rokade;
   if (flags.includes("c") || flags.includes("e") || pindah.captured) return SUARA.makan;
   return lawan ? SUARA.langkahLawan : SUARA.langkahSendiri;
 }

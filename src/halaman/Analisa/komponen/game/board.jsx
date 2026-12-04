@@ -2,7 +2,6 @@
 import { deformatSquare, formatSquare } from "../../mesin/engine.js";
 import { memo, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BISHOP, BLACK, Chess, KING, KNIGHT, PAWN, QUEEN, ROOK, WHITE } from "chess.js";
-import { buatSuara } from "../suaraPapan.js";
 import { ConfigContext, boardThemes } from "../../../../modul/sesi/preferensi.js";
 import PieceSVG from "../svg/piece.jsx";
 import RatingSVG from "../svg/rating.jsx";
@@ -12,7 +11,7 @@ import { berkasPublik } from "../../../../lib/asets.js";
 // Kecepatan luncuran bidak: SATU sumber untuk semua papan (lihat penjelasan
 // panjang di animasiBidak.js). Nilai isepic-chess-ui: 300 ms, kurva `ease`.
 import { GESER_ISEPIC } from "../../../TekaTeki/papan/animasiBidak.js";
-import { aturVolumePengguna, aturKoleksiPengguna } from "../../../../lib/suara.js";
+import { aturVolumePengguna, aturKoleksiPengguna, aturSuaraAktif, mainkanSuara, suaraLangkah } from "../../../../lib/suara.js";
 // Kecepatan animasi bidak (adopsi En Croissant: fast/normal/slow). "normal"
 // memakai durasi isepic-chess-ui semula; sakelar animateMoves tetap menjadi
 // sakelar nyala/mati terpisah sehingga perilaku bawaan tidak berubah.
@@ -44,13 +43,6 @@ const PIECES_VALUES = {
    dependensi efek animasi harus identik antar-render agar luncuran tidak
    di-restart oleh render yang tidak berkaitan. */
 const KOSONG_TANPA_GESER = Object.freeze([]);
-/* Bunyi papan memakai Web Audio dan MP3 Lichess (lihat ../suaraPapan.js). */
-const moveSelfSound = buatSuara("move-self");
-const moveOpponentSound = buatSuara("move-opponent");
-const moveCheckSound = buatSuara("move-check");
-const gameEndSound = buatSuara("game-end");
-const captureSound = buatSuara("capture");
-const castleSound = buatSuara("castle");
 
 function isEven(num) {
   return num % 2 === 0;
@@ -517,14 +509,6 @@ function Board(props) {
   const soundCaptureInstance = forward ? capture : nextCapture;
   const soundCastleInstance = forward ? castle : nextCastle;
   const selfTurn = !(soundChessInstance.turn() === "w" ? white : !white);
-  const skakSekarang = (() => {
-    try {
-      return soundChessInstance.isCheck();
-    } catch (error) {
-      console.error("Gagal memeriksa skak pada papan:", error);
-      return false;
-    }
-  })();
   useEffect(() => {
     if (drag.is) return;
     if (!drag.id) return;
@@ -547,7 +531,7 @@ function Board(props) {
       return;
     }
     /* "Satu perubahan posisi = satu bunyi." Gerakannya cukup `fen`: semua
-     * turunan di bawah (selfTurn, skakSekarang, capture/castle, gameEnded)
+     * turunan di bawah (selfTurn, capture/castle, gameEnded)
      * berubah BERSAMAAN dengan fen saat transisi langkah. Kunci posisi
      * mencegah bunyi terulang ketika render lain mengubah turunan itu tanpa
      * ganti posisi — membalik orientasi papan (selfTurn ikut berubah),
@@ -560,25 +544,16 @@ function Board(props) {
     const posisiPertama = kunciSuaraRef.current === null;
     kunciSuaraRef.current = fen;
     if (posisiPertama || !boardSoundsRef.current) return;
-    if (soundCastleInstance) {
-      castleSound.play();
-    } else if (soundCaptureInstance) {
-      captureSound.play();
-    } else if (skakSekarang) {
-      moveCheckSound.play();
-    } else {
-      if (selfTurn) {
-        moveSelfSound.play();
-      } else {
-        moveOpponentSound.play();
-      }
-    }
-    if (gameEnded) {
-      gameEndSound.play();
-    }
-    // Gunakan turunan primitif, bukan objek Chess: satu perubahan posisi
-    // menghasilkan paling banyak satu bunyi.
-  }, [fen, boardSoundsRef, gameEnded, props.fen, props.pratinjau, selfTurn, soundCaptureInstance, soundCastleInstance, skakSekarang]);
+    const langkahSuara = {
+      castle: soundCastleInstance,
+      captured: soundCaptureInstance,
+      san: forward ? props.sanLangkah : props.sanLangkahBerikut,
+    };
+    mainkanSuara(suaraLangkah(langkahSuara, soundChessInstance, {
+      lawan: !selfTurn, akhir: forward && gameEnded && ["1-0", "0-1", "1/2-1/2"].includes(result2),
+    }));
+    // Kunci FEN memastikan paling banyak satu bunyi per perubahan posisi.
+  }, [fen, boardSoundsRef, gameEnded, props.fen, props.pratinjau, selfTurn, soundCaptureInstance, soundCastleInstance, soundChessInstance, forward, result2, props.sanLangkah, props.sanLangkahBerikut]);
   useEffect(() => {
     if (!animation || !animateMoves) {
       // Animasi tidak aktif — transisi berikutnya (mis. kembali ke langkah ini
@@ -984,14 +959,13 @@ function BoardDenganConfig(props) {
   const boardSoundsRef = useRef(boardSounds);
   // Suara hanya dibaca saat posisi berubah; sakelarnya sendiri tidak perlu
   // membangun ulang 64 petak. Sinkron sebelum efek suara berikutnya berjalan.
-  useLayoutEffect(() => { boardSoundsRef.current = boardSounds; }, [boardSounds]);
+  useLayoutEffect(() => { boardSoundsRef.current = boardSounds; aturSuaraAktif(boardSounds); }, [boardSounds]);
   // Master volume pengguna ("1 pintu") diterapkan ke seluruh suara papan.
-  // Disinkron di sini karena papan selalu terpasang saat halaman Analisa aktif.
+  // Disinkron di papan; Game juga menjaga preferensi saat kerangka pemuatan tampil.
   const volume = config.volume?.[0] ?? 100;
   useLayoutEffect(() => { aturVolumePengguna(volume / 100); }, [volume]);
   // Koleksi suara aktif ("1 pintu") disinkron di tempat yang sama dengan
-  // volume: papan selalu terpasang saat halaman Analisa aktif, dan modul
-  // suara bersama membaca koleksi saat memuat bunyi berikutnya.
+  // volume. Game juga menjaganya saat papan diganti kerangka pemuatan.
   const koleksiSuara = config.soundCollection?.[0] ?? "standard";
   useLayoutEffect(() => { aturKoleksiPengguna(koleksiSuara); }, [koleksiSuara]);
   return <BoardMemo

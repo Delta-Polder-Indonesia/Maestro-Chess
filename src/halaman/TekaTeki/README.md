@@ -54,6 +54,7 @@ src/halaman/TekaTeki/
     ├── modeTekaTeki.js           # daftar mode latihan + urutan tahapnya
     ├── pgnDariSoal.js            # PGN aman (tanpa bocor kunci jawaban saat belum selesai) untuk Analisa
     ├── sesiTersimpan.js          # penyimpanan sesi berjalan mode per-soal (review, rating, harian)
+    ├── suaraOtomatis.js          # klasifikasi dan pemutaran langkah otomatis melalui audio bersama
     ├── tandaBantu.js             # toggle mark petak + panah (klik kanan, ala chess.com)
     ├── usePewaktuSoal.js         # sub-hook pewaktu per-soal bebas kebocoran durasi jeda
     ├── usePreferensiTekaTeki.js  # preferensi milik fitur (bukan config umum)
