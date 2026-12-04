@@ -42,12 +42,12 @@ test("account deletion waits for each step; failures retain the account and warn
   let navigasi = 0;
   const pemberitahuan = [];
   const warnings = [];
-  const Akun = kompilasi("../src/halaman/Analisa/komponen/nav/layarAkun.jsx", {
-    "../../../../lib/i18n.jsx": { useI18n: () => ({ t }) },
-    "./PanelLayar.jsx": { default: wrapper },
-    "../../akun/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "account-list", ...props }) },
-    "../../akun/PanelTarikPartai.jsx": { default: kosong },
-    "../../akun/daftarAkun.js": {
+  const Akun = kompilasi("../src/halaman/Akun/Akun.jsx", {
+    "../../lib/i18n.jsx": { useI18n: () => ({ t }) },
+    "../Analisa/komponen/nav/PanelLayar.jsx": { default: wrapper },
+    "../Analisa/akun/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "account-list", ...props }) },
+    "../Analisa/akun/PanelTarikPartai.jsx": { default: kosong },
+    "../Analisa/akun/daftarAkun.js": {
       bacaDaftarAkun: () => [...daftar], tambahKeDaftar: () => [...daftar],
       hapusDariDaftar: (platform, nama) => {
         hapusDaftar++;
@@ -56,18 +56,18 @@ test("account deletion waits for each step; failures retain the account and warn
         return { tersimpan: true, daftar: [...daftar] };
       },
     },
-    "../../database/migrasi.js": { bukaDB: async () => null },
-    "../../basisData.js": {
+    "../Analisa/database/migrasi.js": { bukaDB: async () => null },
+    "../Analisa/basisData.js": {
       bacaRevisiBasis: () => 0, langgananRevisi: () => () => {}, pastikanKoleksi: async () => null,
       hapusKoleksi: () => new Promise((resolve) => { resolveHapus = resolve; }),
     },
-    "../../../../modul/sesi/analisa.js": { AnalyzeContext },
-    "../../../../modul/sesi/galat.js": {
+    "../../modul/sesi/analisa.js": { AnalyzeContext },
+    "../../modul/sesi/galat.js": {
       ErrorsContext: React.createContext({ errors: [[], () => {}] }),
       pushPageWarning: (_set, judul, pesan, opsi) => warnings.push({ judul, pesan, opsi }),
     },
-    "../../akun/antiCheatRiwayat.js": { bersihkanCacheAntiCheat: () => cacheBerhasil },
-    "../../akun/koordinasiAkun.js": koordinasi,
+    "../Analisa/akun/antiCheatRiwayat.js": { bersihkanCacheAntiCheat: () => cacheBerhasil },
+    "../Analisa/akun/koordinasiAkun.js": koordinasi,
   });
   let akun;
   function Harness({ aktif = true }) {
@@ -162,21 +162,21 @@ test("deleting the last account in another tab keeps the account screen open", a
   let daftar = [{ platform: "chessCom", username: "Alice" }];
   let navigasi = 0;
   const pemberitahuan = [];
-  const Akun = kompilasi("../src/halaman/Analisa/komponen/nav/layarAkun.jsx", {
-    "../../../../lib/i18n.jsx": { useI18n: () => ({ t }) },
-    "./PanelLayar.jsx": { default: wrapper },
-    "../../akun/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "account-list", ...props }) },
-    "../../akun/PanelTarikPartai.jsx": { default: kosong },
-    "../../akun/daftarAkun.js": { bacaDaftarAkun: () => [...daftar], tambahKeDaftar: () => [...daftar], hapusDariDaftar: () => ({ tersimpan: true, daftar: [] }) },
-    "../../database/migrasi.js": { bukaDB: async () => null },
-    "../../basisData.js": {
+  const Akun = kompilasi("../src/halaman/Akun/Akun.jsx", {
+    "../../lib/i18n.jsx": { useI18n: () => ({ t }) },
+    "../Analisa/komponen/nav/PanelLayar.jsx": { default: wrapper },
+    "../Analisa/akun/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "account-list", ...props }) },
+    "../Analisa/akun/PanelTarikPartai.jsx": { default: kosong },
+    "../Analisa/akun/daftarAkun.js": { bacaDaftarAkun: () => [...daftar], tambahKeDaftar: () => [...daftar], hapusDariDaftar: () => ({ tersimpan: true, daftar: [] }) },
+    "../Analisa/database/migrasi.js": { bukaDB: async () => null },
+    "../Analisa/basisData.js": {
       bacaRevisiBasis: () => 0, langgananRevisi: () => () => {}, pastikanKoleksi: async () => null,
       hapusKoleksi: async () => true,
     },
-    "../../../../modul/sesi/analisa.js": { AnalyzeContext },
-    "../../../../modul/sesi/galat.js": { ErrorsContext: React.createContext({ errors: [[], () => {}] }), pushPageWarning: () => {} },
-    "../../akun/antiCheatRiwayat.js": { bersihkanCacheAntiCheat: () => true },
-    "../../akun/koordinasiAkun.js": {
+    "../../modul/sesi/analisa.js": { AnalyzeContext },
+    "../../modul/sesi/galat.js": { ErrorsContext: React.createContext({ errors: [[], () => {}] }), pushPageWarning: () => {} },
+    "../Analisa/akun/antiCheatRiwayat.js": { bersihkanCacheAntiCheat: () => true },
+    "../Analisa/akun/koordinasiAkun.js": {
       ...koordinasi,
       akunSedangDihapus: () => true,
       denganKunciAkun: async (kerja) => kerja(),
@@ -304,27 +304,27 @@ test("the visible 'analyze again' action bypasses the cache and changing engine 
   const AnalyzeContext = React.createContext(null);
   const mesin = { idEngine: "engine-a", opsi: { hash: 32 }, siapkan: async () => ({ idEngine: mesin.idEngine }), setop() {} };
   const calls = [];
-  const Deteksi = kompilasi("../src/halaman/Analisa/komponen/nav/layarDeteksiEngine.jsx", {
-    "../../../../lib/i18n.jsx": { useI18n: () => ({ t }) },
-    "../../../../lib/asets.js": { gambar: (x) => x },
-    "../../../../modul/analisis/mesin.js": { DAFTAR_ENGINE: [{ id: "engine-a", label: "Stockfish 18" }], cariEngine: () => ({ label: "Stockfish 18" }), hashUntukEngine: () => 32 },
-    "../../../../modul/sesi/analisa.js": { AnalyzeContext },
-    "../../../../modul/sesi/mesin.js": { useMesin: () => mesin },
-    "../../basisData.js": { ambilDaftarPartai: async () => ({ partai: [{ pgn: "1. e4 *" }] }) },
-    "../../akun/useAkunKoleksi.js": { useAkunKoleksi: () => ({ akunTersimpan: [], koleksi: [] }) },
-    "../../akun/koordinasiAkun.js": koordinasi,
-    "../../akun/antiCheatRiwayat.js": {
+  const Deteksi = kompilasi("../src/halaman/DeteksiEngine/DeteksiEngine.jsx", {
+    "../../lib/i18n.jsx": { useI18n: () => ({ t }) },
+    "../../lib/asets.js": { gambar: (x) => x },
+    "../../modul/analisis/mesin.js": { DAFTAR_ENGINE: [{ id: "engine-a", label: "Stockfish 18" }], cariEngine: () => ({ label: "Stockfish 18" }), hashUntukEngine: () => 32 },
+    "../../modul/sesi/analisa.js": { AnalyzeContext },
+    "../../modul/sesi/mesin.js": { useMesin: () => mesin },
+    "../Analisa/basisData.js": { ambilDaftarPartai: async () => ({ partai: [{ pgn: "1. e4 *" }] }) },
+    "../Analisa/akun/useAkunKoleksi.js": { useAkunKoleksi: () => ({ akunTersimpan: [], koleksi: [] }) },
+    "../Analisa/akun/koordinasiAkun.js": koordinasi,
+    "../Analisa/akun/antiCheatRiwayat.js": {
       BATAS_PARTAI: 12, KEDALAMAN_AGGREGAT: 8, batasPartaiDariInput: (value) => Number(value) || 12,
       analisisRiwayatAntiCheat: async (opsi) => { calls.push(opsi); return { agregat: { jumlahPartai: 1 }, galat: [], dibatalkan: false }; },
     },
-    "../../../../modul/analisis/multiPv.js": { MULTI_PV: 5 },
-    "../../mesin/laporanPeninjauan.js": { unduhLaporanPeninjauan() {} },
-    "./PanelLayar.jsx": { default: wrapper },
-    "./ringkasanAntiCheat.jsx": { default: kosong },
-    "./ringkasanSidikAlat.jsx": { default: kosong },
-    "./SelectDaftar.jsx": { default: kosong },
-    "../Gambar.jsx": { default: kosong },
-    "../../../../components/ui/alert-dialog.jsx": {
+    "../../modul/analisis/multiPv.js": { MULTI_PV: 5 },
+    "../Analisa/mesin/laporanPeninjauan.js": { unduhLaporanPeninjauan() {} },
+    "../Analisa/komponen/nav/PanelLayar.jsx": { default: wrapper },
+    "./komponen/ringkasanAntiCheat.jsx": { default: kosong },
+    "./komponen/ringkasanSidikAlat.jsx": { default: kosong },
+    "../Analisa/komponen/nav/SelectDaftar.jsx": { default: kosong },
+    "../Analisa/komponen/Gambar.jsx": { default: kosong },
+    "../../components/ui/alert-dialog.jsx": {
       AlertDialog: wrapper, AlertDialogAction: wrapper, AlertDialogContent: wrapper, AlertDialogDescription: wrapper,
       AlertDialogFooter: wrapper, AlertDialogHeader: wrapper, AlertDialogTitle: wrapper,
     },
@@ -333,6 +333,7 @@ test("the visible 'analyze again' action bypasses the cache and changing engine 
   const isi = () => React.createElement(AnalyzeContext.Provider, { value: analyze }, React.createElement(Deteksi));
   let renderer;
   await act(async () => { renderer = TestRenderer.create(isi()); await flush(); });
+  assert.equal(calls.length, 0, "membuka layar tidak otomatis menjalankan analisis");
   const button = (key) => renderer.root.findAllByType("button").find((node) => node.children.includes(key));
   await act(async () => { button("analisa.antiCheat.riwayat.mulai").props.onClick(); await flush(); });
   assert.equal(calls[0].paksa, false);

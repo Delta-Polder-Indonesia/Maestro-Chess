@@ -1,0 +1,146 @@
+# PRD & Todo — Penataan Fitur di Folder Analisa
+
+**Status:** roadmap bertahap; beberapa tahap telah diterapkan, sementara pekerjaan lanjutan tetap terbuka. Lihat hasil tiap tahap di bawah.
+
+**Baseline:** snapshot workspace dan PR saat dokumen ini dibuat; periksa ulang sebelum melanjutkan.
+
+**Acuan:** [roadmap Arsip Todo](README.md), [catatan kelanjutan](../../CATATAN-KELANJUTAN-MAESTRO-CHESS.md), [aturan repositori](../../AGENTS.md), dan [skill struktur fitur modular](../skills/struktur-fitur-modular/SKILL.md).
+
+## 1. Masalah dan tujuan
+
+`src/halaman/Analisa/` saat ini menjadi rumah bagi papan dan area kerja sekaligus layar Impor, Wawasan, Akun, Database, Engine, Pengaturan, serta sebagian mesin dan penyimpanan. Pengelompokan yang bercampur menyulitkan pencarian pemilik kode dan meningkatkan risiko mengubah fitur lain saat merawat satu fitur.
+
+Tujuannya menata kode **secara bertahap menurut tanggung jawab fitur**, dengan modul bersama diambil melalui fasad yang sesuai. Hasil yang diinginkan adalah struktur mudah ditemukan dan dirawat tanpa mengubah tampilan, perilaku, penyimpanan, atau integrasi yang telah ada. Arsitektur tetap satu aplikasi **Modular Monolith**, bukan microservices.
+
+Dokumen ini merinci roadmap lama, **bukan roadmap pengganti atau perintah memindahkan seluruh file sekaligus**. Rencana 0–1 memperinci R-00; Rencana 2 memperinci R-05 (Impor); Rencana 3 terkait R-02–R-07; dan Rencana 4 mengikuti R-08. Tahap pengelompokan Impor telah disetujui dan diterapkan lokal; kandidat Tahap 26 Analisis tetap pilihan terpisah yang belum otomatis disetujui atau wajib berurutan. Pohon dan nama folder tujuan di bawah adalah usulan yang harus dipastikan sebelum tahap terkait.
+
+## 2. Baseline yang diperiksa
+
+Bagian ini adalah snapshot historis saat dokumen dibuat, bukan status Git terkini.
+
+- Branch sesi: `arena/e1c8f3e0-maestro-chess`; HEAD lokal saat pemeriksaan: `9db28c0a11f586c6d6fcd3996c0dc1adf7edaa0c`. Jangan menganggap baseline ini tetap sama pada sesi berikutnya.
+- Workspace memiliki perubahan lokal terkait suara papan dan Teka-Teki, termasuk file yang belum terlacak. Perubahan ini harus dipertahankan; jangan melakukan reset, clean, checkout yang menimpa, atau staging massal untuk menyelaraskan workspace.
+- PR #43 berstatus **merged** pada saat diperiksa, dengan head `46a904cf184f1b9fc9fc5dca288f42872e488e19`. Perbaikan suara jawaban Teka-Teki setelah PR tersebut masih berada di workspace; status penerbitannya harus diperiksa kembali sebelum tindakan Git.
+- `src/halaman/Analisa/` memuat 191 file pada pemeriksaan ini, termasuk `akun/`, `database/`, `mesin/`, `konteks/`, `komponen/game/`, `komponen/pengaturan/`, dan berbagai layar di `komponen/nav/`. Jumlah ini adalah pengamatan, bukan target.
+- `src/modul/` sudah memiliki modul bersama `analisis`, `sesi`, `pekerjaan`, `profil`, dan `tekaTeki`. Catatan Tahap 1–25 dan audit lama adalah historis; cocokkan ulang dengan kode, tes dan riwayat aktual sebelum memilih pekerjaan berikutnya.
+
+## 3. Peta awal fitur dan risiko
+
+| Kelompok | Bukti awal di kode saat ini | Risiko yang perlu dijaga |
+|---|---|---|
+| Area kerja / shell | `Analisa.jsx`, `komponen/areaKerja.jsx`, `tabBar.jsx`, `nav/nav.jsx` | Tab, lazy loading, sesi dan papan tetap terpasang ketika layar berubah. |
+| Impor permainan | `komponen/nav/layarImpor.jsx`, `validasiImpor.js`; `areaKerja.jsx` juga memakai `validasiPgn` | Batas PGN/FEN/URL, HTTP/abort, draf, simpan koleksi, error, impor silang dan mock. |
+| Wawasan | `komponen/nav/layarWawasan.jsx`, `komponen/nav/wawasan/`, `src/modul/analisis/wawasan.js` | Data akun/partai, filter, revisi, cache analisis, grafik dan state kosong. |
+| Akun dan Database | `komponen/nav/layarAkun.jsx`, `layarDatabase.jsx`, `akun/`, `database/`, `basisData.js` | Data IndexedDB/fallback, lock, penghapusan, abort, pemulihan dan koordinasi antar-tab. |
+| Papan dan Pengaturan | `komponen/game/`, `boardMenu/`, `menu/`, `pengaturan/`, `suaraPapan.js` | State papan, tab, fokus, seret, sentuh, keyboard, promosi, suara dan animasi. |
+| Mesin dan Deteksi Engine | `mesin/`, `konteks/mesin.jsx`, `komponen/nav/layarDeteksiEngine.jsx`, `src/modul/analisis/` | API dan shim lama, worker, abort, output analisis serta batas dependensi. |
+| Teka-Teki | Sudah mempunyai kelompok fitur di `src/halaman/TekaTeki/`; area kerja memuatnya secara lazy | Pertahankan perilaku latihan, integrasi papan/analisis, pengaturan, dan perubahan suara lokal. |
+
+Peta ini belum merupakan inventaris seluruh impor, aset, CSS, tes, atau dependensi dinamis. Lengkapi berdasarkan kode aktual sebelum memindahkan setiap kelompok.
+
+## 4. Prinsip dan batas
+
+1. Kerjakan satu cakupan kecil yang disepakati setiap kali. Tugas dokumentasi ini tidak otomatis menyetujui tahap implementasi berikutnya.
+2. Fitur khusus dikelompokkan dalam foldernya sendiri dengan entry point dan README; kode lintas fitur gunakan modul/komponen bersama yang sudah ada. Jangan menduplikasi implementasi demi memindahkan file.
+3. `Analisa` tetap boleh menjadi shell/komposisi untuk area kerja dan integrasi yang memang menjadi tanggung jawabnya. Nama folder akhir diputuskan berdasarkan pemilik fitur dan dependensi nyata, bukan mengikuti pohon contoh secara mekanis.
+4. Pertahankan kontrak import lama dengan adaptor/shim bila diperlukan. Jangan menghapus path, ekspor, singleton, aset, data atau dependensi tanpa bukti pemakaian dan persetujuan.
+5. Tidak mengubah desain, teks, UX, hasil analisis, perilaku audio, aturan catur, format data, storage, jaringan, atau izin; bug yang ditemukan dilaporkan dan diperbaiki hanya dalam cakupan yang disetujui terpisah.
+6. Hormati lisensi, token, komponen bersama dan standar SVG. Hindari refactor massal, dependensi baru, perubahan UI dan pemindahan data berisiko tanpa persetujuan.
+7. Jangan melakukan commit, push, membuat PR, merge, atau memeriksa deployment Vercel hanya karena tertulis dalam roadmap. Ikuti instruksi pemilik, aturan branch sesi, dan skill identitas Git pada saat tindakan memang diminta.
+
+## 5. Roadmap dan Todo bertahap
+
+### Rencana 0 — Amankan baseline dan pekerjaan suara
+
+- [ ] Periksa ulang branch, HEAD, status staged/unstaged/untracked dan perbedaan terhadap commit/PR yang relevan tanpa menimpa pekerjaan.
+- [ ] Petakan perubahan suara lokal dan status publikasinya; pisahkan dari migrasi struktur dalam rencana kerja. Jika status Git tidak jelas, hentikan tindakan Git dan minta arahan.
+- [ ] Catat tes yang benar-benar dijalankan dan keterbatasan uji browser/audio. Jangan menganggap tes lama sebagai bukti pada SHA baru.
+
+### Rencana 1 — Inventaris dan rancangan batas
+
+- [ ] Untuk fitur yang dipilih, daftar file, entry, ekspor, impor/re-export, alias, lazy import, mock, CSS, aset, penyimpanan, dan dependensi lintas fitur.
+- [ ] Tentukan mana kode khusus fitur, shell, komponen catur/UI bersama, dan modul domain bersama. Catat alasan dan pemanggilnya.
+- [ ] Ajukan satu cakupan kecil, lokasi tujuan, adaptor kompatibilitas, risiko serta tes kepada pemilik sebelum mengubah implementasi.
+
+### Hasil pemetaan awal — kandidat Impor permainan
+
+Pemetaan berikut dilakukan pada workspace dengan HEAD `9db28c0a11f586c6d6fcd3996c0dc1adf7edaa0c` dan perubahan lokal suara/dokumentasi yang masih ada. PR #43 tercatat merged dengan commit merge `be70666e7fbdc3bfaa07425bd7cd70f1cd08e406`; sebelum tindakan Git, periksa ulang referensi dan perbedaan workspace, jangan menganggap HEAD lokal sudah memuat commit tersebut. Tidak ada perubahan implementasi Impor pada pemetaan ini.
+
+- **Layar:** `src/halaman/Analisa/komponen/nav/layarImpor.jsx`; dimuat lazy oleh `komponen/areaKerja.jsx`. Props publik: `onTutup`, `onImpor`, `onSebelumImpor`, `drafId`, dan `onDrafId`. Shell, panel tab dan pemulihan sesi tidak boleh di-reset.
+- **Validasi dan jaringan:** `komponen/nav/validasiImpor.js` mengekspor `BATAS_IMPOR`, `KODE_GALAT`, `galatImpor`, `validasiPgn`, `validasiFen`, `uraikanTautanPartai`, `susunPgnDariTcn`, dan `ambilPgn`. Layar memakai sebagian ekspor; `areaKerja.jsx` memakai `validasiPgn` untuk titipan. Implementasi memakai `chess.js` dan `bacaPartaiPGN` dari `mesin/engine.js`: dependensi ini belum siap untuk dihapus atau dipindah otomatis.
+- **Data dan tampilan:** layar memanggil `basisData.js`, `database/statusSimpan.js`, `src/modul/pekerjaan/index.js`, fasad galat sesi, terjemahan Analisa dan komponen panel/logo. Kontrak draf, simpan koleksi, pemulihan/error, URL resmi, ukuran, timeout dan pembatalan perlu dipertahankan.
+- **Tes dan referensi:** `tests/analisa-import.test.mjs` mengimpor path validasi lama; `analisa-impor-draf.test.mjs` mengompilasi layar dan menggunakan mock path relatif; `analisa-riwayat-navigasi.test.mjs` memiliki mock lazy layar dan validasi. Tes batas Sesi/Pekerjaan, tab dan terjemahan juga merujuk jalur lama. Perubahan path harus menjaga kompatibilitas atau memperbarui pemanggil dan kontrak tes secara eksplisit.
+- **Baseline terarah:** `node --test tests/analisa-import.test.mjs tests/analisa-impor-draf.test.mjs tests/analisa-riwayat-navigasi.test.mjs tests/analisa-tab-kerja.test.mjs tests/analisa-sesi-impor-batas.test.mjs tests/analisa-sesi-impor-karakterisasi.test.mjs` — **69/69 lulus** pada workspace tersebut. Tes ini memakai mock untuk sebagian UI/jaringan dan bukan bukti browser, layanan eksternal, aksesibilitas visual, atau keamanan data pengguna nyata.
+- **Celah sebelum implementasi:** verifikasi cakupan karakterisasi untuk streaming respons, abort/timeout, perubahan tab, draf gagal pulih, PGN multi-partai dan output parser; tentukan uji tambahan dari bukti, bukan menganggap semuanya sudah terlindungi. Petakan juga glob Tailwind/CSS, build statis/subpath, impor dinamis, aset dan seluruh pemanggil sebelum menghapus path lama.
+
+**Usulan yang telah disetujui (pemetaan historis):** kelompokkan `layarImpor.jsx` dan logika validasi khusus ke fitur Impor dengan entry point yang jelas, pertahankan adaptor path lama untuk layar/validasi dan identitas ekspor; jangan mengubah parser `engine.js`, storage, perilaku atau UI. Rancang penempatan bersama bila validasi digunakan lintas fitur, sehingga shell menggunakan fasad yang disepakati dan komponen bersama tidak bergantung pada implementasi fitur. Nama folder akhir dan ruang lingkup perlu disepakati setelah peta dependensi lengkap.
+
+### Rencana 2 — Migrasi pertama yang disarankan: Impor permainan
+
+**Status:** tahap kecil yang disetujui telah diterapkan di workspace, belum commit/push. Layar dan logika khusus berada di `src/halaman/ImporPermainan/`, shell memakai fasad validasi dan entry layar, sementara path lama menjadi adaptor dengan identitas ekspor yang sama. Parser `engine.js`, penyimpanan, panel dan logo tetap di Analisa sebagai dependensi warisan; pemindahannya bukan bagian tahap ini. Tahap 26 tetap keputusan terpisah.
+
+**Gerbang:** baseline sebelum pemindahan 72/72, setelahnya 105/105 tes terarah dan 1.182/1.182 suite penuh; lint, typecheck, build dan `git diff --check` lulus. Tes Node memakai mock; browser, layanan eksternal dan storage nyata belum diuji manual. Perubahan suara dan dokumentasi lokal tetap ada; periksa perbedaannya terhadap PR #43 sebelum tindakan Git.
+
+- [x] Audit `layarImpor.jsx`, `validasiImpor.js`, pemanggil `areaKerja.jsx`, penyimpanan draf, `basisData.js`, parser, test mocks, terjemahan dan aset.
+- [x] Rancang pengelompokan misalnya `src/halaman/ImporPermainan/` dengan entry, `README.md` dan bagian khusus fitur; tentukan secara eksplisit API validasi yang dipakai shell serta adaptor path lama. Lokasi dan isi disetujui untuk tahap ini.
+- [x] Jalankan dan bila perlu tambah tes karakterisasi pada implementasi lama untuk PGN/FEN/URL, batas, kesalahan, timeout/abort, draf, penyimpanan dan integrasi tab sebelum migrasi.
+- [x] Migrasikan hanya cakupan yang disetujui, perbarui lazy import dan pemanggil yang relevan, pertahankan kontrak lama, lalu uji regresi dan batas modul.
+
+### Hasil pemetaan awal — kandidat Wawasan UI
+
+Pemetaan berikut dilakukan setelah tahap kecil Impor diterapkan lokal. Pemetaan ini adalah snapshot sebelum migrasi Wawasan; Deteksi Engine tetap di luar cakupan.
+
+- **Entry dan batas:** `Analisa/komponen/areaKerja.jsx` memuat `nav/layarWawasan.jsx` secara lazy, dengan props `aktif` dan `akunTab`. Layar memakai akun tab atau `AnalyzeContext`, mengelola filter dan pembacaan partai, mengabaikan hasil permintaan usang dan berhenti berlangganan revisi saat nonaktif.
+- **Komponen khusus:** `nav/wawasan/` berisi `kartuProfil`, `filterBar`, `kpiGrid`, `grafikTrenRating`, `distribusiHasil`, `kartuPembukaan`, `kartuAkurasi` dan `opsiWawasan`. `KELAS_RATING` juga diimpor langsung oleh tes profil. `ringkasanAntiCheat`, `ringkasanSidikAlat` dan `layarDeteksiEngine` terkait deteksi, bukan otomatis bagian dari pemindahan Wawasan.
+- **Dependensi lintas batas:** daftar partai dan revisi dari `basisData.js`; akun dan koleksi dari `useAkunKoleksi`, `DashboardAkun`, `DaftarPembukaanAkun`; profil dari fasad `src/modul/profil/index.js`; agregasi melalui `src/modul/analisis/wawasan.js` dan cache hasil sesi melalui `analisisTersimpan.js`; selain itu `PanelLayar`, `SelectDaftar`, navigasi tab, lencana, ikon, tooltip, i18n dan hash PGN. Penyimpanan, langganan, cache, akun dan parser tidak boleh digandakan atau dipindah tanpa audit tersendiri.
+- **Kontrak yang perlu dijaga:** pilihan akun dan tab aktif, filter yang tetap hidup antar tab, pemuatan ulang saat revisi, pembatalan logis permintaan usang, penghentian langganan, hasil analisis sesi berdasarkan hash PGN, warna/tooltip, aksesibilitas dan teks. Ada style visual grafik yang sudah ada; pemindahan bukan kesempatan untuk mengubahnya.
+- **Tes dan lokasi:** `analisa-wawasan-karakterisasi` menguji agregasi dan integrasi layar dengan mock; `analisa-tab-panel` menguji aktivasi/revisi/filter; tes profil, akurasi, analisis tersimpan, Sesi, tema dan navigasi juga merujuk lokasi atau dependensi saat ini. Beberapa tes mengompilasi JSX dan memetakan path mock secara eksplisit. Tes batas analisis menyatakan hanya layar Wawasan memakai fasad tersebut; dokumentasi modul juga menyebut path konsumen.
+- **Baseline:** sembilan suite Wawasan, tab, profil, akurasi, navigasi dan batas analisis tersimpan lulus **82/82** setelah `npm ci --no-audit --no-fund` (direktori dependensi tidak tersedia di awal sesi). Ini termasuk mock dan bukan uji browser, IndexedDB, jaringan profil atau tampilan nyata. Hasil tes penuh 1.182/1.182 tercatat pada tahap Impor sebelumnya, bukan uji ulang di tahap pemetaan ini.
+- **Usulan untuk keputusan berikutnya:** pindahkan hanya layar Wawasan dan subkomponen khusus ke `src/halaman/Wawasan/`, tambahkan README dan adaptor path lama yang meneruskan ekspor, perbarui lazy import, mock dan tes batas. Biarkan data/akun, komponen bersama dan modul analisis di lokasi saat ini; catat dependensi warisan. Sebelum migrasi, periksa karakterisasi permintaan usang, unsubscribe, analisis/hash, perubahan akun dan identitas ekspor shim; tambah tes jika ada celah. Deteksi Engine dan migrasi storage tidak termasuk. Cakupan ini disetujui untuk dilanjutkan secara lokal; Deteksi Engine dan storage tetap di luar cakupan.
+
+### Hasil tahap Wawasan UI — diterapkan lokal
+
+Layar dan delapan komponen/opsi khusus kini berada di `src/halaman/Wawasan/`; shell menggunakan lazy entry baru. Path layar dan subkomponen lama menjadi adaptor langsung, termasuk ekspor bernama kartu pembukaan dan identitas konstanta opsi. Parser, akun, IndexedDB, cache, panel, ikon dan Deteksi Engine tidak dipindahkan; dependensi warisan dirinci pada README fitur. Konfigurasi lint untuk gambar native static export diperluas ke lokasi baru tanpa mengubah gambar atau UI.
+
+Sebelum migrasi, tes tab diperluas untuk respons partai usang setelah pergantian akun (17/17 pada dua suite). Setelah migrasi 118/118 tes terarah dan tes adaptor 2/2 lulus; suite penuh **1.184/1.184**, lint, typecheck, build, verifikasi static export (83 berkas), dan `git diff --check` lulus. Tes adaptor JSX memeriksa penerusan dengan kompilasi/mock, opsi JS diuji identitas nyata. Browser, jaringan profil, IndexedDB dan pemeriksaan visual nyata belum diuji. Semua perubahan masih lokal; perubahan suara tetap dipertahankan.
+
+### Hasil tahap Deteksi Engine UI — diterapkan lokal
+
+- **Peta dan cakupan:** `areaKerja.jsx` memuat layar secara lazy dengan `onBukaAkun`, `akunTab`, dan `aktif`. Layar serta dua kartu `ringkasanAntiCheat` dan `ringkasanSidikAlat` dikelompokkan di `src/halaman/DeteksiEngine/`; ketiga path lama adalah adaptor default langsung. Perhitungan, agregasi, engine, cache, basis data, akun, laporan, panel dan aset tidak dipindahkan. Dependensi warisan dan batas fitur dijelaskan di README fitur.
+- **Batas perilaku:** membuka layar tidak otomatis menganalisis; engine dipakai bersama papan; pencarian dibatalkan ketika tab tersembunyi; penggantian engine/akun serta penghapusan akun mempertahankan perilaku sebelumnya. Sanggahan dan pernyataan bahwa sinyal bukan bukti kecurangan tetap dipertahankan.
+- **Baseline dan gerbang:** sembilan suite terkait sebelum migrasi 98/98; karakterisasi tambahan memastikan membuka layar tidak otomatis menjalankan analisis (16/16 pada dua suite). Setelah migrasi 125/125 tes terarah dan tes adaptor JSX 1/1 lulus. Suite penuh **1.185/1.185**, lint, typecheck, build, verifikasi static export (83 berkas) dan `git diff --check` lulus. Adaptor diuji lewat kompilasi dengan mock; browser, engine nyata, jaringan dan penyimpanan nyata belum diuji. Seluruh perubahan tetap lokal tanpa commit/push.
+
+### Hasil tahap entry Pengaturan — diterapkan lokal
+
+- **Pemetaan:** layar lama dimuat lazy oleh `areaKerja.jsx` dengan prop `aktif`. Ia mengimpor katalog, kontrol papan/rating/langkah/tampilan, preferensi Sesi, i18n, panel dan ikon. `pilihRingkas.jsx` dan `setBidak.js` juga dipakai Teka-Teki; tema/preferensi dan kontrol lain memiliki banyak pemakai serta tes. Maka hanya entry layar dipindah ke `src/halaman/Pengaturan/Pengaturan.jsx`, dengan adaptor default pada path lama. Katalog, kontrol, penyimpanan, tema, suara, SVG dan engine tidak dipindahkan atau diubah; detail dependensi dicatat di README fitur.
+- **Gerbang:** delapan suite sebelum pemindahan 181/181; setelah pemindahan sembilan suite 186/186 dan tes adaptor JSX 1/1. Suite penuh **1.186/1.186**, lint, typecheck, build, verifikasi static export (83 berkas), serta `git diff --check` lulus. Tes adaptor memakai kompilasi/mock. Browser, keyboard/sentuh, audio dan penyimpanan nyata belum diverifikasi manual.
+- **Belum selesai:** ini belum pengelompokan menyeluruh fitur Pengaturan; kontrol lintas fitur memerlukan inventaris, rancangan komponen bersama dan karakterisasi lanjutan. Papan, Akun, Database, dependensi warisan dan pekerjaan R-08 tetap terbuka. Semua perubahan lokal tanpa commit/push.
+
+### Hasil tahap entry Akun — diterapkan lokal
+
+- **Peta dan cakupan:** `areaKerja.jsx` memuat layar Akun dengan `onAkunDihapus`, `akunTab` dan `aktif`. Layar memiliki integrasi daftar akun, panel tarik, IndexedDB, migrasi, koordinasi operasi/penghapusan dan cache anti-cheat. Hanya entry layar dikelompokkan di `src/halaman/Akun/Akun.jsx`; path lama adalah adaptor default langsung. Komponen, data, cache, engine, storage dan koordinasi tetap pada lokasi semula dan masih merupakan dependensi warisan yang digunakan fitur lain.
+- **Kontrak dijaga:** operasi penghapusan berurutan dan galat, pembatalan pekerjaan, penyegaran revisi, sinkronisasi akun lintas tab dan pilihan akun independen. Tidak mengubah skema atau transaksi; rincian di README fitur.
+- **Gerbang:** sebelum pemindahan 68/68 tes terarah; setelah pemindahan 68/68 dan tes adaptor JSX 1/1. Suite penuh **1.187/1.187**, lint, typecheck, build, verifikasi static export (83 berkas), serta `git diff --check` lulus. Tes adaptor dan sebagian operasi memakai mock; browser, IndexedDB, storage lintas tab dan jaringan nyata belum diuji manual.
+- **Belum selesai:** komponen dan logika akun masih berada di Analisa, serta dipakai Wawasan, Deteksi Engine dan Database. Penataan lanjutan memerlukan inventaris bersama dan tes sebelum migrasi. Seluruh pekerjaan tetap lokal tanpa commit/push.
+
+### Rencana 3 — Fitur lain secara terpisah
+
+- [x] **Wawasan UI (tahap kecil):** layar dan komponen khusus dikelompokkan lokal; akun, data, cache dan Deteksi Engine tetap pada lokasi semula. Lihat hasil dan batas di atas.
+- [ ] **Akun / Database:** entry layar Akun sudah dikelompokkan lokal; komponen dan data akun serta Database belum. Audit transaksi, fallback, data lama, penghapusan dan dua tab sebelum migrasi lanjutan.
+- [ ] **Papan / Pengaturan:** entry layar Pengaturan sudah dikelompokkan lokal; kontrol bersama, Papan, preferensi, tab, suara, pointer, keyboard dan animasi masih perlu dipetakan untuk tahap lanjutan.
+- [ ] **Mesin / Analisis:** ikuti kandidat Tahap 26+ di catatan kelanjutan setelah memeriksa status aktual; pilih satu batas kecil, bukan migrasi `engine.js` massal.
+- [ ] **Shell / shared:** tinjau setelah batas fitur yang terkait siap; hapus shim hanya dengan bukti semua pemanggil dan izin.
+
+### Rencana 4 — Gerbang dan penutupan per tahap
+
+- [ ] Jalankan tes karakterisasi sebelum migrasi, tes terkait dan batas modul setelahnya, serta lint, typecheck dan suite lengkap sesuai cakupan.
+- [ ] Untuk pekerjaan yang memengaruhi aset, engine, data atau build, ikuti gerbang relevan [R-08 roadmap](README.md#r-08--gerbang-setiap-tahap-yang-disetujui), termasuk root/subpath dan perbandingan aset bila diperlukan.
+- [ ] Uji browser untuk tab, keyboard, touch, suara dan visual bila tersedia; uji data/fallback secara relevan. Tuliskan hal yang belum diuji, termasuk keterbatasan mock.
+- [ ] Catat baseline, perubahan, shim, hasil tes, risiko dan keputusan lanjutan. Tandai selesai hanya setelah bukti tersedia, lalu tunggu arahan untuk tahap berikutnya.
+
+## 6. Kriteria penerimaan keseluruhan
+
+- Fitur yang sudah disetujui dapat ditemukan sebagai kelompok yang jelas; tidak ada duplikasi sumber kebenaran atau dependensi komponen bersama ke implementasi fitur.
+- Navigasi, tab, state papan, draf, data, suara dan perilaku pengguna tetap setara sesuai tes dan verifikasi yang benar-benar dilakukan.
+- Kontrak lama dan pemanggil tetap berfungsi atau migrasinya disetujui dan terbukti; tidak ada file penting yang dihapus tanpa pemeriksaan.
+- Dokumentasi fitur, status TODO, tes dan keterbatasan selalu diperbarui setelah setiap tahap; tidak ada klaim semua aman hanya karena lint atau tes lulus.

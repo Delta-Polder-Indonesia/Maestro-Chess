@@ -225,7 +225,7 @@ test("all fourteen mapped consumers, including the relocated board provider, use
     ["src/halaman/Analisa/akun/FormulirAkun.jsx", [apiMurni, ["bacaTeks", "tulis"]]],
     ["src/halaman/Analisa/akun/daftarAkun.js", [apiMurni, ["bacaTeks", "cobaBacaTeks", "tulis"]]],
     ["src/halaman/Analisa/komponen/nav/nav.jsx", [apiMurni, ["bacaBoolean", "tulisBoolean"]]],
-    ["src/halaman/Analisa/komponen/nav/layarPengaturan.jsx", [apiMurni, ["boardThemes"]]],
+    ["src/halaman/Pengaturan/Pengaturan.jsx", [apiMurni, ["boardThemes"]]],
     ["src/halaman/Analisa/komponen/game/board.jsx", [apiMurni, ["ConfigContext", "boardThemes"]]],
     ["src/halaman/Analisa/komponen/game/game.jsx", [apiMurni, ["ConfigContext"]]],
     ["src/halaman/Analisa/komponen/pengaturan/bestMoves.jsx", [apiMurni, ["ConfigContext", "boardThemes", "bacaTeks", "tulis"]]],

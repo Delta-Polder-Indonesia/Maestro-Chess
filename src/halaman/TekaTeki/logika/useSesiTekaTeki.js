@@ -61,7 +61,7 @@ export default function useSesiTekaTeki({
   tanggalHarian = "",
   modeSesi = "review",
   ratingPemain = 0,
-  onTandai,
+  onTandai, onLangkahPemain,
   onLangkahOtomatis,
   terpakaiTambahan = [],
   kunciMuat = 0,
@@ -470,6 +470,7 @@ export default function useSesiTekaTeki({
       || balasanBerjalan || batalBalasan.current) return;
     const hasil = nilaiLangkah({ fen, langkahSoal: soal.langkah, indeks, pemain: langkah });
     if (!hasil.sah) return;
+    onLangkahPemain?.(fen, langkah, hasil.benar);
     if (!hasil.benar) {
       // Harian/Kesalahan/Rentetan: konsekuensi mode (selesai/streak/nyawa)
       // baru diproses SETELAH umpan balik visual selesai, supaya game-over
@@ -610,7 +611,7 @@ export default function useSesiTekaTeki({
     jedaLuncuran,
     batalkanLanjut,
     sesiBertahapSelesai,
-    onLangkahOtomatis,
+    onLangkahOtomatis, onLangkahPemain,
   ]);
   const ambilPetunjuk = useCallback(() => {
     if (!soal || !belumSelesai || solusiBerjalan || balasanBerjalan) return;
@@ -624,7 +625,6 @@ export default function useSesiTekaTeki({
     }
     setPesan("salah");
   }, [soal, belumSelesai, solusiBerjalan, balasanBerjalan, indeks, status, tandai]);
-
   const lihatSolusi = useCallback(async () => {
     if (!soal || solusiBerjalan || balasanBerjalan || modeKhususSelesai()) return;
     const belum = status === STATUS_SOAL.BELUM;

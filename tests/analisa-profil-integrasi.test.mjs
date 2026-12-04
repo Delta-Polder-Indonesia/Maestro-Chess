@@ -7,7 +7,7 @@ import React from "react";
 import TestRenderer from "react-test-renderer";
 import ts from "typescript";
 import * as profil from "../src/modul/profil/index.js";
-import { KELAS_RATING } from "../src/halaman/Analisa/komponen/nav/wawasan/opsiWawasan.js";
+import { KELAS_RATING } from "../src/halaman/Wawasan/komponen/opsiWawasan.js";
 
 const require = createRequire(import.meta.url);
 const { act } = TestRenderer;
@@ -79,12 +79,12 @@ test("account, insights, and board consumers use the real shared profile module 
     "../komponen/svg/profile.jsx": { default: kosong },
     "../komponen/svg/trash.jsx": { default: kosong },
   });
-  const Wawasan = kompilasi("../src/halaman/Analisa/komponen/nav/wawasan/kartuProfil.jsx", {
+  const Wawasan = kompilasi("../src/halaman/Wawasan/komponen/kartuProfil.jsx", {
     "@/modul/profil/index.js": profil,
-    "../../LencanaGelar.jsx": { default: kosong },
-    "../../svg/refresh.jsx": { default: kosong },
+    "../../Analisa/komponen/LencanaGelar.jsx": { default: kosong },
+    "../../Analisa/komponen/svg/refresh.jsx": { default: kosong },
     "./opsiWawasan.js": { KELAS_RATING },
-    "../../../../../components/ui/tooltip.jsx": { TooltipLabel: pembungkus },
+    "../../../components/ui/tooltip.jsx": { TooltipLabel: pembungkus },
   });
   const NamaPapan = kompilasi("../src/halaman/Analisa/komponen/game/name.jsx", {
     "@/modul/profil/index.js": profil,

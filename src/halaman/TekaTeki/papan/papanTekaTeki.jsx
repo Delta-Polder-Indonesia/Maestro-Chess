@@ -10,7 +10,7 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { Chess } from "chess.js";
 import { ConfigContext } from "../../../modul/sesi/preferensi.js";
-import { mainkanSuara, suaraLangkah, SUARA } from "../../../lib/suara.js";
+import { mainkanSuara, SUARA } from "../../../lib/suara.js";
 import PapanInteraktif from "./papanInteraktif.jsx";
 import DialogPromosi from "./dialogPromosi.jsx";
 import { useTandaBantu } from "../logika/tandaBantu.js";
@@ -73,7 +73,6 @@ export default function PapanTekaTeki({
     if (butuhPromosi && !promo) {
       if (promosiOtomatis) {
         setTerpilih(null);
-        bunyikanLangkah(from, to, "q");
         onLangkah({ from, to, promotion: "q" });
         return;
       }
@@ -81,19 +80,7 @@ export default function PapanTekaTeki({
       return;
     }
     setTerpilih(null);
-    bunyikanLangkah(from, to, promo);
     onLangkah(promo ? { from, to, promotion: promo } : { from, to });
-  }
-
-  // Bunyi langkah (bergerak/menangkap/rokade/promosi/skak) dipilih dari hasil
-  // langkah chess.js pada salinan posisi — posisi logis sesi tidak disentuh.
-  function bunyikanLangkah(from, to, promo) {
-    if (!suaraPapan) return;
-    try {
-      const salinan = new Chess(fen);
-      const gerak = salinan.move({ from, to, promotion: promo });
-      mainkanSuara(suaraLangkah(gerak, salinan));
-    } catch { /* suara tidak boleh menggagalkan langkah */ }
   }
 
   function pilihPetak(sq) {
@@ -109,6 +96,16 @@ export default function PapanTekaTeki({
     if (terkunci || !fen) return;
     if (terpilih && sasaran.includes(sq)) { cobaLangkah(terpilih, sq); return; }
     if (terpilih === sq) { setTerpilih(null); return; }
+    if (terpilih) {
+      try {
+        const game = new Chess(fen);
+        if (game.get(sq)?.color !== game.turn()) {
+          if (suaraPapan) mainkanSuara(SUARA.ilegal);
+          setTerpilih(null);
+          return;
+        }
+      } catch { return; }
+    }
     pilihPetak(sq);
   }
 

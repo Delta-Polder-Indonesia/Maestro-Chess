@@ -60,7 +60,7 @@ import TabBar from "./tabBar.jsx";
 import BoardMenu from "./boardMenu/boardMenu.jsx";
 import Menu from "./menu/menu.jsx";
 import GameButtons from "./menu/analysis/gameButtons.jsx";
-import { validasiPgn } from "./nav/validasiImpor.js";
+import { validasiPgn } from "../../ImporPermainan/validasi.js";
 import { ambilPgnTitipan } from "../../../modul/sesi/titipan.js";
 // Penyimpanan preferensi sesi: dipakai untuk mengingat mode latihan terakhir.
 import { tulis } from "../../../modul/sesi/preferensi.js";
@@ -74,13 +74,13 @@ import { useUkuranArea } from "./useUkuranArea.js";
  * unused JavaScript" Lighthouse ±80 KiB).
  */
 const LayarPapan = lazy(() => import("./nav/layarPapan.jsx"));
-const LayarAkun = lazy(() => import("./nav/layarAkun.jsx"));
+const LayarAkun = lazy(() => import("../../Akun/Akun.jsx"));
 const LayarDatabase = lazy(() => import("./nav/layarDatabase.jsx"));
 const LayarEngine = lazy(() => import("./nav/layarEngine.jsx"));
-const LayarImpor = lazy(() => import("./nav/layarImpor.jsx"));
-const LayarDeteksiEngine = lazy(() => import("./nav/layarDeteksiEngine.jsx"));
-const LayarWawasan = lazy(() => import("./nav/layarWawasan.jsx"));
-const LayarPengaturan = lazy(() => import("./nav/layarPengaturan.jsx"));
+const LayarImpor = lazy(() => import("../../ImporPermainan/ImporPermainan.jsx"));
+const LayarDeteksiEngine = lazy(() => import("../../DeteksiEngine/DeteksiEngine.jsx"));
+const LayarWawasan = lazy(() => import("../../Wawasan/Wawasan.jsx"));
+const LayarPengaturan = lazy(() => import("../../Pengaturan/Pengaturan.jsx"));
 const LayarTekaTeki = lazy(() => import("../../TekaTeki/TekaTeki.jsx"));
 /**
  * Bilah tab tampil di beranda Papan, papan laporan, dan fitur yang dibuka dari

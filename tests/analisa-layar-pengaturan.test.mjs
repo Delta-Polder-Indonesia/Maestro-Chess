@@ -68,21 +68,21 @@ function renderLayar() {
   const PilihTema = compile("../src/halaman/Analisa/komponen/pengaturan/pilihTema.jsx", {}).default;
   const denganBaris = { ...umum, "./barisPengaturan.jsx": { default: Baris }, "./pilihRingkas.jsx": { default: PilihRingkas }, "./geserPengaturan.jsx": { default: Geser }, "./pilihTema.jsx": { default: PilihTema }, "./setBidak.js": setBidak };
   const modulRatings = compile("../src/halaman/Analisa/komponen/pengaturan/ratings.jsx", denganBaris);
-  const modulLayar = compile("../src/halaman/Analisa/komponen/nav/layarPengaturan.jsx", {
-    "../../../../lib/i18n.jsx": umum["../../../../lib/i18n.jsx"],
-    "./PanelLayar.jsx": { default: ({ judul, children }) => React.createElement("section", null, React.createElement("h1", null, judul), children) },
-    "../pengaturan/themes.jsx": { default: compile("../src/halaman/Analisa/komponen/pengaturan/themes.jsx", denganBaris).default },
-    "../pengaturan/ratings.jsx": modulRatings,
-    "../pengaturan/moves.jsx": { default: compile("../src/halaman/Analisa/komponen/pengaturan/moves.jsx", denganBaris).default },
-    "../pengaturan/tampilan.jsx": { default: compile("../src/halaman/Analisa/komponen/pengaturan/tampilan.jsx", denganBaris).default },
-    "../pengaturan/bestMoves.jsx": { default: compile("../src/halaman/Analisa/komponen/pengaturan/bestMoves.jsx", denganBaris).default },
-    "../pengaturan/barisPengaturan.jsx": { default: Baris },
-    "../pengaturan/katalogPengaturan.js": katalog,
-    "../../../../modul/sesi/preferensi.js": { boardThemes },
-    "../../../../lib/repo.js": umum["../../../../lib/repo.js"],
+  const modulLayar = compile("../src/halaman/Pengaturan/Pengaturan.jsx", {
+    "../../lib/i18n.jsx": umum["../../../../lib/i18n.jsx"],
+    "../Analisa/komponen/nav/PanelLayar.jsx": { default: ({ judul, children }) => React.createElement("section", null, React.createElement("h1", null, judul), children) },
+    "../Analisa/komponen/pengaturan/themes.jsx": { default: compile("../src/halaman/Analisa/komponen/pengaturan/themes.jsx", denganBaris).default },
+    "../Analisa/komponen/pengaturan/ratings.jsx": modulRatings,
+    "../Analisa/komponen/pengaturan/moves.jsx": { default: compile("../src/halaman/Analisa/komponen/pengaturan/moves.jsx", denganBaris).default },
+    "../Analisa/komponen/pengaturan/tampilan.jsx": { default: compile("../src/halaman/Analisa/komponen/pengaturan/tampilan.jsx", denganBaris).default },
+    "../Analisa/komponen/pengaturan/bestMoves.jsx": { default: compile("../src/halaman/Analisa/komponen/pengaturan/bestMoves.jsx", denganBaris).default },
+    "../Analisa/komponen/pengaturan/barisPengaturan.jsx": { default: Baris },
+    "../Analisa/komponen/pengaturan/katalogPengaturan.js": katalog,
+    "../../modul/sesi/preferensi.js": { boardThemes },
+    "../../lib/repo.js": umum["../../../../lib/repo.js"],
     "next/link": umum["next/link"],
-    "../svg/github.jsx": { default: kosong },
-    "../svg/license.jsx": { default: kosong },
+    "../Analisa/komponen/svg/github.jsx": { default: kosong },
+    "../Analisa/komponen/svg/license.jsx": { default: kosong },
   });
   const Layar = modulLayar.default;
 

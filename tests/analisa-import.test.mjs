@@ -83,3 +83,41 @@ function keys(value, prefix = "") {
 test("Indonesian and English analysis dictionaries expose the same keys", () => {
   assert.deepEqual(keys(indonesia).sort(), keys(english).sort());
 });
+
+test("multi-PGN validation preserves the first game and reports total games", () => {
+  const pgn = '[Event "First"]\n\n1. e4 e5 *\n\n[Event "Second"]\n\n1. d4 d5 *';
+  const result = validasiPgn(pgn);
+  assert.equal(result.jumlahPartai, 2);
+  assert.deepEqual(result.riwayat.map((move) => move.san), ["e4", "e5"]);
+});
+
+test("streamed online import retains chunks and enforces the byte limit without content-length", async (t) => {
+  const original = globalThis.fetch;
+  t.after(() => { globalThis.fetch = original; });
+  globalThis.fetch = async () => new Response(new ReadableStream({
+    start(controller) { controller.enqueue(new TextEncoder().encode("1. e4 ")); controller.enqueue(new TextEncoder().encode("e5 *")); controller.close(); },
+  }));
+  assert.equal(await ambilPgn("https://lichess.org/abcd1234"), "1. e4 e5 *");
+  let dibatalkan = false;
+  globalThis.fetch = async () => new Response(new ReadableStream({
+    start(controller) { controller.enqueue(new Uint8Array(BATAS_IMPOR.byteRespons + 1)); },
+    cancel() { dibatalkan = true; },
+  }));
+  await assert.rejects(ambilPgn("https://lichess.org/abcd1234"), errorCode(KODE_GALAT.UKURAN));
+  assert.equal(dibatalkan, true);
+});
+
+test("online import propagates caller abort and releases streamed reader", async (t) => {
+  const original = globalThis.fetch;
+  t.after(() => { globalThis.fetch = original; });
+  const controller = new AbortController();
+  const reason = new DOMException("user canceled", "AbortError");
+  let signalYangDiterima;
+  globalThis.fetch = async (_url, options) => {
+    signalYangDiterima = options.signal;
+    controller.abort(reason);
+    return new Response(new ReadableStream({ start(stream) { stream.enqueue(new TextEncoder().encode("1. e4 *")); stream.close(); } }));
+  };
+  await assert.rejects(ambilPgn("https://lichess.org/abcd1234", { signal: controller.signal }), (error) => error === reason);
+  assert.equal(signalYangDiterima, controller.signal);
+});

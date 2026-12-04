@@ -2,11 +2,17 @@
 
 Dokumen ini mengubah lima artefak audit menjadi daftar kerja yang dapat ditinjau dan dikerjakan **bertahap**. Tujuannya tetap satu aplikasi **Modular Monolith**, bukan microservices. Roadmap ini adalah rencana, **bukan persetujuan untuk mengubah kode, memperbaiki bug, menambahkan dependensi, commit, push, atau merge**. Pilih dan sepakati satu cakupan kecil dengan pemilik sebelum setiap tahap.
 
+## Rencana penataan fitur Analisa
+
+Lihat [PRD & Todo Penataan Fitur Analisa](PRD-PENATAAN-FITUR-ANALISA.md) untuk peta awal fitur yang bercampur, baseline pekerjaan suara, risiko, kriteria penerimaan, dan urutan pekerjaan bertahap. PRD itu **merinci roadmap ini**, bukan menggantikan atau membuat antrean wajib kedua: Rencana 0–1 berkaitan dengan R-00, Rencana 2 (Impor) dengan R-05, Rencana 3 dengan R-02–R-07, dan Rencana 4 dengan R-08. Tahap kecil Impor telah disetujui dan diterapkan lokal; ia tidak otomatis mendahului atau menggantikan kandidat Tahap 26 Analisis. Setiap pekerjaan tetap dipilih dan disepakati satu per satu.
+
+**Penanda historis:** bagian kondisi dan contoh Tahap 13 di bawah menggambarkan snapshot awal roadmap, bukan tahap aktif sekarang. [Catatan kelanjutan](../../CATATAN-KELANJUTAN-MAESTRO-CHESS.md) mencatat pekerjaan sampai Tahap 25 dan kandidat Tahap 26+, tetapi juga merupakan snapshot; periksa kode, branch, status kerja dan riwayat aktual sebelum memutuskan apa yang belum selesai. Kotak centang pada contoh lama bukan bukti bahwa pekerjaan itu masih belum selesai.
+
 ## Mulai dari sini
 
 1. Baca [AGENTS.md](../../AGENTS.md), [skill identitas Git](../skills/git-identity/SKILL.md), dan [catatan kelanjutan](../../CATATAN-KELANJUTAN-MAESTRO-CHESS.md).
 2. Periksa branch, `git status`, HEAD, isi workspace, head PR dan hasil GitHub Actions yang relevan. Jangan menganggap angka atau SHA dalam arsip masih terbaru. Jangan memeriksa status/deployment Vercel.
-3. Cocokkan kandidat dengan kode, tes, pemanggil dan dependensi **saat itu**. Tentukan batas tahap dan minta persetujuan pemilik. Tahap 13 belum disetujui.
+3. Cocokkan kandidat dengan kode, tes, pemanggil dan dependensi **saat itu**. Tentukan batas tahap dan minta persetujuan pemilik; jangan memakai status Tahap 13 pada snapshot lama sebagai status terkini.
 4. Sebelum memindahkan implementasi, tulis dan jalankan tes karakterisasi pada kode asli. Kerjakan migrasi hanya dalam cakupan yang telah disetujui, lalu jalankan gerbang pemeriksaan dan laporkan hasil serta keterbatasannya.
 5. Perbarui status roadmap dan catatan kelanjutan setelah pekerjaan benar-benar selesai. Berhenti untuk menunggu keputusan berikutnya; tidak perlu menyelesaikan semuanya sekaligus.
 
@@ -28,9 +34,11 @@ Karena laporan Markdown disalin apa adanya, tautan lama yang menunjuk `src/...`,
 
 **Penyimpanan:** pemilik menyetujui kelima **salinan di folder ini** disertakan dalam PR bersama roadmap. Lima file asli di root tetap dipertahankan dan tidak boleh disertakan dalam commit tanpa izin tersendiri. Saat melanjutkan, periksa status Git/PR yang terbaru; isi salinan tetap merupakan snapshot, bukan hasil audit terkini.
 
-## Kondisi terakhir yang diketahui
+## Kondisi historis saat roadmap awal disusun
 
-| Bagian | Status yang sudah dicapai, bukan seluruh fitur selesai |
+Tabel ini mencatat snapshot sampai Tahap 12, bukan status terkini. Lihat catatan kelanjutan dan periksa kode aktual sebelum menggunakan daftar pekerjaan.
+
+| Bagian | Status pada snapshot, bukan seluruh fitur selesai |
 |---|---|
 | Database | Tahap 1 memisahkan bus revisi dan memutus siklus lama. Koleksi dan koordinasi akun **belum** dimodularisasi seluruhnya. |
 | Profil dan Pekerjaan | Tahap 2–3 memindahkan modul, mempertahankan fasad, path kompatibilitas, cache/singleton dan kontrak data lama. |
@@ -47,8 +55,8 @@ Prioritas berikut adalah **urutan perencanaan**, bukan penilaian tingkat keparah
 
 | ID | Prioritas | Cakupan | Syarat sebelum dilanjutkan |
 |---|---|---|---|
-| R-00 | Pertama | Baseline terkini dan kesepakatan Tahap 13 | Status Git dan kode aktual dipahami; kandidat dan batas disetujui. |
-| R-01 | Kandidat berikut | Satu bagian kecil Analisis, misalnya fase permainan | Peta ekspor/pemanggil dan tes karakterisasi sebelum pemindahan. |
+| R-00 | Pertama | Baseline terkini dan kesepakatan satu tahap | Status Git dan kode aktual dipahami; kandidat dan batas disetujui. |
+| R-01 | Contoh historis | Tahap 13: fase permainan pada snapshot awal | Sudah dicatat dalam kelanjutan sebagai tahap terdahulu; verifikasi kode aktual, jangan kerjakan ulang otomatis. |
 | R-02 | Berikutnya, bertahap | Sisa domain Analisis, parser, buku, hasil sesi, adaptor engine | Tiap bagian dibatasi sendiri; identitas, output dan pembatalan terlindungi. |
 | R-03 | Setelah dependensinya siap | Provider Mesin dan sisa Sesi | Adaptor yang diperlukan sudah mempunyai batas/API Analisis yang disetujui; jangan membuat edge ke implementasi lama. |
 | R-04 | Risiko data tinggi | Koleksi, database dan koordinasi Akun | Kontrak transaksi, fallback, lock, koneksi dan data lama dipetakan serta diuji. |
@@ -64,9 +72,9 @@ Prioritas berikut adalah **urutan perencanaan**, bukan penilaian tingkat keparah
 - [ ] Catat perilaku asli, hasil tes yang sudah ada dan cakupan yang belum diuji. Pastikan tidak ada perubahan desain, fitur atau data yang terselip.
 - [ ] Ajukan cakupan dan tes perlindungan kepada pemilik. Jangan mulai implementasi sebelum disetujui.
 
-### R-01 — contoh kandidat Tahap 13: fase permainan
+### R-01 — contoh historis Tahap 13: fase permainan
 
-**Ini hanya usulan untuk dipetakan dan disepakati, bukan keputusan bahwa Tahap 13 harus memilihnya.** [fase.js](../../src/halaman/Analisa/mesin/fase.js) relatif kecil, bergantung pada `chess.js` yang sudah ada, dan masih berada di path Analisis lama. Namun hasilnya dipakai oleh ringkasan Akurasi dan perhitungan indikatif engine, sehingga bukan perubahan tanpa risiko.
+**Bagian berikut mempertahankan rencana awal sebagai arsip. Catatan kelanjutan mencatat Tahap 13 sebagai pekerjaan terdahulu; daftar ini bukan instruksi untuk mengulang migrasi.** [fase.js](../../src/halaman/Analisa/mesin/fase.js) relatif kecil, bergantung pada `chess.js` yang sudah ada, dan masih berada di path Analisis lama. Namun hasilnya dipakai oleh ringkasan Akurasi dan perhitungan indikatif engine, sehingga bukan perubahan tanpa risiko.
 
 - [ ] Periksa delapan ekspor saat itu: `FASE_PEMBUKAAN`, `FASE_MENENGAH`, `FASE_AKHIR`, `DAFTAR_FASE`, `isEndOpening`, `isEndMiddlegame`, `faseBerikutnya`, dan `papanDariFen`; petakan pemanggil, re-export dan mock ulang.
 - [ ] Pada snapshot ini pemanggil mencakup `playersAccuracy.jsx`, `ringkasanAntiCheat.jsx`, `antiCheat/skor.js` dan `antiCheat/agregat.js`. Periksa semuanya lagi, termasuk pemanggil lain yang mungkin ditambahkan.
@@ -98,9 +106,11 @@ Prioritas berikut adalah **urutan perencanaan**, bukan penilaian tingkat keparah
 
 ### R-05 — Impor, Wawasan dan Akun
 
-- [ ] **Impor:** pisahkan pemetaan layar, validasi PGN/FEN/URL, HTTP/abort, draf dan integrasi koleksi. Pertahankan batas input, error, urutan validasi dan format draf; context/provider yang sudah di Sesi bukan berarti seluruh fitur telah dipindahkan.
-- [ ] **Wawasan:** petakan statistik, filter, profil, hasil analisis, invalidasi revisi dan grafik. Lindungi output/agregasi, status kosong, cache dan sumber data; perhatikan komponen bernama Akun yang digunakan Wawasan.
-- [ ] **Akun:** petakan dua sumber unduhan, pembatalan, hasil parsial, deteksi indikatif dan integrasi Koleksi/Profil. Jangan memindah UI dan koordinasi penyimpanan secara massal dalam satu tahap.
+- [x] **Impor (tahap kecil):** layar dan validasi dikelompokkan lokal dengan fasad dan adaptor path lama; parser, storage, panel dan logo masih di Analisa. Lihat PRD untuk hasil tes dan batas verifikasi. Pekerjaan lanjutan membutuhkan persetujuan terpisah.
+- [x] **Wawasan UI (tahap kecil):** layar dan komponen khusus dikelompokkan lokal dengan adaptor path lama; akun, data, cache dan Deteksi Engine tetap di lokasi sebelumnya. Lihat PRD untuk baseline, gerbang, dan batas verifikasi.
+- [x] **Deteksi Engine UI (tahap kecil):** layar dan dua kartu dikelompokkan lokal dengan adaptor; perhitungan, engine, akun dan storage tetap di lokasi lama. Lihat PRD untuk tes dan keterbatasan.
+- [ ] **Pengaturan:** entry layar telah dikelompokkan lokal dengan adaptor; kontrol bersama dan batas Papan/Teka-Teki masih perlu diaudit dan dirancang. Lihat PRD untuk gerbang dan status.
+- [ ] **Akun:** entry layar dikelompokkan lokal dengan adaptor; komponen, unduhan, koordinasi dan data masih di Analisa. Petakan dua sumber unduhan, pembatalan, hasil parsial, deteksi indikatif dan integrasi Koleksi/Profil sebelum tahap lanjutan; lihat PRD untuk hasil tes.
 - [ ] Untuk tiap fitur, sepakati pemilik data dan API yang sungguh diperlukan; uji kontrak, input, error, perubahan panel, data lama serta pemanggil sebelum migrasi berikutnya.
 
 ### R-06 — Papan dan Pengaturan

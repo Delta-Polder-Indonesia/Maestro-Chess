@@ -219,7 +219,7 @@ test("the five mapped components and original provider use the lightweight publi
   const konsumen = [
     ["src/halaman/Analisa/komponen/game/game.jsx", ["useMesin"]],
     ["src/halaman/Analisa/komponen/menu/loading/loading.jsx", ["useMesin"]],
-    ["src/halaman/Analisa/komponen/nav/layarDeteksiEngine.jsx", ["useMesin"]],
+    ["src/halaman/DeteksiEngine/DeteksiEngine.jsx", ["useMesin"]],
     ["src/halaman/Analisa/komponen/nav/layarEngine.jsx", ["useMesin"]],
     ["src/halaman/Analisa/komponen/pengaturan/mesin.jsx", ["useMesin"]],
     [providerLama, ["KonteksMesin"]],

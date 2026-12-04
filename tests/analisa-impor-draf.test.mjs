@@ -31,22 +31,22 @@ function komponenImpor(store, onDatabaseImport = async () => ({ tersimpan: 1, di
   let idBaru = 0;
   const ErrorsContext = React.createContext({ errors: [[], () => {}] });
   const dependencies = {
-    "./PanelLayar.jsx": { default: ({ headerKanan, children }) => React.createElement("section", null, headerKanan, children) },
-    "../svg/ChessComLogo.jsx": { default: () => null },
-    "../svg/LichessLogo.jsx": { default: () => null },
-    "../../../../lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
-    "../../basisData.js": { imporPgnKeBasisData: onDatabaseImport },
-    "../../database/statusSimpan.js": { pesanPenyimpananPartai },
-    "../../../../modul/sesi/galat.js": { ErrorsContext, pushPageWarning: (_set, judul, pesan, opsi) => warnings.push({ judul, pesan, opsi }) },
-    "../../../../modul/pekerjaan/index.js": {
+    "../Analisa/komponen/nav/PanelLayar.jsx": { default: ({ headerKanan, children }) => React.createElement("section", null, headerKanan, children) },
+    "../Analisa/komponen/svg/ChessComLogo.jsx": { default: () => null },
+    "../Analisa/komponen/svg/LichessLogo.jsx": { default: () => null },
+    "../../lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
+    "../Analisa/basisData.js": { imporPgnKeBasisData: onDatabaseImport },
+    "../Analisa/database/statusSimpan.js": { pesanPenyimpananPartai },
+    "../../modul/sesi/galat.js": { ErrorsContext, pushPageWarning: (_set, judul, pesan, opsi) => warnings.push({ judul, pesan, opsi }) },
+    "../../modul/pekerjaan/index.js": {
       ID_DRAF_IMPOR: "draf:impor", pekerjaan: store,
       buatIdDrafImpor: () => `draf:baru-${++idBaru}`,
       simpanDrafImpor: (draf, id) => simpanDrafImpor(draf, id, store),
       usePekerjaan: () => store.snapshot(),
     },
-    "./validasiImpor.js": { BATAS_IMPOR: {}, KODE_GALAT: {}, validasiPgn: () => {}, validasiFen: (fen) => fen },
+    "./validasi.js": { BATAS_IMPOR: {}, KODE_GALAT: {}, validasiPgn: () => {}, validasiFen: (fen) => fen },
   };
-  const filename = new URL("../src/halaman/Analisa/komponen/nav/layarImpor.jsx", import.meta.url);
+  const filename = new URL("../src/halaman/ImporPermainan/ImporPermainan.jsx", import.meta.url);
   const source = readFileSync(filename, "utf8");
   const compiled = ts.transpileModule(source, {
     fileName: filename.pathname,

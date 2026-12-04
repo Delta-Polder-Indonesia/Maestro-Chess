@@ -1,8 +1,8 @@
 # Catatan kelanjutan Maestro Chess
 
-Catatan ini merangkum pekerjaan yang sudah selesai sampai **Tahap 25** dan daftar pekerjaan yang masih perlu dipetakan untuk tahap selanjutnya. Tidak harus selesai dalam satu hari: pekerjaan dapat dilanjutkan perlahan, satu cakupan kecil yang disetujui setiap kali.
+Catatan ini merangkum pekerjaan yang dicatat sampai **Tahap 25** dan daftar kandidat sesudahnya. Ini adalah **snapshot historis**, bukan status PR, branch, CI, atau pekerjaan terkini; periksa kondisi aktual sebelum mengambil tindakan. Untuk penataan fitur yang bercampur di folder Analisa, gunakan juga [PRD & Todo Penataan Fitur Analisa](.agents/ArsipTodo/PRD-PENATAAN-FITUR-ANALISA.md), yang merinci roadmap lama tanpa menggantinya. Pekerjaan dilanjutkan satu cakupan kecil yang disetujui setiap kali.
 
-## Titik terakhir
+## Titik terakhir pada saat catatan ini ditulis (historis)
 
 - Repositori: [Delta-Polder-Indonesia/Maestro-Chess](https://github.com/Delta-Polder-Indonesia/Maestro-Chess).
 - Branch kerja aktif: `arena/f7e03724-maestro-chess` (dibuat dari `main` pada `30e7d0e`, setelah [PR #15](https://github.com/Delta-Polder-Indonesia/Maestro-Chess/pull/15) di-merge).
@@ -112,8 +112,28 @@ Lima artefak audit snapshot lama dari masa PR #15 sudah diarsipkan bersama pandu
 
 ## Cara melanjutkan besok
 
-Tidak ada tenggat yang harus dipaksakan. Mulai dengan membaca `AGENTS.md`, `CATATAN-KELANJUTAN-MAESTRO-CHESS.md`, dan `src/modul/analisis/README.md`, memeriksa `git status`, branch, HEAD, serta status PR #16, lalu petakan satu kandidat kecil **Tahap 26** (misalnya `antiCheat/agregat.js` + `antiCheat.js` atau `laporanPeninjauan.js`). Sepakati cakupannya sebelum menulis migrasi; setelah tahap selesai dan dilaporkan, berhenti lagi untuk menunggu persetujuan.
+Tidak ada tenggat yang harus dipaksakan. Mulai dengan membaca `AGENTS.md`, catatan ini, PRD penataan fitur, dan dokumentasi modul yang relevan; periksa `git status`, branch aktif, HEAD, serta PR yang benar-benar terkait dengan sesi saat itu. Referensi PR #16 dan branch lama dalam catatan ini bersifat historis, bukan arahan untuk berpindah branch atau melanjutkan PR tersebut. Tahap kecil Impor pada PRD telah disetujui dan diterapkan lokal; kandidat **Tahap 26** di atas tetap perlu dipetakan dan disetujui secara terpisah. Sepakati satu cakupan sebelum migrasi; setelah selesai dan dilaporkan, tunggu arahan berikutnya.
 
 Contoh pesan untuk melanjutkan:
 
-> Baca `AGENTS.md` dan `CATATAN-KELANJUTAN-MAESTRO-CHESS.md`, periksa status terbaru, lalu petakan kandidat Tahap 26. Jangan ubah implementasi sebelum cakupannya disepakati dan karakterisasi lulus.
+> Baca `AGENTS.md`, catatan ini, dan PRD penataan fitur; periksa status terbaru, lalu petakan satu kandidat yang relevan. Jangan ubah implementasi sebelum cakupannya disepakati dan karakterisasi lulus.
+
+### Pembaruan workspace — pengelompokan Impor
+
+Tahap kecil Impor yang disetujui telah diterapkan lokal di `src/halaman/ImporPermainan/` dengan adaptor path lama; parser dan storage tetap di Analisa. Hasil tes dan keterbatasan tercatat dalam PRD. Bagian Tahap 26 di atas adalah snapshot historis, bukan status terkini layar Impor. Belum commit/push; periksa perubahan suara lokal dan PR #43 sebelum tindakan Git.
+
+### Pembaruan workspace — pengelompokan Wawasan UI
+
+Layar dan komponen khusus Wawasan telah dikelompokkan lokal di `src/halaman/Wawasan/` dengan adaptor path lama. Akun, storage, cache dan Deteksi Engine tidak dipindahkan. Hasil tes dan keterbatasannya ada di PRD; uraian Tahap 26 di atas merupakan snapshot historis. Semua perubahan tetap lokal tanpa commit/push.
+
+### Pembaruan workspace — pengelompokan Deteksi Engine UI
+
+Layar dan dua kartu dipindahkan lokal ke `src/halaman/DeteksiEngine/` dengan adaptor path lama. Perhitungan anti-cheat, engine, akun dan storage tidak dipindahkan; hasil pengujian dan keterbatasan ada di PRD. Semua pekerjaan tetap lokal tanpa commit/push.
+
+### Pembaruan workspace — entry Pengaturan
+
+Entry layar Pengaturan dipindah lokal ke `src/halaman/Pengaturan/` dengan adaptor path lama. Kontrol yang juga digunakan Papan dan Teka-Teki belum dipindahkan; ini bukan penyelesaian seluruh roadmap. Lihat PRD untuk tes dan batas verifikasi. Tidak ada commit/push.
+
+### Pembaruan workspace — entry Akun
+
+Entry layar Akun dikelompokkan lokal di `src/halaman/Akun/` dengan adaptor path lama; komponen dan logika data/koordinasi akun masih di Analisa. Lihat PRD untuk tes, keterbatasan dan pekerjaan lanjutan. Tidak ada commit/push.

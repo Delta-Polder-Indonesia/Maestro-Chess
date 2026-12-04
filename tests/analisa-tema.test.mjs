@@ -147,8 +147,8 @@ test("palette pass: migrated surfaces use tokens; semantic colours keep their li
   const permukaanLama = /#1e1d1c|#5d5d5d|#dedede|#2a2a2a|#2A2A2A|#3a3a3a|#272727|#090909|#e2e2e2|#52555a|#45474b|#ffaaa2|#b8b8b8/;
   const dimigrasi = [
     "akun/KartuAkun.jsx", "komponen/areaKerja.jsx", "komponen/nav/database/dialogDatabase.jsx",
-    "komponen/nav/layarDeteksiEngine.jsx", "komponen/nav/SelectDaftar.jsx", "komponen/nav/database/tabelPartai.jsx",
-    "komponen/nav/layarEngine.jsx", "komponen/nav/layarPengaturan.jsx", "komponen/pengaturan/mesin.jsx",
+    "../DeteksiEngine/DeteksiEngine.jsx", "komponen/nav/SelectDaftar.jsx", "komponen/nav/database/tabelPartai.jsx",
+    "komponen/nav/layarEngine.jsx", "../Pengaturan/Pengaturan.jsx", "komponen/pengaturan/mesin.jsx",
     "komponen/pengaturan/pilihRingkas.jsx", "komponen/nav/layarPapan.jsx", "akun/PanelTarikPartai.jsx",
     "akun/PemilihRentang.jsx", "komponen/nav/database/kolomKoleksi.jsx", "komponen/nav/database/panelRingkasanDatabase.jsx",
     "komponen/pengaturan/sakelarPengaturan.jsx", "komponen/pengaturan/geserPengaturan.jsx",
@@ -166,7 +166,7 @@ test("palette pass: migrated surfaces use tokens; semantic colours keep their li
   // Warna semantik sengaja dipertahankan.
   assert.ok(baca("../src/halaman/Analisa/komponen/menu/analysis/gameChart.jsx").includes("#ffffff"), "grafik evaluasi tetap jalur putih");
   assert.ok(baca("../src/halaman/Analisa/komponen/menu/analysis/moves/comments.jsx").includes("bg-white"), "kartu komentar tetap kertas putih");
-  assert.ok(baca("../src/halaman/Analisa/komponen/nav/wawasan/kartuAkurasi.jsx").includes("#1b1c1e"), "viz akurasi tetap gelap mandiri");
+  assert.ok(baca("../src/halaman/Wawasan/komponen/kartuAkurasi.jsx").includes("#1b1c1e"), "viz akurasi tetap gelap mandiri");
   assert.ok(baca("../src/halaman/Analisa/komponen/svg/ChessComLogo.jsx").length > 0, "logo merek tidak disentuh");
   // Teks di atas tombol aksen tetap gelap di kedua tema.
   assert.ok(baca("../src/halaman/Analisa/komponen/nav/database/dialogDatabase.jsx").includes("text-black"), "label tombol aksen tetap gelap");
