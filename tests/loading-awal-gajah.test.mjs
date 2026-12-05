@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { runInThisContext } from "node:vm";
 import test from "node:test";
-import React from "react";
 import TestRenderer from "react-test-renderer";
 import ts from "typescript";
 import { berkasPublik } from "../src/lib/asets.js";
@@ -14,11 +13,9 @@ const kode = ts.transpileModule(readFileSync(new URL("../src/app/page.tsx", impo
 }).outputText;
 let loading;
 const modul = { exports: {} };
-const Image = (props) => React.createElement("img", props);
 runInThisContext(`(function(require, module, exports) { ${kode}\n})`)((id) => {
   if (id === "react/jsx-runtime") return require(id);
   if (id === "next/dynamic") return { __esModule: true, default: (_fn, opsi) => { loading = opsi.loading; return () => null; } };
-  if (id === "next/image") return { __esModule: true, default: Image };
   if (id === "../lib/asets.js") return { berkasPublik };
   throw new Error(`Dependensi tidak dikenal: ${id}`);
 }, modul, modul.exports);
@@ -33,6 +30,8 @@ test("gambar gajah dekoratif berada di atas teks pemuatan pada root dan subpath"
       assert.equal(main.type, "main");
       assert.equal(main.children[0].type, "img");
       assert.equal(main.children[0].props.src, `${basis}/images/ikon-gajah.svg`);
+      assert.equal(main.children[0].props.width, 218);
+      assert.equal(main.children[0].props.height, 218);
       assert.equal(main.children[0].props.alt, "");
       assert.equal(main.children[0].props["aria-hidden"], "true");
       assert.equal(main.children[1].type, "h1");
