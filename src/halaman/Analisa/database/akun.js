@@ -27,7 +27,9 @@ import { denganKunciAkun } from "../akun/koordinasiAkun.js";
  * @param {string} koleksiId koleksi tempat nama pemain digabungkan.
  * @param {string} namaAsli nama pemain yang akan diganti.
  * @param {string} namaTujuan nama pemain pengganti (tujuan penggabungan).
- * @returns {Promise<{diubah: number, nama: string}>}
+ * @returns {Promise<{diubah: number, nama: string}>} Pada kegagalan penyimpanan
+ * `{diubah: 0, nama: ""}`; nol dengan nama tujuan berarti tidak ada yang cocok.
+ * Pada fallback, perubahan hanya dilaporkan setelah snapshot tersimpan.
  */
 export async function gabungkanPemain(koleksiId, namaAsliRaw, namaTujuanRaw, { terkunci = false } = {}) {
   if (!terkunci) return denganKunciAkun(() => gabungkanPemain(koleksiId, namaAsliRaw, namaTujuanRaw, { terkunci: true }));
@@ -57,24 +59,24 @@ export async function gabungkanPemain(koleksiId, namaAsliRaw, namaTujuanRaw, { t
 
   /* --- Cadangan memori --- */
   if (!db) {
-    const ids = [];
-    for (const [id, p] of memoriPartai.entries()) {
-      if (p.koleksiId === koleksiId && (cocokNama(p.whiteName) || cocokNama(p.blackName))) {
-        ids.push(id);
+    const adaCocok = [...memoriPartai.values()].some((p) => p.koleksiId === koleksiId && (cocokNama(p.whiteName) || cocokNama(p.blackName)));
+    if (!adaCocok) return { diubah: 0, nama: tujuan };
+    const tersimpan = simpanFallbackKeStorage({ ubahAtomik: () => {
+      const perubahan = [];
+      for (const [id, p] of memoriPartai) {
+        if (p.koleksiId !== koleksiId || !(cocokNama(p.whiteName) || cocokNama(p.blackName))) continue;
+        const baru = { ...p, pgn: selaraskanPgn(p.pgn) };
+        if (cocokNama(p.whiteName)) baru.whiteName = tujuan;
+        if (cocokNama(p.blackName)) baru.blackName = tujuan;
+        perubahan.push({ id, lama: p, baru });
       }
-    }
-    for (const id of ids) {
-      const p = memoriPartai.get(id);
-      const baru = { ...p, pgn: selaraskanPgn(p.pgn) };
-      if (cocokNama(p.whiteName)) baru.whiteName = tujuan;
-      if (cocokNama(p.blackName)) baru.blackName = tujuan;
-      memoriPartai.set(id, baru);
-      diubah++;
-    }
-    if (diubah > 0) {
-      simpanFallbackKeStorage();
-      naikkanRevisi();
-    }
+      if (!perubahan.length) return null;
+      for (const { id, baru } of perubahan) memoriPartai.set(id, baru);
+      diubah = perubahan.length;
+      return () => { for (const { id, lama } of perubahan) memoriPartai.set(id, lama); };
+    } });
+    if (!tersimpan) return { diubah: 0, nama: "" };
+    if (diubah > 0) naikkanRevisi();
     return { diubah, nama: tujuan };
   }
 

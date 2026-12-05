@@ -162,7 +162,8 @@ langgananPenghapusanAkun((status, penanda, versi) => {
 
 /** Simpan seluruh cadangan atau tidak sama sekali; tidak ada pemotongan 100 partai.
  * Pemanggil memegang lock yang sama dengan penghapusan dan pemulihan. */
-function simpanFallbackKeStorage() {
+function simpanFallbackKeStorage({ ubahAtomik } = {}) {
+  let batalkan = null;
   // Tandai juga data yang hanya berada di memori saat storage tidak dapat
   // dibaca, supaya tidak dipulihkan setelah generasi akun berubah.
   for (const id of new Set([...memoriKoleksi.keys(), ...[...memoriPartai.values()].map((p) => p?.koleksiId).filter(Boolean)])) {
@@ -176,11 +177,19 @@ function simpanFallbackKeStorage() {
     // seperti itu simpan hanya di memori dan laporkan sebagai sementara.
     if (typeof window !== "undefined" && typeof document !== "undefined" && !kunciLintasTabTersedia()) return false;
     if (!sinkronkanFallback() || typeof localStorage === "undefined") return false;
+    // Mutasi atomik disiapkan setelah sinkronisasi, sehingga rollback
+    // mengembalikan referensi baseline yang benar dan tidak menandai data
+    // lama sebagai perubahan lokal baru.
+    if (ubahAtomik) {
+      batalkan = ubahAtomik();
+      if (!batalkan) return true;
+    }
     const storage = localStorage;
     storage.setItem(KUNCI_SNAPSHOT, JSON.stringify({
       koleksi: Array.from(memoriKoleksi.values()),
       partai: Array.from(memoriPartai.values()),
     }));
+    batalkan = null; // Snapshot sudah tersimpan; jangan rollback sesudahnya.
     dasarPartai = new Map(memoriPartai);
     dasarKoleksi = new Map(memoriKoleksi);
     // Snapshot sudah lengkap sebelum kunci lama dihapus. Jika penghapusan
@@ -191,6 +200,7 @@ function simpanFallbackKeStorage() {
     } catch { /* kunci lama tidak boleh dianggap sudah dihapus */ }
     return true;
   } catch {
+    batalkan?.();
     return false;
   }
 }

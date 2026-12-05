@@ -245,6 +245,18 @@ Pada dua partai sintetis dalam fake IndexedDB, `ambilPartai` mengembalikan `null
 
 Database membedakan PGN tidak tersedia dari galat baca dengan notifikasi yang sudah memakai border tipis; percobaan ulang dapat dilakukan melalui aksi yang sama. Tes memakai fake IndexedDB, injeksi dan React Test Renderer dengan sebagian dependensi tiruan, mencakup galat penyiapan, abort sebelum dan sesudah sukses request, baris hilang, ekspor, UI dan pembacaan ulang. Fallback memori saat database tidak terbuka tidak diubah dan `null` di jalur tersebut tidak membuktikan bahwa data persisten tidak ada. Browser/IndexedDB nyata, kuota, kondisi konkuren dan lintas tab nyata belum diuji.
 
+### Karakterisasi gabung pemain pada gagal tulis fallback
+
+Pada tes sintetis tanpa IndexedDB, snapshot awal berisi dua partai dalam satu koleksi dan satu partai koleksi lain. Saat storage tiruan menolak tulisan, `gabungkanPemain` mengembalikan `{ diubah: 2, nama: "Baru" }` dan menaikkan revisi, sementara perubahan nama dan header PGN hanya tampak di memori dan snapshot terakhir tidak berubah. Instance modul cadangan baru membaca nama lama dari snapshot. Setelah tulisan diizinkan lagi, mengulangi penggabungan yang sama dalam sesi awal mengembalikan `diubah: 0` dan tidak menulis snapshot; instance baru masih membaca nama lama. Pada tes yang sama, penyimpanan partai lain yang berhasil kemudian ikut menulis perubahan memori tertunda ke snapshot. Kontrol penggabungan dengan tulisan sukses tersimpan, dan partai koleksi lain tidak diubah.
+
+Ini adalah kondisi sebelum perbaikan berikut; pencarian pemanggil aplikasi hanya menemukan ekspor fasad, bukan aksi gabung pada layar Akun atau Database. Storage memori dan instance modul baru bukan restart browser atau uji kuota fisik; IndexedDB nyata, lintas tab nyata dan kondisi konkuren belum diuji.
+
+### Perbaikan gabung pemain pada fallback
+
+Dipilih rollback, bukan mempertahankan hasil gabung sementara: setelah sinkronisasi snapshot di bawah lock, perubahan nama dan PGN disiapkan lalu disimpan sebagai satu snapshot. Jika penyimpanan gagal, rekaman yang diubah dikembalikan ke kondisi memori sebelumnya, revisi tidak naik, dan hasil `{ diubah: 0, nama: "" }` menunjukkan kegagalan; `{ diubah: 0, nama: tujuan }` menunjukkan tidak ada kecocokan yang terlihat. Hasil dengan `diubah` positif hanya dilaporkan setelah snapshot tersimpan. Retry memproses kembali nama lama, sehingga penyimpanan operasi lain tidak dapat menyimpan perubahan gabung yang sudah dibatalkan. Data sementara lain yang sudah ada tetap dipertahankan; snapshot yang berhasil tetap dapat menyimpan data sementara lain sesuai perilaku fallback sebelumnya.
+
+Tes sintetis mencakup gagal tulis berulang, retry, perubahan akun lain, catatan yang sudah sementara, snapshot lebih baru, snapshot rusak, lock lintas tab tidak tersedia dan pemulihan ke fake IndexedDB. Tidak ada perubahan UI atau pemanggil aplikasi. Jalur fallback tetap hanya melihat data yang tersedia di memori/snapshot; saat IndexedDB tidak terbuka atau snapshot tidak terbaca, hasil tanpa kecocokan tidak membuktikan bahwa data persisten tidak ada. Restart browser, IndexedDB nyata, kuota perangkat, kondisi konkuren dan lintas tab nyata belum diuji.
+
 ### Rencana 3 — Fitur lain secara terpisah
 
 - [x] **Wawasan UI (tahap kecil):** layar dan komponen khusus dikelompokkan lokal; akun, data, cache dan Deteksi Engine tetap pada lokasi semula. Lihat hasil dan batas di atas.
