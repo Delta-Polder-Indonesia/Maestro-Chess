@@ -612,29 +612,39 @@ export async function ambilDaftarPartai(opsi = {}) {
   if (!sertakanPgn) return { partai: potong, total: kumpulan.length };
 
   // Hanya baris yang benar-benar tampil yang PGN-nya diambil kembali.
-  const lengkap = await Promise.all(
-    potong.map(async (p) => (p.pgn ? p : (await ambilPartai(p.id)) || p))
-  );
-  return { partai: lengkap, total: kumpulan.length };
+  try {
+    const lengkap = await Promise.all(potong.map((p) => ambilPartai(p.id)));
+    // Baris dapat hilang di antara kursor dan pembacaan ulang. Jangan
+    // mengembalikan halaman parsial sebagai hasil sukses.
+    if (lengkap.some((p) => !p)) return { partai: [], total: 0, galat: true };
+    return { partai: lengkap, total: kumpulan.length };
+  } catch {
+    return { partai: [], total: 0, galat: true };
+  }
 }
 
-/**
- * Ambil 1 partai berdasarkan ID.
- */
+/** Ambil satu partai; null berarti tidak ditemukan, galat baca menolak promise. */
 export async function ambilPartai(id) {
   if (!id) return null;
   const db = await bukaDB();
   if (!db) return memoriPartai.get(id) || null;
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     try {
       const tx = db.transaction([STORE_PARTAI], "readonly");
-      const store = tx.objectStore(STORE_PARTAI);
-      const req = store.get(id);
-      req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => resolve(null);
+      const req = tx.objectStore(STORE_PARTAI).get(id);
+      let hasil = null;
+      let gagal = false;
+      req.onsuccess = () => { hasil = req.result ?? null; };
+      req.onerror = () => { gagal = true; };
+      tx.onerror = () => { gagal = true; };
+      tx.onabort = () => reject(new Error("Gagal membaca partai"));
+      tx.oncomplete = () => {
+        if (gagal) reject(new Error("Gagal membaca partai"));
+        else resolve(hasil);
+      };
     } catch {
-      resolve(null);
+      reject(new Error("Gagal membaca partai"));
     }
   });
 }

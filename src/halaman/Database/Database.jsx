@@ -605,17 +605,19 @@ export default function LayarDatabase({
   async function pgnPartai(game) {
     if (game?.pgn) return game.pgn;
     if (!game?.id) return "";
-    try {
-      const penuh = await ambilPartai(game.id);
-      return penuh?.pgn || "";
-    } catch {
-      return "";
-    }
+    const penuh = await ambilPartai(game.id);
+    return penuh?.pgn || "";
   }
 
   async function tanganiAnalisa(game) {
     const versi = aktivitasRef.current.versi;
-    const pgn = await pgnPartai(game);
+    let pgn;
+    try {
+      pgn = await pgnPartai(game);
+    } catch {
+      if (masihPadaKunjungan(versi)) tampilkanNotif(t("analisa.basisData.pgnBacaGagal"), "gagal");
+      return;
+    }
     // Pembacaan dari tab yang ditinggalkan tidak boleh membuka laporan
     // belakangan, bahkan jika pengguna sudah kembali ke tab yang sama.
     if (!masihPadaKunjungan(versi)) return;
@@ -629,7 +631,15 @@ export default function LayarDatabase({
   }
 
   async function _tanganiSalinPgn(game) {
-    const pgn = await pgnPartai(game);
+    const versi = aktivitasRef.current.versi;
+    let pgn;
+    try {
+      pgn = await pgnPartai(game);
+    } catch {
+      if (masihPadaKunjungan(versi)) tampilkanNotif(t("analisa.basisData.pgnBacaGagal"), "gagal");
+      return;
+    }
+    if (!masihPadaKunjungan(versi)) return;
     if (!pgn) {
       tampilkanNotif(t("analisa.basisData.pgnTidakAda"), "gagal");
       return;

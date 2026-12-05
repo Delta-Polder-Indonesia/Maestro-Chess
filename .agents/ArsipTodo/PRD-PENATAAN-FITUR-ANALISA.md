@@ -235,6 +235,16 @@ Akun yang tercatat tertunda tidak dapat diaktifkan kembali atau memulai operasi 
 
 Tes memakai data sintetis, fake IndexedDB, storage dan Web Locks tiruan serta React Test Renderer: galat penanda akhir dan retry lanjutan, jurnal gagal ditulis atau dihapus, jurnal rusak, pembukaan ulang, retry usang dan sinkronisasi event tiruan. Pembersihan cache anti-cheat dan sebagian komponen ditirukan. Browser/IndexedDB nyata, kuota perangkat, pemulihan setelah restart browser dan lintas tab nyata masih perlu diuji; jurnal tidak dapat memberi pemulihan bila storage tetap tidak terbaca.
 
+### Karakterisasi galat baca PGN pada pengurutan ulang
+
+Pada dua partai sintetis dalam fake IndexedDB, `ambilPartai` mengembalikan `null` baik untuk ID yang tidak ada maupun saat `get` melempar atau transaksi dibatalkan sebelum request selesai. Pada kueri `ambilDaftarPartai` yang mengurutkan ulang berdasarkan putih dan meminta PGN, galat untuk satu ID menghasilkan total dua dan baris metadata tanpa properti PGN untuk ID itu, bersama PGN lengkap untuk ID lain, tanpa `galat: true`. Kueri metadata saja tidak memanggil `get` individual. `eksporPgnKoleksi` dengan opsi urut tersebut menolak dengan `TypeError` saat mengakses PGN yang hilang; ekspor default jalur tanggal dalam tes tetap berhasil, dan handler ekspor Database saat ini tidak meneruskan opsi urut. Setelah injeksi dilepas, kedua PGN kembali terbaca tanpa perubahan revisi. Ini kondisi sebelum perbaikan berikut; UI dan kondisi konkuren nyata tidak diuji. Fake IndexedDB dan injeksi sinkron/abort tidak membuktikan perilaku browser, kuota atau lintas tab nyata.
+
+### Perbaikan pembacaan ulang PGN
+
+`ambilPartai` tetap mengembalikan `null` untuk ID yang tidak ditemukan, tetapi menolak promise pada kegagalan request, transaksi atau penyiapan IndexedDB. Hasil menunggu transaksi selesai, sehingga abort setelah request sukses tidak dilaporkan berhasil. Jika pembacaan ulang pada kueri terurut gagal atau baris sudah hilang, kueri mengembalikan `galat: true` tanpa hasil parsial; ekspor meneruskan galat melalui mekanisme penolakan yang sudah ada. Pembacaan metadata saja tetap tidak membaca ulang PGN. Dua pembacaan bukan snapshot atomik: perubahan rekaman dengan ID yang sama di antaranya masih mungkin menghasilkan data dari versi berbeda.
+
+Database membedakan PGN tidak tersedia dari galat baca dengan notifikasi yang sudah memakai border tipis; percobaan ulang dapat dilakukan melalui aksi yang sama. Tes memakai fake IndexedDB, injeksi dan React Test Renderer dengan sebagian dependensi tiruan, mencakup galat penyiapan, abort sebelum dan sesudah sukses request, baris hilang, ekspor, UI dan pembacaan ulang. Fallback memori saat database tidak terbuka tidak diubah dan `null` di jalur tersebut tidak membuktikan bahwa data persisten tidak ada. Browser/IndexedDB nyata, kuota, kondisi konkuren dan lintas tab nyata belum diuji.
+
 ### Rencana 3 — Fitur lain secara terpisah
 
 - [x] **Wawasan UI (tahap kecil):** layar dan komponen khusus dikelompokkan lokal; akun, data, cache dan Deteksi Engine tetap pada lokasi semula. Lihat hasil dan batas di atas.

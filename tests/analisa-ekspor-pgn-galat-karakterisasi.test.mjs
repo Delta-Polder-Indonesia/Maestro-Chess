@@ -6,7 +6,7 @@ import test from "node:test";
 import React from "react";
 import TestRenderer from "react-test-renderer";
 import ts from "typescript";
-import { indexedDB, IDBIndex, IDBKeyRange } from "fake-indexeddb";
+import { indexedDB, IDBIndex, IDBKeyRange, IDBObjectStore } from "fake-indexeddb";
 import { storageMemori } from "./bantuStorage.mjs";
 
 // Hanya data sintetis dan injeksi galat; bukan observasi browser nyata.
@@ -123,20 +123,36 @@ test("Database reports export read failure, retains empty dialog for empty resul
       ambilSemuaKoleksi: async () => [koleksi], hitungStatistikBasisData: async () => ({ totalPartai: 1 }),
       hitungStatistikKoleksiRingan: async () => ({ jumlah: 1 }),
       ambilDaftarPartai: async () => ({ partai: [], total: 0 }),
-      pastikanKoleksi: async () => koleksi, eksporPgnKoleksi: basis.eksporPgnKoleksi,
+      pastikanKoleksi: async () => koleksi, eksporPgnKoleksi: basis.eksporPgnKoleksi, ambilPartai: basis.ambilPartai,
     },
     "../Analisa/akun/daftarAkun.js": { cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [] }) },
     "./komponen/formatDatabase.js": { BARIS_PER_HALAMAN: 20 },
     "./komponen/toolbarTabel.jsx": { default: komponenKosong },
     "./komponen/kolomKoleksi.jsx": { default: (props) => React.createElement("div", { "data-uji": "kolom", ...props }) },
-    "./komponen/panelRingkasanDatabase.jsx": { default: komponenKosong },
+    "./komponen/panelRingkasanDatabase.jsx": { default: (props) => React.createElement("div", { "data-uji": "ringkasan", ...props }) },
     "./komponen/panelTabelData.jsx": { default: komponenKosong },
     "./komponen/dialogDatabase.jsx": { default: (props) => React.createElement("div", { "data-uji": "dialog", ...props }) },
   });
   let renderer;
+  const analisis = [];
   t.after(() => { if (renderer) act(() => renderer.unmount()); });
-  await act(async () => { renderer = TestRenderer.create(React.createElement(Database, { aktif: true, onTutup() {}, onAnalisa() {}, onBukaAkun() {} })); await flush(); await flush(); });
+  await act(async () => { renderer = TestRenderer.create(React.createElement(Database, { aktif: true, onTutup() {}, onAnalisa(data) { analisis.push(data); return false; }, onBukaAkun() {} })); await flush(); await flush(); });
   const dialog = () => renderer.root.findByProps({ "data-uji": "dialog" }).props;
+  const analisa = (id) => renderer.root.findByProps({ "data-uji": "ringkasan" }).props.tanganiAnalisa({ id });
+  await act(async () => { await analisa("tidak-ada"); await flush(); });
+  assert.equal(renderer.root.findByProps({ "data-uji": "notif" }).findByType("span").children[0], "analisa.basisData.pgnTidakAda");
+  const getAsli = IDBObjectStore.prototype.get;
+  IDBObjectStore.prototype.get = function (key) {
+    if (this.name === "partai" && key === "ekspor-sintetis") throw new DOMException("synthetic failure", "UnknownError");
+    return getAsli.call(this, key);
+  };
+  t.after(() => { IDBObjectStore.prototype.get = getAsli; });
+  await act(async () => { await analisa("ekspor-sintetis"); await flush(); });
+  assert.equal(renderer.root.findByProps({ "data-uji": "notif" }).findByType("span").children[0], "analisa.basisData.pgnBacaGagal");
+  assert.deepEqual(analisis, []);
+  IDBObjectStore.prototype.get = getAsli;
+  await act(async () => { await analisa("ekspor-sintetis"); await flush(); });
+  assert.deepEqual(analisis, [{ format: "pgn", string: pgn }]);
   assert.equal(dialog().dialogEksporKosong, false);
   const injeksi = gagalCount(t);
   await act(async () => { await renderer.root.findByProps({ "data-uji": "kolom" }).props.tanganiEksporPgn(koleksiId); await flush(); });
