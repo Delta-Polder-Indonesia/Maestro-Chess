@@ -7,6 +7,48 @@ const operasi = new Map();
 const pemeriksaSinyal = new WeakMap();
 const pendengarPenghapusan = new Set();
 const AWALAN = "maestro-analisa-generasi-akun-";
+export const KUNCI_HAPUS_TERTUNDA = "maestro-analisa-hapus-akun-tertunda-v1";
+
+/** Jurnal berisi identitas hanya sampai penghapusan selesai. Mutasi harus di dalam lock akun. */
+export function bacaHapusTertunda() {
+  try {
+    if (typeof localStorage === "undefined") return { berhasil: false, daftar: [] };
+    const mentah = localStorage.getItem(KUNCI_HAPUS_TERTUNDA);
+    const daftar = mentah === null ? [] : JSON.parse(mentah);
+    if (!Array.isArray(daftar) || daftar.some((a) => !a || typeof a.platform !== "string" || !a.platform.trim() || typeof a.username !== "string" || !a.username.trim())) return { berhasil: false, daftar: [] };
+    return { berhasil: true, daftar };
+  } catch { return { berhasil: false, daftar: [] }; }
+}
+
+export function catatHapusTertunda(platform, username) {
+  const bacaan = bacaHapusTertunda();
+  if (!bacaan.berhasil || !String(platform || "").trim() || !String(username || "").trim()) return false;
+  const kunci = kunciAkun(platform, username);
+  if (bacaan.daftar.some((a) => kunciAkun(a.platform, a.username) === kunci)) return true;
+  try {
+    localStorage.setItem(KUNCI_HAPUS_TERTUNDA, JSON.stringify([...bacaan.daftar, { platform, username }]));
+    return true;
+  } catch { return false; }
+}
+
+export function hapusCatatanTertunda(platform, username) {
+  const bacaan = bacaHapusTertunda();
+  if (!bacaan.berhasil) return false;
+  const kunci = kunciAkun(platform, username);
+  const tersisa = bacaan.daftar.filter((a) => kunciAkun(a.platform, a.username) !== kunci);
+  try {
+    if (tersisa.length) localStorage.setItem(KUNCI_HAPUS_TERTUNDA, JSON.stringify(tersisa));
+    else localStorage.removeItem(KUNCI_HAPUS_TERTUNDA);
+    return true;
+  } catch { return false; }
+}
+
+function tertunda(kunci) {
+  // Kegagalan baca harus menahan operasi yang dapat menghidupkan data lama.
+  try { if (typeof localStorage === "undefined") return false; } catch { return true; }
+  const bacaan = bacaHapusTertunda();
+  return !bacaan.berhasil || bacaan.daftar.some((a) => kunciAkun(a.platform, a.username) === kunci);
+}
 // Pemulihan cadangan dan transaksi multi-koleksi juga memakai lock ini.
 const NAMA_LOCK = "maestro-analisa-basis-akun";
 let pendengarTerpasang = false;
@@ -68,6 +110,10 @@ function pasangPendengar() {
   if (pendengarTerpasang || typeof window === "undefined" || !window.addEventListener) return;
   pendengarTerpasang = true;
   window.addEventListener("storage", (event) => {
+    if (event.key === KUNCI_HAPUS_TERTUNDA) {
+      for (const daftar of operasi.values()) for (const entri of daftar) entri.periksa();
+      return;
+    }
     if (!event.key?.startsWith(AWALAN)) return;
     for (const [kunci, daftar] of operasi) {
       if (kunciStorage(kunci) !== event.key) continue;
@@ -95,7 +141,7 @@ export function langgananPenghapusanAkun(callback) {
 export function akunSedangDihapus(platform, username) {
   const kunci = kunciAkun(platform, username);
   const keadaan = bacaKeadaan(kunci);
-  return penghapusan.has(kunci) || (keadaan.tersedia && keadaan.status !== "aktif");
+  return penghapusan.has(kunci) || tertunda(kunci) || (keadaan.tersedia && keadaan.status !== "aktif");
 }
 
 /** Periksa ulang versi sinkron, termasuk sinyal induk dari unduhan. */
@@ -113,7 +159,7 @@ export function daftarkanOperasiAkun(platform, username, sinyalAsal) {
   const periksa = () => {
     periksaSinyalAkun(sinyalAsal);
     const sekarang = bacaKeadaan(kunci);
-    if (sinyalAsal?.aborted || penghapusan.has(kunci) ||
+    if (sinyalAsal?.aborted || penghapusan.has(kunci) || tertunda(kunci) ||
       (awal.tersedia
         ? (!sekarang.tersedia || sekarang.versi !== awal.versi || sekarang.status !== "aktif")
         : (sekarang.tersedia && (sekarang.versi !== "0" || sekarang.status !== "aktif")))) controller.abort();
@@ -202,6 +248,7 @@ export function tandaiPenghapusanAkun(platform, username) {
  * Pemanggil harus memegang lock yang sama dengan penghapusan. */
 export function aktifkanKembaliAkun(platform, username) {
   const kunci = kunciAkun(platform, username);
+  if (tertunda(kunci)) return false;
   const keadaan = bacaKeadaan(kunci);
   // Tanpa storage akun hanya bersifat sementara; penghapusan permanen juga
   // tidak akan dilaporkan sukses dalam keadaan ini.

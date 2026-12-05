@@ -9,6 +9,7 @@ import ts from "typescript";
 import * as koordinasi from "../src/halaman/Analisa/akun/koordinasiAkun.js";
 import { pesanPenyimpananPartai } from "../src/halaman/Analisa/database/statusSimpan.js";
 import { hashPgn } from "../src/lib/pgnRingan.js";
+import { storageMemori } from "./bantuStorage.mjs";
 
 const require = createRequire(import.meta.url);
 const { act } = TestRenderer;
@@ -32,7 +33,10 @@ function kompilasi(path, dependencies) {
   return result.exports.default;
 }
 
-test("account deletion waits for each step; failures retain the account and warn, success updates tabs", async () => {
+test("account deletion waits for each step; failures retain the account and warn, success updates tabs", async (tes) => {
+  const storageAwal = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: storageMemori() });
+  tes.after(() => { if (storageAwal) Object.defineProperty(globalThis, "localStorage", storageAwal); else delete globalThis.localStorage; });
   const AnalyzeContext = React.createContext(null);
   let daftar = [{ platform: "chessCom", username: "Alice" }, { platform: "chessCom", username: "Bob" }];
   let resolveHapus;
@@ -160,6 +164,7 @@ test("deleting the last account in another tab keeps the account screen open", a
 
   const AnalyzeContext = React.createContext(null);
   let daftar = [{ platform: "chessCom", username: "Alice" }];
+  let jurnal = [];
   let navigasi = 0;
   const pemberitahuan = [];
   const Akun = kompilasi("../src/halaman/Akun/Akun.jsx", {
@@ -179,6 +184,8 @@ test("deleting the last account in another tab keeps the account screen open", a
     "../Analisa/akun/koordinasiAkun.js": {
       ...koordinasi,
       akunSedangDihapus: () => true,
+      bacaGenerasiAkun: () => ({ tersedia: true, status: "terhapus" }),
+      bacaHapusTertunda: () => ({ berhasil: true, daftar: jurnal }),
       denganKunciAkun: async (kerja) => kerja(),
     },
   });
@@ -196,11 +203,19 @@ test("deleting the last account in another tab keeps the account screen open", a
   const panel = () => renderer.root.findByProps({ "data-uji": "account-list" }).props;
   assert.deepEqual(panel().daftar.map((item) => item.username), ["Alice"]);
   daftar = [];
+  jurnal = [{ platform: "chessCom", username: "Alice" }];
   await act(async () => {
     pendengar.get("storage")({ key: "maestro-analisa-daftar-akun", newValue: "[]" });
     await flush();
   });
   assert.deepEqual(panel().daftar, []);
+  assert.equal(pemberitahuan.length, 0);
+  assert.equal(akun[0].username, "Alice");
+  jurnal = [];
+  await act(async () => {
+    pendengar.get("storage")({ key: koordinasi.KUNCI_HAPUS_TERTUNDA, newValue: null });
+    await flush();
+  });
   assert.equal(pemberitahuan.length, 1);
   assert.deepEqual(akun[0], { platform: "", username: "" });
   assert.equal(navigasi, 0);
@@ -428,6 +443,7 @@ test("account collection failures surface for sync, selection and add; successfu
     "../Analisa/akun/antiCheatRiwayat.js": { bersihkanCacheAntiCheat: () => true },
     "../Analisa/akun/koordinasiAkun.js": {
       denganKunciAkun: async (fn) => fn(), akunSedangDihapus: () => false, aktifkanKembaliAkun: () => true,
+      bacaHapusTertunda: () => ({ berhasil: true, daftar: [] }),
     },
   });
   let akun;

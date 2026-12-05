@@ -12,7 +12,7 @@ import { bukaDB } from "../Analisa/database/migrasi.js";
 import { AnalyzeContext } from "../../modul/sesi/analisa.js";
 import { ErrorsContext, pushPageWarning } from "../../modul/sesi/galat.js";
 import { bersihkanCacheAntiCheat } from "../Analisa/akun/antiCheatRiwayat.js";
-import { akunSedangDihapus, aktifkanKembaliAkun, denganKunciAkun, mulaiPenghapusanAkun, tandaiPenghapusanAkun } from "../Analisa/akun/koordinasiAkun.js";
+import { akunSedangDihapus, aktifkanKembaliAkun, bacaGenerasiAkun, bacaHapusTertunda, catatHapusTertunda, denganKunciAkun, hapusCatatanTertunda, KUNCI_HAPUS_TERTUNDA, mulaiPenghapusanAkun, tandaiPenghapusanAkun } from "../Analisa/akun/koordinasiAkun.js";
 
 export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
   const { t } = useI18n();
@@ -34,6 +34,8 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
   const hapusBerjalanRef = useRef(false);
   const [sedangHapus, setSedangHapus] = useState(false);
   const [galatHapus, setGalatHapus] = useState(false);
+  const [targetHapusGagal, setTargetHapusGagal] = useState(null);
+  const [hapusTertunda, setHapusTertunda] = useState(() => bacaHapusTertunda());
   const [galatKoleksi, setGalatKoleksi] = useState({});
   const permintaanKoleksi = useRef(new Map());
   const terpasang = useRef(false);
@@ -82,6 +84,7 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
   useEffect(() => {
     if (!aktif) return undefined;
     const segarkan = () => {
+      setHapusTertunda(bacaHapusTertunda());
       terapkanBacaanDaftar(cobaBacaDaftarAkun());
       setRevisiBasis(bacaRevisiBasis());
     };
@@ -92,11 +95,16 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
   useEffect(() => {
     if (typeof window === "undefined" || !window.addEventListener) return undefined;
     const sinkronkan = (event) => {
-      if (event.key !== "maestro-analisa-daftar-akun") return;
+      if (event.key !== KUNCI_HAPUS_TERTUNDA && event.key !== "maestro-analisa-daftar-akun") return;
+      const jurnal = bacaHapusTertunda();
+      if (event.key === KUNCI_HAPUS_TERTUNDA) setHapusTertunda(jurnal);
       const list = terapkanBacaanDaftar(cobaBacaDaftarAkun());
-      if (!list) return;
+      if (!list || !jurnal.berhasil) return;
       const terpilih = usernameRef.current;
-      if (!terpilih?.username || !akunSedangDihapus(terpilih.platform, terpilih.username)) return;
+      if (!terpilih?.username || jurnal.daftar.some((a) => a.platform === terpilih.platform && a.username.toLowerCase() === String(terpilih.username).toLowerCase())) return;
+      if (list.some((a) => a.platform === terpilih.platform && String(a.username).toLowerCase() === String(terpilih.username).toLowerCase())) return;
+      const generasi = bacaGenerasiAkun(terpilih.platform, terpilih.username);
+      if (!generasi.tersedia || generasi.status !== "terhapus") return;
       kendaliTarikRef.current?.abort();
       const berikut = list[0];
       onAkunDihapus?.(terpilih.platform, terpilih.username, berikut);
@@ -180,7 +188,7 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
     if (!aktifRef.current) pushPageWarning(setErrors, t("analisa.akun.hapus"), t("analisa.akun.hapusGagal"), { persisten: true });
   }
 
-  async function hapusAkunHandler(platform, nama) {
+  async function hapusAkunHandler(platform, nama, ulangTertunda = false) {
     if (hapusBerjalanRef.current) return;
     // Semua unduhan, tulisan dan deteksi untuk akun ini di tab workspace
     // lain dibatalkan sebelum transaksi penghapusan dimulai.
@@ -194,26 +202,31 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
     try {
       const koleksiId = `${platform}:${String(nama || "").trim().toLowerCase()}`;
       const hasil = await denganKunciAkun(async () => {
-        // Pemulihan harus selesai sebelum penanda diubah; tidak boleh ada
-        // migrasi cadangan atau tulisan akun lain di tengah penghapusan.
+        // Retry usang tidak boleh menghapus akun yang sudah ditambahkan kembali.
+        if (ulangTertunda) {
+          const jurnal = bacaHapusTertunda();
+          if (!jurnal.berhasil) return null;
+          if (!jurnal.daftar.some((a) => a.platform === platform && a.username.toLowerCase() === String(nama).toLowerCase())) return { usang: true };
+        }
+        // Jurnal mendahului setiap langkah destruktif dan disimpan sampai
+        // seluruh langkah selesai, termasuk penanda dan pembersihan jurnal.
+        if (!catatHapusTertunda(platform, nama)) return null;
         const db = await bukaDB({ terkunci: true });
         const penanda = tandaiPenghapusanAkun(platform, nama);
         if (!penanda) return null;
-        let berhasil = false;
-        try {
-          if (!(await hapusKoleksi(koleksiId, { terkunci: true, dbTerbuka: db })) || !bersihkanCacheAntiCheat()) return null;
-          const hasilDaftar = hapusDariDaftar(platform, nama);
-          if (!hasilDaftar.tersimpan || !penanda.selesai(true)) return null;
-          berhasil = true;
-          return hasilDaftar;
-        } finally {
-          if (!berhasil) penanda.selesai(false);
-        }
+        if (!(await hapusKoleksi(koleksiId, { terkunci: true, dbTerbuka: db })) || !bersihkanCacheAntiCheat()) return null;
+        const hasilDaftar = hapusDariDaftar(platform, nama);
+        if (!hasilDaftar.tersimpan || !penanda.selesai(true)) return null;
+        if (!hapusCatatanTertunda(platform, nama)) return null;
+        return hasilDaftar;
       }, { wajib: true });
       if (!hasil) {
+        setTargetHapusGagal({ platform, username: nama, ulangTertunda });
         laporHapusGagal();
         return;
       }
+      if (hasil.usang) { setTargetHapusGagal(null); return; }
+      setTargetHapusGagal(null);
       const list = hasil.daftar;
       const kunciKoleksi = `${platform}:${String(nama || "").trim().toLowerCase()}`;
       permintaanKoleksi.current.delete(kunciKoleksi);
@@ -236,8 +249,10 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
         }
       }
     } catch {
+      setTargetHapusGagal({ platform, username: nama, ulangTertunda });
       laporHapusGagal();
     } finally {
+      setHapusTertunda(bacaHapusTertunda());
       selesai();
       hapusBerjalanRef.current = false;
       setSedangHapus(false);
@@ -251,6 +266,14 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
       {tambahTertunda ? <div role="alert" data-uji="daftar-akun-tulis-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed"><p>{t("analisa.akun.tulisDaftarGagal")}</p><button type="button" disabled={sedangHapus} className="mt-2 border border-current px-2 py-1" onClick={() => void simpanAkun(tambahTertunda.platform, tambahTertunda.nama, tambahTertunda.mode)}>{t("analisa.akun.cobaSimpanLagi")}</button></div> : null}
       {Object.keys(galatKoleksi).length > 0 ? <p role="alert" data-uji="koleksi-akun-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed">{t("analisa.basisData.sinkronKoleksiGagal")}</p> : null}
       {galatHapus ? <p role="alert" data-uji="hapus-akun-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed">{t("analisa.akun.hapusGagal")}</p> : null}
+      {!hapusTertunda.berhasil ? <div role="alert" data-uji="jurnal-hapus-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed"><p>{t("analisa.akun.jurnalHapusGagal")}</p><button type="button" className="mt-2 border border-current px-2 py-1" onClick={() => setHapusTertunda(bacaHapusTertunda())}>{t("analisa.akun.cobaBacaLagi")}</button></div> : null}
+      {hapusTertunda.daftar.map((akun) => (
+        <div role="alert" data-uji="hapus-akun-tertunda" key={`${akun.platform}:${akun.username.toLowerCase()}`} className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed">
+          <p>{t("analisa.akun.hapusTertunda", { platform: akun.platform, nama: akun.username })}</p>
+          <button type="button" disabled={sedangHapus} className="mt-2 border border-current px-2 py-1" onClick={() => void hapusAkunHandler(akun.platform, akun.username, true)}>{t("analisa.akun.cobaHapusLagi")}</button>
+        </div>
+      ))}
+      {targetHapusGagal && hapusTertunda.berhasil && !hapusTertunda.daftar.some((a) => a.platform === targetHapusGagal.platform && a.username.toLowerCase() === String(targetHapusGagal.username).toLowerCase()) ? <p className="text-sm text-lossRed">{t("analisa.akun.hapusCobaDariDaftar")}</p> : null}
       <div className="relative flex min-h-0 flex-1 flex-col gap-3 sm:gap-4 lg:flex-row">
         {/* Status "menghapus" mengapung (absolute, di luar aliran layout)
             supaya konten tidak bergeser turun lalu naik lagi saat status
