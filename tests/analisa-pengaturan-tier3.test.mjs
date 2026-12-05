@@ -48,6 +48,7 @@ function kompilasi(path, dependencies) {
       GeserPengaturan: dependencies["./geserPengaturan.jsx"]?.default,
     };
     if (id === "../../../components/ui/index.js" && "./pilihRingkas.jsx" in dependencies) return { PilihRingkas: dependencies["./pilihRingkas.jsx"].default };
+    if (id === "../../../components/svg/index.js" && ("../svg/rating.jsx" in dependencies || "../svg/sound-mute.jsx" in dependencies || "../svg/soundMax.jsx" in dependencies)) return { RatingSVG: dependencies["../svg/rating.jsx"]?.default, SoundMute: dependencies["../svg/sound-mute.jsx"]?.default, SoundMax: dependencies["../svg/soundMax.jsx"]?.default };
     if (filename.pathname.includes("/halaman/Pengaturan/komponen/")) {
       const lama = {"../../../modul/sesi/preferensi.js": "../../../../modul/sesi/preferensi.js", "../../../lib/i18n.jsx": "../../../../lib/i18n.jsx", "../../Analisa/komponen/pengaturan/pilihRingkas.jsx": "./pilihRingkas.jsx", "../../../components/chess/index.js": "./setBidak.js", "../../Analisa/komponen/menu/analyze/selectChessComData.js": "../menu/analyze/selectChessComData.js", "../../Analisa/komponen/svg/piece.jsx": "../svg/piece.jsx", "../../Analisa/komponen/svg/rating.jsx": "../svg/rating.jsx", "../../Analisa/komponen/svg/soundMax.jsx": "../svg/soundMax.jsx", "../../Analisa/komponen/svg/sound-mute.jsx": "../svg/sound-mute.jsx", "../../Analisa/komponen/game/board.jsx": "../game/board.jsx"}[id];
       if (lama && lama in dependencies) return dependencies[lama];
@@ -395,7 +396,7 @@ test("move list shows the hover preview only when the preference is on, and hide
     "./notasi.js": { notasiLangkah: (san) => san },
     "./pratinjauPapan.jsx": { default: PratinjauStub },
     "../gameChart.jsx": { default: kosong },
-    "../../../svg/rating.jsx": { default: kosong },
+    "../../../../../../components/svg/index.js": { RatingSVG: kosong },
     "../../../game/getMoves.js": { getMoves: (daftar, n) => ({ previousMove: daftar[n - 1], move: daftar[n] }) },
     "../../../../../../modul/analisis/evaluasi.js": { langkahTerpaksa: () => false, ratingTampilan: () => null },
     "../../../../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
@@ -447,8 +448,7 @@ test("board syncs the sound collection and forwards onWheel to the board root", 
     "../suaraPapan.js": { buatSuara: () => ({ play: noop }) },
     "../../../../modul/sesi/preferensi.js": { ...configContext, boardThemes },
     "../svg/piece.jsx": { default: kosong },
-    "../svg/rating.jsx": { default: kosong },
-    "../svg/result.jsx": { default: kosong },
+    "../../../../components/svg/index.js": { RatingSVG: kosong, ResultSVG: kosong },
     "../../../../components/ui/index.js": { Gambar: kosong },
     "../../../../lib/asets.js": { berkasPublik: (p) => p },
     "../../../TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },

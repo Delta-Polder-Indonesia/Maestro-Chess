@@ -401,6 +401,78 @@ Saat dilanjutkan, baca status aktual dan petakan kembali pemanggil serta depende
 
 Build belum dijalankan untuk rangkaian pemindahan bersama ini. Pengujian manual browser, visual dan animasi, keyboard/sentuh, audio, serta penyimpanan nyata (IndexedDB, kuota perangkat, kondisi konkuren dan lintas tab) masih diperlukan. Tes dengan renderer, storage, IndexedDB dan lock tiruan tidak membuktikan perilaku browser nyata.
 
+### Ikon profile bersama — tahap kecil setelah jeda
+
+`profile.jsx` dipindahkan tanpa perubahan isi ke `src/components/svg/ikon/`; barrel SVG menambahkan named `Profile`, dan adaptor path Analisa lama meneruskan default yang identik. Empat pemanggil Analisa serta dua pemanggil Akun memakai barrel; mock terkait disesuaikan. Bentuk SVG, ukuran, kelas dan prioritas `class ?? className` tidak diubah. `getPropsDataset.js`, `piece.jsx` dan `board.jsx` tidak dipindahkan.
+
+Baseline 82/82 tes terkait lulus sebelum pemindahan; setelahnya 84/84 lulus, termasuk identitas, bentuk, ukuran dan prioritas props. Suite penuh 1.300/1.300, lint, typecheck, pemeriksaan diff/whitespace dan perbandingan byte implementasi lulus. Build dan pengujian browser, visual/animasi, keyboard/sentuh, audio serta penyimpanan nyata belum dijalankan pada tahap ini; renderer tiruan bukan pengganti pengujian nyata. Catatan jeda sebelumnya adalah snapshot historis; `profile.jsx` kini sudah dipindahkan.
+
+### Helper dataset SVG bersama — tahap kecil
+
+`getPropsDataset.js` dipindahkan tanpa perubahan isi ke `src/components/svg/util/`. Barrel JavaScript ringan mengekspor named helper dan adaptor path Analisa lama meneruskan named langsung ke implementasi tanpa memuat JSX. Impor pada `piece.jsx`, `rating.jsx` dan `result.jsx` memakai barrel; ketiga komponen dan `board.jsx` tidak dipindahkan. Helper tetap memakai `Object.entries`: kunci string yang sudah berawalan `data-` tetap diberi awalan lagi, kunci numerik menjadi string, simbol tidak disertakan, dan input null/undefined langsung melempar TypeError. Ketiga komponen tetap menormalkan dataset null/undefined menjadi objek kosong sebelum pemanggilan.
+
+Baseline 154/154 tes terkait lulus sebelum pemindahan; setelahnya 157/157 lulus, termasuk identitas, kontrak pemetaan dan tiga komponen pada renderer tiruan. Suite penuh 1.303/1.303, lint, typecheck, pemeriksaan diff/whitespace dan perbandingan byte implementasi lulus. Build dan pengujian browser, visual/animasi, keyboard/sentuh, audio serta penyimpanan nyata belum dijalankan pada tahap ini; renderer tiruan bukan pengganti pengujian nyata.
+
+### SVG hasil bersama — tahap kecil
+
+`result.jsx` dipindahkan ke `src/components/svg/catur/` dengan perubahan path impor helper dataset dan tooltip saja. Barrel SVG menambahkan named `ResultSVG`; adaptor default path Analisa lama meneruskan langsung ke implementasi. Papan Analisa memakai barrel. Bentuk empat hasil, dataset, tooltip dan posisi papan tidak diubah.
+
+Baseline 58/58 tes terkait lulus sebelum pemindahan; sesudahnya 85/85 lulus pada daftar yang diperluas dan 36/36 tes mock terkait tambahan lulus. Penambahan ekspor membuat barrel SVG memuat tooltip: tes barrel dan Teka-Teki yang memakai pemuat JSX disesuaikan dengan mock tooltip; tes tidak mengubah implementasi tooltip. Suite penuh awal menemukan kegagalan mock tersebut; setelah penyesuaian suite ulang 1.305/1.305, lint, typecheck, diff/whitespace dan perbandingan implementasi selain path impor lulus. Build dan pengujian browser, visual/animasi, keyboard/sentuh, audio serta penyimpanan nyata belum dijalankan; renderer dan tooltip tiruan bukan pengganti pengujian nyata.
+
+### SVG rating bersama — tahap kecil
+
+`rating.jsx` dipindahkan ke `src/components/svg/catur/` dengan perubahan path impor helper dataset dan tooltip saja. Barrel SVG menambahkan named `RatingSVG`; adaptor default path Analisa lama meneruskan langsung ke implementasi. Enam pemanggil Analisa dan satu Pengaturan memakai barrel; mock terkait disesuaikan, termasuk mock papan yang menyediakan `ResultSVG` dan `RatingSVG` bersamaan. Bentuk rating, props, tooltip dan pemetaan `critical` ke ikon dan atribut `best` tidak diubah. `piece.jsx` dan `board.jsx` tidak dipindahkan.
+
+Baseline 86/86 tes terkait lulus sebelum pemindahan; setelahnya 88/88 lulus, termasuk identitas, bentuk semua rating, props, tooltip tiruan dan `critical`/`best`. Suite penuh 1.307/1.307, lint, typecheck, diff/whitespace dan perbandingan implementasi selain path impor lulus. Build dan pengujian browser, visual/animasi, keyboard/sentuh, audio serta penyimpanan nyata belum dijalankan; renderer dan tooltip tiruan bukan pengganti pengujian nyata.
+
+### Ikon suara mute bersama — tahap kecil
+
+`sound-mute.jsx` dipindahkan tanpa perubahan isi ke `src/components/svg/ikon/`. Barrel SVG menambahkan named `SoundMute`; adaptor default path Analisa lama meneruskan langsung ke implementasi. `Pengaturan/komponen/moves.jsx` memakai barrel dan mock terkait disesuaikan. Ikon suara aktif, `piece.jsx` dan `board.jsx` tidak dipindahkan; bentuk, ukuran dan display ikon mute tidak diubah.
+
+Baseline 47/47 tes terkait lulus sebelum pemindahan; setelahnya 49/49 lulus, termasuk identitas, bentuk, ukuran dan display saat sakelar suara berubah pada renderer tiruan. Suite penuh 1.309/1.309, lint, typecheck, diff/whitespace dan perbandingan byte implementasi lulus. Build dan pengujian browser, visual/animasi, keyboard/sentuh, audio serta penyimpanan nyata belum dijalankan; renderer tiruan bukan pengganti pengujian nyata.
+
+### Ikon suara aktif bersama — tahap kecil
+
+`soundMax.jsx` dipindahkan tanpa perubahan isi ke `src/components/svg/ikon/`. Barrel SVG menambahkan named `SoundMax`; adaptor default path Analisa lama meneruskan langsung ke implementasi. `Pengaturan/komponen/moves.jsx` memakai barrel untuk `SoundMax` dan `SoundMute`; mock gabungan terkait disesuaikan. `piece.jsx` dan `board.jsx` tidak dipindahkan; bentuk, ukuran dan display ikon suara tidak diubah.
+
+Baseline 47/47 tes terkait lulus sebelum pemindahan; setelahnya 49/49 lulus, termasuk identitas, bentuk dan ukuran, serta display kedua ikon saat sakelar suara berubah pada renderer tiruan. Suite penuh 1.311/1.311, lint, typecheck, diff/whitespace dan perbandingan byte implementasi lulus. Build dan pengujian browser, visual/animasi, keyboard/sentuh, audio serta penyimpanan nyata belum dijalankan; renderer tiruan bukan pengganti pengujian nyata.
+
+### Ikon hasil seri bersama — tahap kecil
+
+`square-fill-equal.jsx` dipindahkan tanpa perubahan isi ke `src/components/svg/ikon/`. Barrel SVG menambahkan named `SquareFillEqual`; adaptor default path Analisa lama meneruskan langsung ke implementasi. `tabelPartai.jsx` dan `tabelRingkasan.jsx` Database memakai barrel dan mock aksesibilitas disesuaikan. Ikon menang/kalah, `piece.jsx` dan `board.jsx` tidak dipindahkan; bentuk, ukuran, prioritas kelas, warna dan ARIA tidak diubah.
+
+Baseline 29/29 tes terkait lulus sebelum pemindahan; setelahnya 31/31 lulus, termasuk identitas, bentuk dan props. Suite penuh 1.313/1.313, lint, typecheck, diff/whitespace dan perbandingan byte implementasi lulus. Build dan pengujian browser, visual/animasi, keyboard/sentuh, audio serta penyimpanan nyata belum dijalankan; renderer tiruan bukan pengganti pengujian nyata.
+
+### Ikon hasil menang bersama — tahap kecil
+
+`square-fill-plus.jsx` dipindahkan tanpa perubahan isi ke `src/components/svg/ikon/`. Barrel SVG menambahkan named `SquareFillPlus`; adaptor default path Analisa lama meneruskan langsung ke implementasi. `tabelPartai.jsx` dan `tabelRingkasan.jsx` Database memakai barrel dan mock aksesibilitas disesuaikan. Ikon kalah, `piece.jsx` dan `board.jsx` tidak dipindahkan; bentuk, ukuran, prioritas kelas, warna dan ARIA tidak diubah.
+
+Baseline 29/29 tes terkait lulus sebelum pemindahan; setelahnya 31/31 lulus, termasuk identitas, bentuk dan props. Suite penuh 1.315/1.315, lint, typecheck, diff/whitespace dan perbandingan byte implementasi lulus. Build dan pengujian browser, visual/animasi, keyboard/sentuh, audio serta penyimpanan nyata belum dijalankan; renderer tiruan bukan pengganti pengujian nyata.
+
+### Ikon hasil kalah bersama — tahap kecil
+
+`square-fill-minus.jsx` dipindahkan tanpa perubahan isi ke `src/components/svg/ikon/`. Barrel SVG menambahkan named `SquareFillMinus`; adaptor default path Analisa lama meneruskan langsung ke implementasi. `tabelPartai.jsx` dan `tabelRingkasan.jsx` Database memakai barrel dan mock aksesibilitas disesuaikan. `piece.jsx` dan `board.jsx` tidak dipindahkan; bentuk, ukuran, prioritas kelas, warna dan ARIA tidak diubah.
+
+Baseline 31/31 tes terkait lulus sebelum pemindahan; setelahnya 33/33 lulus, termasuk identitas, bentuk dan props. Suite penuh 1.317/1.317, lint, typecheck, diff/whitespace dan perbandingan byte implementasi lulus. Build dan pengujian browser, visual/animasi, keyboard/sentuh, audio serta penyimpanan nyata belum dijalankan; renderer tiruan bukan pengganti pengujian nyata.
+
+### Logo Lichess bersama — tahap kecil
+
+`LichessLogo.jsx` dipindahkan tanpa perubahan isi ke `src/components/svg/ikon/`. Barrel SVG menambahkan named `LichessLogo`; adaptor default path Analisa lama meneruskan langsung ke implementasi. Formulir Akun dan layar Impor Permainan memakai barrel dan mock terkait disesuaikan. Logo Chess.com, `piece.jsx` dan `board.jsx` tidak dipindahkan; bentuk, teks, kelas, warna dan ARIA tidak diubah.
+
+Baseline 40/40 tes terkait lulus sebelum pemindahan; setelahnya 42/42 lulus, termasuk identitas, bentuk dan props. Suite penuh 1.319/1.319, lint, typecheck, diff/whitespace dan perbandingan byte implementasi lulus. Build dan pengujian browser, visual/animasi, keyboard/sentuh, audio serta penyimpanan nyata belum dijalankan; renderer tiruan bukan pengganti pengujian nyata.
+
+### Logo Chess.com bersama — tahap kecil
+
+`ChessComLogo.jsx` dipindahkan tanpa perubahan isi ke `src/components/svg/ikon/`. Barrel SVG menambahkan named `ChessComLogo`; adaptor default path Analisa lama meneruskan langsung ke implementasi. Formulir Akun dan layar Impor Permainan memakai barrel, mock terkait dan pemeriksaan warna pada tes tema disesuaikan. `piece.jsx` dan `board.jsx` tetap di tempatnya; bentuk, warna, kelas, judul dan ARIA tidak diubah.
+
+Baseline 20/20 tes terkait lulus sebelum pemindahan; setelahnya 22/22 lulus, termasuk identitas, bentuk dan props. Lint, typecheck, pemeriksaan diff/whitespace dan perbandingan byte implementasi lulus. Suite penuh dimulai tetapi melampaui batas waktu 180 detik, sehingga belum dapat dinyatakan lulus. Build dan pengujian browser, visual/animasi, keyboard/sentuh, audio serta penyimpanan nyata belum dijalankan; renderer tiruan bukan pengganti pengujian nyata.
+
+### Titik jeda akhir sesi
+
+Setelah tahap logo Chess.com, validasi ulang seluruh perubahan lokal: suite penuh 1.321/1.321 lulus, lint, typecheck, `git diff --check`, build produksi dan verifikasi static export lulus. Percobaan suite sebelumnya pada tahap logo melewati batas 180 detik; pengulangan dengan waktu lebih panjang selesai. Implementasi logo, profile, ikon suara, ikon hasil dan helper dataset identik dengan sumber sebelumnya; rating dan result identik selain path impor.
+
+Build dan tes otomatis tidak membuktikan tidak adanya semua cacat. Pengujian manual browser, visual/animasi, keyboard/sentuh, audio, penyimpanan nyata, kuota dan skenario konkuren/lintas tab belum dilakukan pada titik jeda ini. Kandidat berikutnya masih mencakup `piece.jsx` dan `game/board.jsx`; keduanya perlu pemetaan ulang dependensi dan persetujuan cakupan kecil sebelum disunting. Lanjutkan dengan memeriksa status aktual dan mempertahankan adaptor serta konteks historis di atas.
+
 ### Rencana 3 — Fitur lain secara terpisah
 
 - [x] **Wawasan UI (tahap kecil):** layar dan komponen khusus dikelompokkan lokal; akun, data, cache dan Deteksi Engine tetap pada lokasi semula. Lihat hasil dan batas di atas.

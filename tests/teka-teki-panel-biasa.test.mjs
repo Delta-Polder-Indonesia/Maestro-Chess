@@ -13,6 +13,7 @@ import TestRenderer from "react-test-renderer";
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 
 const muat = buatPemuatJsx({
+    "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
   "src/components/ui/index.js": { PilihRingkas: () => null },
   "src/halaman/TekaTeki/komponen/pengaturanTekaTeki.jsx": { default: () => null },
 });

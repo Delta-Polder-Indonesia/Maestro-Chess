@@ -24,7 +24,7 @@ import { tekaTeki as kamusId } from "../src/lib/terjemahan/id/tekaTeki.js";
 import { tekaTeki as kamusEn } from "../src/lib/terjemahan/en/tekaTeki.js";
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 
-const svgPusat = buatPemuatJsx()("src/components/svg/index.js");
+const svgPusat = buatPemuatJsx({ "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children } })("src/components/svg/index.js");
 
 const require = createRequire(import.meta.url);
 const { act } = TestRenderer;

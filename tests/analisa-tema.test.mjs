@@ -167,7 +167,7 @@ test("palette pass: migrated surfaces use tokens; semantic colours keep their li
   assert.ok(baca("../src/halaman/Analisa/komponen/menu/analysis/gameChart.jsx").includes("#ffffff"), "grafik evaluasi tetap jalur putih");
   assert.ok(baca("../src/halaman/Analisa/komponen/menu/analysis/moves/comments.jsx").includes("bg-white"), "kartu komentar tetap kertas putih");
   assert.ok(baca("../src/halaman/Wawasan/komponen/kartuAkurasi.jsx").includes("#1b1c1e"), "viz akurasi tetap gelap mandiri");
-  assert.ok(baca("../src/halaman/Analisa/komponen/svg/ChessComLogo.jsx").length > 0, "logo merek tidak disentuh");
+  assert.ok(baca("../src/components/svg/ikon/ChessComLogo.jsx").includes('fill="#5D9948"'), "warna logo merek tetap dipertahankan");
   // Teks di atas tombol aksen tetap gelap di kedua tema.
   assert.ok(baca("../src/halaman/Database/komponen/dialogDatabase.jsx").includes("text-black"), "label tombol aksen tetap gelap");
   // Track sakelar/slider memakai token tema, knob tetap putih.

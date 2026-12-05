@@ -10,8 +10,7 @@
  */
 import { PanelLayar } from "../../components/ui/index.js";
 import { useContext, useEffect, useRef, useState } from "react";
-import ChessComLogo from "../Analisa/komponen/svg/ChessComLogo.jsx";
-import LichessLogo from "../Analisa/komponen/svg/LichessLogo.jsx";
+import { ChessComLogo, LichessLogo } from "../../components/svg/index.js";
 import { useI18n } from "../../lib/i18n.jsx";
 import { imporPgnKeBasisData } from "../Analisa/basisData.js";
 import { pesanPenyimpananPartai } from "../Analisa/database/statusSimpan.js";

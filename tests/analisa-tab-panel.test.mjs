@@ -104,8 +104,7 @@ test("a hidden account tab closes its portaled delete confirmation", async (tes)
     "../../../components/ui/alert-dialog.jsx": dialogMock(),
     "@/modul/profil/index.js": { useKartuPemain: () => null },
     "../../Analisa/basisData.js": { bacaRevisiBasis: () => 0, ambilDaftarPartai: async () => ({ partai: [], total: 0 }) },
-    "../../Analisa/komponen/svg/profile.jsx": { default: kosong },
-    "../../../components/svg/index.js": { Trash: kosong },
+    "../../../components/svg/index.js": { Trash: kosong, Profile: kosong },
   });
   let renderer;
   const props = { platform: "chessCom", username: "Alice", onPilih() {}, onHapus() {} };
@@ -132,8 +131,7 @@ test("account cards refresh game counts on revision without accepting stale read
       bacaRevisiBasis: () => revisi,
       ambilDaftarPartai: () => new Promise((resolve) => pembaca.push(resolve)),
     },
-    "../../Analisa/komponen/svg/profile.jsx": { default: kosong },
-    "../../../components/svg/index.js": { Trash: kosong },
+    "../../../components/svg/index.js": { Trash: kosong, Profile: kosong },
   });
   const props = { platform: "chessCom", username: "Alice", onPilih() {}, onHapus() {} };
   let renderer;

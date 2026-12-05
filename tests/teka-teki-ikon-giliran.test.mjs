@@ -10,10 +10,11 @@ import TestRenderer from "react-test-renderer";
 
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 
-const muat = buatPemuatJsx({});
+const muat = buatPemuatJsx({ "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children } });
 const IkonGiliran = muat("src/halaman/TekaTeki/komponen/ikonGiliran.jsx").IkonGiliran;
 
 const muatPanel = buatPemuatJsx({
+    "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
   "src/components/ui/index.js": { PilihRingkas: () => null },
   "src/halaman/TekaTeki/komponen/pengaturanTekaTeki.jsx": { default: () => null },
 });

@@ -1,6 +1,6 @@
 /* Port dari Brilliant-Chess (MIT, © 2025 Delo) — jangan sunting massal tanpa cek README. */
 import { BISHOP, KING, KNIGHT, PAWN, QUEEN, ROOK, WHITE } from "chess.js";
-import { getPropsDataset } from "./getPropsDataset.js";
+import { getPropsDataset } from "../../../../components/svg/util/index.js";
 import { TooltipLabel } from "../../../../components/ui/tooltip.jsx";
 import { idSetBidak, urlBidak } from "../../../../components/chess/index.js";
 

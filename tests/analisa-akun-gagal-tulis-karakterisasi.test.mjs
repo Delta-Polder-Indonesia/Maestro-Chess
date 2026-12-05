@@ -85,8 +85,7 @@ test("account screen retains selection and list on failed write, and retry persi
   const { storage, setGagal, jumlahGagal } = lingkungan(t);
   const Formulir = kompilasi("../src/halaman/Akun/komponen/FormulirAkun.jsx", {
     "../../../components/ui/index.js": { Gambar: kosong },
-    "../../Analisa/komponen/svg/LichessLogo.jsx": { default: kosong },
-    "../../Analisa/komponen/svg/ChessComLogo.jsx": { default: kosong },
+    "../../../components/svg/index.js": { ChessComLogo: kosong, LichessLogo: kosong },
     "../../../lib/i18n.jsx": i18n,
     "../../../lib/asets.js": { berkasPublik: (p) => p },
     "../../../modul/sesi/preferensi.js": preferensi,
@@ -95,7 +94,7 @@ test("account screen retains selection and list on failed write, and retry persi
     "../../../lib/i18n.jsx": i18n,
     "./KartuAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "kartu-tiruan", ...props }, props.username) },
     "./FormulirAkun.jsx": { default: Formulir },
-    "../../Analisa/komponen/svg/profile.jsx": { default: kosong },
+    "../../../components/svg/index.js": { Profile: kosong },
   });
   const AnalyzeContext = React.createContext(null);
   const peringatan = [];

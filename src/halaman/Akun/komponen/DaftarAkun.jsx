@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useI18n } from "../../../lib/i18n.jsx";
 import KartuAkun from "./KartuAkun.jsx";
 import FormulirAkun from "./FormulirAkun.jsx";
-import Profile from "../../Analisa/komponen/svg/profile.jsx";
+import { Profile } from "../../../components/svg/index.js";
 
 export default function DaftarAkun({ daftar, aktif, tabAktif = true, revisi = 0, disabled = false, onPilih, onHapus, onTambah }) {
   const { t } = useI18n();

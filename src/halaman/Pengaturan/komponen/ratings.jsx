@@ -1,3 +1,4 @@
+import { RatingSVG } from "../../../components/svg/index.js";
 /* Port dari Brilliant-Chess (MIT, © 2025 Delo) — jangan sunting massal tanpa cek README. */
 import { capitalizeFirst } from "../../Analisa/komponen/menu/analyze/selectChessComData.js";
 import { ConfigContext, defaultUsedRatings, boardThemes, bacaTeks, tulis } from "../../../modul/sesi/preferensi.js";
@@ -5,7 +6,6 @@ import { memo, useContext, useEffect } from "react";
 import { useI18n } from "../../../lib/i18n.jsx";
 import { QUEEN, WHITE } from "chess.js";
 import PieceSVG from "../../Analisa/komponen/svg/piece.jsx";
-import RatingSVG from "../../Analisa/komponen/svg/rating.jsx";
 import { BarisPengaturan, SakelarPengaturan } from "./index.js";
 import { PilihRingkas } from "../../../components/ui/index.js";
 

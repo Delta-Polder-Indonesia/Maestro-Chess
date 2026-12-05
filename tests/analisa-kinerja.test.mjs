@@ -128,8 +128,7 @@ test("the board ignores unrelated configuration, applies sound/theme, and caches
     "../../../../lib/suara.js": { aturSuaraAktif: noop, mainkanSuara: (nama) => suara.push(nama), suaraLangkah: () => "move-self", aturVolumePengguna: noop, aturKoleksiPengguna: noop },
     "../../../../modul/sesi/preferensi.js": { ...configContext, boardThemes },
     "../svg/piece.jsx": { default: Bidak },
-    "../svg/rating.jsx": { default: kosong },
-    "../svg/result.jsx": { default: kosong },
+    "../../../../components/svg/index.js": { RatingSVG: kosong, ResultSVG: kosong },
     "../../../../components/ui/index.js": { Gambar: kosong },
     "../../../../lib/asets.js": { berkasPublik: (path) => path },
     "../../../TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
@@ -235,7 +234,7 @@ test("move navigation defers the side panel without overriding a later tab selec
     "./analysis/summary/summary.jsx": { default: Summary },
     "./analysis/moves/moves.jsx": { default: Moves },
     "./analysis/moves/overallGameComment.jsx": { default: () => "" },
-    "../svg/profile.jsx": { default: kosong },
+    "../../../../components/svg/index.js": { Profile: kosong },
     "../svg/files.jsx": { default: kosong },
     "../../../../components/ui/navigasi/index.js": navigasiTab,
   }).default;
@@ -488,8 +487,7 @@ test("papan Analisa memakai klasifikasi suara bersama dan hanya satu bunyi per p
     "../../mesin/engine.js": { deformatSquare: noop, formatSquare: noop },
     "../../../../lib/suara.js": { aturSuaraAktif: noop, aturVolumePengguna: noop, aturKoleksiPengguna: noop, mainkanSuara: (nama) => suara.push(nama), suaraLangkah },
     "../../../../modul/sesi/preferensi.js": { ...configContext, boardThemes },
-    "../svg/piece.jsx": { default: kosong }, "../svg/rating.jsx": { default: kosong },
-    "../svg/result.jsx": { default: kosong }, "../../../../components/ui/index.js": { Gambar: kosong },
+    "../svg/piece.jsx": { default: kosong }, "../../../../components/svg/index.js": { RatingSVG: kosong, ResultSVG: kosong }, "../../../../components/ui/index.js": { Gambar: kosong },
     "../../../../lib/asets.js": { berkasPublik: (path) => path },
     "../../../TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
   }).default;

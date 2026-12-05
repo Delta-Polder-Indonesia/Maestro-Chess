@@ -44,7 +44,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-import Profile from "../svg/profile.jsx";
+import { Profile } from "../../../../components/svg/index.js";
 import { Settings } from "lucide-react";
 import { TAMPILAN_ANALISA } from "../../../../modul/sesi/analisa.js";
 import { useTampilan } from "../../../../modul/sesi/papan.js";

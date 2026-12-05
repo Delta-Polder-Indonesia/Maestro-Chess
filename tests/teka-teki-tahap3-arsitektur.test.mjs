@@ -151,7 +151,7 @@ test("MC-TT-009: useSesiTekaTeki didekomposisi secara modular ke usePewaktuSoal 
 });
 
 test("MC-TT-010: seluruh ikon UI Teka-Teki terpusat di src/components/svg/index.js tanpa inline <svg> liar", () => {
-  const muat = buatPemuatJsx();
+  const muat = buatPemuatJsx({ "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children } });
   const svgPusat = muat("src/components/svg/index.js");
 
   const eksporWajib = [
@@ -279,6 +279,7 @@ test("MC-TT-012: gayaPanelTekaTeki seragam, tema & kartu bebas badge kapsul deko
   assert.equal(ringkasStatusPanel({ t, soal: { pihak: "w" }, status: "benar" }).tampilkanGiliran, false);
 
   const muat = buatPemuatJsx({
+    "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
     "src/components/ui/index.js": { PilihRingkas: () => null },
     "src/halaman/TekaTeki/komponen/pengaturanTekaTeki.jsx": { default: () => null },
   }, { "chess.js": chessJs });

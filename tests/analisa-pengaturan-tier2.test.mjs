@@ -142,6 +142,7 @@ function kompilasi(path, dependencies) {
       GeserPengaturan: dependencies["./geserPengaturan.jsx"]?.default,
     };
     if (id === "../../../components/ui/index.js" && "./pilihRingkas.jsx" in dependencies) return { PilihRingkas: dependencies["./pilihRingkas.jsx"].default };
+    if (id === "../../../components/svg/index.js" && ("../svg/rating.jsx" in dependencies || "../svg/sound-mute.jsx" in dependencies || "../svg/soundMax.jsx" in dependencies)) return { RatingSVG: dependencies["../svg/rating.jsx"]?.default, SoundMute: dependencies["../svg/sound-mute.jsx"]?.default, SoundMax: dependencies["../svg/soundMax.jsx"]?.default };
     if (filename.pathname.includes("/halaman/Pengaturan/komponen/")) {
       const lama = {"../../../modul/sesi/preferensi.js": "../../../../modul/sesi/preferensi.js", "../../../lib/i18n.jsx": "../../../../lib/i18n.jsx", "../../Analisa/komponen/pengaturan/pilihRingkas.jsx": "./pilihRingkas.jsx", "../../../components/chess/index.js": "./setBidak.js", "../../Analisa/komponen/menu/analyze/selectChessComData.js": "../menu/analyze/selectChessComData.js", "../../Analisa/komponen/svg/piece.jsx": "../svg/piece.jsx", "../../Analisa/komponen/svg/rating.jsx": "../svg/rating.jsx", "../../Analisa/komponen/svg/soundMax.jsx": "../svg/soundMax.jsx", "../../Analisa/komponen/svg/sound-mute.jsx": "../svg/sound-mute.jsx", "../../Analisa/komponen/game/board.jsx": "../game/board.jsx"}[id];
       if (lama && lama in dependencies) return dependencies[lama];
@@ -206,7 +207,9 @@ test("Tier 2 controls persist volume, animation speed, material and notation", a
   const Pilih = kompilasi("../src/components/ui/pilihRingkas.jsx", {});
   const Geser = kompilasi("../src/halaman/Pengaturan/komponen/geserPengaturan.jsx", {});
   const umum = { "../../../../modul/sesi/preferensi.js": preferensi, "../../../../lib/i18n.jsx": i18n, "./barisPengaturan.jsx": { default: Baris } };
-  const Moves = kompilasi("../src/halaman/Pengaturan/komponen/moves.jsx", { ...umum, "./sakelarPengaturan.jsx": { default: Sakelar }, "./pilihRingkas.jsx": { default: Pilih }, "./geserPengaturan.jsx": { default: Geser }, "../svg/piece.jsx": { default: kosong }, "../svg/soundMax.jsx": { default: kosong }, "../svg/sound-mute.jsx": { default: kosong } });
+  const SoundMute = buatPemuatJsx()("src/components/svg/ikon/sound-mute.jsx").default;
+  const SoundMax = buatPemuatJsx()("src/components/svg/ikon/soundMax.jsx").default;
+  const Moves = kompilasi("../src/halaman/Pengaturan/komponen/moves.jsx", { ...umum, "./sakelarPengaturan.jsx": { default: Sakelar }, "./pilihRingkas.jsx": { default: Pilih }, "./geserPengaturan.jsx": { default: Geser }, "../svg/piece.jsx": { default: kosong }, "../svg/soundMax.jsx": { default: SoundMax }, "../svg/sound-mute.jsx": { default: SoundMute } });
   const BestMoves = kompilasi("../src/halaman/Pengaturan/komponen/bestMoves.jsx", { ...umum, "./sakelarPengaturan.jsx": { default: Sakelar }, "./pilihRingkas.jsx": { default: Pilih }, "../svg/piece.jsx": { default: kosong }, "../game/board.jsx": { Arrow: kosong } });
   function Harness() {
     const value = {
@@ -220,6 +223,19 @@ test("Tier 2 controls persist volume, animation speed, material and notation", a
   }
   let renderer;
   await act(async () => { renderer = TestRenderer.create(React.createElement(Harness)); });
+  const ikonMute = () => renderer.root.findByType(SoundMute).findByType("svg");
+  const ikonMax = () => renderer.root.findByType(SoundMax).findByType("svg");
+  assert.equal(ikonMute().props.style.display, "none");
+  assert.equal(ikonMax().props.style.display, "");
+  assert.equal(ikonMute().props.width, 35);
+  assert.equal(ikonMax().props.width, 35);
+  const sakelarSuara = renderer.root.findByProps({ role: "switch", "aria-label": "analisa.pengaturan.suara" });
+  await act(async () => { sakelarSuara.props.onClick(); });
+  assert.equal(ikonMute().props.style.display, "");
+  assert.equal(ikonMax().props.style.display, "none");
+  await act(async () => { sakelarSuara.props.onClick(); });
+  assert.equal(ikonMute().props.style.display, "none");
+  assert.equal(ikonMax().props.style.display, "");
   // Kontrol angka volume (NumberField) menulis angka 0..100.
   const slider = renderer.root.findByProps({ type: "number", "aria-label": "analisa.pengaturan.volume" });
   await act(async () => { slider.props.onChange({ target: { value: "40" } }); });

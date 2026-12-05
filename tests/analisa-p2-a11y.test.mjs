@@ -37,13 +37,10 @@ test("summary table keeps its row semantics and exposes a native analysis button
   const TabelRingkasan = kompilasi("../src/halaman/Database/komponen/tabelRingkasan.jsx", {
     "../../Analisa/basisData.js": { ambilDaftarPartai: async () => ({ partai: [game], total: 1 }) },
     "./formatDatabase.js": formatDatabase,
-    "../../Analisa/komponen/svg/square-fill-plus.jsx": { default: kosong },
-    "../../Analisa/komponen/svg/square-fill-minus.jsx": { default: kosong },
-    "../../Analisa/komponen/svg/square-fill-equal.jsx": { default: kosong },
     "./ikonDatabase.jsx": { IkonSearch: kosong },
     "./tabelPartai.jsx": { MenuKolom: kosong, HeaderKolom: kosong },
     "../../../components/ui/index.js": { DualRingSpinner: kosong },
-    "../../../components/svg/index.js": { Database: kosong },
+    "../../../components/svg/index.js": { Database: kosong, SquareFillEqual: kosong, SquareFillMinus: kosong, SquareFillPlus: kosong },
   }).TabelRingkasan;
   let renderer;
   await act(async () => {
@@ -83,15 +80,12 @@ test("summary row numbers and analysis labels remain correct after pagination an
       return { partai: sorted.slice(opts.offset, opts.offset + opts.limit), total: sorted.length };
     } },
     "./formatDatabase.js": formatDatabase,
-    "../../Analisa/komponen/svg/square-fill-plus.jsx": { default: kosong },
-    "../../Analisa/komponen/svg/square-fill-minus.jsx": { default: kosong },
-    "../../Analisa/komponen/svg/square-fill-equal.jsx": { default: kosong },
     "./ikonDatabase.jsx": { IkonSearch: kosong },
     "./tabelPartai.jsx": { MenuKolom: kosong, HeaderKolom: ({ kolom }) => React.createElement("button", {
       "data-sort": kolom.id, onClick: kolom.column.getToggleSortingHandler(),
     }, kolom.id) },
     "../../../components/ui/index.js": { DualRingSpinner: kosong },
-    "../../../components/svg/index.js": { Database: kosong },
+    "../../../components/svg/index.js": { Database: kosong, SquareFillEqual: kosong, SquareFillMinus: kosong, SquareFillPlus: kosong },
   }).TabelRingkasan;
   let renderer;
   await act(async () => {

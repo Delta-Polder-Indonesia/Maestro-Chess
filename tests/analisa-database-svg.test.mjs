@@ -4,7 +4,7 @@ import React from "react";
 import TestRenderer from "react-test-renderer";
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 
-const muat = buatPemuatJsx();
+const muat = buatPemuatJsx({ "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children } });
 const implementasi = muat("src/components/svg/ikon/database.jsx");
 const barrel = muat("src/components/svg/index.js");
 const adaptor = muat("src/halaman/Analisa/komponen/svg/database.jsx");

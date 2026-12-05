@@ -10,7 +10,7 @@ import BoardIcon from "../svg/boardIcon.jsx";
 import Summary from "./analysis/summary/summary.jsx";
 import Moves from "./analysis/moves/moves.jsx";
 import getOverallGameComment from "./analysis/moves/overallGameComment.jsx";
-import Profile from "../svg/profile.jsx";
+import { Profile } from "../../../../components/svg/index.js";
 import Files from "../svg/files.jsx";
 import { tekanPanahTab } from "../../../../components/ui/navigasi/index.js";
 

@@ -1,14 +1,11 @@
 import { useState, useEffect, useMemo } from "react";
 import { ambilDaftarPartai } from "../../Analisa/basisData.js";
 import { statusHasil, formatTanggal, BIRU } from "./formatDatabase.js";
-import SquareFillPlus from "../../Analisa/komponen/svg/square-fill-plus.jsx";
-import SquareFillMinus from "../../Analisa/komponen/svg/square-fill-minus.jsx";
-import SquareFillEqual from "../../Analisa/komponen/svg/square-fill-equal.jsx";
 import { useLegacyTable, getCoreRowModel } from "@tanstack/react-table/legacy";
 import { IkonSearch } from "./ikonDatabase.jsx";
 import { MenuKolom, HeaderKolom } from "./tabelPartai.jsx";
 import { DualRingSpinner } from "../../../components/ui/index.js";
-import { Database } from "../../../components/svg/index.js";
+import { Database, SquareFillEqual, SquareFillMinus, SquareFillPlus } from "../../../components/svg/index.js";
 import { flexRender } from "@tanstack/react-table";
 /*
  * Tabel Ringkasan (mode "data") layar Basis Data: daftar partai terbaru

@@ -1,6 +1,2 @@
-export function getPropsDataset(dataset) {
-  const propsDatasetEntries = Object.entries(dataset).map(([key, value]) => {
-    return ["data-" + key, value];
-  });
-  return Object.fromEntries(propsDatasetEntries);
-}
+/* Adaptor kompatibilitas path lama, tanpa memuat JSX. */
+export { getPropsDataset } from "../../../../components/svg/util/getPropsDataset.js";

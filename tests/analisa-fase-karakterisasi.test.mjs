@@ -166,7 +166,7 @@ test("antiCheat per-game and aggregate summaries advance phase after recording e
 
 test("PlayersAccuracy and antiCheat preserve their respective forced-move phase scanning behaviors", () => {
   const muat = buatPemuatJsx({
-    "src/halaman/Analisa/komponen/svg/profile.jsx": { default: () => null },
+    "src/components/svg/ikon/profile.jsx": { default: () => null },
     "src/lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
     "src/modul/profil/index.js": { useKartuPemain: () => null },
     "src/halaman/Analisa/komponen/menu/analysis/summary/ratingBox.jsx": { default: ({ children }) => children },

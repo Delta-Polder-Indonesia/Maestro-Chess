@@ -4,7 +4,7 @@ import React from "react";
 import TestRenderer from "react-test-renderer";
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 
-const muat = buatPemuatJsx();
+const muat = buatPemuatJsx({ "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children } });
 const implementasi = muat("src/components/svg/catur/LencanaGelar.jsx");
 const barrel = muat("src/components/svg/index.js");
 const adaptor = muat("src/halaman/Analisa/komponen/LencanaGelar.jsx");
@@ -49,7 +49,7 @@ test("nama papan Analisa dan kartu Wawasan memakai lencana nyata dari barrel", (
       useKartuPemain: () => ({ name: "Pemain", title: " wgm ", ratings: {} }),
       segarkanKartuPemain: async () => null,
     },
-    "src/halaman/Analisa/komponen/svg/profile.jsx": { default: nol },
+    "src/components/svg/ikon/profile.jsx": { default: nol },
     "src/halaman/Analisa/komponen/game/capturedPieces.jsx": { default: nol },
     "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
   });

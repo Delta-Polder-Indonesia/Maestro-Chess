@@ -96,6 +96,7 @@ function pasangLayarPenuh(tes, { kolamPerSumber = {}, tanggal = "2026-01-01" } =
   let praRushProps = null;
 
   const muat = buatPemuatJsx({
+    "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
     "src/lib/i18n.jsx": { useI18n: () => ({ t: (k) => k, bahasa: "id" }) },
     "src/components/ui/index.js": {
       PanelLayar: (p) => React.createElement("div", null, p.children),

@@ -11,7 +11,7 @@ import { analisa as english } from "../src/lib/terjemahan/en/analisa.js";
 import { daftarRiwayat, KUNCI_FITUR } from "../src/halaman/Analisa/riwayatFitur.js";
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 
-const svgPusat = buatPemuatJsx()("src/components/svg/index.js");
+const svgPusat = buatPemuatJsx({ "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children } })("src/components/svg/index.js");
 
 // Node's test runner cannot import JSX directly. Compile the two UI components
 // and substitute only the storage/i18n boundaries.
@@ -84,7 +84,7 @@ function renderNav(dictionary, penyimpanan = { bacaBoolean: (_key, fallback) => 
     "../../../../lib/repo.js": { URL_REPO: "https://github.com/Delta-Polder-Indonesia/Maestro-Chess" },
     "../svg/github.jsx": svg,
     "../svg/license.jsx": svg,
-    "../svg/profile.jsx": svg,
+    "../../../../components/svg/index.js": { Profile: svg.default },
     "../../../../modul/sesi/analisa.js": { TAMPILAN_ANALISA: { PAPAN: "papan", BERMAIN: "bermain", AKUN: "akun", BASIS_DATA: "database", ENGINE: "engine", IMPOR: "impor", DETEKSI_ENGINE: "deteksi-engine", WAWASAN: "wawasan", PENGATURAN: "pengaturan" } },
     "../../../../modul/sesi/papan.js": { useTampilan: () => [tampilan, onTampilan] },
     "@/modul/sesi/index.js": { useTabKerja: () => ({ bukaImpor() {}, bukaPapan: onBukaPapan, perluPulih: false }) },

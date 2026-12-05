@@ -32,8 +32,7 @@ function komponenImpor(store, onDatabaseImport = async () => ({ tersimpan: 1, di
   const ErrorsContext = React.createContext({ errors: [[], () => {}] });
   const dependencies = {
     "../../components/ui/index.js": { PanelLayar: ({ headerKanan, children }) => React.createElement("section", null, headerKanan, children) },
-    "../Analisa/komponen/svg/ChessComLogo.jsx": { default: () => null },
-    "../Analisa/komponen/svg/LichessLogo.jsx": { default: () => null },
+    "../../components/svg/index.js": { ChessComLogo: () => null, LichessLogo: () => null },
     "../../lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
     "../Analisa/basisData.js": { imporPgnKeBasisData: onDatabaseImport },
     "../Analisa/database/statusSimpan.js": { pesanPenyimpananPartai },

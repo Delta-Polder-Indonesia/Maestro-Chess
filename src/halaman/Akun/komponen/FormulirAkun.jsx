@@ -13,8 +13,7 @@
  */
 import { useId, useMemo, useRef, useState } from "react";
 import { Gambar } from "../../../components/ui/index.js";
-import LichessLogo from "../../Analisa/komponen/svg/LichessLogo.jsx";
-import ChessComLogo from "../../Analisa/komponen/svg/ChessComLogo.jsx";
+import { ChessComLogo, LichessLogo } from "../../../components/svg/index.js";
 import { useI18n } from "../../../lib/i18n.jsx";
 import { berkasPublik } from "../../../lib/asets.js";
 import { bacaTeks, tulis } from "../../../modul/sesi/preferensi.js";

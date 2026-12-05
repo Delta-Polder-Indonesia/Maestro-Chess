@@ -76,8 +76,7 @@ test("account, insights, and board consumers use the real shared profile module 
     "../../../components/ui/alert-dialog.jsx": dialog,
     "@/modul/profil/index.js": profil,
     "../../Analisa/basisData.js": { bacaRevisiBasis: () => 0, ambilDaftarPartai: async () => ({ partai: [], total: 2 }) },
-    "../../Analisa/komponen/svg/profile.jsx": { default: kosong },
-    "../../../components/svg/index.js": { Trash: kosong },
+    "../../../components/svg/index.js": { Trash: kosong, Profile: kosong },
   });
   const Wawasan = kompilasi("../src/halaman/Wawasan/komponen/kartuProfil.jsx", {
     "@/modul/profil/index.js": profil,
@@ -87,9 +86,8 @@ test("account, insights, and board consumers use the real shared profile module 
   });
   const NamaPapan = kompilasi("../src/halaman/Analisa/komponen/game/name.jsx", {
     "@/modul/profil/index.js": profil,
-    "../svg/profile.jsx": { default: kosong },
     "./capturedPieces.jsx": { default: kosong },
-    "../../../../components/svg/index.js": { LencanaGelar: kosong },
+    "../../../../components/svg/index.js": { LencanaGelar: kosong, Profile: kosong },
   });
   let akun;
   let wawasan;

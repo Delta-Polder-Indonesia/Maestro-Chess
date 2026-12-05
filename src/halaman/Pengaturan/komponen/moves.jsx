@@ -3,8 +3,7 @@ import { ConfigContext, boardThemes, bacaTeks, tulis, DAFTAR_KOLEKSI_SUARA } fro
 import { memo, useContext, useEffect, useState } from "react";
 import { BISHOP, ROOK, WHITE } from "chess.js";
 import PieceSVG from "../../Analisa/komponen/svg/piece.jsx";
-import SoundMax from "../../Analisa/komponen/svg/soundMax.jsx";
-import SoundMute from "../../Analisa/komponen/svg/sound-mute.jsx";
+import { SoundMax, SoundMute } from "../../../components/svg/index.js";
 import { useI18n } from "../../../lib/i18n.jsx";
 import { BarisPengaturan, GeserPengaturan, SakelarPengaturan } from "./index.js";
 import { PilihRingkas } from "../../../components/ui/index.js";
