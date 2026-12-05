@@ -98,6 +98,7 @@ export default function LayarDatabase({
   const [totalPartai, setTotalPartai] = useState(0);
   const [stats, setStats] = useState(null);
   const [memuat, setMemuat] = useState(true);
+  const [galatPartai, setGalatPartai] = useState(false);
 
   const [, setSalinSuksesId] = useState(null);
   const [notifikasi, setNotifikasi] = useState(null);
@@ -263,7 +264,7 @@ export default function LayarDatabase({
     if (ulang && token === tokenMetadata.current) void muatMetadata();
   }
 
-  async function muatPartai() {
+  async function muatPartai(paksa = false) {
     const token = ++tokenPartai.current;
     const revisi = bacaRevisiBasis();
     const kunci = JSON.stringify([
@@ -279,15 +280,17 @@ export default function LayarDatabase({
     // "Semua Koleksi" (nilai "") tetap dihormati setelah auto-pilih pernah jalan.
     if (!koleksiTerpilih && koleksiList.length > 0 && !otomatisPilihRef.current) return;
     const tersimpan = cacheTabelPartai;
-    if (tersimpan && tersimpan.kunci === kunci && tersimpan.revisi === revisi) {
+    if (!paksa && tersimpan && tersimpan.kunci === kunci && tersimpan.revisi === revisi) {
       if (token === tokenPartai.current) {
         setDaftarPartai(tersimpan.daftar);
         setTotalPartai(tersimpan.total);
+        setGalatPartai(false);
         setMemuat(false);
       }
       return;
     }
     setMemuat(true);
+    setGalatPartai(false);
     try {
       let plat = "";
       let user = "";
@@ -316,16 +319,17 @@ export default function LayarDatabase({
       });
 
       if (token !== tokenPartai.current) return; // ada pemicu yang lebih baru
-      // Bedakan "koleksi kosong" dari "basis galat": yang kedua harus
-      // bersuara, bukan tampil sebagai tabel kosong tanpa kabar.
-      if (hasil?.galat) tampilkanNotif(t("analisa.basisData.muatGagal"), "gagal");
+      // Hasil gagal bukan koleksi kosong dan tidak boleh masuk cache.
+      if (!hasil || hasil.galat) throw new Error("Gagal membaca tabel partai");
       cacheTabelPartai = { kunci, revisi, total: hasil.total || 0, daftar: hasil.partai || [] };
       setDaftarPartai(hasil.partai || []);
       setTotalPartai(hasil.total || 0);
     } catch {
       if (token === tokenPartai.current) {
         setDaftarPartai([]);
-        setTotalPartai(0);
+        // Pertahankan total sementara agar retry halaman yang sama tidak
+        // berubah menjadi halaman pertama; tabel disembunyikan saat gagal.
+        setGalatPartai(true);
       }
     } finally {
       if (token === tokenPartai.current) setMemuat(false);
@@ -879,6 +883,8 @@ export default function LayarDatabase({
                 setCari={setCari}
                 daftarPartai={daftarPartai}
                 memuat={memuat}
+                galatPartai={galatPartai}
+                cobaMuatPartai={() => void muatPartai(true)}
                 locale={locale}
                 koleksi={koleksi}
                 tanganiAnalisa={tanganiAnalisa}

@@ -21,6 +21,8 @@ export default function PanelTabelData({
   setCari,
   daftarPartai,
   memuat,
+  galatPartai,
+  cobaMuatPartai,
   locale,
   koleksi,
   tanganiAnalisa,
@@ -95,7 +97,14 @@ export default function PanelTabelData({
       </div>
 
       <div id={`${idTab}-panel`} role="tabpanel" aria-labelledby={`${idTab}-${tampilan}`} tabIndex={0} className="flex min-h-0 flex-1 flex-col gap-3">
-      {tampilan === "partai" ? (
+      {tampilan === "partai" ? galatPartai ? (
+        <div role="alert" data-uji="tabel-partai-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed">
+          <p>{t("analisa.basisData.muatGagal")}</p>
+          <button type="button" onClick={cobaMuatPartai} className="mt-2 border border-current px-2 py-1">
+            {t("analisa.akun.cobaBacaLagi")}
+          </button>
+        </div>
+      ) : (
         <>
       {/* ── Tabel Permainan ─────────────────────────────────────── */}
       {/* flex-1: kotak mengisi sisa tinggi kolom kanan — tabel selalu

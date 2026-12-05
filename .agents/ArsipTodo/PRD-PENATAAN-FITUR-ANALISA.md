@@ -215,6 +215,14 @@ Sebelum perbaikan, pada data sintetis dengan fake IndexedDB, koleksi kosong meng
 
 Ekspor kini menolak promise saat hasil pembacaan menyatakan galat; hasil kosong yang valid tetap berupa string kosong. Database adalah satu-satunya pemanggil aplikasi dan memakai notifikasi gagal yang sudah tersedia beserta terjemahan ID/EN, tanpa perubahan komponen UI. Tes sintetis memeriksa kegagalan dan abort `count` serta kegagalan penyiapan kursor bersaring, hasil kosong dan PGN berhasil, notifikasi gagal, dialog kosong serta percobaan ulang. Setelah stub dipulihkan, PGN dapat dibaca kembali tanpa perubahan revisi. Jalur fallback memori tidak diubah dan tidak membuktikan semua data persisten terbaca. Browser dan IndexedDB nyata, kuota perangkat dan lintas tab nyata belum diuji.
 
+### Karakterisasi cache tabel partai saat galat baca
+
+Pada tes sintetis dengan fake IndexedDB dan React Test Renderer, tabel Database mula-mula membaca satu partai. Ketika revisi tiruan berubah dan stub `count` melempar, pembacaan mengembalikan `galat: true`; layar menampilkan notifikasi gagal tetapi mengganti baris dan total dengan kosong. Setelah stub dipulihkan, pembacaan langsung membuktikan partai masih ada. Membuka ulang layar dengan kueri dan revisi tiruan yang sama memakai cache kosong tanpa pembacaan baru atau notifikasi; perubahan revisi tiruan berikutnya memicu pembacaan dan baris muncul kembali. Kontrol basis yang benar-benar kosong juga menggunakan cache kosong tanpa notifikasi. Tes memakai layar asli, tetapi metadata, daftar akun, revisi, notifikasi dan komponen anak sebagian ditirukan; tidak membuktikan kejadian lintas tab, IndexedDB atau browser nyata. Ini merupakan hasil sebelum perbaikan berikut.
+
+### Perbaikan cache tabel partai saat galat baca
+
+Database tidak memasukkan hasil gagal atau promise yang ditolak ke cache tabel partai. Saat gagal, baris disembunyikan dan tab Partai menampilkan peringatan serta tombol baca ulang; total sebelumnya dipertahankan secara internal agar retry tetap meminta halaman yang sama. Hasil kosong yang valid tetap masuk cache. Retry memaksa pembacaan kueri terkini, dan token mencegah hasil permintaan lama menimpa keadaan terbaru. Tes memeriksa cache kosong valid, galat sintetis, buka ulang, retry tanpa revisi, pergantian kueri, promise tertunda dan halaman kedua, termasuk panel tabel asli dengan dependensi tiruan. Browser/IndexedDB nyata, kuota perangkat dan lintas tab nyata belum diuji; fallback memori tidak diubah.
+
 ### Rencana 3 — Fitur lain secara terpisah
 
 - [x] **Wawasan UI (tahap kecil):** layar dan komponen khusus dikelompokkan lokal; akun, data, cache dan Deteksi Engine tetap pada lokasi semula. Lihat hasil dan batas di atas.
