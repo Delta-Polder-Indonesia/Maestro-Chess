@@ -127,3 +127,36 @@ test("A-02: initial read failure does not render a misleading empty list", async
   assert.deepEqual(renderer.root.findByProps({ "data-uji": "daftar" }).props.daftar, []);
   assert.equal(renderer.root.findAllByProps({ "data-uji": "daftar-akun-gagal" }).length, 0);
 });
+
+test("account write failure retains selection and creates no new collection before a successful retry", async (t) => {
+  const key = "maestro-analisa-daftar-akun";
+  const lama = { platform: "chessCom", username: "OldWriteSynthetic" };
+  const baru = { platform: "chessCom", username: "NewWriteSynthetic" };
+  storage.setItem(key, JSON.stringify([lama]));
+  let pilihan;
+  function Harness() {
+    pilihan = React.useState(lama);
+    return React.createElement(AnalyzeContext.Provider, { value: { akun: pilihan } }, React.createElement(Akun));
+  }
+  let renderer;
+  t.after(() => { storage.gagalTulis = false; if (renderer) act(() => renderer.unmount()); });
+  await act(async () => { renderer = TestRenderer.create(React.createElement(Harness)); await flush(); await flush(); });
+  const panel = () => renderer.root.findByProps({ "data-uji": "daftar" }).props;
+  const asli = storage.setItem;
+  storage.setItem = function (k, value) {
+    if (k === key) throw new DOMException("simulated quota", "QuotaExceededError");
+    return asli.call(this, k, value);
+  };
+  t.after(() => { storage.setItem = asli; });
+  await act(async () => { await panel().onTambah(baru.platform, baru.username); await flush(); });
+  assert.deepEqual(pilihan[0], lama);
+  assert.deepEqual(panel().daftar, [lama]);
+  assert.deepEqual(JSON.parse(storage.getItem(key)), [lama]);
+  assert.equal(renderer.root.findByProps({ "data-uji": "daftar-akun-tulis-gagal" }).props.role, "alert");
+  assert.equal((await basis.ambilSemuaKoleksi()).some((k) => k.id === "chessCom:newwritesynthetic"), false);
+  storage.setItem = asli;
+  await act(async () => { renderer.root.findByProps({ "data-uji": "daftar-akun-tulis-gagal" }).findByType("button").props.onClick(); await flush(); await flush(); });
+  assert.deepEqual(JSON.parse(storage.getItem(key)), [lama, baru]);
+  assert.deepEqual(pilihan[0], baru);
+  assert.equal(renderer.root.findAllByProps({ "data-uji": "daftar-akun-tulis-gagal" }).length, 0);
+});

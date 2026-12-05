@@ -6,7 +6,7 @@ import { useI18n } from "../../lib/i18n.jsx";
 import PanelLayar from "../Analisa/komponen/nav/PanelLayar.jsx";
 import DaftarAkun from "./komponen/DaftarAkun.jsx";
 import PanelTarikPartai from "./komponen/PanelTarikPartai.jsx";
-import { cobaBacaDaftarAkun, tambahKeDaftar, hapusDariDaftar } from "../Analisa/akun/daftarAkun.js";
+import { cobaBacaDaftarAkun, cobaTambahKeDaftar, hapusDariDaftar } from "../Analisa/akun/daftarAkun.js";
 import { bacaRevisiBasis, hapusKoleksi, langgananRevisi, pastikanKoleksi } from "../Analisa/basisData.js";
 import { bukaDB } from "../Analisa/database/migrasi.js";
 import { AnalyzeContext } from "../../modul/sesi/analisa.js";
@@ -28,6 +28,7 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
   const [daftar, setDaftar] = useState(() => bacaanAwal.daftar ?? []);
   const [daftarDiketahui, setDaftarDiketahui] = useState(bacaanAwal.berhasil);
   const [galatDaftar, setGalatDaftar] = useState(!bacaanAwal.berhasil);
+  const [tambahTertunda, setTambahTertunda] = useState(null);
   const [revisiBasis, setRevisiBasis] = useState(() => bacaRevisiBasis());
   const kendaliTarikRef = useRef(null);
   const hapusBerjalanRef = useRef(false);
@@ -107,68 +108,69 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
 
   useEffect(() => {
     let hidup = true;
+    setTambahTertunda((lama) => lama && (lama.platform !== username?.platform ||
+      String(lama.nama).toLowerCase() !== String(username?.username || "").toLowerCase()) ? null : lama);
     void (async () => {
-      const list = await denganKunciAkun(() => {
+      const hasil = await denganKunciAkun(() => {
         const bacaan = cobaBacaDaftarAkun();
-        if (!bacaan.berhasil) return null;
-        const sekarang = bacaan.daftar;
-        if (!hidup || !username?.username || akunSedangDihapus(username.platform, username.username)) return sekarang;
-        const ada = sekarang.some((a) => a.platform === username.platform &&
-          String(a.username || "").toLowerCase() === String(username.username || "").toLowerCase());
-        return ada ? sekarang : tambahKeDaftar({ platform: username.platform, username: username.username });
+        if (!bacaan.berhasil) return { status: "gagalBaca" };
+        if (!hidup || !username?.username || akunSedangDihapus(username.platform, username.username)) {
+          return { status: "berhasil", daftar: bacaan.daftar };
+        }
+        return cobaTambahKeDaftar({ platform: username.platform, username: username.username });
       });
       if (!hidup) return;
-      if (!list) { setGalatDaftar(true); return; }
+      if (hasil.status === "gagalBaca") { setGalatDaftar(true); return; }
+      if (hasil.status === "gagalTulis") {
+        setTambahTertunda({ platform: username.platform, nama: username.username, mode: "sinkron" });
+        return;
+      }
       setGalatDaftar(false);
       setDaftarDiketahui(true);
-      // Semua koleksi diselaraskan, dengan pemeriksaan generasi masing-masing.
-      for (const a of list) {
+      for (const a of hasil.daftar) {
         if (a?.platform && a?.username) void pastikanKoleksiAkun(a.platform, a.username);
       }
-      setDaftar(list);
+      setDaftar(hasil.daftar);
     })();
     return () => { hidup = false; };
   }, [username?.username, username?.platform]);
 
-  async function tambahAkunHandler(platform, nama) {
-    if (hapusBerjalanRef.current) return;
+  async function simpanAkun(platform, nama, mode = "tambah") {
+    if (hapusBerjalanRef.current) return false;
     const hasil = await denganKunciAkun(() => {
       if (hapusBerjalanRef.current) return null;
-      if (!cobaBacaDaftarAkun().berhasil) return { gagalBaca: true };
-      if (!aktifkanKembaliAkun(platform, nama)) return null;
-      const list = tambahKeDaftar({ platform, username: nama });
-      return list ? { list } : { gagalBaca: true };
+      if (mode === "sinkron" && !akunSedangDipilih(platform, nama)) return null;
+      if (mode !== "tambah" && akunSedangDihapus(platform, nama)) return null;
+      if (!cobaBacaDaftarAkun().berhasil) return { status: "gagalBaca" };
+      if (mode === "tambah" && !aktifkanKembaliAkun(platform, nama)) return null;
+      return cobaTambahKeDaftar({ platform, username: nama });
     });
-    if (hasil?.gagalBaca) { setGalatDaftar(true); return; }
-    if (!hasil) {
-      if (!hapusBerjalanRef.current) pushPageWarning(setErrors, t("analisa.akun.tambahBaru"), t("analisa.akun.aktifkanGagal"), { persisten: true });
-      return;
+    if (hasil?.status === "gagalBaca") { setGalatDaftar(true); return false; }
+    if (hasil?.status === "gagalTulis") {
+      setGalatDaftar(false);
+      setTambahTertunda({ platform, nama, mode });
+      return false;
     }
-    const list = hasil.list;
+    if (!hasil) {
+      if (mode === "tambah" && !hapusBerjalanRef.current) pushPageWarning(setErrors, t("analisa.akun.tambahBaru"), t("analisa.akun.aktifkanGagal"), { persisten: true });
+      return false;
+    }
+    setTambahTertunda(null);
     setGalatDaftar(false);
     setDaftarDiketahui(true);
-    if (!akunSedangDipilih(platform, nama)) kendaliTarikRef.current?.abort();
-    setDaftar(list);
-    setUsername({ platform, username: nama });
+    if (mode !== "sinkron" && !akunSedangDipilih(platform, nama)) kendaliTarikRef.current?.abort();
+    setDaftar(hasil.daftar);
+    if (mode !== "sinkron") setUsername({ platform, username: nama });
     void pastikanKoleksiAkun(platform, nama);
+    return true;
   }
 
-  async function pilihAkunHandler(platform, nama) {
-    if (hapusBerjalanRef.current) return;
-    const hasil = await denganKunciAkun(() => {
-      if (hapusBerjalanRef.current || akunSedangDihapus(platform, nama)) return null;
-      const list = tambahKeDaftar({ platform, username: nama });
-      return list ? { list } : { gagalBaca: true };
-    });
-    if (hasil?.gagalBaca) { setGalatDaftar(true); return; }
-    if (!hasil) return;
-    const list = hasil.list;
-    setGalatDaftar(false);
-    setDaftarDiketahui(true);
-    if (!akunSedangDipilih(platform, nama)) kendaliTarikRef.current?.abort();
-    setDaftar(list);
-    setUsername({ platform, username: nama });
-    void pastikanKoleksiAkun(platform, nama);
+  function tambahAkunHandler(platform, nama) {
+    return simpanAkun(platform, nama, "tambah");
+  }
+
+  function pilihAkunHandler(platform, nama) {
+    return simpanAkun(platform, nama, "pilih");
   }
 
   function laporHapusGagal() {
@@ -246,6 +248,7 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
     <PanelLayar kelasKonten="pt-3 pl-3 pr-0 pb-4 sm:pt-4 sm:pl-5 sm:pr-0 sm:pb-5">
       <h1 className="sr-only">{t("analisa.nav.akun")}</h1>
       {galatDaftar ? <div role="alert" data-uji="daftar-akun-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed"><p>{t("analisa.akun.bacaDaftarGagal")}</p><button type="button" className="mt-2 border border-current px-2 py-1" onClick={() => terapkanBacaanDaftar(cobaBacaDaftarAkun())}>{t("analisa.akun.cobaBacaLagi")}</button></div> : null}
+      {tambahTertunda ? <div role="alert" data-uji="daftar-akun-tulis-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed"><p>{t("analisa.akun.tulisDaftarGagal")}</p><button type="button" disabled={sedangHapus} className="mt-2 border border-current px-2 py-1" onClick={() => void simpanAkun(tambahTertunda.platform, tambahTertunda.nama, tambahTertunda.mode)}>{t("analisa.akun.cobaSimpanLagi")}</button></div> : null}
       {Object.keys(galatKoleksi).length > 0 ? <p role="alert" data-uji="koleksi-akun-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed">{t("analisa.basisData.sinkronKoleksiGagal")}</p> : null}
       {galatHapus ? <p role="alert" data-uji="hapus-akun-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed">{t("analisa.akun.hapusGagal")}</p> : null}
       <div className="relative flex min-h-0 flex-1 flex-col gap-3 sm:gap-4 lg:flex-row">

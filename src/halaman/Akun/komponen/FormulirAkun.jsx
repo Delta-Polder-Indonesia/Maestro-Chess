@@ -77,10 +77,12 @@ export default function FormulirAkun({ onTambah, onBatal, judul, subjudul }) {
       inputRef.current?.focus();
       return;
     }
-    tulis(situs.awalan, bersih);
     const lama = riwayat.filter((x) => x.toLowerCase() !== bersih.toLowerCase());
-    tulis("riwayat-" + situs.awalan, [bersih, ...lama].slice(0, MAKS_RIWAYAT).join("\n"));
-    onTambah(situs.kunci, bersih);
+    Promise.resolve(onTambah(situs.kunci, bersih)).then((berhasil) => {
+      if (berhasil === false) return;
+      tulis(situs.awalan, bersih);
+      tulis("riwayat-" + situs.awalan, [bersih, ...lama].slice(0, MAKS_RIWAYAT).join("\n"));
+    }).catch(() => { /* galat ditangani pemanggil */ });
   }
 
   return (

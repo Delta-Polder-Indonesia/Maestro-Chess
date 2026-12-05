@@ -48,7 +48,7 @@ test("account deletion waits for each step; failures retain the account and warn
     "./komponen/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "account-list", ...props }) },
     "./komponen/PanelTarikPartai.jsx": { default: kosong },
     "../Analisa/akun/daftarAkun.js": {
-      bacaDaftarAkun: () => [...daftar], cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [...daftar] }), tambahKeDaftar: () => [...daftar],
+      bacaDaftarAkun: () => [...daftar], cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [...daftar] }), tambahKeDaftar: () => [...daftar], cobaTambahKeDaftar: () => ({ status: "berhasil", daftar: [...daftar] }),
       hapusDariDaftar: (platform, nama) => {
         hapusDaftar++;
         if (!daftarBerhasil) return { tersimpan: false, daftar: [] };
@@ -167,7 +167,7 @@ test("deleting the last account in another tab keeps the account screen open", a
     "../Analisa/komponen/nav/PanelLayar.jsx": { default: wrapper },
     "./komponen/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "account-list", ...props }) },
     "./komponen/PanelTarikPartai.jsx": { default: kosong },
-    "../Analisa/akun/daftarAkun.js": { bacaDaftarAkun: () => [...daftar], cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [...daftar] }), tambahKeDaftar: () => [...daftar], hapusDariDaftar: () => ({ tersimpan: true, daftar: [] }) },
+    "../Analisa/akun/daftarAkun.js": { bacaDaftarAkun: () => [...daftar], cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [...daftar] }), tambahKeDaftar: () => [...daftar], cobaTambahKeDaftar: () => ({ status: "berhasil", daftar: [...daftar] }), hapusDariDaftar: () => ({ tersimpan: true, daftar: [] }) },
     "../Analisa/database/migrasi.js": { bukaDB: async () => null },
     "../Analisa/basisData.js": {
       bacaRevisiBasis: () => 0, langgananRevisi: () => () => {}, pastikanKoleksi: async () => null,
@@ -407,9 +407,9 @@ test("account collection failures surface for sync, selection and add; successfu
     "../Analisa/akun/daftarAkun.js": {
       bacaDaftarAkun: () => [...daftar],
       cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [...daftar] }),
-      tambahKeDaftar: (akun) => {
+      cobaTambahKeDaftar: (akun) => {
         if (!daftar.some((item) => item.platform === akun.platform && item.username === akun.username)) daftar = [...daftar, akun];
-        return [...daftar];
+        return { status: "berhasil", daftar: [...daftar] };
       },
       hapusDariDaftar: () => ({ tersimpan: false, daftar: [] }),
     },

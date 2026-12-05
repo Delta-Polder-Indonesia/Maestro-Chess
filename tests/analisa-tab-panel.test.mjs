@@ -379,7 +379,7 @@ test("returning to an account tab refreshes the shared list changed by another t
     "../Analisa/komponen/nav/PanelLayar.jsx": { default: wrapper },
     "./komponen/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "daftar-akun-test", ...props }) },
     "./komponen/PanelTarikPartai.jsx": { default: kosong },
-    "../Analisa/akun/daftarAkun.js": { bacaDaftarAkun: () => [...daftar], cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [...daftar] }), tambahKeDaftar: () => [...daftar], hapusDariDaftar: () => [...daftar] },
+    "../Analisa/akun/daftarAkun.js": { bacaDaftarAkun: () => [...daftar], cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [...daftar] }), tambahKeDaftar: () => [...daftar], cobaTambahKeDaftar: () => ({ status: "berhasil", daftar: [...daftar] }), hapusDariDaftar: () => [...daftar] },
     "../Analisa/database/migrasi.js": { bukaDB: async () => null },
     "../Analisa/basisData.js": {
       bacaRevisiBasis: () => revisi, pastikanKoleksi: async () => {}, hapusKoleksi: async () => {},

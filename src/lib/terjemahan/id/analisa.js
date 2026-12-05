@@ -123,6 +123,8 @@ export const analisa = {
       hapusGagal: "Penghapusan akun belum selesai; sebagian data mungkin sudah terhapus. Periksa izin dan ruang penyimpanan, serta gunakan peramban modern melalui HTTPS, lalu coba lagi.",
       aktifkanGagal: "Akun belum dapat ditambahkan kembali. Periksa izin dan ruang penyimpanan, lalu coba lagi.",
       bacaDaftarGagal: "Daftar akun tidak dapat dibaca. Daftar yang terlihat mungkin belum terbaru. Periksa izin penyimpanan lalu coba lagi.",
+      tulisDaftarGagal: "Akun belum tersimpan dalam daftar. Periksa izin dan ruang penyimpanan, lalu coba lagi.",
+      cobaSimpanLagi: "Coba simpan lagi",
       cobaBacaLagi: "Coba baca lagi",
       menghapus: "Menghapus akun…",
       riwayat: "Nama yang pernah dipakai",

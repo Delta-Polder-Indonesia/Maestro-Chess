@@ -54,6 +54,18 @@ export function tambahKeDaftar(akun) {
   return baru;
 }
 
+/** Tambah hanya bila daftar terbaca dan tulisan berhasil. Akun yang sudah ada tidak ditulis ulang. */
+export function cobaTambahKeDaftar(akun) {
+  const dibaca = cobaBacaDaftarAkun();
+  if (!dibaca.berhasil) return { status: "gagalBaca", daftar: null };
+  const ada = dibaca.daftar.some((a) => a.platform === akun.platform &&
+    String(a.username || "").toLowerCase() === String(akun.username || "").toLowerCase());
+  if (ada) return { status: "berhasil", daftar: dibaca.daftar };
+  const baru = [...dibaca.daftar, akun];
+  if (!simpanDaftarAkun(baru)) return { status: "gagalTulis", daftar: dibaca.daftar };
+  return { status: "berhasil", daftar: baru };
+}
+
 /** Hapus hanya bila daftar asli berhasil dibaca dan daftar baru disimpan. */
 export function hapusDariDaftar(platform, username) {
   const dibaca = cobaBacaDaftarAkun();

@@ -20,8 +20,9 @@ export default function DaftarAkun({ daftar, aktif, tabAktif = true, revisi = 0,
           subjudul={t("analisa.akun.isi")}
           onBatal={() => setBuka(false)}
           onTambah={(platform, nama) => {
-            onTambah(platform, nama);
+            const hasil = onTambah(platform, nama);
             setBuka(false);
+            return hasil;
           }}
         />
       </div>

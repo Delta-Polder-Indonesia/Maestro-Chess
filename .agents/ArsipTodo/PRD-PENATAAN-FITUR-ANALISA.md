@@ -191,6 +191,18 @@ Lima suite terarah **35/35**, lint, typecheck dan `git diff --check` lulus. Gala
 
 Database mempertahankan ringkasan terakhir jika pembacaan gagal, menampilkan peringatan dan percobaan ulang. Hook bersama mempertahankan koleksi terakhir serta meneruskan galat dan retry ke Wawasan dan Deteksi Engine. Tes memakai fake IndexedDB, stub serta React Test Renderer. Browser dan IndexedDB nyata, kuota perangkat dan lintas tab nyata belum diuji.
 
+### Karakterisasi gagal tulis daftar akun (sebelum perbaikan)
+
+`tests/analisa-akun-gagal-tulis-karakterisasi.test.mjs` memakai akun dan storage tiruan: pembacaan awal berhasil, lalu `setItem` khusus daftar akun melempar `QuotaExceededError`. `tambahKeDaftar` mengembalikan daftar dengan akun baru meski daftar tersimpan tetap seperti sebelumnya; setelah tulis dipulihkan, percobaan berikutnya menyimpan daftar tersebut.
+
+Pada tes React Test Renderer dengan layar, daftar dan formulir asli, serta kartu, panel tarik dan basis data tiruan tanpa notifikasi revisi, akun baru terpilih dan tampil pada daftar meski tidak tersimpan; tidak ada alert layar atau peringatan global pada skenario tersebut. Setelah panel dinonaktifkan dan diaktifkan lagi, daftar dibaca kembali dari storage dan akun baru tidak lagi ada di daftar, tetapi pilihan tetap akun baru. Pemanggilan penyiapan koleksi diamati melalui stub, bukan bukti koleksi benar-benar tersimpan. Ini karakterisasi sebelum perbaikan yang disetujui; tes kini memeriksa kontrak baru. Browser, kuota fisik, IndexedDB dan lintas tab nyata tidak diuji.
+
+### Perbaikan gagal tulis daftar akun
+
+`cobaTambahKeDaftar` memberikan status berhasil, gagal baca atau gagal tulis; akun yang sudah ada tidak ditulis ulang. API lama `tambahKeDaftar` dipertahankan untuk kompatibilitas dan masih memiliki perilaku lama saat gagal tulis. Layar Akun memakai API baru untuk penambahan, pemilihan dan penyelarasan akun terpilih dari luar. Pada gagal tulis, daftar dan pilihan yang sudah ada dipertahankan, penyiapan koleksi untuk akun baru tidak dimulai, dan peringatan menyediakan coba simpan lagi. Percobaan ulang membaca daftar terbaru di bawah lock. Riwayat formulir ditulis hanya setelah penambahan awal berhasil; percobaan ulang melalui peringatan tidak menulis riwayat formulir.
+
+Pengaktifan kembali akun yang sebelumnya dihapus tetap terjadi sebelum penulisan daftar, keduanya bukan transaksi atomik: jika daftar gagal ditulis, penanda generasi mungkin sudah diaktifkan, meski daftar dan pilihan tidak diubah. Tes memakai storage sintetis, fake IndexedDB dan React Test Renderer dengan sebagian komponen tiruan; browser, kuota fisik, IndexedDB nyata dan lintas tab nyata belum diuji.
+
 ### Rencana 3 — Fitur lain secara terpisah
 
 - [x] **Wawasan UI (tahap kecil):** layar dan komponen khusus dikelompokkan lokal; akun, data, cache dan Deteksi Engine tetap pada lokasi semula. Lihat hasil dan batas di atas.

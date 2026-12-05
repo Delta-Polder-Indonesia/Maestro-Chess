@@ -122,6 +122,8 @@ export const analisa = {
       hapusGagal: "Account deletion was not completed; some data may already have been deleted. Check storage permissions and space, and use a modern browser over HTTPS, then retry.",
       aktifkanGagal: "The account could not be added again. Check storage permissions and space, then retry.",
       bacaDaftarGagal: "The account list could not be read. The displayed list may be out of date. Check storage permissions and try again.",
+      tulisDaftarGagal: "The account has not been saved to the list. Check storage permissions and space, then try again.",
+      cobaSimpanLagi: "Retry saving",
       cobaBacaLagi: "Retry reading",
       menghapus: "Deleting account…",
       riwayat: "Previously used names",
