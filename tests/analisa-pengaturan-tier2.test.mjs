@@ -135,6 +135,10 @@ function kompilasi(path, dependencies) {
   factory((id) => {
     if (id === "react" || id === "react/jsx-runtime" || id === "chess.js") return require(id);
     if (id in dependencies) return dependencies[id];
+    if (filename.pathname.includes("/halaman/Pengaturan/komponen/")) {
+      const lama = {"../../../modul/sesi/preferensi.js": "../../../../modul/sesi/preferensi.js", "../../../lib/i18n.jsx": "../../../../lib/i18n.jsx", "../../Analisa/komponen/pengaturan/barisPengaturan.jsx": "./barisPengaturan.jsx", "../../Analisa/komponen/pengaturan/pilihRingkas.jsx": "./pilihRingkas.jsx", "../../Analisa/komponen/pengaturan/setBidak.js": "./setBidak.js", "../../Analisa/komponen/menu/analyze/selectChessComData.js": "../menu/analyze/selectChessComData.js", "../../Analisa/komponen/svg/piece.jsx": "../svg/piece.jsx", "../../Analisa/komponen/svg/rating.jsx": "../svg/rating.jsx", "../../Analisa/komponen/pengaturan/sakelarPengaturan.jsx": "./sakelarPengaturan.jsx", "../../Analisa/komponen/svg/soundMax.jsx": "../svg/soundMax.jsx", "../../Analisa/komponen/svg/sound-mute.jsx": "../svg/sound-mute.jsx", "../../Analisa/komponen/pengaturan/geserPengaturan.jsx": "./geserPengaturan.jsx", "../../Analisa/komponen/pengaturan/pilihTema.jsx": "./pilihTema.jsx", "../../Analisa/komponen/game/board.jsx": "../game/board.jsx"}[id];
+      if (lama && lama in dependencies) return dependencies[lama];
+    }
     throw new Error(`Unexpected dependency: ${id}`);
   }, result, result.exports);
   return result.exports.default;
@@ -195,8 +199,8 @@ test("Tier 2 controls persist volume, animation speed, material and notation", a
   const Pilih = kompilasi("../src/halaman/Analisa/komponen/pengaturan/pilihRingkas.jsx", {});
   const Geser = kompilasi("../src/halaman/Analisa/komponen/pengaturan/geserPengaturan.jsx", {});
   const umum = { "../../../../modul/sesi/preferensi.js": preferensi, "../../../../lib/i18n.jsx": i18n, "./barisPengaturan.jsx": { default: Baris } };
-  const Moves = kompilasi("../src/halaman/Analisa/komponen/pengaturan/moves.jsx", { ...umum, "./sakelarPengaturan.jsx": { default: Sakelar }, "./pilihRingkas.jsx": { default: Pilih }, "./geserPengaturan.jsx": { default: Geser }, "../svg/piece.jsx": { default: kosong }, "../svg/soundMax.jsx": { default: kosong }, "../svg/sound-mute.jsx": { default: kosong } });
-  const BestMoves = kompilasi("../src/halaman/Analisa/komponen/pengaturan/bestMoves.jsx", { ...umum, "./sakelarPengaturan.jsx": { default: Sakelar }, "./pilihRingkas.jsx": { default: Pilih }, "../svg/piece.jsx": { default: kosong }, "../game/board.jsx": { Arrow: kosong } });
+  const Moves = kompilasi("../src/halaman/Pengaturan/komponen/moves.jsx", { ...umum, "./sakelarPengaturan.jsx": { default: Sakelar }, "./pilihRingkas.jsx": { default: Pilih }, "./geserPengaturan.jsx": { default: Geser }, "../svg/piece.jsx": { default: kosong }, "../svg/soundMax.jsx": { default: kosong }, "../svg/sound-mute.jsx": { default: kosong } });
+  const BestMoves = kompilasi("../src/halaman/Pengaturan/komponen/bestMoves.jsx", { ...umum, "./sakelarPengaturan.jsx": { default: Sakelar }, "./pilihRingkas.jsx": { default: Pilih }, "../svg/piece.jsx": { default: kosong }, "../game/board.jsx": { Arrow: kosong } });
   function Harness() {
     const value = {
       boardTheme: React.useState(0), pieceSet: React.useState("cburnett"), usedRatings: React.useState(configContext.defaultUsedRatings),

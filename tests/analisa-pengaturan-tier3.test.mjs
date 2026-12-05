@@ -41,6 +41,10 @@ function kompilasi(path, dependencies) {
   factory((id) => {
     if (id === "react" || id === "react/jsx-runtime" || id === "chess.js") return require(id);
     if (id in dependencies) return dependencies[id];
+    if (filename.pathname.includes("/halaman/Pengaturan/komponen/")) {
+      const lama = {"../../../modul/sesi/preferensi.js": "../../../../modul/sesi/preferensi.js", "../../../lib/i18n.jsx": "../../../../lib/i18n.jsx", "../../Analisa/komponen/pengaturan/barisPengaturan.jsx": "./barisPengaturan.jsx", "../../Analisa/komponen/pengaturan/pilihRingkas.jsx": "./pilihRingkas.jsx", "../../Analisa/komponen/pengaturan/setBidak.js": "./setBidak.js", "../../Analisa/komponen/menu/analyze/selectChessComData.js": "../menu/analyze/selectChessComData.js", "../../Analisa/komponen/svg/piece.jsx": "../svg/piece.jsx", "../../Analisa/komponen/svg/rating.jsx": "../svg/rating.jsx", "../../Analisa/komponen/pengaturan/sakelarPengaturan.jsx": "./sakelarPengaturan.jsx", "../../Analisa/komponen/svg/soundMax.jsx": "../svg/soundMax.jsx", "../../Analisa/komponen/svg/sound-mute.jsx": "../svg/sound-mute.jsx", "../../Analisa/komponen/pengaturan/geserPengaturan.jsx": "./geserPengaturan.jsx", "../../Analisa/komponen/pengaturan/pilihTema.jsx": "./pilihTema.jsx", "../../Analisa/komponen/game/board.jsx": "../game/board.jsx"}[id];
+      if (lama && lama in dependencies) return dependencies[lama];
+    }
     throw new Error(`Unexpected dependency: ${id}`);
   }, result, result.exports);
   return result.exports;
@@ -440,7 +444,7 @@ test("board syncs the sound collection and forwards onWheel to the board root", 
     "../Gambar.jsx": { default: kosong },
     "../../../../lib/asets.js": { berkasPublik: (p) => p },
     "../../../TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
-    "../../../../lib/suara.js": { aturVolumePengguna: (v) => panggilan.volume.push(v), aturKoleksiPengguna: (k) => panggilan.koleksi.push(k) },
+    "../../../../lib/suara.js": { aturSuaraAktif: noop, mainkanSuara: noop, suaraLangkah: () => "move-self", aturVolumePengguna: (v) => panggilan.volume.push(v), aturKoleksiPengguna: (k) => panggilan.koleksi.push(k) },
   }).default;
   const onWheel = noop;
   function Harness() {
@@ -476,6 +480,7 @@ test("game wires the wheel handler to the board and the boardScroll preference g
   const panggilan = [];
   const BoardStub = (props) => React.createElement("div", { "data-uji": "papan", onWheel: props.onWheel });
   const Game = kompilasi("../src/halaman/Analisa/komponen/game/game.jsx", {
+    "../../../../lib/suara.js": { aturSuaraAktif: noop, aturVolumePengguna: noop, aturKoleksiPengguna: noop },
     "./board.jsx": { default: BoardStub },
     "./clock.jsx": { default: kosong },
     "./name.jsx": { default: kosong },
@@ -549,8 +554,8 @@ test("Tier 3 controls persist switches, collection, font size, accent and theme 
   const Geser = kompilasi("../src/halaman/Analisa/komponen/pengaturan/geserPengaturan.jsx", {}).default;
   const PilihTema = kompilasi("../src/halaman/Analisa/komponen/pengaturan/pilihTema.jsx", {}).default;
   const umum = { "../../../../modul/sesi/preferensi.js": preferensi, "../../../../lib/i18n.jsx": i18n, "./barisPengaturan.jsx": { default: Baris }, "./sakelarPengaturan.jsx": { default: Sakelar }, "./pilihRingkas.jsx": { default: Pilih }, "./geserPengaturan.jsx": { default: Geser }, "./pilihTema.jsx": { default: PilihTema }, "../svg/piece.jsx": { default: kosong }, "../svg/soundMax.jsx": { default: kosong }, "../svg/sound-mute.jsx": { default: kosong } };
-  const Moves = kompilasi("../src/halaman/Analisa/komponen/pengaturan/moves.jsx", umum).default;
-  const Tampilan = kompilasi("../src/halaman/Analisa/komponen/pengaturan/tampilan.jsx", umum).default;
+  const Moves = kompilasi("../src/halaman/Pengaturan/komponen/moves.jsx", umum).default;
+  const Tampilan = kompilasi("../src/halaman/Pengaturan/komponen/tampilan.jsx", umum).default;
   function Harness() {
     const value = {
       boardTheme: React.useState(0), pieceSet: React.useState("cburnett"), usedRatings: React.useState(configContext.defaultUsedRatings),

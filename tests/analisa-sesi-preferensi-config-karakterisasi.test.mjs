@@ -228,7 +228,7 @@ test("real theme settings use the provider context and persist the chosen index"
     "src/halaman/Analisa/komponen/pengaturan/barisPengaturan.jsx": { default: Baris },
     "src/halaman/Analisa/komponen/pengaturan/pilihRingkas.jsx": { default: Pilih },
   });
-  const Themes = muat("src/halaman/Analisa/komponen/pengaturan/themes.jsx").default;
+  const Themes = muat("src/halaman/Pengaturan/komponen/themes.jsx").default;
   const config = siapkanConfig(tes, muat, React.createElement(Themes));
   await config.mount();
   assert.equal(config.amatan.nilai.boardTheme[0], 2);

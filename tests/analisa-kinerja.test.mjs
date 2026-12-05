@@ -125,7 +125,7 @@ test("the board ignores unrelated configuration, applies sound/theme, and caches
   const Board = kompilasi("../src/halaman/Analisa/komponen/game/board.jsx", {
     "../../mesin/engine.js": { deformatSquare: noop, formatSquare: noop },
     "../suaraPapan.js": { buatSuara: (nama) => ({ play: () => suara.push(nama) }) },
-    "../../../../lib/suara.js": { aturVolumePengguna: noop, aturKoleksiPengguna: noop },
+    "../../../../lib/suara.js": { aturSuaraAktif: noop, mainkanSuara: (nama) => suara.push(nama), suaraLangkah: () => "move-self", aturVolumePengguna: noop, aturKoleksiPengguna: noop },
     "../../../../modul/sesi/preferensi.js": { ...configContext, boardThemes },
     "../svg/piece.jsx": { default: Bidak },
     "../svg/rating.jsx": { default: kosong },
@@ -312,6 +312,7 @@ test("the board observes its workspace from the first mount and resizes when the
   const kosong = () => null;
   const Board = ({ boardSize }) => React.createElement("div", { "data-uji": "ukuran-papan-test", "data-size": boardSize });
   const Game = kompilasi("../src/halaman/Analisa/komponen/game/game.jsx", {
+    "../../../../lib/suara.js": { aturSuaraAktif: noop, aturVolumePengguna: noop, aturKoleksiPengguna: noop },
     "./board.jsx": { default: Board },
     "./clock.jsx": { default: kosong },
     "./name.jsx": { default: kosong },
@@ -477,4 +478,44 @@ test("stable board analysis callback uses the latest depth when it changes", asy
   assert.deepEqual(dipakai, [8]);
   assert.equal(hasil.customLine.moves[0].san, "e4");
   await act(async () => { renderer.unmount(); });
+});
+
+test("papan Analisa memakai klasifikasi suara bersama dan hanya satu bunyi per posisi", async () => {
+  const { suaraLangkah } = await import("../src/lib/suara.js");
+  const suara = [];
+  const kosong = () => null;
+  const Board = kompilasi("../src/halaman/Analisa/komponen/game/board.jsx", {
+    "../../mesin/engine.js": { deformatSquare: noop, formatSquare: noop },
+    "../../../../lib/suara.js": { aturSuaraAktif: noop, aturVolumePengguna: noop, aturKoleksiPengguna: noop, mainkanSuara: (nama) => suara.push(nama), suaraLangkah },
+    "../../../../modul/sesi/preferensi.js": { ...configContext, boardThemes },
+    "../svg/piece.jsx": { default: kosong }, "../svg/rating.jsx": { default: kosong },
+    "../svg/result.jsx": { default: kosong }, "../Gambar.jsx": { default: kosong },
+    "../../../../lib/asets.js": { berkasPublik: (path) => path },
+    "../../../TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
+  }).default;
+  const settings = { usedRatings: [configContext.defaultUsedRatings, noop], highlightByRating: [true, noop],
+    showArrows: [true, noop], arrowAfterMove: [true, noop], showLegalMoves: [true, noop],
+    animateMoves: [false, noop], boardSounds: [true, noop], boardTheme: [0, noop] };
+  const common = { boardSize: 320, white: true, forward: true, animation: false, t: (k) => k,
+    drag: { is: false, id: "" }, arrows: [], setDrag: noop, setMaterialAdvantage: noop,
+    setPlaying: noop, setAnimation: noop, cleanArrows: noop, pushArrow: noop, analyzeMove: noop };
+  async function periksa(game, input, harapan, akhir = false) {
+    const sebelum = game.fen();
+    const move = game.move(input);
+    const render = (props) => React.createElement(configContext.ConfigContext.Provider, { value: settings }, React.createElement(Board, { ...common, ...props }));
+    let renderer;
+    await act(async () => { renderer = TestRenderer.create(render({ fen: sebelum })); });
+    suara.length = 0;
+    await act(async () => { renderer.update(render({ fen: game.fen(), sanLangkah: move.san, capture: move.captured, castle: move.flags.includes("k") || move.flags.includes("q"), gameEnded: akhir })); });
+    assert.deepEqual(suara, [harapan], move.san);
+    await act(async () => renderer.unmount());
+  }
+  await periksa(new Chess(), "e4", "move-self");
+  await periksa(new Chess(), "e4", "move-self", true); // akhir PGN tanpa hasil bukan akhir partai
+  await periksa(new Chess("4k3/8/8/8/8/8/p7/R3K3 w Q - 0 1"), "Rxa2", "capture");
+  await periksa(new Chess("4k3/8/8/8/8/8/8/4K2R w K - 0 1"), "O-O", "castle");
+  await periksa(new Chess("8/P5k1/8/8/8/8/8/7K w - - 0 1"), "a8=Q", "promote");
+  await periksa(new Chess("4k3/4p3/8/8/8/8/4R3/4K3 w - - 0 1"), "Rxe7+", "move-check");
+  const mate = new Chess(); for (const move of ["f3", "e5", "g4"]) mate.move(move);
+  await periksa(mate, "Qh4#", "game-end", true);
 });

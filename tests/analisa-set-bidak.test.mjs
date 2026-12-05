@@ -153,7 +153,7 @@ test("Themes mempersist set bidak yang dipilih lewat konteks provider", async (t
     "src/halaman/Analisa/komponen/pengaturan/barisPengaturan.jsx": { default: Baris },
     "src/halaman/Analisa/komponen/pengaturan/pilihRingkas.jsx": { default: Pilih },
   });
-  const Themes = muat("src/halaman/Analisa/komponen/pengaturan/themes.jsx").default;
+  const Themes = muat("src/halaman/Pengaturan/komponen/themes.jsx").default;
   const Provider = muat("src/halaman/Analisa/konteks/config.jsx").default;
   let renderer;
   await act(async () => { renderer = TestRenderer.create(React.createElement(Provider, null, React.createElement(Themes))); await flush(); });

@@ -97,14 +97,14 @@ test("dropdown Escape is handled before navigation and hidden panels remove thei
 
 test("a hidden account tab closes its portaled delete confirmation", async (tes) => {
   lingkungan(tes);
-  const KartuAkun = kompilasi("../src/halaman/Analisa/akun/KartuAkun.jsx", {
+  const KartuAkun = kompilasi("../src/halaman/Akun/komponen/KartuAkun.jsx", {
     "../../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
     "../../../components/ui/tooltip.jsx": { TooltipLabel: wrapper },
     "../../../components/ui/alert-dialog.jsx": dialogMock(),
     "@/modul/profil/index.js": { useKartuPemain: () => null },
-    "../basisData.js": { bacaRevisiBasis: () => 0, ambilDaftarPartai: async () => ({ partai: [], total: 0 }) },
-    "../komponen/svg/profile.jsx": { default: kosong },
-    "../komponen/svg/trash.jsx": { default: kosong },
+    "../../Analisa/basisData.js": { bacaRevisiBasis: () => 0, ambilDaftarPartai: async () => ({ partai: [], total: 0 }) },
+    "../../Analisa/komponen/svg/profile.jsx": { default: kosong },
+    "../../Analisa/komponen/svg/trash.jsx": { default: kosong },
   });
   let renderer;
   const props = { platform: "chessCom", username: "Alice", onPilih() {}, onHapus() {} };
@@ -122,17 +122,17 @@ test("account cards refresh game counts on revision without accepting stale read
   lingkungan(tes);
   const pembaca = [];
   let revisi = 0;
-  const KartuAkun = kompilasi("../src/halaman/Analisa/akun/KartuAkun.jsx", {
+  const KartuAkun = kompilasi("../src/halaman/Akun/komponen/KartuAkun.jsx", {
     "../../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
     "../../../components/ui/tooltip.jsx": { TooltipLabel: wrapper },
     "../../../components/ui/alert-dialog.jsx": dialogMock(),
     "@/modul/profil/index.js": { useKartuPemain: () => null },
-    "../basisData.js": {
+    "../../Analisa/basisData.js": {
       bacaRevisiBasis: () => revisi,
       ambilDaftarPartai: () => new Promise((resolve) => pembaca.push(resolve)),
     },
-    "../komponen/svg/profile.jsx": { default: kosong },
-    "../komponen/svg/trash.jsx": { default: kosong },
+    "../../Analisa/komponen/svg/profile.jsx": { default: kosong },
+    "../../Analisa/komponen/svg/trash.jsx": { default: kosong },
   });
   const props = { platform: "chessCom", username: "Alice", onPilih() {}, onHapus() {} };
   let renderer;
@@ -163,27 +163,27 @@ test("a hidden detection tab closes its portal and aborts its engine search with
   let sinyal;
   let galatBasis = false;
   const mesin = { idEngine: "engine", opsi: { hash: 32 }, siapkan: async () => ({}), setop() {} };
-  const Deteksi = kompilasi("../src/halaman/Analisa/komponen/nav/layarDeteksiEngine.jsx", {
-    "../../../../lib/i18n.jsx": { useI18n: () => ({ t }) },
-    "../../../../lib/asets.js": { gambar: (x) => x },
-    "../../../../modul/analisis/mesin.js": { DAFTAR_ENGINE: [{ id: "engine", label: "Stockfish 18" }], cariEngine: () => ({ label: "Stockfish 18" }), hashUntukEngine: () => 32 },
-    "../../../../modul/sesi/analisa.js": { AnalyzeContext },
-    "../../../../modul/sesi/mesin.js": { useMesin: () => mesin },
-    "../../basisData.js": { ambilDaftarPartai: async () => (galatBasis ? { partai: [], galat: true } : { partai: [{ pgn: "1. e4 *" }] }) },
-    "../../akun/useAkunKoleksi.js": { useAkunKoleksi: () => ({ akunTersimpan: [], koleksi: [] }) },
-    "../../akun/koordinasiAkun.js": koordinasiAkun,
-    "../../akun/antiCheatRiwayat.js": {
+  const Deteksi = kompilasi("../src/halaman/DeteksiEngine/DeteksiEngine.jsx", {
+    "../../lib/i18n.jsx": { useI18n: () => ({ t }) },
+    "../../lib/asets.js": { gambar: (x) => x },
+    "../../modul/analisis/mesin.js": { DAFTAR_ENGINE: [{ id: "engine", label: "Stockfish 18" }], cariEngine: () => ({ label: "Stockfish 18" }), hashUntukEngine: () => 32 },
+    "../../modul/sesi/analisa.js": { AnalyzeContext },
+    "../../modul/sesi/mesin.js": { useMesin: () => mesin },
+    "../Analisa/basisData.js": { ambilDaftarPartai: async () => (galatBasis ? { partai: [], galat: true } : { partai: [{ pgn: "1. e4 *" }] }) },
+    "../Analisa/akun/useAkunKoleksi.js": { useAkunKoleksi: () => ({ akunTersimpan: [], koleksi: [] }) },
+    "../Analisa/akun/koordinasiAkun.js": koordinasiAkun,
+    "../Analisa/akun/antiCheatRiwayat.js": {
       BATAS_PARTAI: 50, KEDALAMAN_AGGREGAT: 6, batasPartaiDariInput: (value) => Number(value) || 50,
       analisisRiwayatAntiCheat: ({ sinyal: value }) => { sinyal = value; return new Promise(() => {}); },
     },
-    "../../../../modul/analisis/multiPv.js": { MULTI_PV: 1 },
-    "../../mesin/laporanPeninjauan.js": { unduhLaporanPeninjauan() {} },
-    "./PanelLayar.jsx": { default: wrapper },
-    "./ringkasanAntiCheat.jsx": { default: kosong },
-    "./ringkasanSidikAlat.jsx": { default: kosong },
-    "./SelectDaftar.jsx": { default: kosong },
-    "../Gambar.jsx": { default: kosong },
-    "../../../../components/ui/alert-dialog.jsx": dialogMock(),
+    "../../modul/analisis/multiPv.js": { MULTI_PV: 1 },
+    "../Analisa/mesin/laporanPeninjauan.js": { unduhLaporanPeninjauan() {} },
+    "../Analisa/komponen/nav/PanelLayar.jsx": { default: wrapper },
+    "./komponen/ringkasanAntiCheat.jsx": { default: kosong },
+    "./komponen/ringkasanSidikAlat.jsx": { default: kosong },
+    "../Analisa/komponen/nav/SelectDaftar.jsx": { default: kosong },
+    "../Analisa/komponen/Gambar.jsx": { default: kosong },
+    "../../components/ui/alert-dialog.jsx": dialogMock(),
   });
   const analyze = { akun: [{ platform: "chessCom", username: "Alice" }, () => {}], pageState: ["default"], analyzingMove: [false] };
   const isi = (aktif) => React.createElement(AnalyzeContext.Provider, { value: analyze }, React.createElement(Deteksi, { aktif }));
@@ -215,14 +215,14 @@ test("hidden database dialogs and delayed reads cannot reopen or navigate a late
   const partai = [];
   const analisis = [];
   let tutup = 0;
-  const Database = kompilasi("../src/halaman/Analisa/komponen/nav/layarDatabase.jsx", {
-    "./PanelLayar.jsx": { default: wrapper },
+  const Database = kompilasi("../src/halaman/Database/Database.jsx", {
+    "../Analisa/komponen/nav/PanelLayar.jsx": { default: wrapper },
     "../svg/database.jsx": { default: kosong },
-    "../svg/back.jsx": { default: kosong },
-    "../../../../components/ui/alert.jsx": { Alert: wrapper, Alertjudul: wrapper },
-    "../../../../components/ui/tooltip.jsx": { TooltipLabel: wrapper },
-    "../../../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
-    "../../basisData.js": {
+    "../Analisa/komponen/svg/back.jsx": { default: kosong },
+    "../../components/ui/alert.jsx": { Alert: wrapper, Alertjudul: wrapper },
+    "../../components/ui/tooltip.jsx": { TooltipLabel: wrapper },
+    "../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
+    "../Analisa/basisData.js": {
       bacaRevisiBasis: () => 0, langgananRevisi: () => () => {},
       ambilSemuaKoleksi: async () => [], hitungStatistikBasisData: async () => ({}),
       ambilDaftarPartai: async () => ({ partai: [], total: 0 }),
@@ -230,15 +230,15 @@ test("hidden database dialogs and delayed reads cannot reopen or navigate a late
       eksporPgnKoleksi: () => new Promise((resolve) => ekspor.push(resolve)),
       ambilPartai: () => new Promise((resolve) => partai.push(resolve)),
     },
-    "../../akun/daftarAkun.js": { bacaDaftarAkun: () => [] },
-    "./database/formatDatabase.js": { BARIS_PER_HALAMAN: 20 },
-    "./database/toolbarTabel.jsx": { default: kosong },
-    "./database/kolomKoleksi.jsx": { default: (props) => React.createElement(React.Fragment, null,
+    "../Analisa/akun/daftarAkun.js": { bacaDaftarAkun: () => [] },
+    "./komponen/formatDatabase.js": { BARIS_PER_HALAMAN: 20 },
+    "./komponen/toolbarTabel.jsx": { default: kosong },
+    "./komponen/kolomKoleksi.jsx": { default: (props) => React.createElement(React.Fragment, null,
       React.createElement("button", { "data-uji": "tes-hapus", onClick: () => props.tanganiHapusKoleksi("koleksi:1") }),
       React.createElement("button", { "data-uji": "tes-ekspor", onClick: () => props.tanganiEksporPgn("koleksi:1") })) },
-    "./database/panelRingkasanDatabase.jsx": { default: (props) => React.createElement("button", { "data-uji": "tes-analisa", onClick: () => props.tanganiAnalisa({ id: "partai:1" }) }) },
-    "./database/panelTabelData.jsx": { default: kosong },
-    "./database/dialogDatabase.jsx": { default: (props) => React.createElement("div", { "data-uji": "dialog-database-test", ...props }) },
+    "./komponen/panelRingkasanDatabase.jsx": { default: (props) => React.createElement("button", { "data-uji": "tes-analisa", onClick: () => props.tanganiAnalisa({ id: "partai:1" }) }) },
+    "./komponen/panelTabelData.jsx": { default: kosong },
+    "./komponen/dialogDatabase.jsx": { default: (props) => React.createElement("div", { "data-uji": "dialog-database-test", ...props }) },
   });
   const props = { onAnalisa: (data) => { analisis.push(data); return false; }, onTutup: () => { tutup += 1; }, onBukaAkun() {} };
   let renderer;
@@ -275,27 +275,27 @@ test("database reloads metadata when its revision changes during a pending read"
   let revisi = 0;
   const pembaca = [];
   const pendengar = new Set();
-  const Database = kompilasi("../src/halaman/Analisa/komponen/nav/layarDatabase.jsx", {
-    "./PanelLayar.jsx": { default: wrapper },
+  const Database = kompilasi("../src/halaman/Database/Database.jsx", {
+    "../Analisa/komponen/nav/PanelLayar.jsx": { default: wrapper },
     "../svg/database.jsx": { default: kosong },
-    "../svg/back.jsx": { default: kosong },
-    "../../../../components/ui/alert.jsx": { Alert: wrapper, Alertjudul: wrapper },
-    "../../../../components/ui/tooltip.jsx": { TooltipLabel: wrapper },
-    "../../../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
-    "../../basisData.js": {
+    "../Analisa/komponen/svg/back.jsx": { default: kosong },
+    "../../components/ui/alert.jsx": { Alert: wrapper, Alertjudul: wrapper },
+    "../../components/ui/tooltip.jsx": { TooltipLabel: wrapper },
+    "../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
+    "../Analisa/basisData.js": {
       bacaRevisiBasis: () => revisi,
       langgananRevisi: (callback) => { pendengar.add(callback); return () => pendengar.delete(callback); },
       ambilSemuaKoleksi: () => new Promise((resolve) => pembaca.push(resolve)),
       hitungStatistikBasisData: async () => ({}), ambilDaftarPartai: async () => ({ partai: [], total: 0 }),
       hitungStatistikKoleksiRingan: async () => ({}), pastikanKoleksi: async () => {},
     },
-    "../../akun/daftarAkun.js": { bacaDaftarAkun: () => [] },
-    "./database/formatDatabase.js": { BARIS_PER_HALAMAN: 20 },
-    "./database/toolbarTabel.jsx": { default: kosong },
-    "./database/kolomKoleksi.jsx": { default: (props) => React.createElement("div", { "data-uji": "koleksi-test", ...props }) },
-    "./database/panelRingkasanDatabase.jsx": { default: kosong },
-    "./database/panelTabelData.jsx": { default: kosong },
-    "./database/dialogDatabase.jsx": { default: kosong },
+    "../Analisa/akun/daftarAkun.js": { bacaDaftarAkun: () => [] },
+    "./komponen/formatDatabase.js": { BARIS_PER_HALAMAN: 20 },
+    "./komponen/toolbarTabel.jsx": { default: kosong },
+    "./komponen/kolomKoleksi.jsx": { default: (props) => React.createElement("div", { "data-uji": "koleksi-test", ...props }) },
+    "./komponen/panelRingkasanDatabase.jsx": { default: kosong },
+    "./komponen/panelTabelData.jsx": { default: kosong },
+    "./komponen/dialogDatabase.jsx": { default: kosong },
   });
   let renderer;
   await act(async () => {
@@ -317,27 +317,27 @@ test("database player and event summaries refresh when shared games change", asy
   let revisi = 0;
   let partai = [{ id: "1", whiteName: "Alice", blackName: "Bob", event: "Turnamen Lama", result: "white", timestamp: 1 }];
   const pendengar = new Set();
-  const Database = kompilasi("../src/halaman/Analisa/komponen/nav/layarDatabase.jsx", {
-    "./PanelLayar.jsx": { default: wrapper },
+  const Database = kompilasi("../src/halaman/Database/Database.jsx", {
+    "../Analisa/komponen/nav/PanelLayar.jsx": { default: wrapper },
     "../svg/database.jsx": { default: kosong },
-    "../svg/back.jsx": { default: kosong },
-    "../../../../components/ui/alert.jsx": { Alert: wrapper, Alertjudul: wrapper },
-    "../../../../components/ui/tooltip.jsx": { TooltipLabel: wrapper },
-    "../../../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
-    "../../basisData.js": {
+    "../Analisa/komponen/svg/back.jsx": { default: kosong },
+    "../../components/ui/alert.jsx": { Alert: wrapper, Alertjudul: wrapper },
+    "../../components/ui/tooltip.jsx": { TooltipLabel: wrapper },
+    "../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
+    "../Analisa/basisData.js": {
       bacaRevisiBasis: () => revisi,
       langgananRevisi: (callback) => { pendengar.add(callback); return () => pendengar.delete(callback); },
       ambilSemuaKoleksi: async () => [], hitungStatistikBasisData: async () => ({}),
       ambilDaftarPartai: async () => ({ partai, total: partai.length }),
       hitungStatistikKoleksiRingan: async () => ({}), pastikanKoleksi: async () => {},
     },
-    "../../akun/daftarAkun.js": { bacaDaftarAkun: () => [] },
-    "./database/formatDatabase.js": { BARIS_PER_HALAMAN: 20 },
-    "./database/toolbarTabel.jsx": { default: kosong },
-    "./database/kolomKoleksi.jsx": { default: (props) => React.createElement("div", { "data-uji": "koleksi-test", ...props }) },
-    "./database/panelRingkasanDatabase.jsx": { default: kosong },
-    "./database/panelTabelData.jsx": { default: (props) => React.createElement("div", { "data-uji": "tabel-test", ...props }) },
-    "./database/dialogDatabase.jsx": { default: kosong },
+    "../Analisa/akun/daftarAkun.js": { bacaDaftarAkun: () => [] },
+    "./komponen/formatDatabase.js": { BARIS_PER_HALAMAN: 20 },
+    "./komponen/toolbarTabel.jsx": { default: kosong },
+    "./komponen/kolomKoleksi.jsx": { default: (props) => React.createElement("div", { "data-uji": "koleksi-test", ...props }) },
+    "./komponen/panelRingkasanDatabase.jsx": { default: kosong },
+    "./komponen/panelTabelData.jsx": { default: (props) => React.createElement("div", { "data-uji": "tabel-test", ...props }) },
+    "./komponen/dialogDatabase.jsx": { default: kosong },
   });
   let renderer;
   await act(async () => {
@@ -367,21 +367,21 @@ test("returning to an account tab refreshes the shared list changed by another t
   let daftar = [{ platform: "chessCom", username: "Alice" }, { platform: "chessCom", username: "Bob" }];
   let revisi = 0;
   const pendengar = new Set();
-  const Akun = kompilasi("../src/halaman/Analisa/komponen/nav/layarAkun.jsx", {
-    "../../../../lib/i18n.jsx": { useI18n: () => ({ t }) },
-    "../../akun/antiCheatRiwayat.js": { bersihkanCacheAntiCheat: () => true },
-    "../../akun/koordinasiAkun.js": koordinasiAkun,
-    "./PanelLayar.jsx": { default: wrapper },
-    "../../akun/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "daftar-akun-test", ...props }) },
-    "../../akun/PanelTarikPartai.jsx": { default: kosong },
-    "../../akun/daftarAkun.js": { bacaDaftarAkun: () => [...daftar], tambahKeDaftar: () => [...daftar], hapusDariDaftar: () => [...daftar] },
-    "../../database/migrasi.js": { bukaDB: async () => null },
-    "../../basisData.js": {
+  const Akun = kompilasi("../src/halaman/Akun/Akun.jsx", {
+    "../../lib/i18n.jsx": { useI18n: () => ({ t }) },
+    "../Analisa/akun/antiCheatRiwayat.js": { bersihkanCacheAntiCheat: () => true },
+    "../Analisa/akun/koordinasiAkun.js": koordinasiAkun,
+    "../Analisa/komponen/nav/PanelLayar.jsx": { default: wrapper },
+    "./komponen/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "daftar-akun-test", ...props }) },
+    "./komponen/PanelTarikPartai.jsx": { default: kosong },
+    "../Analisa/akun/daftarAkun.js": { bacaDaftarAkun: () => [...daftar], tambahKeDaftar: () => [...daftar], hapusDariDaftar: () => [...daftar] },
+    "../Analisa/database/migrasi.js": { bukaDB: async () => null },
+    "../Analisa/basisData.js": {
       bacaRevisiBasis: () => revisi, pastikanKoleksi: async () => {}, hapusKoleksi: async () => {},
       langgananRevisi: (callback) => { pendengar.add(callback); return () => pendengar.delete(callback); },
     },
-    "../../../../modul/sesi/analisa.js": { AnalyzeContext },
-    "../../../../modul/sesi/galat.js": { ErrorsContext: React.createContext({ errors: [[], () => {}] }), pushPageWarning: () => {} },
+    "../../modul/sesi/analisa.js": { AnalyzeContext },
+    "../../modul/sesi/galat.js": { ErrorsContext: React.createContext({ errors: [[], () => {}] }), pushPageWarning: () => {} },
   });
   const analyze = { akun: [{ platform: "chessCom", username: "" }, () => {}] };
   const isi = (aktif) => React.createElement(AnalyzeContext.Provider, { value: analyze }, React.createElement(Akun, { aktif, onTutup() {} }));
@@ -448,35 +448,36 @@ test("insights reload shared games on activation and revisions while retaining f
   lingkungan(tes);
   const AnalyzeContext = React.createContext(null);
   const pembaca = [];
+  const permintaan = [];
   const pendengar = new Set();
   const agregasi = [];
-  const Wawasan = kompilasi("../src/halaman/Analisa/komponen/nav/layarWawasan.jsx", {
-    "../../../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
-    "../../../../lib/pgnRingan.js": { hashPgn: () => "hash" },
-    "../../../../modul/sesi/analisa.js": { AnalyzeContext },
-    "../../basisData.js": {
-      ambilDaftarPartai: () => new Promise((resolve) => pembaca.push(resolve)),
+  const Wawasan = kompilasi("../src/halaman/Wawasan/Wawasan.jsx", {
+    "../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
+    "../../lib/pgnRingan.js": { hashPgn: () => "hash" },
+    "../../modul/sesi/analisa.js": { AnalyzeContext },
+    "../Analisa/basisData.js": {
+      ambilDaftarPartai: (query) => { permintaan.push(query); return new Promise((resolve) => pembaca.push(resolve)); },
       langgananRevisi: (callback) => { pendengar.add(callback); return () => pendengar.delete(callback); },
     },
-    "../../akun/useAkunKoleksi.js": { useAkunKoleksi: () => ({ akunTersimpan: [], koleksi: [] }) },
-    "../../akun/DashboardAkun.jsx": { default: kosong },
-    "../../../../modul/analisis/wawasan.js": {
+    "../Analisa/akun/useAkunKoleksi.js": { useAkunKoleksi: () => ({ akunTersimpan: [], koleksi: [] }) },
+    "../Analisa/akun/DashboardAkun.jsx": { default: kosong },
+    "../../modul/analisis/wawasan.js": {
       agregasiWawasan: (daftar) => { agregasi.push(daftar.length); return { totalPartai: daftar.length, trenRating: [], hasilUmum: {}, sebagaiPutih: {}, sebagaiHitam: {} }; },
       filterPartaiWawasan: (daftar) => daftar, hitungPembukaanTeratas: () => [],
     },
-    "../../../../modul/analisis/analisisTersimpan.js": { ambilPetaAnalisis: () => ({}), langgananAnalisis: () => () => {} },
-    "./PanelLayar.jsx": { default: wrapper },
-    "./SelectDaftar.jsx": { default: kosong },
-    "./wawasan/kartuProfil.jsx": { default: kosong },
-    "./wawasan/filterBar.jsx": { default: (props) => React.createElement("div", { "data-uji": "filter-test", ...props }) },
-    "./wawasan/kpiGrid.jsx": { default: ({ wawasan }) => React.createElement("div", { "data-uji": "kpi-test", total: wawasan.totalPartai }) },
-    "./wawasan/grafikTrenRating.jsx": { default: kosong },
-    "./wawasan/distribusiHasil.jsx": { default: kosong },
-    "./wawasan/kartuPembukaan.jsx": { default: kosong },
-    "./wawasan/kartuAkurasi.jsx": { default: kosong },
+    "../../modul/analisis/analisisTersimpan.js": { ambilPetaAnalisis: () => ({}), langgananAnalisis: () => () => {} },
+    "../Analisa/komponen/nav/PanelLayar.jsx": { default: wrapper },
+    "../Analisa/komponen/nav/SelectDaftar.jsx": { default: kosong },
+    "./komponen/kartuProfil.jsx": { default: kosong },
+    "./komponen/filterBar.jsx": { default: (props) => React.createElement("div", { "data-uji": "filter-test", ...props }) },
+    "./komponen/kpiGrid.jsx": { default: ({ wawasan }) => React.createElement("div", { "data-uji": "kpi-test", total: wawasan.totalPartai }) },
+    "./komponen/grafikTrenRating.jsx": { default: kosong },
+    "./komponen/distribusiHasil.jsx": { default: kosong },
+    "./komponen/kartuPembukaan.jsx": { default: kosong },
+    "./komponen/kartuAkurasi.jsx": { default: kosong },
   });
   const context = { akun: [{ platform: "chessCom", username: "Alice" }, () => {}], game: [[]], players: [[]] };
-  const isi = (aktif) => React.createElement(AnalyzeContext.Provider, { value: context }, React.createElement(Wawasan, { aktif }));
+  const isi = (aktif, akunTab) => React.createElement(AnalyzeContext.Provider, { value: context }, React.createElement(Wawasan, { aktif, akunTab }));
   const data = (jumlah) => ({ partai: Array.from({ length: jumlah }, (_, i) => ({ id: `partai:${i}` })) });
   let renderer;
   act(() => { renderer = TestRenderer.create(isi(true)); });
@@ -504,6 +505,73 @@ test("insights reload shared games on activation and revisions while retaining f
   await act(async () => { pembaca[5](data(4)); await flush(); });
   assert.equal(renderer.root.findByProps({ "data-uji": "kpi-test" }).props.total, 4);
   assert.equal(renderer.root.findByProps({ "data-uji": "filter-test" }).props.filterWarna, "white");
+  // Pergantian akun membatalkan secara logis pembacaan lama meski selesai belakangan.
+  act(() => { for (const callback of pendengar) callback(); });
+  act(() => renderer.update(isi(true, [{ platform: "lichessOrg", username: "Bob" }, () => {}])));
+  assert.equal(permintaan[6].koleksiId, "chessCom:alice");
+  assert.equal(permintaan[7].koleksiId, "lichessOrg:bob");
+  await act(async () => { pembaca[7](data(5)); await flush(); });
+  await act(async () => { pembaca[6](data(99)); await flush(); });
+  assert.equal(renderer.root.findByProps({ "data-uji": "kpi-test" }).props.total, 5);
+  assert.equal(agregasi.includes(99), false);
   act(() => renderer.unmount());
   assert.equal(pendengar.size, 0);
+});
+
+test("database reports null collection synchronization without discarding readable metadata", async (tes) => {
+  lingkungan(tes);
+  let selesai;
+  let mode = "pending";
+  let metadata = 0;
+  const Database = kompilasi("../src/halaman/Database/Database.jsx", {
+    "../Analisa/komponen/nav/PanelLayar.jsx": { default: wrapper },
+    "../Analisa/komponen/svg/back.jsx": { default: kosong },
+    "../../components/ui/alert.jsx": { Alert: wrapper, Alertjudul: wrapper },
+    "../../components/ui/tooltip.jsx": { TooltipLabel: wrapper },
+    "../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
+    "../Analisa/basisData.js": {
+      bacaRevisiBasis: () => 0, langgananRevisi: () => () => {},
+      ambilSemuaKoleksi: async () => { metadata++; return [{ id: "lichessOrg:bob", label: "Bob" }]; },
+      hitungStatistikBasisData: async () => ({}), hitungStatistikKoleksiRingan: async () => ({}),
+      ambilDaftarPartai: async () => ({ partai: [], total: 0 }),
+      pastikanKoleksi: ({ username }) => {
+        if (username !== "Alice") return Promise.resolve({ id: "lichessOrg:bob" });
+        if (mode === "pending") return new Promise((resolve) => { selesai = resolve; });
+        if (mode === "reject") return Promise.reject(new Error("storage unavailable"));
+        return Promise.resolve({ id: "chessCom:alice" });
+      },
+    },
+    "../Analisa/akun/daftarAkun.js": { bacaDaftarAkun: () => [{ platform: "chessCom", username: "Alice" }, { platform: "lichessOrg", username: "Bob" }] },
+    "./komponen/formatDatabase.js": { BARIS_PER_HALAMAN: 20 },
+    "./komponen/toolbarTabel.jsx": { default: kosong },
+    "./komponen/kolomKoleksi.jsx": { default: (props) => React.createElement("div", { "data-uji": "koleksi-database-test", ...props }) },
+    "./komponen/panelRingkasanDatabase.jsx": { default: kosong },
+    "./komponen/panelTabelData.jsx": { default: kosong },
+    "./komponen/dialogDatabase.jsx": { default: kosong },
+  });
+  let renderer;
+  await act(async () => { renderer = TestRenderer.create(React.createElement(Database, { aktif: true })); await flush(); });
+  assert.equal(renderer.root.findAllByProps({ "data-uji": "koleksi-database-gagal" }).length, 0);
+  await act(async () => { selesai(null); await flush(); });
+  const warning = renderer.root.findByProps({ "data-uji": "koleksi-database-gagal" });
+  assert.equal(warning.props.role, "alert");
+  assert.equal(warning.children[0], "analisa.basisData.sinkronKoleksiGagal");
+  assert.ok(metadata > 0);
+  assert.equal(renderer.root.findByProps({ "data-uji": "koleksi-database-test" }).props.koleksiList[0].id, "lichessOrg:bob");
+  act(() => renderer.update(React.createElement(Database, { aktif: false })));
+  act(() => renderer.update(React.createElement(Database, { aktif: true })));
+  assert.equal(renderer.root.findAllByProps({ "data-uji": "koleksi-database-gagal" }).length, 1);
+  act(() => renderer.unmount());
+  mode = "success";
+  await act(async () => { renderer = TestRenderer.create(React.createElement(Database, { aktif: true })); await flush(); });
+  assert.equal(renderer.root.findAllByProps({ "data-uji": "koleksi-database-gagal" }).length, 0);
+  act(() => renderer.unmount());
+  mode = "reject";
+  await act(async () => { renderer = TestRenderer.create(React.createElement(Database, { aktif: true })); await flush(); });
+  assert.equal(renderer.root.findAllByProps({ "data-uji": "koleksi-database-gagal" }).length, 1);
+  act(() => renderer.unmount());
+  mode = "pending";
+  await act(async () => { renderer = TestRenderer.create(React.createElement(Database, { aktif: true })); await flush(); });
+  act(() => renderer.unmount());
+  await act(async () => { selesai(null); await flush(); });
 });

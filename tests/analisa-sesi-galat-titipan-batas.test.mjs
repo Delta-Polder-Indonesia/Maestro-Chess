@@ -253,8 +253,8 @@ test("all ten mapped callers import their required names from the correct public
     ["src/halaman/Analisa/komponen/game/useAnalisisPapan.js", "src/modul/sesi/galat.js", ["pushPageError"]],
     ["src/halaman/Analisa/komponen/game/useMuatPartai.js", "src/modul/sesi/galat.js", ["pushPageError", "pushPageWarning"]],
     ["src/halaman/Analisa/komponen/game/useMuatPartai.js", "src/modul/sesi/titipan.js", ["adaPgnTitipan"]],
-    ["src/halaman/Analisa/komponen/nav/layarAkun.jsx", "src/modul/sesi/galat.js", ["ErrorsContext", "pushPageWarning"]],
-    ["src/halaman/Analisa/komponen/nav/layarImpor.jsx", "src/modul/sesi/galat.js", ["ErrorsContext", "pushPageWarning"]],
+    ["src/halaman/Akun/Akun.jsx", "src/modul/sesi/galat.js", ["ErrorsContext", "pushPageWarning"]],
+    ["src/halaman/ImporPermainan/ImporPermainan.jsx", "src/modul/sesi/galat.js", ["ErrorsContext", "pushPageWarning"]],
     ["src/modul/sesi/ImportProvider.jsx", "src/modul/sesi/titipanAnalisa.js", ["adaPgnTitipan"]],
     ["src/modul/sesi/TabKerjaProvider.jsx", "src/modul/sesi/titipanAnalisa.js", ["adaPgnTitipan"]],
   ];

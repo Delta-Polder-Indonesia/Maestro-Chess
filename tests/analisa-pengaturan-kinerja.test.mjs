@@ -26,6 +26,10 @@ function kompilasi(path, dependencies) {
   factory((id) => {
     if (id === "react" || id === "react/jsx-runtime" || id === "chess.js") return require(id);
     if (id in dependencies) return dependencies[id];
+    if (filename.pathname.includes("/halaman/Pengaturan/komponen/")) {
+      const lama = {"../../../modul/sesi/preferensi.js": "../../../../modul/sesi/preferensi.js", "../../../lib/i18n.jsx": "../../../../lib/i18n.jsx", "../../Analisa/komponen/pengaturan/barisPengaturan.jsx": "./barisPengaturan.jsx", "../../Analisa/komponen/pengaturan/pilihRingkas.jsx": "./pilihRingkas.jsx", "../../Analisa/komponen/pengaturan/setBidak.js": "./setBidak.js", "../../Analisa/komponen/menu/analyze/selectChessComData.js": "../menu/analyze/selectChessComData.js", "../../Analisa/komponen/svg/piece.jsx": "../svg/piece.jsx", "../../Analisa/komponen/svg/rating.jsx": "../svg/rating.jsx", "../../Analisa/komponen/pengaturan/sakelarPengaturan.jsx": "./sakelarPengaturan.jsx", "../../Analisa/komponen/svg/soundMax.jsx": "../svg/soundMax.jsx", "../../Analisa/komponen/svg/sound-mute.jsx": "../svg/sound-mute.jsx", "../../Analisa/komponen/pengaturan/geserPengaturan.jsx": "./geserPengaturan.jsx", "../../Analisa/komponen/pengaturan/pilihTema.jsx": "./pilihTema.jsx", "../../Analisa/komponen/game/board.jsx": "../game/board.jsx"}[id];
+      if (lama && lama in dependencies) return dependencies[lama];
+    }
     throw new Error(`Unexpected dependency: ${id}`);
   }, result, result.exports);
   return result.exports.default;
@@ -53,20 +57,20 @@ test("a setting updates only the relevant panels while theme changes reach every
     "../svg/rating.jsx": { default: kosong },
     "./barisPengaturan.jsx": { default: function BarisPengaturanUji({ children }) { return React.createElement("div", null, children); } },
   };
-  const Themes = kompilasi("../src/halaman/Analisa/komponen/pengaturan/themes.jsx", {
+  const Themes = kompilasi("../src/halaman/Pengaturan/komponen/themes.jsx", {
     ...umum, "./pilihRingkas.jsx": { default: pilih("themes") }, "./setBidak.js": setBidak,
   });
-  const Ratings = kompilasi("../src/halaman/Analisa/komponen/pengaturan/ratings.jsx", {
+  const Ratings = kompilasi("../src/halaman/Pengaturan/komponen/ratings.jsx", {
     ...umum, "../menu/analyze/selectChessComData.js": { capitalizeFirst: (value) => value[0].toUpperCase() + value.slice(1) },
     "./sakelarPengaturan.jsx": { default: saklar("ratings") },
     "./pilihRingkas.jsx": { default: pilih("ratings") },
   });
-  const Moves = kompilasi("../src/halaman/Analisa/komponen/pengaturan/moves.jsx", {
+  const Moves = kompilasi("../src/halaman/Pengaturan/komponen/moves.jsx", {
     ...umum, "../svg/soundMax.jsx": { default: kosong }, "../svg/sound-mute.jsx": { default: kosong },
     "./sakelarPengaturan.jsx": { default: saklar("moves") },
     "./pilihRingkas.jsx": { default: pilih("moves") }, "./geserPengaturan.jsx": { default: kosong },
   });
-  const BestMoves = kompilasi("../src/halaman/Analisa/komponen/pengaturan/bestMoves.jsx", {
+  const BestMoves = kompilasi("../src/halaman/Pengaturan/komponen/bestMoves.jsx", {
     ...umum, "../game/board.jsx": { Arrow: kosong },
     "./sakelarPengaturan.jsx": { default: saklar("best") }, "./pilihRingkas.jsx": { default: pilih("best") },
   });
@@ -119,7 +123,7 @@ test("theme dropdown names match the visible colour labels while state and persi
   try {
     for (const dictionary of [indonesia, english]) {
       const saved = [];
-      const Themes = kompilasi("../src/halaman/Analisa/komponen/pengaturan/themes.jsx", {
+      const Themes = kompilasi("../src/halaman/Pengaturan/komponen/themes.jsx", {
         "../../../../modul/sesi/preferensi.js": { ...configContext, boardThemes, bacaTeks: () => "0", tulis: (key, value) => saved.push([key, value]) },
         "../../../../lib/i18n.jsx": { useI18n: () => ({ t: (key) => key.split(".").reduce((value, part) => value?.[part], { analisa: dictionary }) }) },
         "./pilihRingkas.jsx": { default: PilihRingkas },

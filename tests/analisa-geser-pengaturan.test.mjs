@@ -149,8 +149,8 @@ test("scrub area drag changes the value one step per 2px and clamps, without a s
 });
 
 test("font and volume call sites use the NumberField with translated labels and no tick props", () => {
-  const tampilan = baca("../src/halaman/Analisa/komponen/pengaturan/tampilan.jsx");
-  const moves = baca("../src/halaman/Analisa/komponen/pengaturan/moves.jsx");
+  const tampilan = baca("../src/halaman/Pengaturan/komponen/tampilan.jsx");
+  const moves = baca("../src/halaman/Pengaturan/komponen/moves.jsx");
   assert.ok(/GeserPengaturan nilai=\{fontSize\}[^>]*min=\{50\}[^>]*max=\{200\}[^>]*step=\{10\}/.test(tampilan), "font 50–200 langkah 10");
   assert.ok(/GeserPengaturan nilai=\{volume\}[^>]*ariaLabel=\{labelVolume\}/.test(moves), "volume pakai GeserPengaturan");
   for (const isi of [tampilan, moves]) {

@@ -241,7 +241,7 @@ test("session-results symbols have exactly one source definition", () => {
 test("both mapped application callers import session-results symbols through the lightweight facade", () => {
   const callers = new Map([
     ["src/halaman/Analisa/komponen/game/useMuatPartai.js", ["catatAnalisis"]],
-    ["src/halaman/Analisa/komponen/nav/layarWawasan.jsx", ["ambilPetaAnalisis", "langgananAnalisis"]],
+    ["src/halaman/Wawasan/Wawasan.jsx", ["ambilPetaAnalisis", "langgananAnalisis"]],
   ]);
   for (const path of berkasKode(src)) {
     const imports = astBerkas(path).statements.filter((node) => ts.isImportDeclaration(node) && node.moduleSpecifier

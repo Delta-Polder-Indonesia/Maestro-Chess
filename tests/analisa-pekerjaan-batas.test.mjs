@@ -174,7 +174,7 @@ test("all application consumers use the facade, not private files or legacy path
     "src/halaman/Analisa/komponen/areaKerja.jsx",
     "src/halaman/Analisa/komponen/tabBar.jsx",
     "src/halaman/Analisa/komponen/nav/daftarPekerjaan.jsx",
-    "src/halaman/Analisa/komponen/nav/layarImpor.jsx",
+    "src/halaman/ImporPermainan/ImporPermainan.jsx",
     "src/halaman/Analisa/komponen/game/useMuatPartai.js",
     "src/halaman/Analisa/komponen/game/usePekerjaanLaporan.js",
   ]) assert.ok(konsumen.has(path), `Pemanggil belum memakai API Pekerjaan: ${path}`);

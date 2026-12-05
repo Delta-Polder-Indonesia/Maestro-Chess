@@ -118,7 +118,7 @@ test("all settings dropdowns and the engine config selects use PilihRingkas (no 
   assert.equal((mesin.match(/<PilihRingkas/g) || []).length, 5, "mode/waktu/node/hash/skill");
   assert.ok(mesin.includes('import PilihRingkas from "./pilihRingkas.jsx";'));
   for (const berkas of ["bestMoves.jsx", "moves.jsx", "ratings.jsx", "themes.jsx"]) {
-    const isi = baca(`../src/halaman/Analisa/komponen/pengaturan/${berkas}`);
+    const isi = baca(`../src/halaman/Pengaturan/komponen/${berkas}`);
     assert.ok(isi.includes('labelNaik={t("analisa.pengaturan.opsiSebelumnya")}'), `${berkas} label naik`);
     assert.ok(isi.includes('labelTurun={t("analisa.pengaturan.opsiBerikutnya")}'), `${berkas} label turun`);
   }

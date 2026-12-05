@@ -2,7 +2,6 @@
  * Hook sesi teka-teki — mengorkestrasi daur hidup soal, validasi/animasi
  * langkah dan balasan lawan, petunjuk bertingkat, pemutaran solusi, riwayat
  * sesi, dan penyimpanan sesi aktif di atas `src/modul/tekaTeki`.
- *
  * Pewaktu per-soal dipisahkan ke `usePewaktuSoal.js` dan manajemen state kelima
  * mode latihan khusus (`Kilat`, `Bertahan`, `Rentetan`, `Harian`, `Kesalahan`)
  * dipisahkan ke `useStateModeTekaTeki.js`.
@@ -62,7 +61,8 @@ export default function useSesiTekaTeki({
   tanggalHarian = "",
   modeSesi = "review",
   ratingPemain = 0,
-  onTandai,
+  onTandai, onLangkahPemain,
+  onLangkahOtomatis,
   terpakaiTambahan = [],
   kunciMuat = 0,
   perluasRating = false,
@@ -289,10 +289,11 @@ export default function useSesiTekaTeki({
       setPembukaBerjalan(false);
       setPembukaSelesai(true);
       setBalasanBerjalan(false);
+      onLangkahOtomatis?.(dipilih.fen, dipilih.pembuka, true);
       setFen(posisiAwalPemain(dipilih));
       setLangkahNyata([dipilih.pembuka]);
     });
-  }, [catatWaktuSoal, batalkanBalasan, batalkanLanjut, jedaLuncuran, resetPewaktu, sumber, modeSesi, tanggalKonteks]);
+  }, [catatWaktuSoal, batalkanBalasan, batalkanLanjut, jedaLuncuran, resetPewaktu, sumber, modeSesi, tanggalKonteks, onLangkahOtomatis]);
 
   const catatDanBukaSoalBaru = useCallback((dipilih) => {
     const entri = buatEntri(dipilih);
@@ -469,6 +470,7 @@ export default function useSesiTekaTeki({
       || balasanBerjalan || batalBalasan.current) return;
     const hasil = nilaiLangkah({ fen, langkahSoal: soal.langkah, indeks, pemain: langkah });
     if (!hasil.sah) return;
+    onLangkahPemain?.(fen, langkah, hasil.benar);
     if (!hasil.benar) {
       // Harian/Kesalahan/Rentetan: konsekuensi mode (selesai/streak/nyawa)
       // baru diproses SETELAH umpan balik visual selesai, supaya game-over
@@ -556,7 +558,6 @@ export default function useSesiTekaTeki({
       }
       return;
     }
-
     const posisiAkhir = terapkanLangkah(hasil.fenBaru, hasil.balasan);
     const pengendali = new AbortController();
     batalBalasan.current = pengendali;
@@ -568,6 +569,7 @@ export default function useSesiTekaTeki({
 
     await jedaLuncuran(pengendali, modeRating ? JEDA_BALASAN_RATING : durasiGeserAktif());
     if (pengendali.signal.aborted) return;
+    if (posisiAkhir !== hasil.fenBaru) onLangkahOtomatis?.(hasil.fenBaru, hasil.balasan, true);
     setFen(posisiAkhir);
     setIndeks(indeks + 2);
     setLangkahNyata((lama) => [...lama, hasil.balasan]);
@@ -609,8 +611,8 @@ export default function useSesiTekaTeki({
     jedaLuncuran,
     batalkanLanjut,
     sesiBertahapSelesai,
+    onLangkahOtomatis, onLangkahPemain,
   ]);
-
   const ambilPetunjuk = useCallback(() => {
     if (!soal || !belumSelesai || solusiBerjalan || balasanBerjalan) return;
     const diharapkan = langkahDiharapkan(soal.langkah, indeks);
@@ -623,7 +625,6 @@ export default function useSesiTekaTeki({
     }
     setPesan("salah");
   }, [soal, belumSelesai, solusiBerjalan, balasanBerjalan, indeks, status, tandai]);
-
   const lihatSolusi = useCallback(async () => {
     if (!soal || solusiBerjalan || balasanBerjalan || modeKhususSelesai()) return;
     const belum = status === STATUS_SOAL.BELUM;
@@ -644,7 +645,9 @@ export default function useSesiTekaTeki({
     setLangkahNyata(pembuka);
     for (let i = 0; i < soal.langkah.length; i++) {
       if (pengendali.signal.aborted) break;
+      const sebelumnya = posisi;
       posisi = terapkanLangkah(posisi, soal.langkah[i]);
+      if (posisi !== sebelumnya) onLangkahOtomatis?.(sebelumnya, soal.langkah[i], i % 2 === 1);
       setFen(posisi);
       setIndeks(pembuka.length + i + 1);
       setLangkahNyata([...pembuka, ...soal.langkah.slice(0, i + 1)]);
@@ -677,8 +680,8 @@ export default function useSesiTekaTeki({
     daftar,
     sesiBertahapSelesai,
     jedaLuncuran,
+    onLangkahOtomatis,
   ]);
-
   const lewatiSoal = useCallback(() => {
     if (!modeKilat || !soal || !belumSelesai || memuat
       || pembukaBerjalan || solusiBerjalan || balasanBerjalan) return;

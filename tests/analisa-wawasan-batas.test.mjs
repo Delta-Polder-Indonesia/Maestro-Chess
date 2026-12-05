@@ -206,7 +206,7 @@ test("wawasan symbols have exactly one source definition in wawasanProfil", () =
 test("only layarWawasan imports wawasan symbols through the internal facade", () => {
   const callers = new Map([
     [
-      "src/halaman/Analisa/komponen/nav/layarWawasan.jsx",
+      "src/halaman/Wawasan/Wawasan.jsx",
       ["agregasiWawasan", "filterPartaiWawasan", "hitungPembukaanTeratas"],
     ],
   ]);

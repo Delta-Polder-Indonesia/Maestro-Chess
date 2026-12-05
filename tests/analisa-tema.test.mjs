@@ -146,11 +146,11 @@ test("tailwind maps every new theme token so utilities follow the palette", () =
 test("palette pass: migrated surfaces use tokens; semantic colours keep their literals", () => {
   const permukaanLama = /#1e1d1c|#5d5d5d|#dedede|#2a2a2a|#2A2A2A|#3a3a3a|#272727|#090909|#e2e2e2|#52555a|#45474b|#ffaaa2|#b8b8b8/;
   const dimigrasi = [
-    "akun/KartuAkun.jsx", "komponen/areaKerja.jsx", "komponen/nav/database/dialogDatabase.jsx",
-    "komponen/nav/layarDeteksiEngine.jsx", "komponen/nav/SelectDaftar.jsx", "komponen/nav/database/tabelPartai.jsx",
-    "komponen/nav/layarEngine.jsx", "komponen/nav/layarPengaturan.jsx", "komponen/pengaturan/mesin.jsx",
-    "komponen/pengaturan/pilihRingkas.jsx", "komponen/nav/layarPapan.jsx", "akun/PanelTarikPartai.jsx",
-    "akun/PemilihRentang.jsx", "komponen/nav/database/kolomKoleksi.jsx", "komponen/nav/database/panelRingkasanDatabase.jsx",
+    "../Akun/komponen/KartuAkun.jsx", "komponen/areaKerja.jsx", "../Database/komponen/dialogDatabase.jsx",
+    "../DeteksiEngine/DeteksiEngine.jsx", "komponen/nav/SelectDaftar.jsx", "../Database/komponen/tabelPartai.jsx",
+    "komponen/nav/layarEngine.jsx", "../Pengaturan/Pengaturan.jsx", "komponen/pengaturan/mesin.jsx",
+    "komponen/pengaturan/pilihRingkas.jsx", "komponen/nav/layarPapan.jsx", "../Akun/komponen/PanelTarikPartai.jsx",
+    "../Akun/komponen/PemilihRentang.jsx", "../Database/komponen/kolomKoleksi.jsx", "../Database/komponen/panelRingkasanDatabase.jsx",
     "komponen/pengaturan/sakelarPengaturan.jsx", "komponen/pengaturan/geserPengaturan.jsx",
   ];
   for (const berkas of dimigrasi) {
@@ -158,7 +158,7 @@ test("palette pass: migrated surfaces use tokens; semantic colours keep their li
     assert.ok(!permukaanLama.test(isi), `${berkas} bebas hex permukaan lama`);
   }
   // Judul/label permukaan memakai token foreground, bukan putih lepas.
-  for (const berkas of ["akun/KartuAkun.jsx", "komponen/nav/database/dialogDatabase.jsx", "komponen/nav/layarEngine.jsx"]) {
+  for (const berkas of ["../Akun/komponen/KartuAkun.jsx", "../Database/komponen/dialogDatabase.jsx", "komponen/nav/layarEngine.jsx"]) {
     const isi = baca(`../src/halaman/Analisa/${berkas}`);
     assert.ok(!/text-white/.test(isi), `${berkas} tanpa text-white lepas`);
     assert.ok(/text-foreground/.test(isi), `${berkas} memakai token foreground`);
@@ -166,10 +166,10 @@ test("palette pass: migrated surfaces use tokens; semantic colours keep their li
   // Warna semantik sengaja dipertahankan.
   assert.ok(baca("../src/halaman/Analisa/komponen/menu/analysis/gameChart.jsx").includes("#ffffff"), "grafik evaluasi tetap jalur putih");
   assert.ok(baca("../src/halaman/Analisa/komponen/menu/analysis/moves/comments.jsx").includes("bg-white"), "kartu komentar tetap kertas putih");
-  assert.ok(baca("../src/halaman/Analisa/komponen/nav/wawasan/kartuAkurasi.jsx").includes("#1b1c1e"), "viz akurasi tetap gelap mandiri");
+  assert.ok(baca("../src/halaman/Wawasan/komponen/kartuAkurasi.jsx").includes("#1b1c1e"), "viz akurasi tetap gelap mandiri");
   assert.ok(baca("../src/halaman/Analisa/komponen/svg/ChessComLogo.jsx").length > 0, "logo merek tidak disentuh");
   // Teks di atas tombol aksen tetap gelap di kedua tema.
-  assert.ok(baca("../src/halaman/Analisa/komponen/nav/database/dialogDatabase.jsx").includes("text-black"), "label tombol aksen tetap gelap");
+  assert.ok(baca("../src/halaman/Database/komponen/dialogDatabase.jsx").includes("text-black"), "label tombol aksen tetap gelap");
   // Track sakelar/slider memakai token tema, knob tetap putih.
   const sakelar = baca("../src/halaman/Analisa/komponen/pengaturan/sakelarPengaturan.jsx");
   assert.ok(sakelar.includes("bg-backgroundTrack") && sakelar.includes("bg-white"), "track bertema, knob putih");
@@ -182,15 +182,15 @@ test("panel tarik partai & pemilih rentang tidak mengunci palet gelap", () => {
    * dipilih pengguna diabaikan. Hex permukaan, hijau aksen, dan putih lepas
    * sekarang dilarang di sini; token tema wajib dipakai.
    */
-  for (const berkas of ["akun/PanelTarikPartai.jsx", "akun/PemilihRentang.jsx"]) {
+  for (const berkas of ["../Akun/komponen/PanelTarikPartai.jsx", "../Akun/komponen/PemilihRentang.jsx"]) {
     const isi = baca(`../src/halaman/Analisa/${berkas}`);
     assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(isi.replace(/<svg[\s\S]*?<\/svg>/g, "")), `${berkas} tanpa hex lepas`);
     assert.ok(!/text-white/.test(isi), `${berkas} tanpa text-white lepas`);
     assert.ok(/text-foreground/.test(isi), `${berkas} memakai token foreground`);
   }
   // Aksen harus lewat token supaya preferensi warna aksen ikut berlaku.
-  const panel = baca("../src/halaman/Analisa/akun/PanelTarikPartai.jsx");
-  const pemilih = baca("../src/halaman/Analisa/akun/PemilihRentang.jsx");
+  const panel = baca("../src/halaman/Akun/komponen/PanelTarikPartai.jsx");
+  const pemilih = baca("../src/halaman/Akun/komponen/PemilihRentang.jsx");
   assert.ok(panel.includes("bg-backgroundBoxBoxHighlighted"), "panel memakai token aksen");
   assert.ok(pemilih.includes("bg-backgroundBoxBoxHighlighted"), "pemilih memakai token aksen");
   // Permukaan kartu memakai token khusus kartu, bukan token permukaan umum:
@@ -236,16 +236,16 @@ test("kartu pembungkus panel Akun memakai ketebalan garis 2px seperti kartu Data
    * setengah lebar goresan yang terlihat — strokeWidth 4 menghasilkan 2px
    * tampak, setara `border-2`.
    */
-  const panel = baca("../src/halaman/Analisa/akun/PanelTarikPartai.jsx");
+  const panel = baca("../src/halaman/Akun/komponen/PanelTarikPartai.jsx");
   assert.match(panel, /strokeWidth="4"/, "kontur atas SVG = 2px tampak");
   assert.match(panel, /rounded-b-\[16px\] border-2 border-t-0 border-borderKartu/, "sisi lain kartu 2px");
   assert.match(panel, /-mt-0\.5 /, "sambungan kontur atas tetap rapat");
   // Kartu kalender DI DALAM pembungkus tetap 1px supaya tidak menyaingi bingkai.
-  const pemilih = baca("../src/halaman/Analisa/akun/PemilihRentang.jsx");
+  const pemilih = baca("../src/halaman/Akun/komponen/PemilihRentang.jsx");
   assert.match(pemilih, /rounded-\[10px\] border border-borderKartu/, "kalender dalam 1px");
   assert.ok(!/border-2/.test(pemilih), "kalender dalam tidak memakai 2px");
   // Acuan: kartu Database memang 2px.
-  const database = baca("../src/halaman/Analisa/komponen/nav/database/panelRingkasanDatabase.jsx");
+  const database = baca("../src/halaman/Database/komponen/panelRingkasanDatabase.jsx");
   assert.match(database, /border-2 border-border/, "acuan Database 2px");
 });
 

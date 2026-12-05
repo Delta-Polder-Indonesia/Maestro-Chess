@@ -7,7 +7,7 @@ import React from "react";
 import TestRenderer from "react-test-renderer";
 import ts from "typescript";
 import * as profil from "../src/modul/profil/index.js";
-import { KELAS_RATING } from "../src/halaman/Analisa/komponen/nav/wawasan/opsiWawasan.js";
+import { KELAS_RATING } from "../src/halaman/Wawasan/komponen/opsiWawasan.js";
 
 const require = createRequire(import.meta.url);
 const { act } = TestRenderer;
@@ -70,21 +70,21 @@ test("account, insights, and board consumers use the real shared profile module 
     "AlertDialog", "AlertDialogAction", "AlertDialogCancel", "AlertDialogContent",
     "AlertDialogDescription", "AlertDialogFooter", "AlertDialogHeader", "AlertDialogTitle",
   ].map((nama) => [nama, pembungkus]));
-  const Akun = kompilasi("../src/halaman/Analisa/akun/KartuAkun.jsx", {
+  const Akun = kompilasi("../src/halaman/Akun/komponen/KartuAkun.jsx", {
     "../../../lib/i18n.jsx": { useI18n: () => ({ t: (key) => key, bahasa: "en" }) },
     "../../../components/ui/tooltip.jsx": { TooltipLabel: pembungkus },
     "../../../components/ui/alert-dialog.jsx": dialog,
     "@/modul/profil/index.js": profil,
-    "../basisData.js": { bacaRevisiBasis: () => 0, ambilDaftarPartai: async () => ({ partai: [], total: 2 }) },
-    "../komponen/svg/profile.jsx": { default: kosong },
-    "../komponen/svg/trash.jsx": { default: kosong },
+    "../../Analisa/basisData.js": { bacaRevisiBasis: () => 0, ambilDaftarPartai: async () => ({ partai: [], total: 2 }) },
+    "../../Analisa/komponen/svg/profile.jsx": { default: kosong },
+    "../../Analisa/komponen/svg/trash.jsx": { default: kosong },
   });
-  const Wawasan = kompilasi("../src/halaman/Analisa/komponen/nav/wawasan/kartuProfil.jsx", {
+  const Wawasan = kompilasi("../src/halaman/Wawasan/komponen/kartuProfil.jsx", {
     "@/modul/profil/index.js": profil,
-    "../../LencanaGelar.jsx": { default: kosong },
-    "../../svg/refresh.jsx": { default: kosong },
+    "../../Analisa/komponen/LencanaGelar.jsx": { default: kosong },
+    "../../Analisa/komponen/svg/refresh.jsx": { default: kosong },
     "./opsiWawasan.js": { KELAS_RATING },
-    "../../../../../components/ui/tooltip.jsx": { TooltipLabel: pembungkus },
+    "../../../components/ui/tooltip.jsx": { TooltipLabel: pembungkus },
   });
   const NamaPapan = kompilasi("../src/halaman/Analisa/komponen/game/name.jsx", {
     "@/modul/profil/index.js": profil,

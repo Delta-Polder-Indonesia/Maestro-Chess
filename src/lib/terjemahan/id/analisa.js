@@ -249,6 +249,7 @@ export const analisa = {
       salinPgn: "Salin PGN",
       salinPgnGagal: "Gagal menyalin PGN.",
       muatGagal: "Gagal memuat daftar partai dari basis data.",
+      sinkronKoleksiGagal: "Sebagian koleksi akun gagal dimuat atau disiapkan. Periksa izin dan ruang penyimpanan, lalu muat ulang halaman untuk mencoba lagi.",
       hapusPartaiSukses: "Partai berhasil dihapus dari basis data.",
       hapusPartaiGagal: "Gagal menghapus partai dari basis data.",
       hapusKoleksiSukses: "Koleksi {koleksi} berhasil dihapus.",

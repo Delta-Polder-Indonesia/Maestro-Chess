@@ -248,6 +248,7 @@ export const analisa = {
       salinPgn: "Copy PGN",
       salinPgnGagal: "Could not copy PGN.",
       muatGagal: "Could not load games from the database.",
+      sinkronKoleksiGagal: "Some account collections could not be loaded or prepared. Check storage permissions and available space, then reload the page to try again.",
       hapusPartaiSukses: "Game deleted from the database.",
       hapusPartaiGagal: "Could not delete the game from the database.",
       hapusKoleksiSukses: "Collection {koleksi} deleted.",

@@ -67,34 +67,33 @@ async function pastikanKoleksiTerkunci(plat, user, operasi) {
   }
 
   return new Promise((resolve) => {
+    let tx;
     try {
-      const tx = db.transaction([STORE_KOLEKSI], "readwrite");
+      tx = db.transaction([STORE_KOLEKSI], "readwrite");
+      let hasil = null;
+      let dibuat = false;
+      let gagal = false;
+      const batalkan = () => {
+        gagal = true;
+        try { tx.abort(); } catch { resolve(null); }
+      };
+      tx.oncomplete = () => {
+        if (gagal || !hasil) { resolve(null); return; }
+        if (dibuat) naikkanRevisi();
+        resolve(hasil);
+      };
+      tx.onabort = () => resolve(null);
+      // Kesalahan request biasanya bergelembung ke transaksi; tunggu abort
+      // agar kunci akun tidak dilepas sebelum rollback selesai.
+      tx.onerror = () => { gagal = true; };
       const store = tx.objectStore(STORE_KOLEKSI);
       const reqGet = store.get(koleksiId);
       reqGet.onsuccess = () => {
-        const ada = reqGet.result;
-        if (ada) {
-          resolve(ada);
+        if (reqGet.result) {
+          hasil = reqGet.result;
           return;
         }
-        const baru = {
-          id: koleksiId,
-          platform: plat,
-          username: user,
-          label,
-          jumlahPartai: 0,
-          terakhirDisinkronkan: Date.now(),
-          dibuatPada: Date.now(),
-        };
-        store.put(baru);
-        tx.oncomplete = () => {
-          naikkanRevisi();
-          resolve(baru);
-        };
-        tx.onerror = () => resolve(baru);
-      };
-      reqGet.onerror = () => {
-        const baru = {
+        hasil = {
           id: koleksiId,
           platform: plat,
           username: user,
@@ -104,13 +103,16 @@ async function pastikanKoleksiTerkunci(plat, user, operasi) {
           dibuatPada: Date.now(),
         };
         try {
-          store.put(baru);
-          naikkanRevisi();
-        } catch { /* IndexedDB penuh/tutup — data tetap dikirim ke pemanggil */ }
-        resolve(baru);
+          store.put(hasil);
+          dibuat = true;
+        } catch {
+          batalkan();
+        }
       };
+      reqGet.onerror = batalkan;
     } catch {
-      resolve(null);
+      if (!tx) { resolve(null); return; }
+      try { tx.abort(); } catch { resolve(null); }
     }
   });
 }

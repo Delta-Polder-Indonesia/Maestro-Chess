@@ -425,7 +425,7 @@ test("real DropdownPilih keeps strict selection, fallback label, direction and f
   const ling = lingkungan(tes);
   const muat = muatKomponen();
   const { PanelAktifContext } = muat("src/halaman/Analisa/konteks/panelAktif.js");
-  const { DropdownPilih } = muat("src/halaman/Analisa/komponen/nav/database/tabelPartai.jsx");
+  const { DropdownPilih } = muat("src/halaman/Database/komponen/tabelPartai.jsx");
   const pilihan = [];
   const props = { ariaLabel: "Periode", nilai: 2, opsi: [{ nilai: "1", label: "Satu" }, { nilai: "2", label: "Dua" }],
     onPilih: (nilai) => pilihan.push(nilai), sejajar: "kanan", keAtas: true };
@@ -459,7 +459,7 @@ test("real MenuKolom uses the same dropdown lifecycle and reports its selected p
   const ling = lingkungan(tes);
   const muat = muatKomponen();
   const { PanelAktifContext } = muat("src/halaman/Analisa/konteks/panelAktif.js");
-  const { MenuKolom } = muat("src/halaman/Analisa/komponen/nav/database/tabelPartai.jsx");
+  const { MenuKolom } = muat("src/halaman/Database/komponen/tabelPartai.jsx");
   const pilihan = [];
   const props = { t: (key) => key, nilai: "bulanan", onPilih: (nilai) => pilihan.push(nilai) };
   const view = renderKomponen(ling, MenuKolom, PanelAktifContext, props);
@@ -487,7 +487,7 @@ test("real MenuKolom has up/down steppers that cycle the period without opening 
   const ling = lingkungan(tes);
   const muat = muatKomponen();
   const { PanelAktifContext } = muat("src/halaman/Analisa/konteks/panelAktif.js");
-  const { MenuKolom } = muat("src/halaman/Analisa/komponen/nav/database/tabelPartai.jsx");
+  const { MenuKolom } = muat("src/halaman/Database/komponen/tabelPartai.jsx");
   const pilihan = [];
   const props = { t: (key) => key, nilai: "bulanan", onPilih: (nilai) => pilihan.push(nilai) };
   const view = renderKomponen(ling, MenuKolom, PanelAktifContext, props);
