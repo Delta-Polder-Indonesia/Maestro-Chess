@@ -122,6 +122,8 @@ export const analisa = {
       konfirmasiHapus: "Hapus akun {nama} dari daftar? Koleksi lokal dan seluruh partai yang tersimpan untuk akun ini juga akan dihapus. Cache deteksi untuk semua akun akan dibersihkan. Tindakan ini tidak dapat dibatalkan.",
       hapusGagal: "Penghapusan akun belum selesai; sebagian data mungkin sudah terhapus. Periksa izin dan ruang penyimpanan, serta gunakan peramban modern melalui HTTPS, lalu coba lagi.",
       aktifkanGagal: "Akun belum dapat ditambahkan kembali. Periksa izin dan ruang penyimpanan, lalu coba lagi.",
+      bacaDaftarGagal: "Daftar akun tidak dapat dibaca. Daftar yang terlihat mungkin belum terbaru. Periksa izin penyimpanan lalu coba lagi.",
+      cobaBacaLagi: "Coba baca lagi",
       menghapus: "Menghapus akun…",
       riwayat: "Nama yang pernah dipakai",
       daftar: "Daftar akun",

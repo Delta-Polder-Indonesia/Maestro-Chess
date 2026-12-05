@@ -6,7 +6,7 @@ import { useI18n } from "../../lib/i18n.jsx";
 import PanelLayar from "../Analisa/komponen/nav/PanelLayar.jsx";
 import DaftarAkun from "./komponen/DaftarAkun.jsx";
 import PanelTarikPartai from "./komponen/PanelTarikPartai.jsx";
-import { bacaDaftarAkun, tambahKeDaftar, hapusDariDaftar } from "../Analisa/akun/daftarAkun.js";
+import { cobaBacaDaftarAkun, tambahKeDaftar, hapusDariDaftar } from "../Analisa/akun/daftarAkun.js";
 import { bacaRevisiBasis, hapusKoleksi, langgananRevisi, pastikanKoleksi } from "../Analisa/basisData.js";
 import { bukaDB } from "../Analisa/database/migrasi.js";
 import { AnalyzeContext } from "../../modul/sesi/analisa.js";
@@ -24,7 +24,10 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
   const [username, setUsername] = akunTab ?? analyzeContext.akun;
   const usernameRef = useRef(username);
   usernameRef.current = username;
-  const [daftar, setDaftar] = useState(() => bacaDaftarAkun());
+  const [bacaanAwal] = useState(() => cobaBacaDaftarAkun());
+  const [daftar, setDaftar] = useState(() => bacaanAwal.daftar ?? []);
+  const [daftarDiketahui, setDaftarDiketahui] = useState(bacaanAwal.berhasil);
+  const [galatDaftar, setGalatDaftar] = useState(!bacaanAwal.berhasil);
   const [revisiBasis, setRevisiBasis] = useState(() => bacaRevisiBasis());
   const kendaliTarikRef = useRef(null);
   const hapusBerjalanRef = useRef(false);
@@ -62,12 +65,23 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
     usernameRef.current?.platform === platform &&
     String(usernameRef.current?.username || "").toLowerCase() === String(nama || "").toLowerCase();
 
+  function terapkanBacaanDaftar(bacaan) {
+    if (!bacaan.berhasil) {
+      setGalatDaftar(true);
+      return null;
+    }
+    setDaftar(bacaan.daftar);
+    setDaftarDiketahui(true);
+    setGalatDaftar(false);
+    return bacaan.daftar;
+  }
+
   // Daftar akun dan jumlah partai adalah data bersama. Segarkan saat kembali
   // ke tab ini serta ketika basis berubah, tanpa mereset pilihan akun lokal.
   useEffect(() => {
     if (!aktif) return undefined;
     const segarkan = () => {
-      setDaftar(bacaDaftarAkun());
+      terapkanBacaanDaftar(cobaBacaDaftarAkun());
       setRevisiBasis(bacaRevisiBasis());
     };
     segarkan();
@@ -78,8 +92,8 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
     if (typeof window === "undefined" || !window.addEventListener) return undefined;
     const sinkronkan = (event) => {
       if (event.key !== "maestro-analisa-daftar-akun") return;
-      const list = bacaDaftarAkun();
-      setDaftar(list);
+      const list = terapkanBacaanDaftar(cobaBacaDaftarAkun());
+      if (!list) return;
       const terpilih = usernameRef.current;
       if (!terpilih?.username || !akunSedangDihapus(terpilih.platform, terpilih.username)) return;
       kendaliTarikRef.current?.abort();
@@ -95,13 +109,18 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
     let hidup = true;
     void (async () => {
       const list = await denganKunciAkun(() => {
-        const sekarang = bacaDaftarAkun();
+        const bacaan = cobaBacaDaftarAkun();
+        if (!bacaan.berhasil) return null;
+        const sekarang = bacaan.daftar;
         if (!hidup || !username?.username || akunSedangDihapus(username.platform, username.username)) return sekarang;
         const ada = sekarang.some((a) => a.platform === username.platform &&
           String(a.username || "").toLowerCase() === String(username.username || "").toLowerCase());
         return ada ? sekarang : tambahKeDaftar({ platform: username.platform, username: username.username });
       });
       if (!hidup) return;
+      if (!list) { setGalatDaftar(true); return; }
+      setGalatDaftar(false);
+      setDaftarDiketahui(true);
       // Semua koleksi diselaraskan, dengan pemeriksaan generasi masing-masing.
       for (const a of list) {
         if (a?.platform && a?.username) void pastikanKoleksiAkun(a.platform, a.username);
@@ -113,14 +132,21 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
 
   async function tambahAkunHandler(platform, nama) {
     if (hapusBerjalanRef.current) return;
-    const list = await denganKunciAkun(() => {
-      if (hapusBerjalanRef.current || !aktifkanKembaliAkun(platform, nama)) return null;
-      return tambahKeDaftar({ platform, username: nama });
+    const hasil = await denganKunciAkun(() => {
+      if (hapusBerjalanRef.current) return null;
+      if (!cobaBacaDaftarAkun().berhasil) return { gagalBaca: true };
+      if (!aktifkanKembaliAkun(platform, nama)) return null;
+      const list = tambahKeDaftar({ platform, username: nama });
+      return list ? { list } : { gagalBaca: true };
     });
-    if (!list) {
+    if (hasil?.gagalBaca) { setGalatDaftar(true); return; }
+    if (!hasil) {
       if (!hapusBerjalanRef.current) pushPageWarning(setErrors, t("analisa.akun.tambahBaru"), t("analisa.akun.aktifkanGagal"), { persisten: true });
       return;
     }
+    const list = hasil.list;
+    setGalatDaftar(false);
+    setDaftarDiketahui(true);
     if (!akunSedangDipilih(platform, nama)) kendaliTarikRef.current?.abort();
     setDaftar(list);
     setUsername({ platform, username: nama });
@@ -129,11 +155,16 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
 
   async function pilihAkunHandler(platform, nama) {
     if (hapusBerjalanRef.current) return;
-    const list = await denganKunciAkun(() => {
+    const hasil = await denganKunciAkun(() => {
       if (hapusBerjalanRef.current || akunSedangDihapus(platform, nama)) return null;
-      return tambahKeDaftar({ platform, username: nama });
+      const list = tambahKeDaftar({ platform, username: nama });
+      return list ? { list } : { gagalBaca: true };
     });
-    if (!list) return;
+    if (hasil?.gagalBaca) { setGalatDaftar(true); return; }
+    if (!hasil) return;
+    const list = hasil.list;
+    setGalatDaftar(false);
+    setDaftarDiketahui(true);
     if (!akunSedangDipilih(platform, nama)) kendaliTarikRef.current?.abort();
     setDaftar(list);
     setUsername({ platform, username: nama });
@@ -214,6 +245,7 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
   return (
     <PanelLayar kelasKonten="pt-3 pl-3 pr-0 pb-4 sm:pt-4 sm:pl-5 sm:pr-0 sm:pb-5">
       <h1 className="sr-only">{t("analisa.nav.akun")}</h1>
+      {galatDaftar ? <div role="alert" data-uji="daftar-akun-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed"><p>{t("analisa.akun.bacaDaftarGagal")}</p><button type="button" className="mt-2 border border-current px-2 py-1" onClick={() => terapkanBacaanDaftar(cobaBacaDaftarAkun())}>{t("analisa.akun.cobaBacaLagi")}</button></div> : null}
       {Object.keys(galatKoleksi).length > 0 ? <p role="alert" data-uji="koleksi-akun-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed">{t("analisa.basisData.sinkronKoleksiGagal")}</p> : null}
       {galatHapus ? <p role="alert" data-uji="hapus-akun-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed">{t("analisa.akun.hapusGagal")}</p> : null}
       <div className="relative flex min-h-0 flex-1 flex-col gap-3 sm:gap-4 lg:flex-row">
@@ -230,7 +262,7 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
         ) : null}
         {/* Kolom kiri: daftar akun - di HP max 45vh biar statistik tetap kelihatan */}
         <div className="flex w-full min-w-0 flex-col gap-3 lg:flex-1 lg:basis-0 lg:min-h-0 max-h-[45vh] sm:max-h-[38vh] lg:max-h-none overflow-y-auto lg:overflow-visible">
-          <DaftarAkun
+          {daftarDiketahui ? <DaftarAkun
             daftar={daftar}
             aktif={username}
             tabAktif={aktif}
@@ -239,7 +271,7 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
             onPilih={pilihAkunHandler}
             onHapus={hapusAkunHandler}
             onTambah={tambahAkunHandler}
-          />
+          /> : null}
         </div>
 
         {/* Kolom kanan: tarik partai akun aktif */}

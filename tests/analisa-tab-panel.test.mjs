@@ -162,6 +162,7 @@ test("a hidden detection tab closes its portal and aborts its engine search with
   const AnalyzeContext = React.createContext(null);
   let sinyal;
   let galatBasis = false;
+  let galatDaftarDeteksi = true;
   const mesin = { idEngine: "engine", opsi: { hash: 32 }, siapkan: async () => ({}), setop() {} };
   const Deteksi = kompilasi("../src/halaman/DeteksiEngine/DeteksiEngine.jsx", {
     "../../lib/i18n.jsx": { useI18n: () => ({ t }) },
@@ -170,7 +171,7 @@ test("a hidden detection tab closes its portal and aborts its engine search with
     "../../modul/sesi/analisa.js": { AnalyzeContext },
     "../../modul/sesi/mesin.js": { useMesin: () => mesin },
     "../Analisa/basisData.js": { ambilDaftarPartai: async () => (galatBasis ? { partai: [], galat: true } : { partai: [{ pgn: "1. e4 *" }] }) },
-    "../Analisa/akun/useAkunKoleksi.js": { useAkunKoleksi: () => ({ akunTersimpan: [], koleksi: [] }) },
+    "../Analisa/akun/useAkunKoleksi.js": { useAkunKoleksi: () => ({ akunTersimpan: [], koleksi: [], galatDaftarAkun: galatDaftarDeteksi, cobaMuatDaftarAkun: () => { galatDaftarDeteksi = false; } }) },
     "../Analisa/akun/koordinasiAkun.js": koordinasiAkun,
     "../Analisa/akun/antiCheatRiwayat.js": {
       BATAS_PARTAI: 50, KEDALAMAN_AGGREGAT: 6, batasPartaiDariInput: (value) => Number(value) || 50,
@@ -189,6 +190,10 @@ test("a hidden detection tab closes its portal and aborts its engine search with
   const isi = (aktif) => React.createElement(AnalyzeContext.Provider, { value: analyze }, React.createElement(Deteksi, { aktif }));
   let renderer;
   await act(async () => { renderer = TestRenderer.create(isi(true)); await flush(); });
+  assert.equal(renderer.root.findByProps({ "data-uji": "daftar-akun-deteksi-gagal" }).props.role, "alert");
+  act(() => renderer.root.findByProps({ "data-uji": "daftar-akun-deteksi-gagal" }).findByType("button").props.onClick());
+  act(() => renderer.update(isi(true)));
+  assert.equal(renderer.root.findAllByProps({ "data-uji": "daftar-akun-deteksi-gagal" }).length, 0);
   act(() => renderer.root.findByProps({ "data-uji": "deteksi-jumlah" }).props.onChange({ currentTarget: { value: "12" } }));
   act(() => renderer.root.findByProps({ "data-uji": "info-jumlah" }).props.onClick());
   assert.equal(renderer.root.findByProps({ "data-uji": "dialog-test" }).props["data-open"], true);
@@ -230,7 +235,7 @@ test("hidden database dialogs and delayed reads cannot reopen or navigate a late
       eksporPgnKoleksi: () => new Promise((resolve) => ekspor.push(resolve)),
       ambilPartai: () => new Promise((resolve) => partai.push(resolve)),
     },
-    "../Analisa/akun/daftarAkun.js": { bacaDaftarAkun: () => [] },
+    "../Analisa/akun/daftarAkun.js": { cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [] }) },
     "./komponen/formatDatabase.js": { BARIS_PER_HALAMAN: 20 },
     "./komponen/toolbarTabel.jsx": { default: kosong },
     "./komponen/kolomKoleksi.jsx": { default: (props) => React.createElement(React.Fragment, null,
@@ -289,7 +294,7 @@ test("database reloads metadata when its revision changes during a pending read"
       hitungStatistikBasisData: async () => ({}), ambilDaftarPartai: async () => ({ partai: [], total: 0 }),
       hitungStatistikKoleksiRingan: async () => ({}), pastikanKoleksi: async () => {},
     },
-    "../Analisa/akun/daftarAkun.js": { bacaDaftarAkun: () => [] },
+    "../Analisa/akun/daftarAkun.js": { cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [] }) },
     "./komponen/formatDatabase.js": { BARIS_PER_HALAMAN: 20 },
     "./komponen/toolbarTabel.jsx": { default: kosong },
     "./komponen/kolomKoleksi.jsx": { default: (props) => React.createElement("div", { "data-uji": "koleksi-test", ...props }) },
@@ -331,7 +336,7 @@ test("database player and event summaries refresh when shared games change", asy
       ambilDaftarPartai: async () => ({ partai, total: partai.length }),
       hitungStatistikKoleksiRingan: async () => ({}), pastikanKoleksi: async () => {},
     },
-    "../Analisa/akun/daftarAkun.js": { bacaDaftarAkun: () => [] },
+    "../Analisa/akun/daftarAkun.js": { cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [] }) },
     "./komponen/formatDatabase.js": { BARIS_PER_HALAMAN: 20 },
     "./komponen/toolbarTabel.jsx": { default: kosong },
     "./komponen/kolomKoleksi.jsx": { default: (props) => React.createElement("div", { "data-uji": "koleksi-test", ...props }) },
@@ -374,7 +379,7 @@ test("returning to an account tab refreshes the shared list changed by another t
     "../Analisa/komponen/nav/PanelLayar.jsx": { default: wrapper },
     "./komponen/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "daftar-akun-test", ...props }) },
     "./komponen/PanelTarikPartai.jsx": { default: kosong },
-    "../Analisa/akun/daftarAkun.js": { bacaDaftarAkun: () => [...daftar], tambahKeDaftar: () => [...daftar], hapusDariDaftar: () => [...daftar] },
+    "../Analisa/akun/daftarAkun.js": { bacaDaftarAkun: () => [...daftar], cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [...daftar] }), tambahKeDaftar: () => [...daftar], hapusDariDaftar: () => [...daftar] },
     "../Analisa/database/migrasi.js": { bukaDB: async () => null },
     "../Analisa/basisData.js": {
       bacaRevisiBasis: () => revisi, pastikanKoleksi: async () => {}, hapusKoleksi: async () => {},
@@ -408,6 +413,7 @@ test("returning to an account tab refreshes the shared list changed by another t
 
 test("active account options refresh on database revisions and ignore stale reads", async () => {
   let akun = [{ username: "Alice" }, { username: "Bob" }];
+  let gagalBaca = false;
   const pembaca = [];
   const pendengar = new Set();
   const useAkunKoleksi = kompilasi("../src/halaman/Analisa/akun/useAkunKoleksi.js", {
@@ -415,7 +421,7 @@ test("active account options refresh on database revisions and ignore stale read
       ambilSemuaKoleksi: () => new Promise((resolve) => pembaca.push(resolve)),
       langgananRevisi: (callback) => { pendengar.add(callback); return () => pendengar.delete(callback); },
     },
-    "./daftarAkun.js": { bacaDaftarAkun: () => [...akun] },
+    "./daftarAkun.js": { cobaBacaDaftarAkun: () => gagalBaca ? { berhasil: false, daftar: null } : { berhasil: true, daftar: [...akun] } },
   }, "useAkunKoleksi");
   function Panel({ aktif }) {
     const data = useAkunKoleksi(aktif);
@@ -427,6 +433,13 @@ test("active account options refresh on database revisions and ignore stale read
   assert.equal(pendengar.size, 1);
   await act(async () => { pembaca[0]([{ username: "Alice" }, { username: "Bob" }]); await flush(); });
   assert.deepEqual(nilai().koleksi.map((a) => a.username), ["Alice", "Bob"]);
+  gagalBaca = true;
+  act(() => nilai().cobaMuatDaftarAkun());
+  assert.equal(nilai().galatDaftarAkun, true);
+  assert.deepEqual(nilai().akunTersimpan.map((a) => a.username), ["Alice", "Bob"]);
+  gagalBaca = false;
+  act(() => nilai().cobaMuatDaftarAkun());
+  assert.equal(nilai().galatDaftarAkun, false);
   akun = [{ username: "Bob" }];
   act(() => { for (const callback of pendengar) { callback(); callback(); } });
   await act(async () => { pembaca[2]([{ username: "Bob" }]); await flush(); });
@@ -451,6 +464,7 @@ test("insights reload shared games on activation and revisions while retaining f
   const permintaan = [];
   const pendengar = new Set();
   const agregasi = [];
+  let galatDaftarWawasan = true;
   const Wawasan = kompilasi("../src/halaman/Wawasan/Wawasan.jsx", {
     "../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
     "../../lib/pgnRingan.js": { hashPgn: () => "hash" },
@@ -459,7 +473,7 @@ test("insights reload shared games on activation and revisions while retaining f
       ambilDaftarPartai: (query) => { permintaan.push(query); return new Promise((resolve) => pembaca.push(resolve)); },
       langgananRevisi: (callback) => { pendengar.add(callback); return () => pendengar.delete(callback); },
     },
-    "../Analisa/akun/useAkunKoleksi.js": { useAkunKoleksi: () => ({ akunTersimpan: [], koleksi: [] }) },
+    "../Analisa/akun/useAkunKoleksi.js": { useAkunKoleksi: () => ({ akunTersimpan: [], koleksi: [], galatDaftarAkun: galatDaftarWawasan, cobaMuatDaftarAkun: () => { galatDaftarWawasan = false; } }) },
     "../Analisa/akun/DashboardAkun.jsx": { default: kosong },
     "../../modul/analisis/wawasan.js": {
       agregasiWawasan: (daftar) => { agregasi.push(daftar.length); return { totalPartai: daftar.length, trenRating: [], hasilUmum: {}, sebagaiPutih: {}, sebagaiHitam: {} }; },
@@ -481,6 +495,10 @@ test("insights reload shared games on activation and revisions while retaining f
   const data = (jumlah) => ({ partai: Array.from({ length: jumlah }, (_, i) => ({ id: `partai:${i}` })) });
   let renderer;
   act(() => { renderer = TestRenderer.create(isi(true)); });
+  assert.equal(renderer.root.findByProps({ "data-uji": "daftar-akun-wawasan-gagal" }).props.role, "alert");
+  act(() => renderer.root.findByProps({ "data-uji": "daftar-akun-wawasan-gagal" }).findByType("button").props.onClick());
+  act(() => renderer.update(isi(true)));
+  assert.equal(renderer.root.findAllByProps({ "data-uji": "daftar-akun-wawasan-gagal" }).length, 0);
   await act(async () => { pembaca[0](data(1)); await flush(); });
   assert.equal(renderer.root.findByProps({ "data-uji": "kpi-test" }).props.total, 1);
   act(() => renderer.root.findByProps({ "data-uji": "filter-test" }).props.onWarna("white"));
@@ -523,6 +541,7 @@ test("database reports null collection synchronization without discarding readab
   let selesai;
   let mode = "pending";
   let metadata = 0;
+  let sinkron = 0;
   const Database = kompilasi("../src/halaman/Database/Database.jsx", {
     "../Analisa/komponen/nav/PanelLayar.jsx": { default: wrapper },
     "../Analisa/komponen/svg/back.jsx": { default: kosong },
@@ -535,13 +554,14 @@ test("database reports null collection synchronization without discarding readab
       hitungStatistikBasisData: async () => ({}), hitungStatistikKoleksiRingan: async () => ({}),
       ambilDaftarPartai: async () => ({ partai: [], total: 0 }),
       pastikanKoleksi: ({ username }) => {
+        sinkron++;
         if (username !== "Alice") return Promise.resolve({ id: "lichessOrg:bob" });
         if (mode === "pending") return new Promise((resolve) => { selesai = resolve; });
         if (mode === "reject") return Promise.reject(new Error("storage unavailable"));
         return Promise.resolve({ id: "chessCom:alice" });
       },
     },
-    "../Analisa/akun/daftarAkun.js": { bacaDaftarAkun: () => [{ platform: "chessCom", username: "Alice" }, { platform: "lichessOrg", username: "Bob" }] },
+    "../Analisa/akun/daftarAkun.js": { cobaBacaDaftarAkun: () => mode === "readfail" ? { berhasil: false, daftar: null } : { berhasil: true, daftar: [{ platform: "chessCom", username: "Alice" }, { platform: "lichessOrg", username: "Bob" }] } },
     "./komponen/formatDatabase.js": { BARIS_PER_HALAMAN: 20 },
     "./komponen/toolbarTabel.jsx": { default: kosong },
     "./komponen/kolomKoleksi.jsx": { default: (props) => React.createElement("div", { "data-uji": "koleksi-database-test", ...props }) },
@@ -569,6 +589,17 @@ test("database reports null collection synchronization without discarding readab
   mode = "reject";
   await act(async () => { renderer = TestRenderer.create(React.createElement(Database, { aktif: true })); await flush(); });
   assert.equal(renderer.root.findAllByProps({ "data-uji": "koleksi-database-gagal" }).length, 1);
+  act(() => renderer.unmount());
+  mode = "readfail";
+  const sebelumGagalBaca = sinkron;
+  await act(async () => { renderer = TestRenderer.create(React.createElement(Database, { aktif: true })); await flush(); });
+  assert.equal(renderer.root.findByProps({ "data-uji": "daftar-akun-database-gagal" }).props.role, "alert");
+  assert.equal(sinkron, sebelumGagalBaca);
+  assert.equal(renderer.root.findByProps({ "data-uji": "koleksi-database-test" }).props.koleksiList[0].id, "lichessOrg:bob");
+  mode = "success";
+  await act(async () => { renderer.root.findByProps({ "data-uji": "daftar-akun-database-gagal" }).findByType("button").props.onClick(); await flush(); });
+  assert.equal(renderer.root.findAllByProps({ "data-uji": "daftar-akun-database-gagal" }).length, 0);
+  assert.equal(sinkron, sebelumGagalBaca + 2);
   act(() => renderer.unmount());
   mode = "pending";
   await act(async () => { renderer = TestRenderer.create(React.createElement(Database, { aktif: true })); await flush(); });

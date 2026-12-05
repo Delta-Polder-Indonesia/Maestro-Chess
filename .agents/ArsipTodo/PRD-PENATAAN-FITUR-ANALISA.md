@@ -165,6 +165,18 @@ Perbaikan disetujui setelah triase: jalur IndexedDB `pastikanKoleksi` kini menun
 
 Tes karakterisasi lama diubah menjadi ekspektasi keselamatan dan ditambah kasus commit, abort setelah put atau pembacaan record lama, galat baca tersimulasi, quota sinkron, operasi setelah gagal dan fallback memori. Empat suite terarah **28/28**, suite penuh **1.198/1.198**, lint, typecheck, build, verifikasi static export (83 berkas) dan `git diff --check` lulus. Uji menggunakan fake IndexedDB, penyimpanan sintetis dan injeksi; browser/IndexedDB nyata, kuota fisik, serta perilaku lintas tab nyata masih memerlukan verifikasi. A-02 dan notifikasi kegagalan UI tetap di luar tahap ini. Perubahan belum commit/push.
 
+### Triase A-02 — pembacaan daftar akun saat penghapusan parsial
+
+Pada triase sebelum perbaikan A-02, `tests/analisa-a02-karakterisasi.test.mjs` mereproduksi penghapusan satu partai sintetis dengan fake IndexedDB, Web Locks dan localStorage tiruan. Kegagalan baca disuntik setelah commit penghapusan: revisi naik, penghapusan dilaporkan gagal, pilihan tetap pada akun semula dan callback sukses tidak dipanggil, tetapi daftar pada panel menjadi kosong. Daftar pada storage tiruan tetap berisi akun; setelah pembacaan dipulihkan dan panel diaktifkan ulang, daftar muncul kembali. Partai sintetis yang ditargetkan memang sudah terhapus; hasil ini tidak membuktikan kehilangan atau pemulihan data lain.
+
+Penyebab yang teramati: listener revisi membaca ulang daftar melalui `bacaDaftarAkun`, yang mengembalikan daftar kosong baik untuk data kosong maupun kesalahan pembacaan. Tes memakai React Test Renderer dan komponen anak tiruan; browser, IndexedDB, kuota dan lintas tab nyata belum diuji. Ini adalah snapshot triase sebelum perbaikan yang disetujui berikutnya.
+
+### Perbaikan A-02 — diterapkan lokal
+
+Pembaca baru `cobaBacaDaftarAkun` membedakan daftar kosong dari akses gagal atau JSON rusak; `bacaDaftarAkun` lama tetap mempertahankan kontraknya. Layar Akun menjaga daftar terakhir yang berhasil dibaca, menampilkan peringatan dan tombol baca ulang; jika belum ada bacaan yang berhasil, daftar kosong tidak ditampilkan seolah-olah pasti kosong. Penambahan dan pemilihan tidak menulis daftar setelah pembacaan gagal; `tambahKeDaftar` kini mengembalikan `null` pada kegagalan baca. Terjemahan Indonesia dan Inggris ditambahkan. Database dan hook `useAkunKoleksi` juga memakai pembacaan baru: Database memperingatkan dan tidak menyinkronkan daftar yang gagal dibaca, sementara hook mempertahankan daftar terakhir dan menyampaikan galat ke layar Wawasan dan Deteksi Engine. Ketiga layar menyediakan percobaan ulang. Pencarian seluruh `src` menemukan tidak ada pemanggil aplikasi untuk `bacaDaftarAkun` lama; fungsi itu tetap tersedia untuk kompatibilitas. `hapusDariDaftar` juga menolak nilai daftar yang rusak tanpa menulis ulang.
+
+Tes karakterisasi diperbarui untuk mempertahankan daftar, menolak penulisan setelah gagal baca dan mencoba ulang, serta menguji bacaan awal gagal, daftar kosong dan data rusak. Setelah audit pemanggil lain, suite terarah **54/54**, suite penuh **1.203/1.203**, lint, typecheck, build, verifikasi static export (83 berkas) dan `git diff --check` lulus. Tes menggunakan fake IndexedDB, storage dan Web Locks tiruan serta React Test Renderer; browser, IndexedDB, kuota, dan lintas tab nyata belum diuji. Perubahan ini belum commit/push; A-02 memerlukan verifikasi nyata sebelum dinyatakan tuntas.
+
 ### Rencana 3 — Fitur lain secara terpisah
 
 - [x] **Wawasan UI (tahap kecil):** layar dan komponen khusus dikelompokkan lokal; akun, data, cache dan Deteksi Engine tetap pada lokasi semula. Lihat hasil dan batas di atas.

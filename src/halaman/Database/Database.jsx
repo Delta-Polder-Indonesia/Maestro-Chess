@@ -14,7 +14,7 @@ import { Alert, Alertjudul } from "../../components/ui/alert.jsx";
 import { TooltipLabel } from "../../components/ui/tooltip.jsx";
 import { useI18n } from "../../lib/i18n.jsx";
 import { ambilDaftarPartai, ambilPartai, ambilSemuaKoleksi, bacaRevisiBasis, bersihkanBasisData, eksporPgnKoleksi, hapusKoleksi, hapusPartai, hitungStatistikBasisData, hitungStatistikKoleksiRingan, langgananRevisi, pastikanKoleksi } from "../Analisa/basisData.js";
-import { bacaDaftarAkun } from "../Analisa/akun/daftarAkun.js";
+import { cobaBacaDaftarAkun } from "../Analisa/akun/daftarAkun.js";
 import { BARIS_PER_HALAMAN } from "./komponen/formatDatabase.js";
 import ToolbarTabel from "./komponen/toolbarTabel.jsx";
 import KolomKoleksi from "./komponen/kolomKoleksi.jsx";
@@ -102,6 +102,8 @@ export default function LayarDatabase({
   const [, setSalinSuksesId] = useState(null);
   const [notifikasi, setNotifikasi] = useState(null);
   const [galatKoleksi, setGalatKoleksi] = useState(false);
+  const [galatDaftarAkun, setGalatDaftarAkun] = useState(false);
+  const [ulangSinkronAkun, setUlangSinkronAkun] = useState(0);
   const notifikasiTimer = useRef(null);
   const [dialogEksporKosong, setDialogEksporKosong] = useState(false);
   const [dialogHapusPartai, setDialogHapusPartai] = useState(false);
@@ -354,10 +356,12 @@ export default function LayarDatabase({
     let hidup = true;
     (async () => {
       let gagal = false;
+      let gagalBaca = false;
       try {
-        const daftar = bacaDaftarAkun();
+        const bacaan = cobaBacaDaftarAkun();
+        gagalBaca = !bacaan.berhasil;
         const hasil = await Promise.all(
-          daftar
+          (bacaan.daftar ?? [])
             .filter((a) => a?.platform && a?.username)
             .map((a) =>
               Promise.resolve().then(() => pastikanKoleksi({ platform: a.platform, username: a.username })).catch(() => null)
@@ -368,11 +372,12 @@ export default function LayarDatabase({
         gagal = true;
       }
       if (!hidup) return;
+      setGalatDaftarAkun(gagalBaca);
       setGalatKoleksi(gagal);
       void muatMetadata();
     })();
     return () => { hidup = false; };
-  }, []);
+  }, [ulangSinkronAkun]);
 
   useEffect(() => {
     setHal(1);
@@ -830,6 +835,7 @@ export default function LayarDatabase({
       }
     >
       <div className="flex flex-1 min-h-0 flex-col gap-3">
+        {galatDaftarAkun ? <div role="alert" data-uji="daftar-akun-database-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed"><p>{t("analisa.akun.bacaDaftarGagal")}</p><button type="button" className="mt-2 border border-current px-2 py-1" onClick={() => setUlangSinkronAkun((n) => n + 1)}>{t("analisa.akun.cobaBacaLagi")}</button></div> : null}
         {galatKoleksi ? <p role="alert" data-uji="koleksi-database-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed">{t("analisa.basisData.sinkronKoleksiGagal")}</p> : null}
         <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4 lg:flex-row">
           <KolomKoleksi

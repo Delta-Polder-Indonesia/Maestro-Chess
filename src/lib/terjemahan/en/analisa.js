@@ -121,6 +121,8 @@ export const analisa = {
       konfirmasiHapus: "Remove {nama} from the account list? Its local collection and all stored games for this account will also be deleted. Detection caches for all accounts will be cleared. This cannot be undone.",
       hapusGagal: "Account deletion was not completed; some data may already have been deleted. Check storage permissions and space, and use a modern browser over HTTPS, then retry.",
       aktifkanGagal: "The account could not be added again. Check storage permissions and space, then retry.",
+      bacaDaftarGagal: "The account list could not be read. The displayed list may be out of date. Check storage permissions and try again.",
+      cobaBacaLagi: "Retry reading",
       menghapus: "Deleting account…",
       riwayat: "Previously used names",
       daftar: "Accounts",

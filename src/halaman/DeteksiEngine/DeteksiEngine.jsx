@@ -204,7 +204,7 @@ export default function LayarDeteksiEngine({ onBukaAkun, akunTab, aktif = true }
   const platform = akun?.platform === "lichessOrg" ? "lichessOrg" : "chessCom";
   const username = String(akun?.username || "").trim();
   const papanSibuk = analyzeContext.pageState[0] === "loading" || analyzeContext.analyzingMove[0];
-  const { akunTersimpan, koleksi } = useAkunKoleksi(aktif);
+  const { akunTersimpan, koleksi, galatDaftarAkun, cobaMuatDaftarAkun } = useAkunKoleksi(aktif);
   const [waktu, setWaktu] = useState("any");
   const [kedalaman, setKedalaman] = useState(KEDALAMAN_AGGREGAT);
   // Teks mentah saat mengetik: angka dijepit hanya saat melebihi batas atas
@@ -325,6 +325,7 @@ export default function LayarDeteksiEngine({ onBukaAkun, akunTab, aktif = true }
     <PanelLayar>
       {/* Nama fitur menjadi label tab di bilah atas; tanpa kepala penjelasan. */}
       <h1 className="sr-only">{t("analisa.antiCheat.judul")}</h1>
+      {galatDaftarAkun ? <div role="alert" data-uji="daftar-akun-deteksi-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed"><p>{t("analisa.akun.bacaDaftarGagal")}</p><button type="button" className="mt-2 border border-current px-2 py-1" onClick={cobaMuatDaftarAkun}>{t("analisa.akun.cobaBacaLagi")}</button></div> : null}
       <div className="-mr-3 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto [scrollbar-gutter:stable] pr-3 sm:-mr-5 sm:gap-4 sm:pr-5 lg:flex-row lg:overflow-hidden">
         <div className="flex w-full shrink-0 flex-col lg:min-h-0 lg:flex-1">
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[0.4rem] border border-border bg-backgroundBox">
