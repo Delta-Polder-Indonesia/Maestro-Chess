@@ -212,8 +212,10 @@ export async function hapusKoleksi(koleksiId, { terkunci = false, dbTerbuka } = 
 
 /**
  * Ekspor semua partai (atau hasil filter) menjadi satu berkas string PGN multi-game.
+ * Hasil kosong adalah string kosong; kegagalan baca menolak promise.
  */
 export async function eksporPgnKoleksi(opsi = {}) {
-  const { partai } = await ambilDaftarPartai({ ...opsi, limit: 0 });
+  const { partai, galat } = await ambilDaftarPartai({ ...opsi, limit: 0 });
+  if (galat) throw new Error("Gagal membaca partai untuk ekspor PGN");
   return partai.map((p) => p.pgn.trim()).filter(Boolean).join("\n\n");
 }

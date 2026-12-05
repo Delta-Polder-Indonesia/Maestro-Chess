@@ -209,6 +209,12 @@ Karakterisasi dengan fake IndexedDB menunjukkan abort setelah request selesai ta
 
 Jalur IndexedDB `hapusPartai` kini menyelesaikan promise dengan `false` pada `transaction.onabort`; error request atau transaksi ditandai sambil menunggu akhir transaksi, sehingga lock tidak dilepas sebelum abort. Jika penyiapan gagal setelah transaksi dibuat, transaksi dicoba dibatalkan. Revisi tetap hanya naik pada commit. Pada tes abort tanpa error, partai dan metadata tetap ada, revisi tidak berubah, lock lokal dapat dipakai kembali dan layar Database menampilkan pesan gagal yang sudah ada. Tes juga memeriksa commit sukses dan error request. UI diuji dengan React Test Renderer serta sebagian komponen dan pembacaan tiruan; IndexedDB browser nyata, kuota perangkat dan lintas tab nyata belum diuji.
 
+### Karakterisasi dan perbaikan galat baca ekspor PGN
+
+Sebelum perbaikan, pada data sintetis dengan fake IndexedDB, koleksi kosong menghasilkan string ekspor kosong. Setelah satu partai disimpan, stub `count` yang melempar secara sinkron membuat `ambilDaftarPartai` mengembalikan `galat: true`, tetapi `eksporPgnKoleksi` tetap mengembalikan string kosong. Pada React Test Renderer, layar Database dengan pembacaan metadata dan komponen lain sebagian ditirukan membuka dialog ekspor kosong, bukan notifikasi gagal.
+
+Ekspor kini menolak promise saat hasil pembacaan menyatakan galat; hasil kosong yang valid tetap berupa string kosong. Database adalah satu-satunya pemanggil aplikasi dan memakai notifikasi gagal yang sudah tersedia beserta terjemahan ID/EN, tanpa perubahan komponen UI. Tes sintetis memeriksa kegagalan dan abort `count` serta kegagalan penyiapan kursor bersaring, hasil kosong dan PGN berhasil, notifikasi gagal, dialog kosong serta percobaan ulang. Setelah stub dipulihkan, PGN dapat dibaca kembali tanpa perubahan revisi. Jalur fallback memori tidak diubah dan tidak membuktikan semua data persisten terbaca. Browser dan IndexedDB nyata, kuota perangkat dan lintas tab nyata belum diuji.
+
 ### Rencana 3 — Fitur lain secara terpisah
 
 - [x] **Wawasan UI (tahap kecil):** layar dan komponen khusus dikelompokkan lokal; akun, data, cache dan Deteksi Engine tetap pada lokasi semula. Lihat hasil dan batas di atas.
