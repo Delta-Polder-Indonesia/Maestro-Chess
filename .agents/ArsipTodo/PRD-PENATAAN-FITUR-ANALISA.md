@@ -473,6 +473,12 @@ Setelah tahap logo Chess.com, validasi ulang seluruh perubahan lokal: suite penu
 
 Build dan tes otomatis tidak membuktikan tidak adanya semua cacat. Pengujian manual browser, visual/animasi, keyboard/sentuh, audio, penyimpanan nyata, kuota dan skenario konkuren/lintas tab belum dilakukan pada titik jeda ini. Kandidat berikutnya masih mencakup `piece.jsx` dan `game/board.jsx`; keduanya perlu pemetaan ulang dependensi dan persetujuan cakupan kecil sebelum disunting. Lanjutkan dengan memeriksa status aktual dan mempertahankan adaptor serta konteks historis di atas.
 
+### Gambar pemuatan awal
+
+SVG gajah yang diunggah dipindahkan tanpa perubahan isi dari `public/ikon-gajah.svg` ke `public/images/ikon-gajah.svg`. Layar pemuatan awal menampilkan gambar dekoratif di atas teks “Memuat Maestro Chess…”, menggunakan helper URL aset agar mendukung root dan subpath; logo serta favicon situs tidak diganti. Checkout disinkronkan dengan fast-forward dan perubahan lokal dipertahankan; identitas commit unggahan sebelumnya tidak diubah.
+
+Setelah sinkronisasi, 6/6 tes terkait lulus, termasuk urutan gambar/teks dan path root/subpath; lint, typecheck, `git diff --check` dan perbandingan isi SVG lulus. Build dan uji manual browser, visual/animasi, keyboard/sentuh, audio, penyimpanan nyata dan lintas tab belum dilakukan pada tahap ini. Tes renderer tiruan bukan pengganti uji browser.
+
 ### Rencana 3 — Fitur lain secara terpisah
 
 - [x] **Wawasan UI (tahap kecil):** layar dan komponen khusus dikelompokkan lokal; akun, data, cache dan Deteksi Engine tetap pada lokasi semula. Lihat hasil dan batas di atas.
