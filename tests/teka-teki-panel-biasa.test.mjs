@@ -13,7 +13,7 @@ import TestRenderer from "react-test-renderer";
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 
 const muat = buatPemuatJsx({
-  "src/halaman/Analisa/komponen/pengaturan/pilihRingkas.jsx": { default: () => null },
+  "src/components/ui/index.js": { PilihRingkas: () => null },
   "src/halaman/TekaTeki/komponen/pengaturanTekaTeki.jsx": { default: () => null },
 });
 const { BagianBawahPanel } = muat("src/halaman/TekaTeki/komponen/komponenPanelUmum.jsx");

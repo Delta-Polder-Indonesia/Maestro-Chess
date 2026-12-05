@@ -14,7 +14,7 @@ const muat = buatPemuatJsx({});
 const IkonGiliran = muat("src/halaman/TekaTeki/komponen/ikonGiliran.jsx").IkonGiliran;
 
 const muatPanel = buatPemuatJsx({
-  "src/halaman/Analisa/komponen/pengaturan/pilihRingkas.jsx": { default: () => null },
+  "src/components/ui/index.js": { PilihRingkas: () => null },
   "src/halaman/TekaTeki/komponen/pengaturanTekaTeki.jsx": { default: () => null },
 });
 const { BagianBawahPanel } = muatPanel("src/halaman/TekaTeki/komponen/komponenPanelUmum.jsx");

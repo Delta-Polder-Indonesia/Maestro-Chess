@@ -49,7 +49,7 @@ test("account deletion waits for each step; failures retain the account and warn
   const warnings = [];
   const Akun = kompilasi("../src/halaman/Akun/Akun.jsx", {
     "../../lib/i18n.jsx": { useI18n: () => ({ t }) },
-    "../Analisa/komponen/nav/PanelLayar.jsx": { default: wrapper },
+    "../../components/ui/index.js": { PanelLayar: wrapper },
     "./komponen/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "account-list", ...props }) },
     "./komponen/PanelTarikPartai.jsx": { default: kosong },
     "../Analisa/akun/daftarAkun.js": {
@@ -170,7 +170,7 @@ test("deleting the last account in another tab keeps the account screen open", a
   const pemberitahuan = [];
   const Akun = kompilasi("../src/halaman/Akun/Akun.jsx", {
     "../../lib/i18n.jsx": { useI18n: () => ({ t }) },
-    "../Analisa/komponen/nav/PanelLayar.jsx": { default: wrapper },
+    "../../components/ui/index.js": { PanelLayar: wrapper },
     "./komponen/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "account-list", ...props }) },
     "./komponen/PanelTarikPartai.jsx": { default: kosong },
     "../Analisa/akun/daftarAkun.js": { bacaDaftarAkun: () => [...daftar], cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [...daftar] }), tambahKeDaftar: () => [...daftar], cobaTambahKeDaftar: () => ({ status: "berhasil", daftar: [...daftar] }), hapusDariDaftar: () => ({ tersimpan: true, daftar: [] }) },
@@ -335,11 +335,9 @@ test("the visible 'analyze again' action bypasses the cache and changing engine 
     },
     "../../modul/analisis/multiPv.js": { MULTI_PV: 5 },
     "../Analisa/mesin/laporanPeninjauan.js": { unduhLaporanPeninjauan() {} },
-    "../Analisa/komponen/nav/PanelLayar.jsx": { default: wrapper },
     "./komponen/ringkasanAntiCheat.jsx": { default: kosong },
     "./komponen/ringkasanSidikAlat.jsx": { default: kosong },
-    "../Analisa/komponen/nav/SelectDaftar.jsx": { default: kosong },
-    "../Analisa/komponen/Gambar.jsx": { default: kosong },
+    "../../components/ui/index.js": { Gambar: kosong, PanelLayar: wrapper, SelectDaftar: kosong },
     "../../components/ui/alert-dialog.jsx": {
       AlertDialog: wrapper, AlertDialogAction: wrapper, AlertDialogContent: wrapper, AlertDialogDescription: wrapper,
       AlertDialogFooter: wrapper, AlertDialogHeader: wrapper, AlertDialogTitle: wrapper,
@@ -417,7 +415,7 @@ test("account collection failures surface for sync, selection and add; successfu
   const panggilan = [];
   const Akun = kompilasi("../src/halaman/Akun/Akun.jsx", {
     "../../lib/i18n.jsx": { useI18n: () => ({ t }) },
-    "../Analisa/komponen/nav/PanelLayar.jsx": { default: wrapper },
+    "../../components/ui/index.js": { PanelLayar: wrapper },
     "./komponen/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "account-list-koleksi", ...props }) },
     "./komponen/PanelTarikPartai.jsx": { default: kosong },
     "../Analisa/akun/daftarAkun.js": {

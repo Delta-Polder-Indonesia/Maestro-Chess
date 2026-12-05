@@ -42,8 +42,8 @@ test("summary table keeps its row semantics and exposes a native analysis button
     "../../Analisa/komponen/svg/square-fill-equal.jsx": { default: kosong },
     "./ikonDatabase.jsx": { IkonSearch: kosong },
     "./tabelPartai.jsx": { MenuKolom: kosong, HeaderKolom: kosong },
-    "../../Analisa/komponen/loading/DualRingSpinner.jsx": { default: kosong },
-    "../../Analisa/komponen/svg/database.jsx": { default: kosong },
+    "../../../components/ui/index.js": { DualRingSpinner: kosong },
+    "../../../components/svg/index.js": { Database: kosong },
   }).TabelRingkasan;
   let renderer;
   await act(async () => {
@@ -90,8 +90,8 @@ test("summary row numbers and analysis labels remain correct after pagination an
     "./tabelPartai.jsx": { MenuKolom: kosong, HeaderKolom: ({ kolom }) => React.createElement("button", {
       "data-sort": kolom.id, onClick: kolom.column.getToggleSortingHandler(),
     }, kolom.id) },
-    "../../Analisa/komponen/loading/DualRingSpinner.jsx": { default: kosong },
-    "../../Analisa/komponen/svg/database.jsx": { default: kosong },
+    "../../../components/ui/index.js": { DualRingSpinner: kosong },
+    "../../../components/svg/index.js": { Database: kosong },
   }).TabelRingkasan;
   let renderer;
   await act(async () => {
@@ -127,8 +127,7 @@ test("collection selection and export/delete are separate native controls", () =
   const calls = [];
   const KolomKoleksi = kompilasi("../src/halaman/Database/komponen/kolomKoleksi.jsx", {
     "../../../lib/i18n.jsx": { useI18n: () => ({ t }) },
-    "../../Analisa/komponen/svg/database.jsx": { default: kosong },
-    "../../Analisa/komponen/svg/trash.jsx": { default: kosong },
+    "../../../components/svg/index.js": { Database: kosong, Trash: kosong },
     "../../Analisa/komponen/svg/download.jsx": { default: kosong },
     "./formatDatabase.js": formatDatabase,
     "./ikonDatabase.jsx": { IkonSearch: kosong },

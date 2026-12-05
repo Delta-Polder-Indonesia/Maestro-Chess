@@ -7,8 +7,8 @@ import SquareFillEqual from "../../Analisa/komponen/svg/square-fill-equal.jsx";
 import { useLegacyTable, getCoreRowModel } from "@tanstack/react-table/legacy";
 import { IkonSearch } from "./ikonDatabase.jsx";
 import { MenuKolom, HeaderKolom } from "./tabelPartai.jsx";
-import DualRingSpinner from "../../Analisa/komponen/loading/DualRingSpinner.jsx";
-import Database from "../../Analisa/komponen/svg/database.jsx";
+import { DualRingSpinner } from "../../../components/ui/index.js";
+import { Database } from "../../../components/svg/index.js";
 import { flexRender } from "@tanstack/react-table";
 /*
  * Tabel Ringkasan (mode "data") layar Basis Data: daftar partai terbaru

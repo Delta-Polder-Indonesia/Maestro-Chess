@@ -147,11 +147,11 @@ test("palette pass: migrated surfaces use tokens; semantic colours keep their li
   const permukaanLama = /#1e1d1c|#5d5d5d|#dedede|#2a2a2a|#2A2A2A|#3a3a3a|#272727|#090909|#e2e2e2|#52555a|#45474b|#ffaaa2|#b8b8b8/;
   const dimigrasi = [
     "../Akun/komponen/KartuAkun.jsx", "komponen/areaKerja.jsx", "../Database/komponen/dialogDatabase.jsx",
-    "../DeteksiEngine/DeteksiEngine.jsx", "komponen/nav/SelectDaftar.jsx", "../Database/komponen/tabelPartai.jsx",
+    "../DeteksiEngine/DeteksiEngine.jsx", "../../components/ui/SelectDaftar.jsx", "../Database/komponen/tabelPartai.jsx",
     "komponen/nav/layarEngine.jsx", "../Pengaturan/Pengaturan.jsx", "komponen/pengaturan/mesin.jsx",
-    "komponen/pengaturan/pilihRingkas.jsx", "komponen/nav/layarPapan.jsx", "../Akun/komponen/PanelTarikPartai.jsx",
+    "../../components/ui/pilihRingkas.jsx", "komponen/nav/layarPapan.jsx", "../Akun/komponen/PanelTarikPartai.jsx",
     "../Akun/komponen/PemilihRentang.jsx", "../Database/komponen/kolomKoleksi.jsx", "../Database/komponen/panelRingkasanDatabase.jsx",
-    "komponen/pengaturan/sakelarPengaturan.jsx", "komponen/pengaturan/geserPengaturan.jsx",
+    "../Pengaturan/komponen/sakelarPengaturan.jsx", "../Pengaturan/komponen/geserPengaturan.jsx",
   ];
   for (const berkas of dimigrasi) {
     const isi = baca(`../src/halaman/Analisa/${berkas}`);
@@ -171,7 +171,7 @@ test("palette pass: migrated surfaces use tokens; semantic colours keep their li
   // Teks di atas tombol aksen tetap gelap di kedua tema.
   assert.ok(baca("../src/halaman/Database/komponen/dialogDatabase.jsx").includes("text-black"), "label tombol aksen tetap gelap");
   // Track sakelar/slider memakai token tema, knob tetap putih.
-  const sakelar = baca("../src/halaman/Analisa/komponen/pengaturan/sakelarPengaturan.jsx");
+  const sakelar = baca("../src/halaman/Pengaturan/komponen/sakelarPengaturan.jsx");
   assert.ok(sakelar.includes("bg-backgroundTrack") && sakelar.includes("bg-white"), "track bertema, knob putih");
 });
 
@@ -253,8 +253,19 @@ test("kartu pembungkus panel Akun memakai ketebalan garis 2px seperti kartu Data
 
 const PILIHAN = [{ id: "auto", label: "Auto" }, { id: "light", label: "Light" }, { id: "dark", label: "Dark" }];
 
+test("barrel lokal dan adaptor lama mengekspor pemilih tema yang sama", () => {
+  const muat = buatPemuatJsx();
+  const implementasi = muat("src/halaman/Pengaturan/komponen/pilihTema.jsx");
+  const barrel = muat("src/halaman/Pengaturan/komponen/index.js");
+  const adaptor = muat("src/halaman/Analisa/komponen/pengaturan/pilihTema.jsx");
+  assert.deepEqual(Object.keys(implementasi), ["default"]);
+  assert.deepEqual(Object.keys(adaptor), ["default"]);
+  assert.strictEqual(barrel.PilihTema, implementasi.default);
+  assert.strictEqual(adaptor.default, implementasi.default);
+});
+
 test("theme picker is a three-option radiogroup with roving focus and arrow wrap", async () => {
-  const PilihTema = kompilasi("../src/halaman/Analisa/komponen/pengaturan/pilihTema.jsx", {}).default;
+  const PilihTema = kompilasi("../src/halaman/Pengaturan/komponen/pilihTema.jsx", {}).default;
   const panggilan = [];
   let renderer;
   await act(async () => {

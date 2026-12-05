@@ -148,8 +148,8 @@ test("MC-TT-015a: LayarPraRush memakai heading h2 (bukan duplikat h1) dan radiog
 
 test("MC-TT-015b: HeaderPanel mengaitkan aria-expanded & aria-controls, RentangRating menjepit batas ARIA, dan PanelKilat memiliki role=timer", () => {
   const muat = buatPemuatJsx({
-    [resolve(ROOT, "src/halaman/Analisa/komponen/pengaturan/pilihRingkas.jsx")]: {
-      default: ({ ariaLabel }) => React.createElement("div", { "aria-label": ariaLabel }),
+    [resolve(ROOT, "src/components/ui/index.js")]: {
+      PilihRingkas: ({ ariaLabel }) => React.createElement("div", { "aria-label": ariaLabel }),
     },
   }, { "chess.js": chessJs });
 

@@ -407,6 +407,7 @@ test("real SelectDaftar consumes the panel context and dropdown behavior without
   assert.equal(trigger().props["aria-controls"], daftar.props.id);
   const opsi = view.root.findAllByProps({ role: "option" });
   assert.deepEqual(opsi.map((node) => node.props["aria-selected"]), [false, true]);
+  assert.equal(opsi[1].findByType("svg").findByType("path").props.d, "M20 6 9 17l-5-5");
   act(() => opsi[0].props.onClick());
   assert.deepEqual(pilihan, ["1", 1]);
   assert.equal(trigger().props["aria-expanded"], false);
@@ -441,6 +442,7 @@ test("real DropdownPilih keeps strict selection, fallback label, direction and f
   view.update(true, { ...props, nilai: "2" });
   assert.equal(trigger().props["aria-label"], "Periode: Dua");
   assert.deepEqual(view.root.findAllByProps({ role: "option" }).map((node) => node.props["aria-selected"]), [false, true]);
+  assert.equal(view.root.findAllByProps({ role: "option" })[1].findByType("svg").findByType("path").props.d, "M20 6 9 17l-5-5");
   act(() => view.root.findAllByProps({ role: "option" })[0].props.onClick());
   assert.deepEqual(pilihan, ["1"]);
   assert.equal(trigger().props["aria-expanded"], false);

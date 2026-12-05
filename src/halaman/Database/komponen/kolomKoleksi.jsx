@@ -5,8 +5,7 @@
  * hanya markup. Nama prop sengaja sama dengan nama state induk.
  */
 import { useI18n } from "../../../lib/i18n.jsx";
-import Database from "../../Analisa/komponen/svg/database.jsx";
-import Trash from "../../Analisa/komponen/svg/trash.jsx";
+import { Database, Trash } from "../../../components/svg/index.js";
 import Download from "../../Analisa/komponen/svg/download.jsx";
 import { formatUkuran } from "./formatDatabase.js";
 import { IkonSearch } from "./ikonDatabase.jsx";

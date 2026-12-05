@@ -31,7 +31,7 @@ function komponenImpor(store, onDatabaseImport = async () => ({ tersimpan: 1, di
   let idBaru = 0;
   const ErrorsContext = React.createContext({ errors: [[], () => {}] });
   const dependencies = {
-    "../Analisa/komponen/nav/PanelLayar.jsx": { default: ({ headerKanan, children }) => React.createElement("section", null, headerKanan, children) },
+    "../../components/ui/index.js": { PanelLayar: ({ headerKanan, children }) => React.createElement("section", null, headerKanan, children) },
     "../Analisa/komponen/svg/ChessComLogo.jsx": { default: () => null },
     "../Analisa/komponen/svg/LichessLogo.jsx": { default: () => null },
     "../../lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },

@@ -8,8 +8,8 @@
  * + pgnHeaders; langkah-langkahnya diterjemahkan ke SAN lewat chess.js.
  * Lichess memakai endpoint ekspor publik yang mengembalikan teks PGN.
  */
+import { PanelLayar } from "../../components/ui/index.js";
 import { useContext, useEffect, useRef, useState } from "react";
-import PanelLayar from "../Analisa/komponen/nav/PanelLayar.jsx";
 import ChessComLogo from "../Analisa/komponen/svg/ChessComLogo.jsx";
 import LichessLogo from "../Analisa/komponen/svg/LichessLogo.jsx";
 import { useI18n } from "../../lib/i18n.jsx";

@@ -17,6 +17,11 @@ const eslintConfig = [
     },
   },
   {
+    // Gambar is the native-image wrapper for static export, formerly under Analisa.
+    files: ["src/components/ui/Gambar.jsx"],
+    rules: { "@next/next/no-img-element": "off" },
+  },
+  {
     files: ["src/halaman/Analisa/**/*.{js,jsx}", "src/halaman/TekaTeki/**/*.{js,jsx}", "src/halaman/Wawasan/**/*.{js,jsx}", "src/halaman/Database/**/*.{js,jsx}", "src/halaman/Akun/**/*.{js,jsx}", "src/halaman/Pengaturan/**/*.{js,jsx}"],
     rules: {
       // Static export has no Next image optimizer; player avatars and local

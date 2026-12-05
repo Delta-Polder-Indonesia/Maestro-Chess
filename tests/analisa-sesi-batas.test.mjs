@@ -302,7 +302,7 @@ test("application consumers use the public facade, never legacy or private sessi
     "src/halaman/Analisa/komponen/menu/loading/loading.jsx -> src/modul/sesi/impor.js",
     "src/halaman/Analisa/komponen/menu/loading/loading.jsx -> src/modul/sesi/mesin.js",
     "src/halaman/Analisa/komponen/menu/menu.jsx -> src/modul/sesi/analisa.js",
-    "src/halaman/Analisa/komponen/nav/SelectDaftar.jsx -> src/modul/sesi/panel.js",
+    "src/components/ui/SelectDaftar.jsx -> src/modul/sesi/panel.js",
     "src/halaman/Database/komponen/tabelPartai.jsx -> src/modul/sesi/panel.js",
     "src/halaman/Akun/Akun.jsx -> src/modul/sesi/analisa.js",
     "src/halaman/Akun/Akun.jsx -> src/modul/sesi/galat.js",

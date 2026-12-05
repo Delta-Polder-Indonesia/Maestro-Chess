@@ -7,9 +7,9 @@
  */
 import { useId } from "react";
 import { useI18n } from "../../../lib/i18n.jsx";
-import { tekanPanahTab } from "../../Analisa/komponen/navigasiTab.js";
-import Database from "../../Analisa/komponen/svg/database.jsx";
-import DualRingSpinner from "../../Analisa/komponen/loading/DualRingSpinner.jsx";
+import { tekanPanahTab } from "../../../components/ui/navigasi/index.js";
+import { Database } from "../../../components/svg/index.js";
+import { DualRingSpinner } from "../../../components/ui/index.js";
 import { JUMLAH_BARIS_SKELETON, daftarHalaman, BIRU, formatTanggal } from "./formatDatabase.js";
 import { HeaderTabel, BarisSkeleton, BarisPartai } from "./tabelPartai.jsx";
 import { IkonSearch } from "./ikonDatabase.jsx";

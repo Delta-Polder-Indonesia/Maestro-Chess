@@ -12,7 +12,7 @@ import Moves from "./analysis/moves/moves.jsx";
 import getOverallGameComment from "./analysis/moves/overallGameComment.jsx";
 import Profile from "../svg/profile.jsx";
 import Files from "../svg/files.jsx";
-import { tekanPanahTab } from "../navigasiTab.js";
+import { tekanPanahTab } from "../../../../components/ui/navigasi/index.js";
 
 /*
  * Panel samping hanyalah "etalase data":

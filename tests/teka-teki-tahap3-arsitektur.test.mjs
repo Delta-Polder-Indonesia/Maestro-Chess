@@ -279,7 +279,7 @@ test("MC-TT-012: gayaPanelTekaTeki seragam, tema & kartu bebas badge kapsul deko
   assert.equal(ringkasStatusPanel({ t, soal: { pihak: "w" }, status: "benar" }).tampilkanGiliran, false);
 
   const muat = buatPemuatJsx({
-    "src/halaman/Analisa/komponen/pengaturan/pilihRingkas.jsx": { default: () => null },
+    "src/components/ui/index.js": { PilihRingkas: () => null },
     "src/halaman/TekaTeki/komponen/pengaturanTekaTeki.jsx": { default: () => null },
   }, { "chess.js": chessJs });
   const { BagianBawahPanel } = muat("src/halaman/TekaTeki/komponen/komponenPanelUmum.jsx");

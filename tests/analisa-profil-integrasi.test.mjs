@@ -77,12 +77,11 @@ test("account, insights, and board consumers use the real shared profile module 
     "@/modul/profil/index.js": profil,
     "../../Analisa/basisData.js": { bacaRevisiBasis: () => 0, ambilDaftarPartai: async () => ({ partai: [], total: 2 }) },
     "../../Analisa/komponen/svg/profile.jsx": { default: kosong },
-    "../../Analisa/komponen/svg/trash.jsx": { default: kosong },
+    "../../../components/svg/index.js": { Trash: kosong },
   });
   const Wawasan = kompilasi("../src/halaman/Wawasan/komponen/kartuProfil.jsx", {
     "@/modul/profil/index.js": profil,
-    "../../Analisa/komponen/LencanaGelar.jsx": { default: kosong },
-    "../../Analisa/komponen/svg/refresh.jsx": { default: kosong },
+    "../../../components/svg/index.js": { LencanaGelar: kosong, Refresh: kosong },
     "./opsiWawasan.js": { KELAS_RATING },
     "../../../components/ui/tooltip.jsx": { TooltipLabel: pembungkus },
   });
@@ -90,7 +89,7 @@ test("account, insights, and board consumers use the real shared profile module 
     "@/modul/profil/index.js": profil,
     "../svg/profile.jsx": { default: kosong },
     "./capturedPieces.jsx": { default: kosong },
-    "../LencanaGelar.jsx": { default: kosong },
+    "../../../../components/svg/index.js": { LencanaGelar: kosong },
   });
   let akun;
   let wawasan;

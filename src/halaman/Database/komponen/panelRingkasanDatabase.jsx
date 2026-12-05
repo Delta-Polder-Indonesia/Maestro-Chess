@@ -4,8 +4,7 @@
  * Markup murni; state dan pemuatan data tetap di `layarDatabase.jsx`.
  */
 import { useI18n } from "../../../lib/i18n.jsx";
-import Database from "../../Analisa/komponen/svg/database.jsx";
-import Trash from "../../Analisa/komponen/svg/trash.jsx";
+import { Database, Trash } from "../../../components/svg/index.js";
 import { TabelRingkasan } from "./tabelRingkasan.jsx";
 
 export default function PanelRingkasanDatabase({

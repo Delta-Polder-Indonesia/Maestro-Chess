@@ -6,10 +6,8 @@ import PieceSVG from "../../Analisa/komponen/svg/piece.jsx";
 import SoundMax from "../../Analisa/komponen/svg/soundMax.jsx";
 import SoundMute from "../../Analisa/komponen/svg/sound-mute.jsx";
 import { useI18n } from "../../../lib/i18n.jsx";
-import SakelarPengaturan from "../../Analisa/komponen/pengaturan/sakelarPengaturan.jsx";
-import BarisPengaturan from "../../Analisa/komponen/pengaturan/barisPengaturan.jsx";
-import PilihRingkas from "../../Analisa/komponen/pengaturan/pilihRingkas.jsx";
-import GeserPengaturan from "../../Analisa/komponen/pengaturan/geserPengaturan.jsx";
+import { BarisPengaturan, GeserPengaturan, SakelarPengaturan } from "./index.js";
+import { PilihRingkas } from "../../../components/ui/index.js";
 // Fallback konteks beridentitas stabil agar memo IsiMoves tidak bocor saat
 // konsumen ConfigContext lain berubah (lihat penjelasan di themes.jsx).
 const SETTER_KOSONG = () => {};

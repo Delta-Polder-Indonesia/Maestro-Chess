@@ -84,7 +84,7 @@ test("checked account-list addition distinguishes failed writes while retaining 
 test("account screen retains selection and list on failed write, and retry persists the account", async (t) => {
   const { storage, setGagal, jumlahGagal } = lingkungan(t);
   const Formulir = kompilasi("../src/halaman/Akun/komponen/FormulirAkun.jsx", {
-    "../../Analisa/komponen/Gambar.jsx": { default: kosong },
+    "../../../components/ui/index.js": { Gambar: kosong },
     "../../Analisa/komponen/svg/LichessLogo.jsx": { default: kosong },
     "../../Analisa/komponen/svg/ChessComLogo.jsx": { default: kosong },
     "../../../lib/i18n.jsx": i18n,
@@ -102,7 +102,7 @@ test("account screen retains selection and list on failed write, and retry persi
   const koleksi = [];
   const Akun = kompilasi("../src/halaman/Akun/Akun.jsx", {
     "../../lib/i18n.jsx": i18n,
-    "../Analisa/komponen/nav/PanelLayar.jsx": { default: wrapper },
+    "../../components/ui/index.js": { PanelLayar: wrapper },
     "./komponen/DaftarAkun.jsx": { default: Daftar },
     "./komponen/PanelTarikPartai.jsx": { default: (props) => React.createElement("div", { "data-uji": "tarik-tiruan", ...props }) },
     "../Analisa/akun/daftarAkun.js": daftarAkun,

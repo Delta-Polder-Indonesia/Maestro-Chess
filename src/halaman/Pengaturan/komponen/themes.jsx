@@ -5,9 +5,9 @@
 import { ConfigContext, boardThemes, bacaTeks, tulis } from "../../../modul/sesi/preferensi.js";
 import { memo, useContext, useEffect, useState } from "react";
 import { useI18n } from "../../../lib/i18n.jsx";
-import BarisPengaturan from "../../Analisa/komponen/pengaturan/barisPengaturan.jsx";
-import PilihRingkas from "../../Analisa/komponen/pengaturan/pilihRingkas.jsx";
-import { DAFTAR_SET_BIDAK, BIDAK_PRATINJAU, SET_BAWAAN, idSetBidak, urlBidak } from "../../Analisa/komponen/pengaturan/setBidak.js";
+import { BarisPengaturan } from "./index.js";
+import { PilihRingkas } from "../../../components/ui/index.js";
+import { DAFTAR_SET_BIDAK, BIDAK_PRATINJAU, SET_BAWAAN, idSetBidak, urlBidak } from "../../../components/chess/index.js";
 
 function SwatchTema({ theme }) {
   return (

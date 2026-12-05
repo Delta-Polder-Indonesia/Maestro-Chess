@@ -12,7 +12,7 @@
  * ditawarkan lagi lewat <datalist> (maksimal MAKS_RIWAYAT nama terakhir).
  */
 import { useId, useMemo, useRef, useState } from "react";
-import Gambar from "../../Analisa/komponen/Gambar.jsx";
+import { Gambar } from "../../../components/ui/index.js";
 import LichessLogo from "../../Analisa/komponen/svg/LichessLogo.jsx";
 import ChessComLogo from "../../Analisa/komponen/svg/ChessComLogo.jsx";
 import { useI18n } from "../../../lib/i18n.jsx";

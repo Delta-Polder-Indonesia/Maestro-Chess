@@ -3,7 +3,7 @@
    bukan popup — sama seperti tombol gear di Papan Interaktif. */
 import { TAMPILAN_ANALISA } from "../../../../modul/sesi/analisa.js";
 import { useBoard, useSetTampilan } from "../../../../modul/sesi/papan.js";
-import Image from "../Gambar.jsx";
+import { Gambar as Image } from "../../../../components/ui/index.js";
 import { useI18n } from "../../../../lib/i18n.jsx";
 import { berkasPublik } from "../../../../lib/asets.js";
 import { TooltipLabel } from "../../../../components/ui/tooltip.jsx";

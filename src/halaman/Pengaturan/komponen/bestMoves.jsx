@@ -5,9 +5,8 @@ import { Arrow } from "../../Analisa/komponen/game/board.jsx";
 import PieceSVG from "../../Analisa/komponen/svg/piece.jsx";
 import { QUEEN, WHITE } from "chess.js";
 import { useI18n } from "../../../lib/i18n.jsx";
-import SakelarPengaturan from "../../Analisa/komponen/pengaturan/sakelarPengaturan.jsx";
-import BarisPengaturan from "../../Analisa/komponen/pengaturan/barisPengaturan.jsx";
-import PilihRingkas from "../../Analisa/komponen/pengaturan/pilihRingkas.jsx";
+import { BarisPengaturan, SakelarPengaturan } from "./index.js";
+import { PilihRingkas } from "../../../components/ui/index.js";
 // Fallback konteks beridentitas stabil agar memo IsiBestMoves tidak bocor.
 const SETTER_KOSONG = () => {};
 const BAWAAN_HAPUS_PANAH = [true, SETTER_KOSONG];

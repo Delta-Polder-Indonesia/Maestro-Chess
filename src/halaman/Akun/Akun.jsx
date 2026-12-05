@@ -1,9 +1,9 @@
 /*
  * Layar "Akun" — daftar akun.
  */
+import { PanelLayar } from "../../components/ui/index.js";
 import { useContext, useEffect, useRef, useState } from "react";
 import { useI18n } from "../../lib/i18n.jsx";
-import PanelLayar from "../Analisa/komponen/nav/PanelLayar.jsx";
 import StatusPemulihan from "../Analisa/database/StatusPemulihan.jsx";
 import DaftarAkun from "./komponen/DaftarAkun.jsx";
 import PanelTarikPartai from "./komponen/PanelTarikPartai.jsx";

@@ -5,7 +5,7 @@
  * sifat kerja sesi (judul + deskripsi). Sakelar memakai kontrol ringkas gaya
  * Mantine; pemilih tema memakai komponen pengaturan yang sudah ada.
  */
-import PilihRingkas from "../../Analisa/komponen/pengaturan/pilihRingkas.jsx";
+import { PilihRingkas } from "../../../components/ui/index.js";
 import SakelarRingkas from "./sakelarRingkas.jsx";
 import RentangRating from "./rentangRating.jsx";
 import { RATING_ATAS, RATING_BAWAH } from "../logika/usePreferensiTekaTeki.js";

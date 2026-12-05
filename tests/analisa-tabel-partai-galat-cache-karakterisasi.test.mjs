@@ -38,9 +38,9 @@ function siapkanLayar(bacaPartai = basis.ambilDaftarPartai) {
   let pembaca = 0;
   let listener;
   const Database = kompilasiDatabase({
-    "../Analisa/komponen/nav/PanelLayar.jsx": { default: ({ children, headerKanan }) => React.createElement("div", null, headerKanan, children) },
+    "../../components/ui/index.js": { PanelLayar: ({ children, headerKanan }) => React.createElement("div", null, headerKanan, children) },
     "../svg/database.jsx": { default: kosong },
-    "../Analisa/komponen/svg/back.jsx": { default: kosong },
+    "../../components/svg/index.js": { Back: kosong },
     "../../components/ui/alert.jsx": { Alert: ({ children, variasi }) => React.createElement("div", { "data-uji": "notif", variasi }, children), Alertjudul: ({ children }) => React.createElement("span", null, children) },
     "../../components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
     "../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k, bahasa: "id" }) },
@@ -175,9 +175,9 @@ test("rejected read for a changed query shows failure, retry targets that query,
 test("real table panel replaces the empty state with an accessible failure and retry action", () => {
   const Panel = kompilasiDatabase({
     "../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
-    "../../Analisa/komponen/navigasiTab.js": { tekanPanahTab() {} },
-    "../../Analisa/komponen/svg/database.jsx": { default: kosong },
-    "../../Analisa/komponen/loading/DualRingSpinner.jsx": { default: kosong },
+    "../../../components/ui/navigasi/index.js": { tekanPanahTab() {} },
+    "../../../components/svg/index.js": { Database: kosong },
+    "../../../components/ui/index.js": { DualRingSpinner: kosong },
     "./formatDatabase.js": { JUMLAH_BARIS_SKELETON: 1, daftarHalaman: () => [], BIRU: "blue", formatTanggal: () => "" },
     "./tabelPartai.jsx": { HeaderTabel: kosong, BarisSkeleton: kosong, BarisPartai: kosong },
     "./ikonDatabase.jsx": { IkonSearch: kosong },

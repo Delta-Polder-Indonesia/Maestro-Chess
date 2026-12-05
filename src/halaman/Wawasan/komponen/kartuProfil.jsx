@@ -6,8 +6,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { segarkanKartuPemain, urlBendera, useKartuPemain } from "@/modul/profil/index.js";
-import LencanaGelar from "../../Analisa/komponen/LencanaGelar.jsx";
-import Refresh from "../../Analisa/komponen/svg/refresh.jsx";
+import { LencanaGelar, Refresh } from "../../../components/svg/index.js";
 import { KELAS_RATING } from "./opsiWawasan.js";
 import { TooltipLabel } from "../../../components/ui/tooltip.jsx";
 

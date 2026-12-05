@@ -2,7 +2,7 @@
  * Komponen UI kecil yang dipakai bersama oleh panel-panel mode Teka-Teki
  * (Kartu, TombolAksi, HeaderPanel, BagianBawahPanel).
  */
-import PilihRingkas from "../../Analisa/komponen/pengaturan/pilihRingkas.jsx";
+import { PilihRingkas } from "../../../components/ui/index.js";
 import {
   IkonApiRantai,
   IkonCari,

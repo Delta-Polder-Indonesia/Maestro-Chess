@@ -1,7 +1,7 @@
 /* Port dari Brilliant-Chess (MIT, © 2025 Delo) — jangan sunting massal tanpa cek README. */
 import Profile from "../svg/profile.jsx";
 import CapturedPieces from "./capturedPieces.jsx";
-import LencanaGelar from "../LencanaGelar.jsx";
+import { LencanaGelar } from "../../../../components/svg/index.js";
 import { useEffect, useState } from "react";
 import { urlBendera } from "@/modul/profil/index.js";
 // Data kartu pemain lama di localStorage menyimpan emoji; data baru menyimpan

@@ -11,6 +11,7 @@ import { runInThisContext } from "node:vm";
 import React from "react";
 import TestRenderer from "react-test-renderer";
 import ts from "typescript";
+import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 
 const require = createRequire(import.meta.url);
 const { act } = TestRenderer;
@@ -32,7 +33,19 @@ function kompilasi(path, dependencies) {
   return result.exports;
 }
 
-const Pilih = kompilasi("../src/halaman/Analisa/komponen/pengaturan/pilihRingkas.jsx", {}).default;
+const Pilih = kompilasi("../src/components/ui/pilihRingkas.jsx", {}).default;
+test("barrel dan adaptor lama mengekspor komponen yang sama", () => {
+  const muat = buatPemuatJsx({ "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children }, "src/components/ui/SelectDaftar.jsx": { default: () => null } });
+  const implementasi = muat("src/components/ui/pilihRingkas.jsx");
+  const barrel = muat("src/components/ui/index.js");
+  const adaptor = muat("src/halaman/Analisa/komponen/pengaturan/pilihRingkas.jsx");
+  assert.deepEqual(Object.keys(implementasi), ["default"]);
+  assert.deepEqual(Object.keys(barrel).sort(), ["DualRingSpinner", "Gambar", "PanelLayar", "PilihRingkas", "SelectDaftar"]);
+  assert.deepEqual(Object.keys(adaptor), ["default"]);
+  assert.equal(barrel.PilihRingkas, implementasi.default);
+  assert.equal(adaptor.default, implementasi.default);
+});
+
 const PILIHAN = [
   { id: "standard", label: "Standard" },
   { id: "futuristic", label: "Futuristic" },
@@ -116,14 +129,14 @@ test("all settings dropdowns and the engine config selects use PilihRingkas (no 
   const mesin = baca("../src/halaman/Analisa/komponen/pengaturan/mesin.jsx");
   assert.ok(!/<select/.test(mesin), "select native mesin dikonversi ke PilihRingkas");
   assert.equal((mesin.match(/<PilihRingkas/g) || []).length, 5, "mode/waktu/node/hash/skill");
-  assert.ok(mesin.includes('import PilihRingkas from "./pilihRingkas.jsx";'));
+  assert.ok(mesin.includes('import { Gambar, PilihRingkas } from "../../../../components/ui/index.js";'));
   for (const berkas of ["bestMoves.jsx", "moves.jsx", "ratings.jsx", "themes.jsx"]) {
     const isi = baca(`../src/halaman/Pengaturan/komponen/${berkas}`);
     assert.ok(isi.includes('labelNaik={t("analisa.pengaturan.opsiSebelumnya")}'), `${berkas} label naik`);
     assert.ok(isi.includes('labelTurun={t("analisa.pengaturan.opsiBerikutnya")}'), `${berkas} label turun`);
   }
   // Komponen tetap mandiri (hanya react) agar deps-map pengaturan sederhana.
-  const sumber = baca("../src/halaman/Analisa/komponen/pengaturan/pilihRingkas.jsx");
+  const sumber = baca("../src/components/ui/pilihRingkas.jsx");
   const impor = [...sumber.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(impor, ["react"]);
   // i18n paritas: kunci pilihan sebelumnya/berikutnya ada di ID dan EN.
@@ -353,8 +366,8 @@ test("typeahead while the list is open only moves the highlight (no commit)", as
 
 test("both settings controls enlarge chevron hit areas on coarse pointers and share one style", async (tes) => {
   stubDocument(tes);
-  const sumberPilih = baca("../src/halaman/Analisa/komponen/pengaturan/pilihRingkas.jsx");
-  const sumberGeser = baca("../src/halaman/Analisa/komponen/pengaturan/geserPengaturan.jsx");
+  const sumberPilih = baca("../src/components/ui/pilihRingkas.jsx");
+  const sumberGeser = baca("../src/halaman/Pengaturan/komponen/geserPengaturan.jsx");
   for (const [nama, isi] of [["pilihRingkas", sumberPilih], ["geserPengaturan", sumberGeser]]) {
     // Baris 56px di pointer kasar → tiap chevron ≥24px (WCAG 2.5.8), tetap
     // ringkas 32px di desktop; kolom chevron 36px dan ikon lebih besar.

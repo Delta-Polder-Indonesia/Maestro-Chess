@@ -97,8 +97,8 @@ function pasangLayarPenuh(tes, { kolamPerSumber = {}, tanggal = "2026-01-01" } =
 
   const muat = buatPemuatJsx({
     "src/lib/i18n.jsx": { useI18n: () => ({ t: (k) => k, bahasa: "id" }) },
-    "src/halaman/Analisa/komponen/nav/PanelLayar.jsx": {
-      default: (p) => React.createElement("div", null, p.children),
+    "src/components/ui/index.js": {
+      PanelLayar: (p) => React.createElement("div", null, p.children),
     },
     "src/halaman/TekaTeki/logika/useUkuranPapan.js": { default: () => 400 },
     "src/halaman/TekaTeki/papan/papanTekaTeki.jsx": {

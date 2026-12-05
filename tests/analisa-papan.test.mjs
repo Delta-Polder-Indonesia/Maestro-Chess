@@ -60,7 +60,7 @@ function renderPapan(dictionary, handlers = {}, work = { siap: true, tersedia: t
     { kunci: "kilat", ikon: "kilat", segera: true, tahap: 3 },
   ];
   const Papan = compile("../src/halaman/Analisa/komponen/nav/layarPapan.jsx", {
-    "./PanelLayar.jsx": { default: ({ children }) => React.createElement("section", null, children) },
+    "../../../../components/ui/index.js": { PanelLayar: ({ children }) => React.createElement("section", null, children) },
     "./daftarPekerjaan.jsx": { default: Daftar },
     "../../../TekaTeki/komponen/kartuModeTekaTeki.jsx": { default: KartuMode },
     "../../../TekaTeki/logika/modeTekaTeki.js": {
@@ -564,7 +564,7 @@ function renderPapanAsli(dictionary, handlers = {}) {
   const siap = compile("../src/halaman/TekaTeki/logika/modeTekaTeki.js", {}, "adaModeSiap");
   const kunciGrup = compile("../src/halaman/TekaTeki/logika/modeTekaTeki.js", {}, "KUNCI_GRUP_TEKA_TEKI");
   const Papan = compile("../src/halaman/Analisa/komponen/nav/layarPapan.jsx", {
-    "./PanelLayar.jsx": { default: ({ children }) => React.createElement("section", null, children) },
+    "../../../../components/ui/index.js": { PanelLayar: ({ children }) => React.createElement("section", null, children) },
     "./daftarPekerjaan.jsx": { default: Daftar },
     "../../../TekaTeki/komponen/kartuModeTekaTeki.jsx": { default: Kartu },
     "../../../TekaTeki/logika/modeTekaTeki.js": { MODE_TEKA_TEKI: daftarMode, adaModeSiap: siap, KUNCI_GRUP_TEKA_TEKI: kunciGrup },

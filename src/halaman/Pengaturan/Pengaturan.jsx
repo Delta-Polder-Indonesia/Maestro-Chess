@@ -9,17 +9,17 @@
  * Pengaturan mesin sudah dipindah ke layar Engine dan sengaja tidak muncul di
  * sini. Semua state memakai konteks/localStorage yang sama seperti sebelumnya.
  */
+import { PanelLayar } from "../../components/ui/index.js";
 import { useState } from "react";
 import Link from "next/link";
 import { useI18n } from "../../lib/i18n.jsx";
 import { URL_REPO } from "../../lib/repo.js";
-import PanelLayar from "../Analisa/komponen/nav/PanelLayar.jsx";
 import Themes from "./komponen/themes.jsx";
 import Ratings from "./komponen/ratings.jsx";
 import Moves from "./komponen/moves.jsx";
 import Tampilan from "./komponen/tampilan.jsx";
 import BestMoves from "./komponen/bestMoves.jsx";
-import BarisPengaturan from "../Analisa/komponen/pengaturan/barisPengaturan.jsx";
+import { BarisPengaturan } from "./komponen/index.js";
 import { TAB_META, GRUP_META, BARIS_STATIS } from "./komponen/katalogPengaturan.js";
 import { boardThemes } from "../../modul/sesi/preferensi.js";
 import { daftarRating } from "./komponen/ratings.jsx";

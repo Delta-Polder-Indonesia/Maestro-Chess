@@ -289,6 +289,118 @@ Penghapusan jurnal menjalankan satu callback di bawah lock wajib; identitas jurn
 
 Akun dan Database menampilkan status serta tombol retry dengan teks ID/EN dan border tipis. Tes menggunakan storage tiruan, fake IndexedDB, instance modul baru, lock tiruan terserialisasi dan React Test Renderer. Tes mencakup kegagalan marker sebelum transaksi, kegagalan transaksi dan pembersihan, pembandingan pasca-commit, snapshot berubah, marker tanpa snapshot, penghalang mutasi termasuk `dbTerbuka`, fallback dan retry jurnal dua akun. Suite 1.266/1.266, lint, typecheck dan pemeriksaan diff/whitespace lulus pada lingkungan ini. Restart browser, IndexedDB nyata, kuota perangkat, kondisi konkuren dan lintas tab nyata belum diuji; lock tiruan dan instance modul baru bukan bukti perilaku lintas tab nyata.
 
+### Kontrol bersama PilihRingkas — tahap kecil
+
+Implementasi `pilihRingkas.jsx` dipindahkan tanpa perubahan isi ke `src/components/ui/`; barrel mengekspor named `PilihRingkas` dan path lama tetap menyediakan default melalui adaptor langsung. Tujuh pemanggil produksi Pengaturan, mesin Analisa dan Teka-Teki memakai barrel. Identitas ekspor implementasi, barrel dan adaptor diuji dengan pemuat bercache; tes perilaku dan mock terkait disesuaikan. `setBidak`, SVG, Arrow dan Papan tidak dipindahkan.
+
+Baseline 197/197 tes terarah lulus sebelum pemindahan; setelahnya 209/209 tes terarah (termasuk tema dan identitas ekspor), lint, typecheck dan pemeriksaan diff/whitespace lulus. Perbandingan isi implementasi dengan versi sebelum pemindahan identik. Tes otomatis dan mock tidak menggantikan pemeriksaan browser, keyboard/sentuh, audio, atau storage nyata; hal-hal tersebut belum diuji pada tahap ini. Suite penuh dan build juga tidak dijalankan pada tahap ini.
+
+### Registri set bidak bersama — tahap kecil
+
+`setBidak.js` dipindahkan tanpa perubahan isi ke `src/components/chess/`. Barrel mengekspor lima nilai bernama; adaptor di path Analisa lama meneruskan nilai yang sama tanpa registri atau pembungkus kedua. Empat pemanggil langsung di Pengaturan, renderer bidak dan pratinjau Analisa, serta papan Teka-Teki memakai barrel. Aset, SVG dan papan tidak dipindahkan.
+
+Baseline 145/145 tes terkait lulus sebelum pemindahan; setelahnya 147/147 lulus, termasuk identitas lima ekspor, fallback dan URL SVG/PNG/base path, kontrol Pengaturan, pratinjau, renderer bidak dan hantu tangkapan Teka-Teki. Lint, typecheck dan pemeriksaan diff/whitespace lulus; isi registri identik dengan versi sebelumnya. Suite penuh melewati batas waktu perintah, tetapi proses yang masih berjalan kemudian mencatat ringkasan TAP 1.269/1.269 lulus; kode keluar perintah tidak tertangkap. Tes memakai renderer dan DOM/storage tiruan; browser, aset dan base path nyata, keyboard/sentuh, audio, serta penyimpanan nyata belum diuji pada tahap ini.
+
+### Sakelar lokal Pengaturan — tahap kecil
+
+`sakelarPengaturan.jsx` dipindahkan tanpa perubahan isi ke `Pengaturan/komponen/`. Barrel lokal mengekspor named `SakelarPengaturan`; adaptor di path Analisa lama meneruskan default yang identik. Tiga pemanggil langsung `ratings`, `moves` dan `bestMoves` memakai barrel lokal. Komponen tetap lokal karena pemanggil langsung saat ini hanya pada fitur Pengaturan; kontrol lain tidak dipindahkan.
+
+Baseline 56/56 tes terkait lulus sebelum pemindahan; setelahnya 57/57 lulus, termasuk identitas ekspor, toggle boolean, role, ARIA, kelas fokus dan warna, integrasi Pengaturan dan preferensi melalui tes tiruan. Lint, typecheck dan pemeriksaan diff/whitespace lulus; isi implementasi identik dengan versi sebelumnya. Suite penuh dan build tidak dijalankan pada tahap ini. Browser, keyboard/sentuh, audio dan penyimpanan nyata belum diuji; React Test Renderer dan mock bukan pengganti verifikasi tersebut.
+
+### Baris lokal Pengaturan — tahap kecil
+
+`barisPengaturan.jsx` dipindahkan tanpa perubahan isi ke `Pengaturan/komponen/`; barrel lokal menambahkan named `BarisPengaturan`, dan adaptor path Analisa lama meneruskan default yang identik. Enam pemanggil langsung di layar Pengaturan dan lima grup kontrol memakai barrel lokal. Kelas utilitas serta CSS tema tetap sama; kontrol lain tidak dipindahkan.
+
+Baseline 64/64 tes terkait lulus sebelum pemindahan; setelahnya 66/66 lulus, termasuk identitas ekspor serta judul, deskripsi dan kontrol opsional dan kelas border. Suite penuh 1.272/1.272, lint, typecheck dan pemeriksaan diff/whitespace lulus; isi implementasi identik dengan versi sebelumnya. Build dan pengujian browser, keyboard/sentuh, audio serta penyimpanan nyata belum dijalankan pada tahap ini; renderer dan storage tiruan tidak membuktikan perilaku nyata.
+
+### Pemilih tema lokal Pengaturan — tahap kecil
+
+`pilihTema.jsx` dipindahkan tanpa perubahan isi ke `Pengaturan/komponen/`; barrel lokal menambahkan named `PilihTema`, dan adaptor path Analisa lama meneruskan default yang identik. Pemanggil langsung `tampilan.jsx` memakai barrel lokal. SVG inline, kelas utilitas dan CSS tema tidak diubah; kontrol lain tetap di tempatnya.
+
+Baseline 56/56 tes terkait lulus sebelum pemindahan; setelahnya 57/57 lulus, termasuk identitas ekspor, radiogroup, ARIA, tab index dan navigasi panah serta integrasi preferensi. Lint, typecheck dan pemeriksaan diff/whitespace lulus; isi implementasi identik dengan versi sebelumnya. Suite penuh dan build tidak dijalankan pada tahap ini. Browser, keyboard/sentuh, audio dan penyimpanan nyata belum diuji; renderer dan penyimpanan tiruan bukan pengganti pengujian nyata.
+
+### Kontrol angka lokal Pengaturan — tahap kecil
+
+`geserPengaturan.jsx` dipindahkan tanpa perubahan isi ke `Pengaturan/komponen/`; barrel lokal menambahkan named `GeserPengaturan`, dan adaptor path Analisa lama meneruskan default yang identik. Pemanggil `tampilan.jsx` dan `moves.jsx` memakai barrel lokal. SVG chevron inline serta aturan `.analisa-root .angka-input` di `analisa.css` tetap tidak berubah; aturan tersebut juga masih dipakai input mesin.
+
+Baseline 84/84 tes terkait lulus sebelum pemindahan; setelahnya 85/85 lulus, termasuk identitas ekspor, draft dan batas angka, keyboard, scrub, pointer capture dan sentuhan tiruan. Suite penuh 1.274/1.274, lint, typecheck dan pemeriksaan diff/whitespace lulus; isi implementasi identik dengan versi sebelumnya. Build dan pengujian browser, keyboard/sentuh, audio serta penyimpanan nyata belum dijalankan pada tahap ini; renderer dan event tiruan tidak membuktikan perilaku nyata.
+
+### Spinner bersama — tahap kecil
+
+`DualRingSpinner.jsx` dipindahkan tanpa perubahan isi ke `src/components/ui/`; barrel UI menambahkan named `DualRingSpinner`, dan adaptor path Analisa lama meneruskan default yang identik. Empat pemanggil langsung di Dashboard Akun dan loading Analisa serta dua panel Database memakai barrel; mock terkait disesuaikan. Warna, skala, durasi, arah, kelas Tailwind dan gaya inline tidak diubah.
+
+Baseline 73/73 tes terkait lulus sebelum pemindahan; setelahnya 75/75 lulus, termasuk identitas ekspor serta pemeriksaan props dan kelas animasi. Suite penuh 1.276/1.276, lint, typecheck dan pemeriksaan diff/whitespace lulus; isi implementasi identik dengan versi sebelumnya. Build serta pengujian browser, animasi/spinner visual nyata, keyboard/sentuh, audio dan penyimpanan nyata belum dijalankan pada tahap ini; renderer dan mock tidak membuktikan tampilan atau animasi nyata.
+
+### Lencana gelar bersama — tahap kecil
+
+`LencanaGelar.jsx` dipindahkan tanpa perubahan isi ke `src/components/svg/catur/`; barrel SVG menambahkan named `LencanaGelar`, dan adaptor path Analisa lama meneruskan default yang identik. Pemanggil langsung nama papan Analisa dan kartu profil Wawasan memakai barrel; mock profil disesuaikan. SVG, warna, kelas, normalisasi gelar dan ARIA tidak diubah.
+
+Baseline 55/55 tes terkait lulus sebelum pemindahan; setelahnya 58/58 lulus, termasuk identitas ekspor, gelar kosong, ukuran/warna/ARIA dan render pada kedua pemanggil dengan dependensi tiruan. Suite penuh 1.279/1.279, lint, typecheck dan pemeriksaan diff/whitespace lulus; isi implementasi identik dengan versi sebelumnya. Build dan pengujian browser, visual/animasi, keyboard/sentuh, audio serta penyimpanan nyata belum dijalankan pada tahap ini; renderer dan mock bukan pengganti pengujian nyata.
+
+### Gambar bersama — tahap kecil
+
+`Gambar.jsx` dipindahkan ke `src/components/ui/`; isi implementasi tetap sama kecuali path impor relatif `TooltipLabel` yang disesuaikan ke lokasi baru. Barrel UI menambahkan named `Gambar`, dan adaptor path Analisa lama meneruskan default yang identik. Enam pemanggil langsung di Analisa, Akun dan Deteksi Engine memakai barrel; mock disesuaikan. Pengecualian ESLint gambar native ditambahkan hanya untuk file baru, meneruskan kebijakan static export yang sebelumnya berlaku pada folder Analisa.
+
+Baseline 84/84 tes terkait lulus sebelum pemindahan; setelahnya 99/99 tes terkait lulus pada daftar yang diperluas untuk spinner dan set bidak. Tes baru memeriksa identitas ekspor, props, label, tooltip tiruan, loading dan decoding. Suite penuh 1.281/1.281, lint, typecheck dan pemeriksaan diff/whitespace lulus; perbandingan implementasi berbeda hanya pada path impor tooltip. Build dan pengujian browser, visual/animasi, keyboard/sentuh, audio serta penyimpanan nyata belum dijalankan pada tahap ini; renderer dan mock bukan pengganti pengujian nyata.
+
+### Panel layar bersama — tahap kecil
+
+`PanelLayar.jsx` dipindahkan tanpa perubahan isi ke `src/components/ui/`; barrel UI menambahkan named `PanelLayar`, dan adaptor path Analisa lama meneruskan default yang identik. Sembilan pemanggil langsung di Analisa, Akun, Database, Deteksi Engine, Impor Permainan, Pengaturan, Teka-Teki dan Wawasan memakai barrel; mock terkait disesuaikan. SelectDaftar, SVG dan Papan tidak dipindahkan.
+
+Baseline 217/217 tes terkait lulus sebelum pemindahan; setelahnya 300/300 tes terkait lulus pada daftar yang diperluas. Tes baru mencakup identitas ekspor, panel tanpa kepala, subjudul, slot, kepala rapat, ukuran, padding dan kelas responsif. Suite penuh 1.284/1.284, lint, typecheck dan pemeriksaan diff/whitespace lulus; isi implementasi identik dengan versi sebelumnya. Build dan pengujian browser, visual responsif serta scroll nyata, animasi, keyboard/sentuh, audio dan penyimpanan nyata belum dijalankan; renderer dan mock bukan pengganti pengujian nyata.
+
+### Ikon check bersama — tahap kecil
+
+`check.jsx` dipindahkan tanpa perubahan isi ke `src/components/svg/ikon/`; barrel SVG menambahkan named `Check`, dan adaptor path Analisa lama meneruskan default yang identik. Dua pemanggil langsung, `SelectDaftar.jsx` dan `Database/komponen/tabelPartai.jsx`, memakai barrel SVG. `SelectDaftar` sendiri tetap di Analisa; bentuk, atribut dan kelas SVG tidak diubah.
+
+Baseline 51/51 tes terkait lulus sebelum pemindahan; setelahnya 53/53 lulus, termasuk identitas ekspor, bentuk SVG, kelas dan centang terpilih pada kedua dropdown. Suite penuh 1.286/1.286, lint, typecheck dan pemeriksaan diff/whitespace lulus; isi implementasi identik dengan versi sebelumnya. Build dan pengujian browser, visual/animasi, keyboard/sentuh, audio serta penyimpanan nyata belum dijalankan pada tahap ini; renderer dan event tiruan bukan pengganti pengujian nyata.
+
+### SelectDaftar bersama — tahap kecil
+
+`SelectDaftar.jsx` dipindahkan ke `src/components/ui/`; implementasi tetap sama selain penyesuaian path impor barrel SVG `Check` dan fasad `modul/sesi/panel.js`. Barrel UI menambahkan named `SelectDaftar`, dan adaptor path Analisa lama meneruskan default yang identik. Pemanggil langsung Deteksi Engine dan Wawasan memakai barrel; mock dan tes batas panel diperbarui mengikuti lokasi implementasi. Tidak ada hook, context, SVG atau perilaku dropdown baru.
+
+Baseline 91/91 tes terkait lulus sebelum pemindahan; setelahnya 103/103 lulus pada daftar yang diperluas. Tes mencakup identitas, listbox/select, fokus, keyboard, listener dan batas fasad panel menggunakan renderer dan lingkungan tiruan. Suite penuh 1.287/1.287, lint, typecheck dan pemeriksaan diff/whitespace lulus. Build dan pengujian browser, visual/animasi, keyboard/sentuh, audio serta penyimpanan nyata belum dijalankan pada tahap ini; tes tiruan bukan pengganti pengujian nyata.
+
+### Ikon refresh bersama — tahap kecil
+
+`refresh.jsx` dipindahkan tanpa perubahan isi ke `src/components/svg/ikon/`; barrel SVG menambahkan named `Refresh`, dan adaptor path Analisa lama meneruskan default yang identik. Pemanggil langsung kartu profil Wawasan memakai barrel, dengan mock tes profil disesuaikan. Bentuk, atribut, kelas ukuran dan kelas animasi saat memuat tidak diubah.
+
+Baseline 13/13 tes terkait lulus sebelum pemindahan; setelahnya 16/16 lulus, termasuk identitas, bentuk SVG dan kelas sebelum, selama serta sesudah refresh tiruan. Suite penuh 1.290/1.290, lint, typecheck, pemeriksaan diff/whitespace dan perbandingan byte implementasi lulus. Build dan pengujian browser, visual/animasi refresh, keyboard/sentuh, audio serta penyimpanan nyata belum dijalankan pada tahap ini; tes tiruan bukan pengganti pengujian nyata.
+
+### Navigasi tab bersama — tahap kecil
+
+`navigasiTab.js` dipindahkan tanpa perubahan isi ke `src/components/ui/navigasi/`. Barrel JavaScript ringan mengekspor named `tekanPanahTab`, sedangkan adaptor path Analisa lama meneruskan named langsung ke implementasi tanpa memuat JSX. Menu Analisa, panel tabel Database dan kartu pembukaan Wawasan memakai barrel; mock terkait disesuaikan.
+
+Baseline 37/37 tes terkait lulus sebelum pemindahan; setelahnya 39/39 lulus, termasuk identitas ekspor dan kontrak keyboard pada event tiruan. Suite penuh 1.292/1.292, lint, typecheck, pemeriksaan diff/whitespace dan perbandingan byte implementasi lulus. Build dan pengujian browser, visual/animasi, keyboard/sentuh, audio serta penyimpanan nyata belum dijalankan pada tahap ini; event tiruan bukan pengganti pengujian nyata.
+
+### Ikon back bersama — tahap kecil
+
+`back.jsx` dipindahkan tanpa perubahan isi ke `src/components/svg/ikon/`; barrel SVG menambahkan named `Back`, dan adaptor path Analisa lama meneruskan default yang identik. Pemanggil langsung layar Database memakai barrel dan mock terkait disesuaikan. Bentuk, atribut, kelas bawaan, ukuran dan warna tidak diubah.
+
+Baseline 33/33 tes terkait lulus sebelum pemindahan; setelahnya 35/35 lulus, termasuk identitas, bentuk SVG dan props. Suite penuh 1.294/1.294, lint, typecheck, pemeriksaan diff/whitespace dan perbandingan byte implementasi lulus. Build dan pengujian browser, visual/animasi, keyboard/sentuh, audio serta penyimpanan nyata belum dijalankan pada tahap ini; renderer tiruan bukan pengganti pengujian nyata.
+
+### Ikon database bersama — tahap kecil
+
+`Analisa/komponen/svg/database.jsx` dipindahkan tanpa perubahan isi ke `src/components/svg/ikon/database.jsx`; barrel SVG menambahkan named `Database`, dan adaptor path Analisa lama meneruskan default yang identik. Dashboard Akun dan empat komponen Database memakai barrel; mock terkait disesuaikan. Ikon Database lain di luar Analisa tidak dipindahkan. Bentuk, atribut, ukuran, warna dan prioritas kelas tidak diubah.
+
+Baseline 31/31 tes terkait lulus sebelum pemindahan; setelahnya 35/35 lulus pada daftar yang diperluas, termasuk identitas, bentuk SVG dan props. Suite penuh 1.296/1.296, lint, typecheck, pemeriksaan diff/whitespace dan perbandingan byte implementasi lulus. Build dan pengujian browser, visual/animasi, keyboard/sentuh, audio serta penyimpanan nyata belum dijalankan pada tahap ini; renderer tiruan bukan pengganti pengujian nyata.
+
+### Ikon trash bersama — tahap kecil
+
+`trash.jsx` dipindahkan tanpa perubahan isi ke `src/components/svg/ikon/`; barrel SVG menambahkan named `Trash`, dan adaptor path Analisa lama meneruskan default yang identik. Pemanggil Kartu Akun dan tiga komponen Database menggunakan barrel; mock terkait disesuaikan. `IkonSampah` tetap terpisah; bentuk, atribut, kelas bawaan dan ARIA `Trash` tidak diubah.
+
+Baseline 41/41 tes terkait lulus sebelum pemindahan; setelahnya 43/43 lulus, termasuk identitas dan bentuk/atribut SVG. Suite penuh 1.298/1.298, lint, typecheck, pemeriksaan diff/whitespace dan perbandingan byte implementasi lulus. Build dan pengujian browser, visual/animasi, keyboard/sentuh, audio serta penyimpanan nyata belum dijalankan pada tahap ini; renderer tiruan bukan pengganti pengujian nyata.
+
+### Jeda pekerjaan dan titik lanjut
+
+Pekerjaan penataan dijeda sementara setelah tahap ikon `trash.jsx`. Perubahan lokal yang tersedia saat jeda, termasuk berkas baru, disertakan dalam commit jeda untuk diamankan di cabang kerja; status push harus diperiksa di Git, bukan diasumsikan dari catatan ini.
+
+Tahap yang selesai mencakup `PilihRingkas`, helper set bidak, kontrol Pengaturan (sakelar, baris, pilih tema dan geser), `DualRingSpinner`, `LencanaGelar`, `Gambar`, `PanelLayar`, `SelectDaftar`, helper `navigasiTab.js`, serta SVG `check`, `refresh`, `back`, `database` dan `trash`, dengan barrel, adaptor kompatibilitas, pemanggil dan tes terkait sebagaimana dirinci di atas. `navigasiTab.js` sudah selesai; tidak perlu dipindahkan ulang. Perbaikan pemulihan snapshot dan jurnal akun telah dicatat pada bagian sebelumnya.
+
+Saat dilanjutkan, baca status aktual dan petakan kembali pemanggil serta dependensi sebelum memilih satu tahap kecil untuk disetujui. Kandidat yang belum dipindahkan mencakup `svg/profile.jsx`, `svg/piece.jsx` dan `game/board.jsx`; yang terakhir dua memiliki dependensi dan risiko lintas fitur lebih besar. Jangan menganggap kandidat sebagai persetujuan perubahan.
+
+Build belum dijalankan untuk rangkaian pemindahan bersama ini. Pengujian manual browser, visual dan animasi, keyboard/sentuh, audio, serta penyimpanan nyata (IndexedDB, kuota perangkat, kondisi konkuren dan lintas tab) masih diperlukan. Tes dengan renderer, storage, IndexedDB dan lock tiruan tidak membuktikan perilaku browser nyata.
+
 ### Rencana 3 — Fitur lain secara terpisah
 
 - [x] **Wawasan UI (tahap kecil):** layar dan komponen khusus dikelompokkan lokal; akun, data, cache dan Deteksi Engine tetap pada lokasi semula. Lihat hasil dan batas di atas.

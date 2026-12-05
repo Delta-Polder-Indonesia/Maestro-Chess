@@ -6,9 +6,8 @@ import { useI18n } from "../../../lib/i18n.jsx";
 import { QUEEN, WHITE } from "chess.js";
 import PieceSVG from "../../Analisa/komponen/svg/piece.jsx";
 import RatingSVG from "../../Analisa/komponen/svg/rating.jsx";
-import SakelarPengaturan from "../../Analisa/komponen/pengaturan/sakelarPengaturan.jsx";
-import BarisPengaturan from "../../Analisa/komponen/pengaturan/barisPengaturan.jsx";
-import PilihRingkas from "../../Analisa/komponen/pengaturan/pilihRingkas.jsx";
+import { BarisPengaturan, SakelarPengaturan } from "./index.js";
+import { PilihRingkas } from "../../../components/ui/index.js";
 
 // Fallback konteks beridentitas stabil (memo) bila provider lama tanpa evalDisplay.
 const BAWAAN_EVAL = ["cp", () => {}];

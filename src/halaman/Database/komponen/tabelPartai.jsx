@@ -1,11 +1,10 @@
 import { tekanPanahOpsi, useDropdown } from "../../../modul/sesi/panel.js";
-import Check from "../../Analisa/komponen/svg/check.jsx";
+import { Check, Trash } from "../../../components/svg/index.js";
 import { IkonSort } from "./ikonDatabase.jsx";
 import { statusHasil, TINGGI_BARIS, formatTanggal } from "./formatDatabase.js";
 import SquareFillPlus from "../../Analisa/komponen/svg/square-fill-plus.jsx";
 import SquareFillMinus from "../../Analisa/komponen/svg/square-fill-minus.jsx";
 import SquareFillEqual from "../../Analisa/komponen/svg/square-fill-equal.jsx";
-import Trash from "../../Analisa/komponen/svg/trash.jsx";
 import { TooltipLabel } from "../../../components/ui/tooltip.jsx";
 import { flexRender } from "@tanstack/react-table";
 import { ArrowUpDown } from "lucide-react";

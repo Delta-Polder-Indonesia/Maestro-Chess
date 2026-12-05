@@ -8,6 +8,7 @@
  * Adaptasi dari fitur Profile Insights ChessGameReviewer — semua logika
  * agregasi ada di `mesin/wawasan.js`, komponen ini hanya merender.
  */
+import { PanelLayar, SelectDaftar } from "../../components/ui/index.js";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../../lib/i18n.jsx";
 import { hashPgn } from "../../lib/pgnRingan.js";
@@ -17,8 +18,6 @@ import { useAkunKoleksi } from "../Analisa/akun/useAkunKoleksi.js";
 import DashboardAkun from "../Analisa/akun/DashboardAkun.jsx";
 import { agregasiWawasan, filterPartaiWawasan, hitungPembukaanTeratas } from "../../modul/analisis/wawasan.js";
 import { ambilPetaAnalisis, langgananAnalisis } from "../../modul/analisis/analisisTersimpan.js";
-import PanelLayar from "../Analisa/komponen/nav/PanelLayar.jsx";
-import SelectDaftar from "../Analisa/komponen/nav/SelectDaftar.jsx";
 import KartuProfilWawasan from "./komponen/kartuProfil.jsx";
 import FilterBar from "./komponen/filterBar.jsx";
 import KpiGrid from "./komponen/kpiGrid.jsx";

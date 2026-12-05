@@ -26,7 +26,7 @@ const wrapper = ({ children }) => React.createElement(React.Fragment, null, chil
 const kosong = () => null;
 const dependencies = {
   "../../lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
-  "../Analisa/komponen/nav/PanelLayar.jsx": { default: wrapper },
+  "../../components/ui/index.js": { PanelLayar: wrapper },
   "./komponen/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "daftar", ...props }) },
   "./komponen/PanelTarikPartai.jsx": { default: kosong },
   "../Analisa/akun/daftarAkun.js": daftarAkun,

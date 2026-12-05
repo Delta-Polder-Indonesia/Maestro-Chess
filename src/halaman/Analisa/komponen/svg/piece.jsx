@@ -2,7 +2,7 @@
 import { BISHOP, KING, KNIGHT, PAWN, QUEEN, ROOK, WHITE } from "chess.js";
 import { getPropsDataset } from "./getPropsDataset.js";
 import { TooltipLabel } from "../../../../components/ui/tooltip.jsx";
-import { idSetBidak, urlBidak } from "../pengaturan/setBidak.js";
+import { idSetBidak, urlBidak } from "../../../../components/chess/index.js";
 
 function Pawn({ color, size }) {
   return color === WHITE ? <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" width={size} height={size}>

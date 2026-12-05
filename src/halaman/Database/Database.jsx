@@ -5,12 +5,12 @@
  * Menggunakan SVG icons konsisten tanpa emoji, tipografi terstruktur,
  * dan integrasi langsung ke IndexedDB peramban.
  */
+import { PanelLayar } from "../../components/ui/index.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircleIcon, CheckCircle2Icon, InfoIcon } from "lucide-react";
-import PanelLayar from "../Analisa/komponen/nav/PanelLayar.jsx";
 import StatusPemulihan from "../Analisa/database/StatusPemulihan.jsx";
 
-import Back from "../Analisa/komponen/svg/back.jsx";
+import { Back } from "../../components/svg/index.js";
 import { Alert, Alertjudul } from "../../components/ui/alert.jsx";
 import { TooltipLabel } from "../../components/ui/tooltip.jsx";
 import { useI18n } from "../../lib/i18n.jsx";

@@ -15,11 +15,9 @@ import { daftarkanOperasiAkun, langgananPenghapusanAkun, penandaMilikAkun } from
 import { analisisRiwayatAntiCheat, BATAS_PARTAI, batasPartaiDariInput, KEDALAMAN_AGGREGAT } from "../Analisa/akun/antiCheatRiwayat.js";
 import { MULTI_PV } from "../../modul/analisis/multiPv.js";
 import { unduhLaporanPeninjauan } from "../Analisa/mesin/laporanPeninjauan.js";
-import PanelLayar from "../Analisa/komponen/nav/PanelLayar.jsx";
 import RingkasanAntiCheat from "./komponen/ringkasanAntiCheat.jsx";
 import RingkasanSidikAlat from "./komponen/ringkasanSidikAlat.jsx";
-import SelectDaftar from "../Analisa/komponen/nav/SelectDaftar.jsx";
-import Gambar from "../Analisa/komponen/Gambar.jsx";
+import { Gambar, PanelLayar, SelectDaftar } from "../../components/ui/index.js";
 import {
   AlertDialog,
   AlertDialogAction,

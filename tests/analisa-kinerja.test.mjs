@@ -130,7 +130,7 @@ test("the board ignores unrelated configuration, applies sound/theme, and caches
     "../svg/piece.jsx": { default: Bidak },
     "../svg/rating.jsx": { default: kosong },
     "../svg/result.jsx": { default: kosong },
-    "../Gambar.jsx": { default: kosong },
+    "../../../../components/ui/index.js": { Gambar: kosong },
     "../../../../lib/asets.js": { berkasPublik: (path) => path },
     "../../../TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
   }).default;
@@ -237,7 +237,7 @@ test("move navigation defers the side panel without overriding a later tab selec
     "./analysis/moves/overallGameComment.jsx": { default: () => "" },
     "../svg/profile.jsx": { default: kosong },
     "../svg/files.jsx": { default: kosong },
-    "../navigasiTab.js": navigasiTab,
+    "../../../../components/ui/navigasi/index.js": navigasiTab,
   }).default;
   const kendali = {};
   function Harness() {
@@ -489,7 +489,7 @@ test("papan Analisa memakai klasifikasi suara bersama dan hanya satu bunyi per p
     "../../../../lib/suara.js": { aturSuaraAktif: noop, aturVolumePengguna: noop, aturKoleksiPengguna: noop, mainkanSuara: (nama) => suara.push(nama), suaraLangkah },
     "../../../../modul/sesi/preferensi.js": { ...configContext, boardThemes },
     "../svg/piece.jsx": { default: kosong }, "../svg/rating.jsx": { default: kosong },
-    "../svg/result.jsx": { default: kosong }, "../Gambar.jsx": { default: kosong },
+    "../svg/result.jsx": { default: kosong }, "../../../../components/ui/index.js": { Gambar: kosong },
     "../../../../lib/asets.js": { berkasPublik: (path) => path },
     "../../../TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
   }).default;

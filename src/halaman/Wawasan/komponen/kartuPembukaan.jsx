@@ -1,6 +1,6 @@
 /** Kartu pembukaan teratas dengan tab Semua/Putih/Hitam. */
 import { useId, useState } from "react";
-import { tekanPanahTab } from "../../Analisa/komponen/navigasiTab.js";
+import { tekanPanahTab } from "../../../components/ui/navigasi/index.js";
 import DaftarPembukaanAkun from "../../Analisa/akun/DaftarPembukaanAkun.jsx";
 import { TooltipLabel } from "../../../components/ui/tooltip.jsx";
 

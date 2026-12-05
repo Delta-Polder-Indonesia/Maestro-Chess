@@ -15,7 +15,7 @@
  * Fitur yang sudah tersedia langsung membuka layarnya; fitur yang belum
  * dikerjakan diberi lencana "Segera hadir" dan tombolnya dinonaktifkan.
  */
-import PanelLayar from "./PanelLayar.jsx";
+import { PanelLayar } from "../../../../components/ui/index.js";
 import DaftarPekerjaan from "./daftarPekerjaan.jsx";
 import KartuModeTekaTeki from "../../../TekaTeki/komponen/kartuModeTekaTeki.jsx";
 import { MODE_TEKA_TEKI, adaModeSiap, KUNCI_GRUP_TEKA_TEKI } from "../../../TekaTeki/logika/modeTekaTeki.js";

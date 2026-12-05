@@ -18,6 +18,7 @@ import * as modeTekaTeki from "../src/halaman/TekaTeki/logika/modeTekaTeki.js";
 import buatJejak from "../src/halaman/TekaTeki/logika/jejakLangkah.js";
 import * as tandaBantu from "../src/halaman/TekaTeki/logika/tandaBantu.js";
 import * as animasiBidak from "../src/halaman/TekaTeki/papan/animasiBidak.js";
+import * as setBidakBersama from "../src/components/chess/index.js";
 import * as geometriPapan from "../src/halaman/TekaTeki/papan/geometriPapan.js";
 import { tekaTeki as kamusId } from "../src/lib/terjemahan/id/tekaTeki.js";
 import { tekaTeki as kamusEn } from "../src/lib/terjemahan/en/tekaTeki.js";
@@ -537,7 +538,7 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
     "../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
     // Layar membandingkan status soal dengan konstanta modul, bukan string lepas.
     "../../modul/tekaTeki/index.js": modulTekaTeki,
-    "../Analisa/komponen/nav/PanelLayar.jsx": { default: (p) => React.createElement("div", null, p.children) },
+    "../../components/ui/index.js": { PanelLayar: (p) => React.createElement("div", null, p.children) },
     "./logika/useSesiTekaTeki.js": { default: hook },
     "./logika/suaraOtomatis.js": { bunyikanLangkahOtomatis: () => {}, bunyikanLangkahPemain: () => {} },
     "./logika/usePreferensiTekaTeki.js": {
@@ -620,7 +621,7 @@ function pasangPapanInteraktif(tes, { fen = new Chess().fen(), ...props } = {}) 
   const panggilan = { panah: [], petak: [], hapus: 0, selesaiSeret: [], batal: 0 };
   const Komponen = kompilasi("../src/halaman/TekaTeki/papan/papanInteraktif.jsx", {
     "../../Analisa/komponen/svg/piece.jsx": { default: () => React.createElement("span") },
-    "../../Analisa/komponen/pengaturan/setBidak.js": { urlBidak: () => "" },
+    "../../../components/chess/index.js": { urlBidak: () => "" },
     "../../../modul/sesi/preferensi.js": { boardThemes: [{ white: "#ebecd0", black: "#779556" }] },
     "./animasiBidak.js": animasiBidak,
     "../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
@@ -1442,7 +1443,7 @@ function pasangPengaturanLayar(tes, prefsOverride = {}, temaTersedia = []) {
   const Rentang = (props) => React.createElement("div", { "data-rentang": true, "data-disabled": props.disabled || false });
   const Komponen = kompilasi("../src/halaman/TekaTeki/komponen/pengaturanTekaTeki.jsx", {
     "../../../modul/tekaTeki/index.js": modulTekaTeki,
-    "../../Analisa/komponen/pengaturan/pilihRingkas.jsx": { default: Pilih },
+    "../../../components/ui/index.js": { PilihRingkas: Pilih },
     "./sakelarRingkas.jsx": { default: Sakelar },
     "./rentangRating.jsx": { default: Rentang },
     "../logika/usePreferensiTekaTeki.js": { RATING_BAWAH: 600, RATING_ATAS: 2800 },
@@ -2236,7 +2237,7 @@ function domAnimasi({ bacaFen, bacaOrientasi, log, aktif, puncak }) {
     addEventListener() {}, removeEventListener() {},
     elementFromPoint: () => null,
     createElement() {
-      const el = { style: {}, setAttribute() {}, appendChild() {}, remove() {} };
+      const el = { style: {}, children: [], setAttribute() {}, appendChild(child) { this.children.push(child); }, remove() {} };
       return el;
     },
   };
@@ -2264,7 +2265,7 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
   const ConfigContext = React.createContext(null);
   const PapanAsli = kompilasi("../src/halaman/TekaTeki/papan/papanInteraktif.jsx", {
     "../../Analisa/komponen/svg/piece.jsx": { default: () => React.createElement("span") },
-    "../../Analisa/komponen/pengaturan/setBidak.js": { urlBidak: (set, kode) => `/bidak/${set}/${kode}.svg` },
+    "../../../components/chess/index.js": setBidakBersama,
     "../../../modul/sesi/preferensi.js": { boardThemes: [{ white: "#ebecd0", black: "#779556" }] },
     "./animasiBidak.js": animasiBidak,
     "../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
@@ -2373,7 +2374,7 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
     "../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
     // Layar membandingkan status soal dengan konstanta modul, bukan string lepas.
     "../../modul/tekaTeki/index.js": modulTekaTeki,
-    "../Analisa/komponen/nav/PanelLayar.jsx": { default: (p) => React.createElement("div", null, p.children) },
+    "../../components/ui/index.js": { PanelLayar: (p) => React.createElement("div", null, p.children) },
     "./logika/useSesiTekaTeki.js": { default: hook },
     "./logika/suaraOtomatis.js": { bunyikanLangkahOtomatis: () => {}, bunyikanLangkahPemain: () => {} },
     "./logika/usePreferensiTekaTeki.js": {
@@ -2619,6 +2620,7 @@ test("animasi 4: langkah menangkap meluncurkan satu bidak dan hantu bidak tertan
   assert.equal(baru[0].petak, "e1");
   assert.equal(baru[0].kode, "r");
   assert.equal(layar.ghost("e1"), 1, "bidak tertangkap ditahan sebentar sebagai hantu");
+  assert.equal(layar.dom.anakGhost.get("e1")[0].children[0].src, "/bidak/cburnett/wQ.svg");
   await layar.selesaiAnimasi();
   await layar.tick(1000);
   await layar.tutup();

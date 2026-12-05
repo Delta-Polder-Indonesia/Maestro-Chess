@@ -13,9 +13,7 @@
 import { ConfigContext, tulis, DAFTAR_AKSEN } from "../../../modul/sesi/preferensi.js";
 import { memo, useContext } from "react";
 import { useI18n } from "../../../lib/i18n.jsx";
-import BarisPengaturan from "../../Analisa/komponen/pengaturan/barisPengaturan.jsx";
-import GeserPengaturan from "../../Analisa/komponen/pengaturan/geserPengaturan.jsx";
-import PilihTema from "../../Analisa/komponen/pengaturan/pilihTema.jsx";
+import { BarisPengaturan, GeserPengaturan, PilihTema } from "./index.js";
 
 // Fallback konteks beridentitas stabil agar memo IsiTampilan tidak bocor.
 const SETTER_KOSONG = () => {};

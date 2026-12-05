@@ -30,8 +30,15 @@ function compile(path, dependencies) {
   factory((id) => {
     if (id === "react" || id === "react/jsx-runtime" || id === "chess.js") return nodeRequire(id);
     if (id in dependencies) return dependencies[id];
+    if (id === "./index.js" && ("./sakelarPengaturan.jsx" in dependencies || "./barisPengaturan.jsx" in dependencies)) return {
+      SakelarPengaturan: dependencies["./sakelarPengaturan.jsx"]?.default,
+      BarisPengaturan: dependencies["./barisPengaturan.jsx"]?.default,
+      PilihTema: dependencies["./pilihTema.jsx"]?.default,
+      GeserPengaturan: dependencies["./geserPengaturan.jsx"]?.default,
+    };
+    if (id === "../../../components/ui/index.js" && "./pilihRingkas.jsx" in dependencies) return { PilihRingkas: dependencies["./pilihRingkas.jsx"].default };
     if (filename.pathname.includes("/halaman/Pengaturan/komponen/")) {
-      const lama = {"../../../modul/sesi/preferensi.js": "../../../../modul/sesi/preferensi.js", "../../../lib/i18n.jsx": "../../../../lib/i18n.jsx", "../../Analisa/komponen/pengaturan/barisPengaturan.jsx": "./barisPengaturan.jsx", "../../Analisa/komponen/pengaturan/pilihRingkas.jsx": "./pilihRingkas.jsx", "../../Analisa/komponen/pengaturan/setBidak.js": "./setBidak.js", "../../Analisa/komponen/menu/analyze/selectChessComData.js": "../menu/analyze/selectChessComData.js", "../../Analisa/komponen/svg/piece.jsx": "../svg/piece.jsx", "../../Analisa/komponen/svg/rating.jsx": "../svg/rating.jsx", "../../Analisa/komponen/pengaturan/sakelarPengaturan.jsx": "./sakelarPengaturan.jsx", "../../Analisa/komponen/svg/soundMax.jsx": "../svg/soundMax.jsx", "../../Analisa/komponen/svg/sound-mute.jsx": "../svg/sound-mute.jsx", "../../Analisa/komponen/pengaturan/geserPengaturan.jsx": "./geserPengaturan.jsx", "../../Analisa/komponen/pengaturan/pilihTema.jsx": "./pilihTema.jsx", "../../Analisa/komponen/game/board.jsx": "../game/board.jsx"}[id];
+      const lama = {"../../../modul/sesi/preferensi.js": "../../../../modul/sesi/preferensi.js", "../../../lib/i18n.jsx": "../../../../lib/i18n.jsx", "../../Analisa/komponen/pengaturan/pilihRingkas.jsx": "./pilihRingkas.jsx", "../../../components/chess/index.js": "./setBidak.js", "../../Analisa/komponen/menu/analyze/selectChessComData.js": "../menu/analyze/selectChessComData.js", "../../Analisa/komponen/svg/piece.jsx": "../svg/piece.jsx", "../../Analisa/komponen/svg/rating.jsx": "../svg/rating.jsx", "../../Analisa/komponen/svg/soundMax.jsx": "../svg/soundMax.jsx", "../../Analisa/komponen/svg/sound-mute.jsx": "../svg/sound-mute.jsx", "../../Analisa/komponen/game/board.jsx": "../game/board.jsx"}[id];
       if (lama && lama in dependencies) return dependencies[lama];
     }
     throw new Error(`Unexpected dependency: ${id}`);
@@ -66,21 +73,21 @@ function renderLayar() {
     "../../../../lib/repo.js": { URL_REPO: "https://github.com/Delta-Polder-Indonesia/Maestro-Chess" },
     "next/link": { default: TautanUji },
   };
-  const Baris = compile("../src/halaman/Analisa/komponen/pengaturan/barisPengaturan.jsx", {}).default;
-  const PilihRingkas = compile("../src/halaman/Analisa/komponen/pengaturan/pilihRingkas.jsx", {}).default;
-  const Geser = compile("../src/halaman/Analisa/komponen/pengaturan/geserPengaturan.jsx", {}).default;
-  const PilihTema = compile("../src/halaman/Analisa/komponen/pengaturan/pilihTema.jsx", {}).default;
+  const Baris = compile("../src/halaman/Pengaturan/komponen/barisPengaturan.jsx", {}).default;
+  const PilihRingkas = compile("../src/components/ui/pilihRingkas.jsx", {}).default;
+  const Geser = compile("../src/halaman/Pengaturan/komponen/geserPengaturan.jsx", {}).default;
+  const PilihTema = compile("../src/halaman/Pengaturan/komponen/pilihTema.jsx", {}).default;
   const denganBaris = { ...umum, "./barisPengaturan.jsx": { default: Baris }, "./pilihRingkas.jsx": { default: PilihRingkas }, "./geserPengaturan.jsx": { default: Geser }, "./pilihTema.jsx": { default: PilihTema }, "./setBidak.js": setBidak };
   const modulRatings = compile("../src/halaman/Pengaturan/komponen/ratings.jsx", denganBaris);
   const modulLayar = compile("../src/halaman/Pengaturan/Pengaturan.jsx", {
     "../../lib/i18n.jsx": umum["../../../../lib/i18n.jsx"],
-    "../Analisa/komponen/nav/PanelLayar.jsx": { default: ({ judul, children }) => React.createElement("section", null, React.createElement("h1", null, judul), children) },
+    "../../components/ui/index.js": { PanelLayar: ({ judul, children }) => React.createElement("section", null, React.createElement("h1", null, judul), children) },
     "./komponen/themes.jsx": { default: compile("../src/halaman/Pengaturan/komponen/themes.jsx", denganBaris).default },
     "./komponen/ratings.jsx": modulRatings,
     "./komponen/moves.jsx": { default: compile("../src/halaman/Pengaturan/komponen/moves.jsx", denganBaris).default },
     "./komponen/tampilan.jsx": { default: compile("../src/halaman/Pengaturan/komponen/tampilan.jsx", denganBaris).default },
     "./komponen/bestMoves.jsx": { default: compile("../src/halaman/Pengaturan/komponen/bestMoves.jsx", denganBaris).default },
-    "../Analisa/komponen/pengaturan/barisPengaturan.jsx": { default: Baris },
+    "./komponen/index.js": { BarisPengaturan: Baris },
     "./komponen/katalogPengaturan.js": katalog,
     "../../modul/sesi/preferensi.js": { boardThemes },
     "../../lib/repo.js": umum["../../../../lib/repo.js"],
