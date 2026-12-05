@@ -666,8 +666,12 @@ export async function hapusPartai(id, { terkunci = false } = {}) {
   }
 
   return new Promise((resolve) => {
+    let tx;
+    let gagal = false;
     try {
-      const tx = db.transaction([STORE_PARTAI, STORE_KOLEKSI], "readwrite");
+      tx = db.transaction([STORE_PARTAI, STORE_KOLEKSI], "readwrite");
+      tx.onabort = () => resolve(false);
+      tx.onerror = () => { gagal = true; };
       const store = tx.objectStore(STORE_PARTAI);
       const storeKoleksi = tx.objectStore(STORE_KOLEKSI);
       let ketemu = false;
@@ -691,14 +695,14 @@ export async function hapusPartai(id, { terkunci = false } = {}) {
           };
         }
       };
-      reqGet.onerror = () => resolve(false);
+      reqGet.onerror = () => { gagal = true; };
       tx.oncomplete = () => {
         if (ketemu) naikkanRevisi();
-        resolve(ketemu);
+        resolve(!gagal && ketemu);
       };
-      tx.onerror = () => resolve(false);
     } catch {
-      resolve(false);
+      if (!tx) { resolve(false); return; }
+      try { tx.abort(); } catch { resolve(false); }
     }
   });
 }

@@ -203,6 +203,12 @@ Pada tes React Test Renderer dengan layar, daftar dan formulir asli, serta kartu
 
 Pengaktifan kembali akun yang sebelumnya dihapus tetap terjadi sebelum penulisan daftar, keduanya bukan transaksi atomik: jika daftar gagal ditulis, penanda generasi mungkin sudah diaktifkan, meski daftar dan pilihan tidak diubah. Tes memakai storage sintetis, fake IndexedDB dan React Test Renderer dengan sebagian komponen tiruan; browser, kuota fisik, IndexedDB nyata dan lintas tab nyata belum diuji.
 
+### Abort penghapusan satu partai
+
+Karakterisasi dengan fake IndexedDB menunjukkan abort setelah request selesai tanpa event error: sebelum perbaikan, promise `hapusPartai` dan operasi lock berikutnya masih tertunda pada batas pengamatan, meski partai dan metadata tetap utuh. Abort pada request `get` yang masih tertunda memicu error request dalam simulasi tersebut dan menghasilkan `false`.
+
+Jalur IndexedDB `hapusPartai` kini menyelesaikan promise dengan `false` pada `transaction.onabort`; error request atau transaksi ditandai sambil menunggu akhir transaksi, sehingga lock tidak dilepas sebelum abort. Jika penyiapan gagal setelah transaksi dibuat, transaksi dicoba dibatalkan. Revisi tetap hanya naik pada commit. Pada tes abort tanpa error, partai dan metadata tetap ada, revisi tidak berubah, lock lokal dapat dipakai kembali dan layar Database menampilkan pesan gagal yang sudah ada. Tes juga memeriksa commit sukses dan error request. UI diuji dengan React Test Renderer serta sebagian komponen dan pembacaan tiruan; IndexedDB browser nyata, kuota perangkat dan lintas tab nyata belum diuji.
+
 ### Rencana 3 — Fitur lain secara terpisah
 
 - [x] **Wawasan UI (tahap kecil):** layar dan komponen khusus dikelompokkan lokal; akun, data, cache dan Deteksi Engine tetap pada lokasi semula. Lihat hasil dan batas di atas.
