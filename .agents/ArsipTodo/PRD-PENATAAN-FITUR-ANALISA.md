@@ -177,6 +177,20 @@ Pembaca baru `cobaBacaDaftarAkun` membedakan daftar kosong dari akses gagal atau
 
 Tes karakterisasi diperbarui untuk mempertahankan daftar, menolak penulisan setelah gagal baca dan mencoba ulang, serta menguji bacaan awal gagal, daftar kosong dan data rusak. Setelah audit pemanggil lain, suite terarah **54/54**, suite penuh **1.203/1.203**, lint, typecheck, build, verifikasi static export (83 berkas) dan `git diff --check` lulus. Tes menggunakan fake IndexedDB, storage dan Web Locks tiruan serta React Test Renderer; browser, IndexedDB, kuota, dan lintas tab nyata belum diuji. Perubahan ini belum commit/push; A-02 memerlukan verifikasi nyata sebelum dinyatakan tuntas.
 
+### Karakterisasi galat baca koleksi dan statistik (sebelum perbaikan)
+
+Pada workspace setelah A-02, `tests/analisa-koleksi-statistik-galat-karakterisasi.test.mjs` menguji data sintetis dengan fake IndexedDB. Stub `getAll` yang memanggil `onerror` menghasilkan `[]` seperti basis yang benar-benar kosong; pada simulasi tersebut ringkasan seluruh basis melaporkan nol koleksi meskipun satu partai masih terbaca. Setelah stub dipulihkan, koleksi terbaca kembali.
+
+Stub `count` yang melempar secara sinkron membuat pembacaan partai mengembalikan `galat: true`, tetapi statistik ringan mengembalikan nilai nol dan menyimpannya sebagai cache. Setelah stub dipulihkan, pembacaan partai menunjukkan satu partai, sedangkan statistik tetap nol sampai revisi berubah. Pada pembacaan cache, hasil juga tidak memuat field `putihMenang`, `hitamMenang` dan `seri`, yang ada pada hasil perhitungan awal. Koleksi yang benar-benar kosong menghasilkan statistik nol dan cache-nya terinvalidasi setelah tulis.
+
+Lima suite terarah **35/35**, lint, typecheck dan `git diff --check` lulus. Galat diinjeksi lewat stub, bukan kegagalan IndexedDB di browser nyata; operasi lintas tab dan kuota nyata belum diuji. Pada saat triase implementasi dan kontrak belum diubah; perbaikan disetujui setelah triase.
+
+### Perbaikan galat baca koleksi dan statistik
+
+`ambilSemuaKoleksi` tetap mengembalikan array pada keberhasilan, tetapi menolak promise pada galat request, transaksi atau data tidak valid. Statistik ringan dan ringkasan seluruh basis meneruskan galat baca, termasuk pembacaan PGN warisan dan kursor; statistik gagal tidak masuk cache. Hasil cache statistik ringan kini memuat field yang sama dengan perhitungan awal. Jalur fallback memori tetap menggunakan kontrak sebelumnya dan tidak membuktikan semua data persisten terbaca.
+
+Database mempertahankan ringkasan terakhir jika pembacaan gagal, menampilkan peringatan dan percobaan ulang. Hook bersama mempertahankan koleksi terakhir serta meneruskan galat dan retry ke Wawasan dan Deteksi Engine. Tes memakai fake IndexedDB, stub serta React Test Renderer. Browser dan IndexedDB nyata, kuota perangkat dan lintas tab nyata belum diuji.
+
 ### Rencana 3 — Fitur lain secara terpisah
 
 - [x] **Wawasan UI (tahap kecil):** layar dan komponen khusus dikelompokkan lokal; akun, data, cache dan Deteksi Engine tetap pada lokasi semula. Lihat hasil dan batas di atas.

@@ -8,6 +8,8 @@ export function useAkunKoleksi(aktif = true) {
   const [akunTersimpan, setAkunTersimpan] = useState(() => bacaanAwal.daftar ?? []);
   const [galatDaftarAkun, setGalatDaftarAkun] = useState(!bacaanAwal.berhasil);
   const [koleksi, setKoleksi] = useState([]);
+  const [galatBacaKoleksi, setGalatBacaKoleksi] = useState(false);
+  const [ulangKoleksi, setUlangKoleksi] = useState(0);
 
   function cobaMuatDaftarAkun() {
     const hasil = cobaBacaDaftarAkun();
@@ -23,15 +25,15 @@ export function useAkunKoleksi(aktif = true) {
       cobaMuatDaftarAkun();
       const nomor = ++permintaan;
       ambilSemuaKoleksi().then((daftar) => {
-        if (hidup && nomor === permintaan) setKoleksi(daftar);
+        if (hidup && nomor === permintaan) { setKoleksi(daftar); setGalatBacaKoleksi(false); }
       }).catch(() => {
-        if (hidup && nomor === permintaan) setKoleksi([]);
+        if (hidup && nomor === permintaan) setGalatBacaKoleksi(true);
       });
     }
     muat();
     const berhenti = langgananRevisi(muat);
     return () => { hidup = false; berhenti(); };
-  }, [aktif]);
+  }, [aktif, ulangKoleksi]);
 
-  return { akunTersimpan, koleksi, galatDaftarAkun, cobaMuatDaftarAkun };
+  return { akunTersimpan, koleksi, galatDaftarAkun, cobaMuatDaftarAkun, galatBacaKoleksi, cobaMuatKoleksi: () => setUlangKoleksi((n) => n + 1) };
 }

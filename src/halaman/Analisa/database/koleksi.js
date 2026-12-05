@@ -127,19 +127,21 @@ export async function ambilSemuaKoleksi() {
     return Array.from(memoriKoleksi.values()).sort((a, b) => b.terakhirDisinkronkan - a.terakhirDisinkronkan);
   }
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     try {
       const tx = db.transaction([STORE_KOLEKSI], "readonly");
+      tx.onabort = () => reject(new Error("Gagal membaca koleksi"));
       const store = tx.objectStore(STORE_KOLEKSI);
       const req = store.getAll();
       req.onsuccess = () => {
-        const daftar = Array.isArray(req.result) ? req.result : [];
+        if (!Array.isArray(req.result)) { reject(new Error("Data koleksi tidak valid")); return; }
+        const daftar = req.result;
         daftar.sort((a, b) => (b.terakhirDisinkronkan || 0) - (a.terakhirDisinkronkan || 0));
         resolve(daftar);
       };
-      req.onerror = () => resolve([]);
-    } catch {
-      resolve([]);
+      req.onerror = () => reject(new Error("Gagal membaca koleksi"));
+    } catch (error) {
+      reject(error);
     }
   });
 }

@@ -462,6 +462,8 @@ function telusuriKursor(sumber, rentang, arah, pada) {
 function hitungCepat(sumber, rentang) {
   return new Promise((selesai) => {
     try {
+      const tx = sumber?.transaction;
+      if (tx) tx.onabort = () => selesai(null);
       const req = sumber.count(rentang);
       req.onsuccess = () => selesai(req.result || 0);
       req.onerror = () => selesai(null);

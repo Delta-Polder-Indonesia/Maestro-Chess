@@ -30,7 +30,7 @@ const cacheStatistikKoleksi = new Map();
  * sampai revisi berikutnya. Instalasi baru tidak pernah menyentuh teks PGN di sini.
  */
 export async function hitungStatistikKoleksiRingan(koleksiId) {
-  if (!koleksiId) return { jumlah: 0, pemain: 0, event: 0, ukuran: 0 };
+  if (!koleksiId) return { jumlah: 0, pemain: 0, event: 0, ukuran: 0, putihMenang: 0, hitamMenang: 0, seri: 0 };
   const tersimpan = cacheStatistikKoleksi.get(koleksiId);
   if (tersimpan && tersimpan.revisi === revisiBasis) {
     return {
@@ -38,15 +38,20 @@ export async function hitungStatistikKoleksiRingan(koleksiId) {
       pemain: tersimpan.pemain,
       event: tersimpan.event,
       ukuran: tersimpan.ukuran,
+      putihMenang: tersimpan.putihMenang,
+      hitamMenang: tersimpan.hitamMenang,
+      seri: tersimpan.seri,
     };
   }
 
+  const revisiAwal = revisiBasis;
   const hasil = await ambilDaftarPartai({
     koleksiId,
     limit: 0,
     sertakanPgn: false,
   });
-  const partai = hasil?.partai || [];
+  if (!hasil || hasil.galat) throw new Error("Gagal membaca partai untuk statistik");
+  const partai = hasil.partai;
 
   const pemain = new Set();
   const eventSet = new Set();
@@ -81,7 +86,8 @@ export async function hitungStatistikKoleksiRingan(koleksiId) {
       limit: 0,
       sertakanPgn: true,
     });
-    const semua = lengkap?.partai || [];
+    if (!lengkap || lengkap.galat) throw new Error("Gagal membaca partai warisan untuk statistik");
+    const semua = lengkap.partai;
     ukuran = 0;
     const eventPenuh = new Set();
     for (const p of semua) {
@@ -103,9 +109,9 @@ export async function hitungStatistikKoleksiRingan(koleksiId) {
     putihMenang,
     hitamMenang,
     seri,
-    revisi: revisiBasis,
+    revisi: revisiAwal,
   };
-  cacheStatistikKoleksi.set(koleksiId, statistik);
+  if (revisiBasis === revisiAwal) cacheStatistikKoleksi.set(koleksiId, statistik);
   return {
     jumlah: statistik.jumlah,
     pemain: statistik.pemain,
@@ -151,11 +157,11 @@ export async function hitungStatistikBasisData() {
     } catch {
       store = null;
     }
-    if (store) {
-      await telusuriKursor(store, null, "next", (kursor) => {
-        tally(kursor.value);
-      });
-    }
+    if (!store) throw new Error("Gagal membaca statistik basis data");
+    const berhasil = await telusuriKursor(store, null, "next", (kursor) => {
+      tally(kursor.value);
+    });
+    if (!berhasil) throw new Error("Gagal membaca statistik basis data");
   }
 
   const koleksi = await ambilSemuaKoleksi();

@@ -36,7 +36,7 @@ export default function LayarWawasan({ akunTab, aktif = true }) {
   const platform = akun?.platform === "lichessOrg" ? "lichessOrg" : "chessCom";
   const username = String(akun?.username || "").trim();
 
-  const { akunTersimpan, koleksi, galatDaftarAkun, cobaMuatDaftarAkun } = useAkunKoleksi(aktif);
+  const { akunTersimpan, koleksi, galatDaftarAkun, cobaMuatDaftarAkun, galatBacaKoleksi, cobaMuatKoleksi } = useAkunKoleksi(aktif);
   const [semuaPartai, setSemuaPartai] = useState([]);
   const [filterWaktu, setFilterWaktu] = useState("all");
   const [filterWarna, setFilterWarna] = useState("all");
@@ -230,6 +230,7 @@ export default function LayarWawasan({ akunTab, aktif = true }) {
       <div className="flex min-h-0 w-full flex-col gap-4 p-4">
         {/* Nama fitur menjadi label tab di bilah atas; tanpa kepala penjelasan. */}
         <h1 className="sr-only">{t("analisa.wawasan.judul")}</h1>
+        {galatBacaKoleksi ? <div role="alert" data-uji="baca-koleksi-wawasan-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed"><p>{t("analisa.basisData.bacaKoleksiGagal")}</p><button type="button" className="mt-2 border border-current px-2 py-1" onClick={cobaMuatKoleksi}>{t("analisa.akun.cobaBacaLagi")}</button></div> : null}
         {galatDaftarAkun ? <div role="alert" data-uji="daftar-akun-wawasan-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed"><p>{t("analisa.akun.bacaDaftarGagal")}</p><button type="button" className="mt-2 border border-current px-2 py-1" onClick={cobaMuatDaftarAkun}>{t("analisa.akun.cobaBacaLagi")}</button></div> : null}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" data-uji="wawasan-baris-akun">

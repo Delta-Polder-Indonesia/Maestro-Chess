@@ -457,6 +457,80 @@ test("active account options refresh on database revisions and ignore stale read
   assert.equal(pendengar.size, 0);
 });
 
+test("collection hook retains prior data on rejection and retry recovers", async () => {
+  let gagal = false;
+  let koleksi = [{ username: "Alice" }];
+  const pendengar = new Set();
+  const useAkunKoleksi = kompilasi("../src/halaman/Analisa/akun/useAkunKoleksi.js", {
+    "../basisData.js": {
+      ambilSemuaKoleksi: async () => { if (gagal) throw new Error("read failure"); return koleksi; },
+      langgananRevisi: (callback) => { pendengar.add(callback); return () => pendengar.delete(callback); },
+    },
+    "./daftarAkun.js": { cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [] }) },
+  }, "useAkunKoleksi");
+  function Panel() { return React.createElement("div", { "data-uji": "hook-galat", ...useAkunKoleksi(true) }); }
+  let renderer;
+  await act(async () => { renderer = TestRenderer.create(React.createElement(Panel)); await flush(); });
+  const nilai = () => renderer.root.findByProps({ "data-uji": "hook-galat" }).props;
+  gagal = true;
+  await act(async () => { for (const cb of pendengar) cb(); await flush(); });
+  assert.equal(nilai().galatBacaKoleksi, true);
+  assert.deepEqual(nilai().koleksi, [{ username: "Alice" }]);
+  gagal = false;
+  koleksi = [{ username: "Bob" }];
+  await act(async () => { nilai().cobaMuatKoleksi(); await flush(); });
+  assert.equal(nilai().galatBacaKoleksi, false);
+  assert.deepEqual(nilai().koleksi, [{ username: "Bob" }]);
+  act(() => renderer.unmount());
+});
+
+test("database retains metadata when collection or statistics reading fails and retries", async (tes) => {
+  lingkungan(tes);
+  let revisi = 0;
+  let gagal = "";
+  const pendengar = new Set();
+  const Database = kompilasi("../src/halaman/Database/Database.jsx", {
+    "../Analisa/komponen/nav/PanelLayar.jsx": { default: wrapper },
+    "../svg/database.jsx": { default: kosong },
+    "../Analisa/komponen/svg/back.jsx": { default: kosong },
+    "../../components/ui/alert.jsx": { Alert: wrapper, Alertjudul: wrapper },
+    "../../components/ui/tooltip.jsx": { TooltipLabel: wrapper },
+    "../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
+    "../Analisa/basisData.js": {
+      bacaRevisiBasis: () => revisi,
+      langgananRevisi: (cb) => { pendengar.add(cb); return () => pendengar.delete(cb); },
+      ambilSemuaKoleksi: async () => { if (gagal === "koleksi") throw new Error("read"); return [{ id: "akun:alice", label: "Alice" }]; },
+      hitungStatistikBasisData: async () => ({ totalPartai: revisi + 1 }),
+      hitungStatistikKoleksiRingan: async () => { if (gagal === "statistik") throw new Error("read"); return { jumlah: revisi + 1 }; },
+      ambilDaftarPartai: async () => ({ partai: [], total: 0 }), pastikanKoleksi: async () => null,
+    },
+    "../Analisa/akun/daftarAkun.js": { cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [] }) },
+    "./komponen/formatDatabase.js": { BARIS_PER_HALAMAN: 20 },
+    "./komponen/toolbarTabel.jsx": { default: kosong },
+    "./komponen/kolomKoleksi.jsx": { default: (props) => React.createElement("div", { "data-uji": "metadata-test", ...props }) },
+    "./komponen/panelRingkasanDatabase.jsx": { default: kosong },
+    "./komponen/panelTabelData.jsx": { default: kosong },
+    "./komponen/dialogDatabase.jsx": { default: kosong },
+  });
+  let renderer;
+  await act(async () => { renderer = TestRenderer.create(React.createElement(Database, { aktif: true, onTutup() {}, onAnalisa() {}, onBukaAkun() {} })); await flush(); });
+  const data = () => renderer.root.findByProps({ "data-uji": "metadata-test" }).props;
+  assert.equal(data().statMap["akun:alice"].jumlah, 1);
+  for (const jenis of ["koleksi", "statistik"]) {
+    const lama = data().statMap["akun:alice"].jumlah;
+    gagal = jenis; revisi++;
+    await act(async () => { for (const cb of pendengar) cb(); await flush(); });
+    assert.equal(renderer.root.findAllByProps({ "data-uji": "metadata-database-gagal" }).length, 1);
+    assert.equal(data().koleksiList[0].label, "Alice");
+    assert.equal(data().statMap["akun:alice"].jumlah, lama);
+    gagal = "";
+    await act(async () => { renderer.root.findByProps({ "data-uji": "metadata-database-gagal" }).findByType("button").props.onClick(); await flush(); });
+    assert.equal(renderer.root.findAllByProps({ "data-uji": "metadata-database-gagal" }).length, 0);
+    assert.equal(data().statMap["akun:alice"].jumlah, revisi + 1);
+  }
+  act(() => renderer.unmount());
+});
+
 test("insights reload shared games on activation and revisions while retaining filters", async (tes) => {
   lingkungan(tes);
   const AnalyzeContext = React.createContext(null);
