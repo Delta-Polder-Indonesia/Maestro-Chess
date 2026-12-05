@@ -9,7 +9,7 @@ import {
   STORE_PARTAI,
   STORE_KOLEKSI,
   memoriPartai,
-  bukaDB,
+  bukaDBMutasi,
   simpanFallbackKeStorage,
   hapusSeluruhFallback,
   indexedDBGagalDibuka,
@@ -31,8 +31,10 @@ import { denganKunciAkun } from "../akun/koordinasiAkun.js";
  * `{diubah: 0, nama: ""}`; nol dengan nama tujuan berarti tidak ada yang cocok.
  * Pada fallback, perubahan hanya dilaporkan setelah snapshot tersimpan.
  */
-export async function gabungkanPemain(koleksiId, namaAsliRaw, namaTujuanRaw, { terkunci = false } = {}) {
-  if (!terkunci) return denganKunciAkun(() => gabungkanPemain(koleksiId, namaAsliRaw, namaTujuanRaw, { terkunci: true }));
+export async function gabungkanPemain(koleksiId, namaAsliRaw, namaTujuanRaw) {
+  return denganKunciAkun(() => gabungkanPemainTerkunci(koleksiId, namaAsliRaw, namaTujuanRaw));
+}
+async function gabungkanPemainTerkunci(koleksiId, namaAsliRaw, namaTujuanRaw) {
   const asli = String(namaAsliRaw || "").trim();
   const tujuan = String(namaTujuanRaw || "").trim();
   if (!koleksiId || !asli || !tujuan) return { diubah: 0, nama: "" };
@@ -55,7 +57,8 @@ export async function gabungkanPemain(koleksiId, namaAsliRaw, namaTujuanRaw, { t
   const selaraskanPgn = (pgn) => gantiTag(gantiTag(pgn, "White"), "Black");
 
   let diubah = 0;
-  const db = await bukaDB({ terkunci: true });
+  const { db, siap } = await bukaDBMutasi();
+  if (!siap) return { diubah: 0, nama: "" };
 
   /* --- Cadangan memori --- */
   if (!db) {
@@ -118,9 +121,12 @@ export async function gabungkanPemain(koleksiId, namaAsliRaw, namaTujuanRaw, { t
 /**
  * Kosongkan seluruh basis data (semua partai & koleksi).
  */
-export async function bersihkanBasisData({ terkunci = false } = {}) {
-  if (!terkunci) return denganKunciAkun(() => bersihkanBasisData({ terkunci: true }));
-  const db = await bukaDB({ terkunci: true });
+export async function bersihkanBasisData() {
+  return denganKunciAkun(bersihkanBasisDataTerkunci);
+}
+async function bersihkanBasisDataTerkunci() {
+  const { db, siap } = await bukaDBMutasi();
+  if (!siap) return false;
   if (!db) {
     if (indexedDBGagalDibuka()) return false;
     const bersih = hapusSeluruhFallback();

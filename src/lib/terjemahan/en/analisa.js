@@ -234,6 +234,8 @@ export const analisa = {
       pembukaanLain: "Other",
     },
     basisData: {
+      pemulihanTertunda: 'Backup recovery is incomplete. Database changes are paused. If an account deletion is pending, complete it on the Accounts page.',
+      cobaPemulihan: 'Retry recovery',
       judul: "Game Database",
       semuaKoleksi: "All Collections",
       semuaPlatform: "All Platforms",

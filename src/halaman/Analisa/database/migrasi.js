@@ -14,7 +14,9 @@
  * perubahan perilaku, nama store, versi basis, maupun bentuk data.
  */
 
-import { bacaGenerasiAkun, denganKunciAkun, kunciLintasTabTersedia, langgananPenghapusanAkun, penandaMilikAkun } from "../akun/koordinasiAkun.js";
+import { bacaGenerasiAkun, bacaHapusTertunda, denganKunciAkun, kunciLintasTabTersedia, langgananPenghapusanAkun, penandaMilikAkun } from "../akun/koordinasiAkun.js";
+import { bacaPenandaPemulihan, mulaiPenandaPemulihan, hapusPenandaPemulihan } from "./penandaPemulihan.js";
+import { naikkanRevisi } from "./revisiBasis.js";
 import { perbaikiTanggalImpor } from "./tanggalPgn.js";
 
 const NAMA_DB = "maestro_chess_database_v1";
@@ -36,6 +38,25 @@ const AWALAN_STORAGE = "maestro-analisa-db-";
 const memoriPartai = new Map();
 const memoriKoleksi = new Map();
 let masalahIndexedDB = false;
+let pemulihanTertunda = false;
+const pendengarPemulihan = new Set();
+function setPemulihanTertunda(nilai) {
+  if (pemulihanTertunda === nilai) return;
+  pemulihanTertunda = nilai;
+  for (const cb of pendengarPemulihan) { try { cb(); } catch { /* pendengar tidak mengubah hasil */ } }
+}
+export function statusPemulihan() {
+  try {
+    if (typeof window === "undefined" && typeof localStorage === "undefined") return pemulihanTertunda ? "tertunda" : "siap";
+    return pemulihanTertunda || bacaPenandaPemulihan() !== "bersih" ? "tertunda" : "siap";
+  } catch { return "tertunda"; }
+}
+export function langgananPemulihan(cb) {
+  pendengarPemulihan.add(cb);
+  const storage = () => cb();
+  if (typeof window !== "undefined") window.addEventListener?.("storage", storage);
+  return () => { pendengarPemulihan.delete(cb); if (typeof window !== "undefined") window.removeEventListener?.("storage", storage); };
+}
 
 function punyaIndexedDB() {
   try {
@@ -163,6 +184,7 @@ langgananPenghapusanAkun((status, penanda, versi) => {
 /** Simpan seluruh cadangan atau tidak sama sekali; tidak ada pemotongan 100 partai.
  * Pemanggil memegang lock yang sama dengan penghapusan dan pemulihan. */
 function simpanFallbackKeStorage({ ubahAtomik } = {}) {
+  if (statusPemulihan() !== "siap") return false;
   let batalkan = null;
   // Tandai juga data yang hanya berada di memori saat storage tidak dapat
   // dibaca, supaya tidak dipulihkan setelah generasi akun berubah.
@@ -256,29 +278,41 @@ function hapusSeluruhFallback() {
  * Jangan menimpa baris IndexedDB yang lebih baru. Snapshot dihapus hanya
  * setelah transaksi selesai dan hanya bila tidak diubah tab lain selama itu.
  */
-function pulihkanFallbackKeIndexedDB(db, { fallbackTerbaca }) {
+function pulihkanFallbackKeIndexedDB(db, { fallbackTerbaca, sebelumSinkron }) {
   const dapatDipulihkan = (id) => {
     const keadaan = keadaanKoleksi(id);
-    return !keadaan.tersedia || keadaan.status === "aktif";
+    return keadaan.tersedia && keadaan.status === "aktif";
   };
+  const identitas = new Set([...memoriKoleksi.keys(), ...[...memoriPartai.values()].map((p) => p.koleksiId)]);
+  if ([...identitas].some((id) => !keadaanKoleksi(id).tersedia)) return Promise.resolve(false);
   const partai = [...memoriPartai.values()].filter((p) => dapatDipulihkan(p.koleksiId));
   const koleksi = new Map([...memoriKoleksi].filter(([id]) => dapatDipulihkan(id)));
   const adaDitahan = partai.length !== memoriPartai.size || koleksi.size !== memoriKoleksi.size;
-  if (!partai.length && !koleksi.size) return Promise.resolve(true);
+  let storage;
+  let sebelum;
+  const kunci = [KUNCI_SNAPSHOT, KUNCI_KOLEKSI_LAMA, KUNCI_PARTAI_LAMA];
+  try {
+    if (!fallbackTerbaca || typeof localStorage === "undefined") return Promise.resolve(false);
+    storage = localStorage;
+    sebelum = kunci.map((k) => storage.getItem(k));
+    if (!sebelumSinkron || !sebelum.every((nilai, i) => nilai === sebelumSinkron[i])) return Promise.resolve(false);
+    if (!partai.length && !koleksi.size && !adaDitahan && sebelum.every((x) => x === null)) {
+      if (bacaPenandaPemulihan() === "bersih") return Promise.resolve(true);
+      if (typeof window !== "undefined" && typeof document !== "undefined" && !kunciLintasTabTersedia()) return Promise.resolve(false);
+      const bersih = hapusPenandaPemulihan();
+      if (bersih) naikkanRevisi();
+      return Promise.resolve(bersih);
+    }
+    if (typeof window !== "undefined" && typeof document !== "undefined" && !kunciLintasTabTersedia()) return Promise.resolve(false);
+    // Marker harus bertahan sebelum transaksi pertama, termasuk saat ada akun tertahan.
+    if (!mulaiPenandaPemulihan()) return Promise.resolve(false);
+  } catch { return Promise.resolve(false); }
+  if (!partai.length && !koleksi.size && adaDitahan) return Promise.resolve(false);
   for (const p of partai) {
     if (p.koleksiId && !koleksi.has(p.koleksiId)) {
       koleksi.set(p.koleksiId, { id: p.koleksiId, platform: p.platform, username: p.username, label: p.username || p.koleksiId });
     }
   }
-
-  let storage;
-  let sebelum;
-  try {
-    if (typeof localStorage !== "undefined") {
-      storage = localStorage;
-      sebelum = [KUNCI_SNAPSHOT, KUNCI_KOLEKSI_LAMA, KUNCI_PARTAI_LAMA].map((k) => storage.getItem(k));
-    }
-  } catch { /* data di memori masih bisa dipindahkan */ }
 
   return new Promise((resolve) => {
     let tx;
@@ -288,30 +322,29 @@ function pulihkanFallbackKeIndexedDB(db, { fallbackTerbaca }) {
       selesai = true;
       resolve(ok);
     };
-    const gagal = () => { try { tx?.abort(); } catch { /* sudah batal */ } akhiri(false); };
+    const gagal = () => {
+      if (!tx) { akhiri(false); return; }
+      try { tx.abort(); } catch { akhiri(false); }
+    };
     try {
       tx = db.transaction([STORE_PARTAI, STORE_KOLEKSI], "readwrite");
+      tx.onerror = () => { /* tunggu abort sebelum melepas lock */ };
+      tx.onabort = () => akhiri(false);
       const sPartai = tx.objectStore(STORE_PARTAI);
       const sKoleksi = tx.objectStore(STORE_KOLEKSI);
-      tx.onerror = () => akhiri(false);
-      tx.onabort = () => akhiri(false);
       tx.oncomplete = () => {
         try {
-          const kunci = [KUNCI_SNAPSHOT, KUNCI_KOLEKSI_LAMA, KUNCI_PARTAI_LAMA];
-          if (fallbackTerbaca && !adaDitahan && storage && sebelum && kunci.every((k, i) => storage.getItem(k) === sebelum[i])) {
-            // Cadangan kanonis dihapus paling akhir, agar kunci lama tidak
-            // bangkit kembali bila penghapusan salah satu kunci gagal.
-            storage.removeItem(KUNCI_KOLEKSI_LAMA);
-            storage.removeItem(KUNCI_PARTAI_LAMA);
-            storage.removeItem(KUNCI_SNAPSHOT);
-            memoriPartai.clear();
-            memoriKoleksi.clear();
-            dasarPartai.clear();
-            dasarKoleksi.clear();
-            generasiMemori.clear();
-          }
-        } catch { /* data di IndexedDB sudah aman; cadangan tetap ada */ }
-        akhiri(true);
+          if (adaDitahan || !kunci.every((k, i) => storage.getItem(k) === sebelum[i])) { akhiri("tertundaSetelahKomit"); return; }
+          storage.removeItem(KUNCI_KOLEKSI_LAMA);
+          storage.removeItem(KUNCI_PARTAI_LAMA);
+          storage.removeItem(KUNCI_SNAPSHOT);
+          // Jangan hilangkan penanda bila penyimpanan tidak benar-benar bersih.
+          if (!kunci.every((k) => storage.getItem(k) === null)) { akhiri("tertundaSetelahKomit"); return; }
+          memoriPartai.clear(); memoriKoleksi.clear(); dasarPartai.clear(); dasarKoleksi.clear(); generasiMemori.clear();
+          const bersih = hapusPenandaPemulihan();
+          if (bersih) naikkanRevisi();
+          akhiri(bersih ? true : "tertundaSetelahKomit");
+        } catch { akhiri("tertundaSetelahKomit"); }
       };
 
       function perbaruiKoleksi() {
@@ -444,18 +477,90 @@ function bukaKoneksi() {
 /** Buka database dan pulihkan cadangan dalam lock yang sama dengan tulisan. */
 async function bukaDB({ terkunci = false } = {}) {
   if (!terkunci) return denganKunciAkun(() => bukaDB({ terkunci: true }));
+  let sebelumSinkron = null;
+  try {
+    if (typeof localStorage !== "undefined") sebelumSinkron = [KUNCI_SNAPSHOT, KUNCI_KOLEKSI_LAMA, KUNCI_PARTAI_LAMA].map((k) => localStorage.getItem(k));
+  } catch { /* status tertunda, jangan pulihkan data yang tidak dapat dibandingkan */ }
   const fallbackTerbaca = sinkronkanFallback();
-  if (!punyaIndexedDB()) return null;
-  const db = await bukaKoneksi();
-  if (!db) return null;
-  if (!(await pulihkanFallbackKeIndexedDB(db, { fallbackTerbaca }))) {
-    masalahIndexedDB = true;
-    try { db.close(); } catch { /* abaikan */ }
-    if (koneksiDB === db) koneksiDB = null;
+  const penanda = bacaPenandaPemulihan();
+  if (!punyaIndexedDB()) {
+    setPemulihanTertunda(pemulihanTertunda || (typeof window !== "undefined" && (penanda !== "bersih" || !fallbackTerbaca)));
     return null;
   }
+  const db = await bukaKoneksi();
+  if (!db) { setPemulihanTertunda(pemulihanTertunda || penanda !== "bersih" || !fallbackTerbaca); return null; }
   masalahIndexedDB = false;
-  return db;
+  const pulih = await pulihkanFallbackKeIndexedDB(db, { fallbackTerbaca, sebelumSinkron });
+  setPemulihanTertunda(pulih !== true);
+  // Setelah commit, koneksi dapat dipakai membaca; kegagalan transaksi tetap
+  // mempertahankan kontrak baca fallback. Keduanya tidak mengizinkan mutasi.
+  return pulih === false ? null : db;
+}
+
+/** Pemanggil wajib memegang lock. Null berarti fallback hanya bila siap. */
+async function bukaDBMutasi() {
+  const db = await bukaDB({ terkunci: true });
+  return { db, siap: statusPemulihan() === "siap" };
+}
+/** Khusus jurnal, dipanggil dengan lock: tidak memberikan koneksi ke pemanggil. */
+async function hapusKoleksiJurnal(platform, username) {
+  const plat = String(platform || "").trim();
+  const nama = String(username || "").trim().toLowerCase();
+  const jurnal = bacaHapusTertunda();
+  if (!plat || !nama || !jurnal.berhasil || !jurnal.daftar.some((a) => a.platform === plat && a.username.trim().toLowerCase() === nama)) return false;
+  const generasi = bacaGenerasiAkun(plat, nama);
+  if (!generasi.tersedia || generasi.status !== "menghapus" || !sinkronkanFallback()) return false;
+  const db = await bukaDB({ terkunci: true }) || (punyaIndexedDB() ? await bukaKoneksi() : null);
+  if (!db && (statusPemulihan() !== "siap" || indexedDBGagalDibuka())) return false;
+  const id = `${plat}:${nama}`;
+  if (!db) {
+    const bersih = hapusFallbackKoleksi(id);
+    if (bersih) naikkanRevisi();
+    return bersih;
+  }
+  return new Promise((resolve) => {
+    let tx;
+    try {
+      tx = db.transaction([STORE_PARTAI, STORE_KOLEKSI], "readwrite");
+      tx.onabort = () => resolve(false);
+      tx.onerror = () => { /* tunggu abort */ };
+      tx.objectStore(STORE_KOLEKSI).delete(id);
+      const req = tx.objectStore(STORE_PARTAI).openCursor();
+      req.onsuccess = () => {
+        try {
+          const cursor = req.result;
+          if (!cursor) return;
+          if (cursor.value?.koleksiId === id) cursor.delete();
+          cursor.continue();
+        } catch { try { tx.abort(); } catch { /* sudah batal */ } }
+      };
+      req.onerror = () => { try { tx.abort(); } catch { /* sudah batal */ } };
+      tx.oncomplete = () => { const bersih = hapusFallbackKoleksi(id); naikkanRevisi(); resolve(bersih); };
+    } catch {
+      if (!tx) resolve(false);
+      else { try { tx.abort(); } catch { resolve(false); } }
+    }
+  });
+}
+/** Jalankan langkah jurnal dan pembersihan akun dengan satu lock yang sama. */
+export async function denganJurnalPenghapusan(platform, username, aksi) {
+  return denganKunciAkun(async () => {
+    let aktif = true;
+    let berjalan = null;
+    const hapus = () => {
+      if (!aktif) return Promise.resolve(false);
+      if (!berjalan) berjalan = hapusKoleksiJurnal(platform, username);
+      return berjalan;
+    };
+    try { return await aksi(hapus); }
+    finally {
+      aktif = false;
+      if (berjalan) await berjalan;
+    }
+  }, { wajib: true });
+}
+export async function cobaPemulihan() {
+  return denganKunciAkun(async () => { await bukaDB({ terkunci: true }); return statusPemulihan(); });
 }
 
 /** Buat ID deterministik untuk satu partai agar tidak terjadi duplikasi. */
@@ -476,4 +581,5 @@ export {
   hapusSeluruhFallback,
   indexedDBGagalDibuka,
   bukaDB,
+  bukaDBMutasi,
 };

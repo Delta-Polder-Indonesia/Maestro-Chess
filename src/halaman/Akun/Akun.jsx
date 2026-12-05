@@ -4,11 +4,12 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { useI18n } from "../../lib/i18n.jsx";
 import PanelLayar from "../Analisa/komponen/nav/PanelLayar.jsx";
+import StatusPemulihan from "../Analisa/database/StatusPemulihan.jsx";
 import DaftarAkun from "./komponen/DaftarAkun.jsx";
 import PanelTarikPartai from "./komponen/PanelTarikPartai.jsx";
 import { cobaBacaDaftarAkun, cobaTambahKeDaftar, hapusDariDaftar } from "../Analisa/akun/daftarAkun.js";
-import { bacaRevisiBasis, hapusKoleksi, langgananRevisi, pastikanKoleksi } from "../Analisa/basisData.js";
-import { bukaDB } from "../Analisa/database/migrasi.js";
+import { bacaRevisiBasis, langgananRevisi, pastikanKoleksi } from "../Analisa/basisData.js";
+import { bukaDBMutasi, denganJurnalPenghapusan } from "../Analisa/database/migrasi.js";
 import { AnalyzeContext } from "../../modul/sesi/analisa.js";
 import { ErrorsContext, pushPageWarning } from "../../modul/sesi/galat.js";
 import { bersihkanCacheAntiCheat } from "../Analisa/akun/antiCheatRiwayat.js";
@@ -145,8 +146,9 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
 
   async function simpanAkun(platform, nama, mode = "tambah") {
     if (hapusBerjalanRef.current) return false;
-    const hasil = await denganKunciAkun(() => {
+    const hasil = await denganKunciAkun(async () => {
       if (hapusBerjalanRef.current) return null;
+      if (mode === "tambah" && !(await bukaDBMutasi()).siap) return null;
       if (mode === "sinkron" && !akunSedangDipilih(platform, nama)) return null;
       if (mode !== "tambah" && akunSedangDihapus(platform, nama)) return null;
       if (!cobaBacaDaftarAkun().berhasil) return { status: "gagalBaca" };
@@ -200,8 +202,7 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
     const dipilih = akunSedangDipilih(platform, nama);
     if (dipilih) kendaliTarikRef.current?.abort();
     try {
-      const koleksiId = `${platform}:${String(nama || "").trim().toLowerCase()}`;
-      const hasil = await denganKunciAkun(async () => {
+      const hasil = await denganJurnalPenghapusan(platform, nama, async (hapusKoleksiJurnal) => {
         // Retry usang tidak boleh menghapus akun yang sudah ditambahkan kembali.
         if (ulangTertunda) {
           const jurnal = bacaHapusTertunda();
@@ -211,15 +212,14 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
         // Jurnal mendahului setiap langkah destruktif dan disimpan sampai
         // seluruh langkah selesai, termasuk penanda dan pembersihan jurnal.
         if (!catatHapusTertunda(platform, nama)) return null;
-        const db = await bukaDB({ terkunci: true });
         const penanda = tandaiPenghapusanAkun(platform, nama);
         if (!penanda) return null;
-        if (!(await hapusKoleksi(koleksiId, { terkunci: true, dbTerbuka: db })) || !bersihkanCacheAntiCheat()) return null;
+        if (!(await hapusKoleksiJurnal()) || !bersihkanCacheAntiCheat()) return null;
         const hasilDaftar = hapusDariDaftar(platform, nama);
         if (!hasilDaftar.tersimpan || !penanda.selesai(true)) return null;
         if (!hapusCatatanTertunda(platform, nama)) return null;
         return hasilDaftar;
-      }, { wajib: true });
+      });
       if (!hasil) {
         setTargetHapusGagal({ platform, username: nama, ulangTertunda });
         laporHapusGagal();
@@ -261,6 +261,7 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
 
   return (
     <PanelLayar kelasKonten="pt-3 pl-3 pr-0 pb-4 sm:pt-4 sm:pl-5 sm:pr-0 sm:pb-5">
+      <StatusPemulihan />
       <h1 className="sr-only">{t("analisa.nav.akun")}</h1>
       {galatDaftar ? <div role="alert" data-uji="daftar-akun-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed"><p>{t("analisa.akun.bacaDaftarGagal")}</p><button type="button" className="mt-2 border border-current px-2 py-1" onClick={() => terapkanBacaanDaftar(cobaBacaDaftarAkun())}>{t("analisa.akun.cobaBacaLagi")}</button></div> : null}
       {tambahTertunda ? <div role="alert" data-uji="daftar-akun-tulis-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed"><p>{t("analisa.akun.tulisDaftarGagal")}</p><button type="button" disabled={sedangHapus} className="mt-2 border border-current px-2 py-1" onClick={() => void simpanAkun(tambahTertunda.platform, tambahTertunda.nama, tambahTertunda.mode)}>{t("analisa.akun.cobaSimpanLagi")}</button></div> : null}

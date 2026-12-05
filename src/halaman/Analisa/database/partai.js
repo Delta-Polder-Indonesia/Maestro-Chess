@@ -20,6 +20,7 @@ import {
   memoriPartai,
   memoriKoleksi,
   bukaDB,
+  bukaDBMutasi,
   simpanFallbackKeStorage,
 } from "./migrasi.js";
 import { naikkanRevisi } from "./revisiBasis.js";
@@ -158,7 +159,8 @@ async function simpanBanyakPartaiInti(daftarPartai, { platform, username, signal
     .map((p) => [p.id, p])).values()];
   if (daftarNormal.length === 0) return { tersimpan: 0, total: 0, sementara: 0, media: "tidak-ada" };
 
-  const db = await bukaDB({ terkunci: true });
+  const { db, siap } = await bukaDBMutasi();
+  if (!siap) throw new Error("Pemulihan snapshot tertunda");
   // Akun mungkin dihapus ketika IndexedDB sedang dibuka.
   periksaSinyalAkun(signal);
   pastikanTidakDibatalkan(signal);
@@ -652,10 +654,13 @@ export async function ambilPartai(id) {
 /**
  * Hapus 1 partai dari basis data.
  */
-export async function hapusPartai(id, { terkunci = false } = {}) {
+export async function hapusPartai(id) {
   if (!id) return false;
-  if (!terkunci) return denganKunciAkun(() => hapusPartai(id, { terkunci: true }));
-  const db = await bukaDB({ terkunci: true });
+  return denganKunciAkun(() => hapusPartaiTerkunci(id));
+}
+async function hapusPartaiTerkunci(id) {
+  const { db, siap } = await bukaDBMutasi();
+  if (!siap) return false;
   if (!db) {
     const partai = memoriPartai.get(id);
     if (partai) {

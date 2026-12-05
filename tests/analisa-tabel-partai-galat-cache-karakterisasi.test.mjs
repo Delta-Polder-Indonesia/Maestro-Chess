@@ -26,6 +26,7 @@ function kompilasiDatabase(dependencies, path = "../src/halaman/Database/Databas
   const modul = { exports: {} };
   runInThisContext(`(function(require, module, exports) {\n${compiled}\n})`)((id) => {
     if (["react", "react/jsx-runtime", "lucide-react"].includes(id)) return require(id);
+    if (id === "../Analisa/database/StatusPemulihan.jsx") return { default: () => null };
     if (id in dependencies) return dependencies[id];
     throw new Error(`Unexpected dependency: ${id}`);
   }, modul, modul.exports);

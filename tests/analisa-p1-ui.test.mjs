@@ -27,6 +27,7 @@ function kompilasi(path, dependencies) {
   const result = { exports: {} };
   runInThisContext(`(function (require, module, exports) {\n${compiled}\n})`)((id) => {
     if (["react", "react/jsx-runtime", "lucide-react"].includes(id)) return require(id);
+    if (id === "../Analisa/database/StatusPemulihan.jsx") return { default: () => null };
     if (id in dependencies) return dependencies[id];
     throw new Error(`Unexpected dependency: ${id}`);
   }, result, result.exports);
@@ -60,7 +61,7 @@ test("account deletion waits for each step; failures retain the account and warn
         return { tersimpan: true, daftar: [...daftar] };
       },
     },
-    "../Analisa/database/migrasi.js": { bukaDB: async () => null },
+    "../Analisa/database/migrasi.js": { bukaDBMutasi: async () => ({ siap: true }), denganJurnalPenghapusan: (_p, _n, fn) => fn(() => new Promise((resolve) => { resolveHapus = resolve; })) },
     "../Analisa/basisData.js": {
       bacaRevisiBasis: () => 0, langgananRevisi: () => () => {}, pastikanKoleksi: async () => null,
       hapusKoleksi: () => new Promise((resolve) => { resolveHapus = resolve; }),
@@ -173,7 +174,7 @@ test("deleting the last account in another tab keeps the account screen open", a
     "./komponen/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "account-list", ...props }) },
     "./komponen/PanelTarikPartai.jsx": { default: kosong },
     "../Analisa/akun/daftarAkun.js": { bacaDaftarAkun: () => [...daftar], cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [...daftar] }), tambahKeDaftar: () => [...daftar], cobaTambahKeDaftar: () => ({ status: "berhasil", daftar: [...daftar] }), hapusDariDaftar: () => ({ tersimpan: true, daftar: [] }) },
-    "../Analisa/database/migrasi.js": { bukaDB: async () => null },
+    "../Analisa/database/migrasi.js": { bukaDBMutasi: async () => ({ siap: true }), denganJurnalPenghapusan: (_p, _n, fn) => fn(async () => true) },
     "../Analisa/basisData.js": {
       bacaRevisiBasis: () => 0, langgananRevisi: () => () => {}, pastikanKoleksi: async () => null,
       hapusKoleksi: async () => true,
@@ -428,7 +429,7 @@ test("account collection failures surface for sync, selection and add; successfu
       },
       hapusDariDaftar: () => ({ tersimpan: false, daftar: [] }),
     },
-    "../Analisa/database/migrasi.js": { bukaDB: async () => null },
+    "../Analisa/database/migrasi.js": { bukaDBMutasi: async () => ({ siap: true }), denganJurnalPenghapusan: (_p, _n, fn) => fn(async () => true) },
     "../Analisa/basisData.js": {
       bacaRevisiBasis: () => 0, langgananRevisi: () => () => {}, hapusKoleksi: async () => false,
       pastikanKoleksi: async ({ username }) => {

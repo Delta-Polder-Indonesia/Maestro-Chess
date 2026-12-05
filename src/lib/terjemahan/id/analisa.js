@@ -235,6 +235,8 @@ export const analisa = {
       pembukaanLain: "Lainnya",
     },
     basisData: {
+      pemulihanTertunda: 'Pemulihan cadangan belum selesai. Perubahan basis data ditahan. Jika ada penghapusan akun tertunda, selesaikan di halaman Akun.',
+      cobaPemulihan: 'Coba pemulihan lagi',
       judul: "Basis Data Permainan",
       semuaKoleksi: "Semua Koleksi",
       semuaPlatform: "Semua Platform",

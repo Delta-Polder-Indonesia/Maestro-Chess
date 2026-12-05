@@ -51,6 +51,7 @@ function kompilasi(path, dependencies) {
   const modul = { exports: {} };
   runInThisContext(`(function(require, module, exports) {\n${compiled}\n})`)((id) => {
     if (["react", "react/jsx-runtime"].includes(id)) return require(id);
+    if (id === "../Analisa/database/StatusPemulihan.jsx") return { default: () => null };
     if (id in dependencies) return dependencies[id];
     throw new Error(`Unexpected dependency: ${id}`);
   }, modul, modul.exports);
@@ -105,7 +106,7 @@ test("account screen retains selection and list on failed write, and retry persi
     "./komponen/DaftarAkun.jsx": { default: Daftar },
     "./komponen/PanelTarikPartai.jsx": { default: (props) => React.createElement("div", { "data-uji": "tarik-tiruan", ...props }) },
     "../Analisa/akun/daftarAkun.js": daftarAkun,
-    "../Analisa/database/migrasi.js": { bukaDB: async () => null },
+    "../Analisa/database/migrasi.js": { bukaDBMutasi: async () => ({ siap: true }) },
     "../Analisa/basisData.js": {
       bacaRevisiBasis: () => 0, langgananRevisi: () => () => {},
       pastikanKoleksi: async (akun) => { koleksi.push(akun); return akun; },

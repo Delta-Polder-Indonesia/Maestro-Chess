@@ -10,6 +10,7 @@ import {
   STORE_KOLEKSI,
   memoriKoleksi,
   bukaDB,
+  bukaDBMutasi,
   simpanFallbackKeStorage,
   hapusFallbackKoleksi,
   indexedDBGagalDibuka,
@@ -46,7 +47,8 @@ async function pastikanKoleksiTerkunci(plat, user, operasi) {
     ? `${user} ${plat === "chessCom" ? "Chess.com" : plat === "lichessOrg" ? "Lichess.org" : plat}`
     : plat;
 
-  const db = await bukaDB({ terkunci: true });
+  const { db, siap } = await bukaDBMutasi();
+  if (!siap) return null;
   operasi.periksa();
   if (operasi.signal.aborted || akunSedangDihapus(plat, user)) return null;
   if (!db) {
@@ -149,10 +151,17 @@ export async function ambilSemuaKoleksi() {
 /**
  * Hapus seluruh partai dalam satu koleksi akun.
  */
-export async function hapusKoleksi(koleksiId, { terkunci = false, dbTerbuka } = {}) {
+export async function hapusKoleksi(koleksiId) {
   if (!koleksiId) return false;
-  if (!terkunci) return denganKunciAkun(() => hapusKoleksi(koleksiId, { terkunci: true }));
-  const db = dbTerbuka !== undefined ? dbTerbuka : await bukaDB({ terkunci: true });
+  return denganKunciAkun(() => hapusKoleksiTerkunci(koleksiId));
+}
+async function hapusKoleksiTerkunci(koleksiId) {
+  const { db, siap } = await bukaDBMutasi();
+  if (!siap) return false;
+  return hapusKoleksiDenganDB(koleksiId, db);
+}
+
+async function hapusKoleksiDenganDB(koleksiId, db) {
   if (!db) {
     // Bila IndexedDB ada tetapi gagal dibuka, mungkin masih ada partai di
     // sana; tidak aman mengaku semuanya terhapus hanya dari cadangan.

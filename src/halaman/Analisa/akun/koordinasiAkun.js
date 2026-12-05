@@ -1,4 +1,5 @@
 /** Koordinasi pekerjaan akun di tab area kerja dan tab peramban satu origin. */
+import { bacaPenandaPemulihan } from "../database/penandaPemulihan.js";
 import { hashPgn } from "../../../lib/pgnRingan.js";
 import { pastikanTidakDibatalkan } from "../../../lib/pembatalan.js";
 
@@ -248,7 +249,7 @@ export function tandaiPenghapusanAkun(platform, username) {
  * Pemanggil harus memegang lock yang sama dengan penghapusan. */
 export function aktifkanKembaliAkun(platform, username) {
   const kunci = kunciAkun(platform, username);
-  if (tertunda(kunci)) return false;
+  if (tertunda(kunci) || (typeof window !== "undefined" && bacaPenandaPemulihan() !== "bersih")) return false;
   const keadaan = bacaKeadaan(kunci);
   // Tanpa storage akun hanya bersifat sementara; penghapusan permanen juga
   // tidak akan dilaporkan sukses dalam keadaan ini.

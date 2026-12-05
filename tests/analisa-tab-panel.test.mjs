@@ -26,6 +26,7 @@ function kompilasi(path, dependencies, namaExport = "default") {
   const result = { exports: {} };
   runInThisContext(`(function (require, module, exports) {\n${compiled}\n})`)((id) => {
     if (["react", "react/jsx-runtime", "lucide-react"].includes(id)) return require(id);
+    if (id === "../Analisa/database/StatusPemulihan.jsx") return { default: () => null };
     if (id in dependencies) return dependencies[id];
     throw new Error(`Unexpected panel dependency: ${id}`);
   }, result, result.exports);
@@ -380,7 +381,7 @@ test("returning to an account tab refreshes the shared list changed by another t
     "./komponen/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "daftar-akun-test", ...props }) },
     "./komponen/PanelTarikPartai.jsx": { default: kosong },
     "../Analisa/akun/daftarAkun.js": { bacaDaftarAkun: () => [...daftar], cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [...daftar] }), tambahKeDaftar: () => [...daftar], cobaTambahKeDaftar: () => ({ status: "berhasil", daftar: [...daftar] }), hapusDariDaftar: () => [...daftar] },
-    "../Analisa/database/migrasi.js": { bukaDB: async () => null },
+    "../Analisa/database/migrasi.js": { bukaDBMutasi: async () => ({ siap: true }) },
     "../Analisa/basisData.js": {
       bacaRevisiBasis: () => revisi, pastikanKoleksi: async () => {}, hapusKoleksi: async () => {},
       langgananRevisi: (callback) => { pendengar.add(callback); return () => pendengar.delete(callback); },

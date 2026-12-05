@@ -44,7 +44,8 @@ const compiled = ts.transpileModule(readFileSync(file, "utf8"), { fileName: file
 const modul = { exports: {} };
 runInThisContext(`(function(require, module, exports) {\n${compiled}\n})`)((id) => {
   if (["react", "react/jsx-runtime"].includes(id)) return require(id);
-  if (id in dependencies) return dependencies[id];
+  if (id === "../Analisa/database/StatusPemulihan.jsx") return { default: () => null };
+    if (id in dependencies) return dependencies[id];
   throw new Error(`Unexpected dependency: ${id}`);
 }, modul, modul.exports);
 const Akun = modul.exports.default;
@@ -228,4 +229,81 @@ test("unreadable journal is not overwritten and blocks unsafe account operations
   assert.equal(operasi.signal.aborted, true);
   operasi.selesai();
   assert.equal(storage.getItem(key), "{broken");
+});
+
+test("journal retry clears only the deleting account from a held snapshot after a failed cleanup", { timeout: 5000 }, async (t) => {
+  const alice = { platform: "chessCom", username: "HeldJournal" };
+  const bob = { platform: "chessCom", username: "HeldOther" };
+  const aliceId = "chessCom:heldjournal";
+  const bobId = "chessCom:heldother";
+  const key = "maestro-analisa-db-snapshot-v2";
+  const game = (id, koleksiId, username) => ({ id, koleksiId, platform: "chessCom", username, timestamp: 1, disimpanPada: 1, pgn: "1. e4 *" });
+  const snapshot = { koleksi: [{ id: aliceId, ...alice }, { id: bobId, ...bob }], partai: [game("held-journal-game", aliceId, alice.username), game("held-other-game", bobId, bob.username)] };
+  const navigatorLama = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  let antrean = Promise.resolve();
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { locks: { request(_name, _options, fn) {
+    const hasil = antrean.then(fn);
+    antrean = hasil.catch(() => {});
+    return hasil;
+  } } } });
+  t.after(() => Object.defineProperty(globalThis, "navigator", navigatorLama));
+  storage.setItem("maestro-analisa-daftar-akun", JSON.stringify([alice, bob]));
+  assert.equal(koordinasi.catatHapusTertunda(alice.platform, alice.username), true);
+  assert.ok(koordinasi.tandaiPenghapusanAkun(alice.platform, alice.username));
+  storage.setItem(key, JSON.stringify(snapshot));
+  const layar = await layarUntuk(t, alice);
+  assert.equal(koordinasi.bacaGenerasiAkun(alice.platform, alice.username).status, "menghapus");
+  assert.deepEqual(JSON.parse(storage.getItem(key)), snapshot);
+
+  const setAsli = storage.setItem;
+  let penolakan = 0;
+  let setelahPembersihan;
+  storage.setItem = function (k, value) {
+    if (k === key) { penolakan++; throw new DOMException("synthetic snapshot write failure", "QuotaExceededError"); }
+    return setAsli.call(this, k, value);
+  };
+  t.after(() => { storage.setItem = setAsli; });
+  await act(async () => { layar.renderer().root.findByProps({ "data-uji": "hapus-akun-tertunda" }).findByType("button").props.onClick(); for (let i = 0; i < 20 && !penolakan; i++) await flush(); });
+  assert.ok(penolakan > 0);
+  assert.deepEqual(JSON.parse(storage.getItem(key)), snapshot);
+  assert.deepEqual(koordinasi.bacaHapusTertunda().daftar, [alice]);
+  assert.equal(koordinasi.bacaGenerasiAkun(alice.platform, alice.username).status, "menghapus");
+  assert.equal(layar.renderer().root.findByProps({ "data-uji": "hapus-akun-gagal" }).props.role, "alert");
+
+  storage.setItem = function (k, value) {
+    if (k === key) setelahPembersihan = JSON.parse(value);
+    return setAsli.call(this, k, value);
+  };
+  await act(async () => { layar.renderer().root.findByProps({ "data-uji": "hapus-akun-tertunda" }).findByType("button").props.onClick(); for (let i = 0; i < 20 && koordinasi.bacaHapusTertunda().daftar.length; i++) await flush(); });
+  assert.deepEqual(setelahPembersihan, { koleksi: [snapshot.koleksi[1]], partai: [snapshot.partai[1]] });
+  assert.deepEqual(koordinasi.bacaHapusTertunda(), { berhasil: true, daftar: [] });
+  assert.equal(koordinasi.bacaGenerasiAkun(alice.platform, alice.username).status, "terhapus");
+  assert.deepEqual(JSON.parse(storage.getItem("maestro-analisa-daftar-akun")), [bob]);
+  assert.equal(await basis.ambilPartai("held-journal-game"), null);
+  assert.equal((await basis.ambilPartai("held-other-game")).id, "held-other-game");
+});
+
+test("adding an account cannot reactivate it while snapshot cleanup remains pending", async (t) => {
+  const aktif = { platform: "chessCom", username: "AddGuardActive" };
+  const lama = { platform: "chessCom", username: "AddGuardDeleted" };
+  storage.setItem("maestro-analisa-daftar-akun", JSON.stringify([aktif]));
+  const penanda = koordinasi.tandaiPenghapusanAkun(lama.platform, lama.username);
+  assert.ok(penanda);
+  assert.equal(penanda.selesai(true), true);
+  const layar = await layarUntuk(t, aktif);
+  const key = "maestro-analisa-db-snapshot-v2";
+  const id = "chessCom:addguardactive";
+  storage.setItem(key, JSON.stringify({ koleksi: [{ id }], partai: [{ id: "add-guard-game", koleksiId: id, platform: aktif.platform, username: aktif.username, pgn: "1. e4 *", timestamp: 1 }] }));
+  const asli = storage.removeItem;
+  storage.removeItem = function (k) { if (k === key) throw new DOMException("blocked", "SecurityError"); return asli.call(this, k); };
+  t.after(() => { storage.removeItem = asli; });
+  await act(async () => { await migrasi.bukaDB(); await flush(); });
+  assert.equal(migrasi.statusPemulihan(), "tertunda");
+  await act(async () => { assert.equal(await layar.panel().onTambah(lama.platform, lama.username), false); await flush(); });
+  assert.equal(koordinasi.bacaGenerasiAkun(lama.platform, lama.username).status, "terhapus");
+  assert.deepEqual(JSON.parse(storage.getItem("maestro-analisa-daftar-akun")), [aktif]);
+  storage.removeItem = asli;
+  await act(async () => { assert.equal(await migrasi.cobaPemulihan(), "siap"); await flush(); });
+  await act(async () => { assert.equal(await layar.panel().onTambah(lama.platform, lama.username), true); await flush(); });
+  assert.equal(koordinasi.bacaGenerasiAkun(lama.platform, lama.username).status, "aktif");
 });
