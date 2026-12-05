@@ -49,9 +49,8 @@ function renderLayar({ idEngine = "sf" } = {}) {
     "../../../../lib/asets.js": { gambar: (jalur) => jalur },
     "../../../../modul/sesi/analisa.js": { AnalyzeContext },
     "../../../../modul/sesi/mesin.js": { useMesin: () => mesin },
-    "./PanelLayar.jsx": { default: ({ judul, headerKanan, children }) => React.createElement("section", null, React.createElement("h1", null, judul), headerKanan, children) },
     "../pengaturan/mesin.jsx": { default: () => React.createElement("div", { "data-uji": "pengaturan-mesin" }, "Mesin") },
-    "../Gambar.jsx": { default: (props) => React.createElement("img", props) },
+    "../../../../components/ui/index.js": { Gambar: (props) => React.createElement("img", props), PanelLayar: ({ judul, headerKanan, children }) => React.createElement("section", null, React.createElement("h1", null, judul), headerKanan, children) },
   });
   const buatElemen = () => React.createElement(AnalyzeContext.Provider, {
     value: { depth: [8, () => {}], analyzeController: [controller, () => { keadaan.gantiController += 1; }] },

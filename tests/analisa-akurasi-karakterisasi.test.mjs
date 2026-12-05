@@ -500,7 +500,7 @@ test("downstream callers antiCheat, ringkasanAnalisis and langkahKritis integrat
 test("UI components PlayersAccuracy and KartuAkurasiPartai integrate with akurasi helpers", async () => {
   const muat = buatPemuatJsx(
     {
-      "src/halaman/Analisa/komponen/svg/profile.jsx": { default: () => null },
+      "src/components/svg/ikon/profile.jsx": { default: () => null },
       "src/lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
       "src/modul/profil/index.js": { useKartuPemain: () => null },
       "src/halaman/Analisa/komponen/menu/analysis/summary/ratingBox.jsx": {
@@ -512,7 +512,7 @@ test("UI components PlayersAccuracy and KartuAkurasiPartai integrate with akuras
   );
 
   const PlayersAccuracy = muat("src/halaman/Analisa/komponen/menu/analysis/summary/playersAccuracy.jsx").default;
-  const KartuAkurasiPartai = muat("src/halaman/Analisa/komponen/nav/wawasan/kartuAkurasi.jsx").default;
+  const KartuAkurasiPartai = muat("src/halaman/Wawasan/komponen/kartuAkurasi.jsx").default;
 
   const moves = [
     { fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", color: "w" },

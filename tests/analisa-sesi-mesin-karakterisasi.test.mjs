@@ -461,7 +461,7 @@ test("the real Loading component reads engine status through the original hook a
       "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
       "src/modul/sesi/impor.js": { useImport: () => ({ progress: [42, () => {}] }) },
       "src/halaman/Analisa/komponen/svg/lens.jsx": { default: () => null },
-      "src/halaman/Analisa/komponen/loading/DualRingSpinner.jsx": { default: () => null },
+      "src/components/ui/index.js": { DualRingSpinner: () => null },
       "src/halaman/Analisa/komponen/menu/loading/loadingBar.jsx": { default: () => null },
     },
   });

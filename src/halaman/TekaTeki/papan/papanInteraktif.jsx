@@ -17,7 +17,7 @@
  */
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import PieceSVG from "../../Analisa/komponen/svg/piece.jsx";
-import { urlBidak } from "../../Analisa/komponen/pengaturan/setBidak.js";
+import { urlBidak } from "../../../components/chess/index.js";
 import { boardThemes } from "../../../modul/sesi/preferensi.js";
 import { GESER_ISEPIC, durasiGeser, geseranDenganAsalEksplisit, petaBidak } from "./animasiBidak.js";
 import {

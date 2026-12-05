@@ -11,6 +11,7 @@ import TestRenderer from "react-test-renderer";
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 
 const muat = buatPemuatJsx({
+    "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
   "src/halaman/TekaTeki/komponen/komponenPanelUmum.jsx": {
     Kartu: ({ label, nilai }) => React.createElement("div", { "data-uji": "kartu" }, label, nilai),
   },

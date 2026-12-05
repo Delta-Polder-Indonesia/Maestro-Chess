@@ -189,7 +189,7 @@ test("terapkanElo toggles strength live without rebuilding the worker", async (t
 
 function muatFormatEval(tulisan) {
   const modul = kompilasi("../src/halaman/Analisa/komponen/menu/analysis/moves/comments.jsx", {
-    "../../../svg/rating.jsx": { default: () => null },
+    "../../../../../../components/svg/index.js": { RatingSVG: () => null },
     "../../../../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
     "../../../../../../modul/analisis/evaluasi.js": { apakahMateTerminal: (e) => e?.[0] === "mate" && (e[1] === "0" || e[1] === undefined) },
     "../../../../../../modul/sesi/preferensi.js": { ConfigContext, tulis: (k, v) => tulisan.push([k, v]) },

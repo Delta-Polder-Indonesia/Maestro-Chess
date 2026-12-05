@@ -92,7 +92,7 @@ test("all failures include details, empty archives succeed, and cancellation is 
 });
 
 const require = createRequire(import.meta.url);
-const compiled = ts.transpileModule(readFileSync(new URL("../src/halaman/Analisa/akun/PanelTarikPartai.jsx", import.meta.url), "utf8"), {
+const compiled = ts.transpileModule(readFileSync(new URL("../src/halaman/Akun/komponen/PanelTarikPartai.jsx", import.meta.url), "utf8"), {
   compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 const wrapper = ({ children }) => React.createElement(React.Fragment, null, children);
@@ -111,10 +111,10 @@ for (const [language, dictionary] of [["id", indonesia], ["en", english]]) {
       "../../../components/ui/tabs.jsx": { Tabs: wrapper, TabsContent: wrapper, TabsList: wrapper, TabsTrigger: wrapper },
       "../../../lib/i18n.jsx": { useI18n: () => ({ t: translate, bahasa: language }) },
       "../../../modul/sesi/preferensi.js": { bacaTeks: () => "", tulis: () => true },
-      "./muatPartaiAkun.js": { muatPartaiChessCom: async () => { if (download instanceof Error) throw download; return download; }, muatPartaiLichess: kosong },
-      "../database/statusSimpan.js": { pesanPenyimpananPartai },
+      "../../Analisa/akun/muatPartaiAkun.js": { muatPartaiChessCom: async () => { if (download instanceof Error) throw download; return download; }, muatPartaiLichess: kosong },
+      "../../Analisa/database/statusSimpan.js": { pesanPenyimpananPartai },
       "./PemilihRentang.jsx": { default: kosong },
-      "./rentangTanggal.js": { PRESET_RENTANG: ["30hari"], rentangPreset: () => ({ dari: "2025-01-01", sampai: "2025-03-01" }), formatTanggal: (lokal, kunci) => kunci },
+      "../../Analisa/akun/rentangTanggal.js": { PRESET_RENTANG: ["30hari"], rentangPreset: () => ({ dari: "2025-01-01", sampai: "2025-03-01" }), formatTanggal: (lokal, kunci) => kunci },
     };
     const compiledModule = { exports: {} };
     runInThisContext(`(function (require, module, exports) {\n${compiled}\n})`)((id) => {

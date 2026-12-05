@@ -20,6 +20,7 @@ import {
   memoriPartai,
   memoriKoleksi,
   bukaDB,
+  bukaDBMutasi,
   simpanFallbackKeStorage,
 } from "./migrasi.js";
 import { naikkanRevisi } from "./revisiBasis.js";
@@ -158,7 +159,8 @@ async function simpanBanyakPartaiInti(daftarPartai, { platform, username, signal
     .map((p) => [p.id, p])).values()];
   if (daftarNormal.length === 0) return { tersimpan: 0, total: 0, sementara: 0, media: "tidak-ada" };
 
-  const db = await bukaDB({ terkunci: true });
+  const { db, siap } = await bukaDBMutasi();
+  if (!siap) throw new Error("Pemulihan snapshot tertunda");
   // Akun mungkin dihapus ketika IndexedDB sedang dibuka.
   periksaSinyalAkun(signal);
   pastikanTidakDibatalkan(signal);
@@ -462,6 +464,8 @@ function telusuriKursor(sumber, rentang, arah, pada) {
 function hitungCepat(sumber, rentang) {
   return new Promise((selesai) => {
     try {
+      const tx = sumber?.transaction;
+      if (tx) tx.onabort = () => selesai(null);
       const req = sumber.count(rentang);
       req.onsuccess = () => selesai(req.result || 0);
       req.onerror = () => selesai(null);
@@ -610,29 +614,39 @@ export async function ambilDaftarPartai(opsi = {}) {
   if (!sertakanPgn) return { partai: potong, total: kumpulan.length };
 
   // Hanya baris yang benar-benar tampil yang PGN-nya diambil kembali.
-  const lengkap = await Promise.all(
-    potong.map(async (p) => (p.pgn ? p : (await ambilPartai(p.id)) || p))
-  );
-  return { partai: lengkap, total: kumpulan.length };
+  try {
+    const lengkap = await Promise.all(potong.map((p) => ambilPartai(p.id)));
+    // Baris dapat hilang di antara kursor dan pembacaan ulang. Jangan
+    // mengembalikan halaman parsial sebagai hasil sukses.
+    if (lengkap.some((p) => !p)) return { partai: [], total: 0, galat: true };
+    return { partai: lengkap, total: kumpulan.length };
+  } catch {
+    return { partai: [], total: 0, galat: true };
+  }
 }
 
-/**
- * Ambil 1 partai berdasarkan ID.
- */
+/** Ambil satu partai; null berarti tidak ditemukan, galat baca menolak promise. */
 export async function ambilPartai(id) {
   if (!id) return null;
   const db = await bukaDB();
   if (!db) return memoriPartai.get(id) || null;
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     try {
       const tx = db.transaction([STORE_PARTAI], "readonly");
-      const store = tx.objectStore(STORE_PARTAI);
-      const req = store.get(id);
-      req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => resolve(null);
+      const req = tx.objectStore(STORE_PARTAI).get(id);
+      let hasil = null;
+      let gagal = false;
+      req.onsuccess = () => { hasil = req.result ?? null; };
+      req.onerror = () => { gagal = true; };
+      tx.onerror = () => { gagal = true; };
+      tx.onabort = () => reject(new Error("Gagal membaca partai"));
+      tx.oncomplete = () => {
+        if (gagal) reject(new Error("Gagal membaca partai"));
+        else resolve(hasil);
+      };
     } catch {
-      resolve(null);
+      reject(new Error("Gagal membaca partai"));
     }
   });
 }
@@ -640,10 +654,13 @@ export async function ambilPartai(id) {
 /**
  * Hapus 1 partai dari basis data.
  */
-export async function hapusPartai(id, { terkunci = false } = {}) {
+export async function hapusPartai(id) {
   if (!id) return false;
-  if (!terkunci) return denganKunciAkun(() => hapusPartai(id, { terkunci: true }));
-  const db = await bukaDB({ terkunci: true });
+  return denganKunciAkun(() => hapusPartaiTerkunci(id));
+}
+async function hapusPartaiTerkunci(id) {
+  const { db, siap } = await bukaDBMutasi();
+  if (!siap) return false;
   if (!db) {
     const partai = memoriPartai.get(id);
     if (partai) {
@@ -664,8 +681,12 @@ export async function hapusPartai(id, { terkunci = false } = {}) {
   }
 
   return new Promise((resolve) => {
+    let tx;
+    let gagal = false;
     try {
-      const tx = db.transaction([STORE_PARTAI, STORE_KOLEKSI], "readwrite");
+      tx = db.transaction([STORE_PARTAI, STORE_KOLEKSI], "readwrite");
+      tx.onabort = () => resolve(false);
+      tx.onerror = () => { gagal = true; };
       const store = tx.objectStore(STORE_PARTAI);
       const storeKoleksi = tx.objectStore(STORE_KOLEKSI);
       let ketemu = false;
@@ -689,14 +710,14 @@ export async function hapusPartai(id, { terkunci = false } = {}) {
           };
         }
       };
-      reqGet.onerror = () => resolve(false);
+      reqGet.onerror = () => { gagal = true; };
       tx.oncomplete = () => {
         if (ketemu) naikkanRevisi();
-        resolve(ketemu);
+        resolve(!gagal && ketemu);
       };
-      tx.onerror = () => resolve(false);
     } catch {
-      resolve(false);
+      if (!tx) { resolve(false); return; }
+      try { tx.abort(); } catch { resolve(false); }
     }
   });
 }

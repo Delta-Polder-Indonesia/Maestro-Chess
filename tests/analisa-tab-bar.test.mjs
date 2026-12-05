@@ -210,9 +210,9 @@ test("Papan feature screens leave their name to the tab bar instead of an in-scr
   // Judul tetap tersedia sebagai h1 sr-only agar pembaca layar tidak kehilangan konteks.
   const layarFitur = [
     ["../src/halaman/TekaTeki/TekaTeki.jsx", "tekaTeki.judul"],
-    ["../src/halaman/Analisa/komponen/nav/layarImpor.jsx", "analisa.impor.judul"],
-    ["../src/halaman/Analisa/komponen/nav/layarDeteksiEngine.jsx", "analisa.antiCheat.judul"],
-    ["../src/halaman/Analisa/komponen/nav/layarWawasan.jsx", "analisa.wawasan.judul"],
+    ["../src/halaman/ImporPermainan/ImporPermainan.jsx", "analisa.impor.judul"],
+    ["../src/halaman/DeteksiEngine/DeteksiEngine.jsx", "analisa.antiCheat.judul"],
+    ["../src/halaman/Wawasan/Wawasan.jsx", "analisa.wawasan.judul"],
   ];
   for (const [berkas, kunciJudul] of layarFitur) {
     const sumber = baca(berkas);

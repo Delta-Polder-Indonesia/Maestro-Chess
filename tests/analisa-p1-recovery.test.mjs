@@ -95,6 +95,7 @@ test("migration never erases a newer snapshot written by another browser tab", a
   };
   t.after(() => { IDBObjectStore.prototype.get = asli; });
   assert.ok(await modul.bukaDB());
+  assert.equal(modul.statusPemulihan(), "tertunda");
   assert.equal(JSON.parse(storage.getItem(snapshotKey)).partai.length, 2);
   IDBObjectStore.prototype.get = asli;
   const reload = await import(`../src/halaman/Analisa/database/migrasi.js?other-tab=${Date.now()}`);

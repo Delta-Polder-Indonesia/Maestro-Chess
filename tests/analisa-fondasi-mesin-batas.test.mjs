@@ -238,7 +238,7 @@ test("all five mapped application callers import the expected names through the 
     ["src/halaman/Analisa/konteks/mesin.jsx", ["ENGINE_BAKU", "cariEngine", "hashUntukEngine", "wasmSupported"]],
     ["src/halaman/Analisa/komponen/pengaturan/mesin.jsx", ["cariEngine"]],
     ["src/halaman/Analisa/komponen/nav/layarEngine.jsx", ["DAFTAR_ENGINE"]],
-    ["src/halaman/Analisa/komponen/nav/layarDeteksiEngine.jsx", ["cariEngine", "DAFTAR_ENGINE", "hashUntukEngine"]],
+    ["src/halaman/DeteksiEngine/DeteksiEngine.jsx", ["cariEngine", "DAFTAR_ENGINE", "hashUntukEngine"]],
   ]);
   for (const path of berkasKode(src)) {
     const imports = astBerkas(path).statements.filter((node) => ts.isImportDeclaration(node) && node.moduleSpecifier

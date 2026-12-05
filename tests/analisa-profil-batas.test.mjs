@@ -135,10 +135,10 @@ test("application consumers use the Profil facade, not private files or legacy p
     }
   }
   for (const expected of [
-    "src/halaman/Analisa/akun/KartuAkun.jsx",
+    "src/halaman/Akun/komponen/KartuAkun.jsx",
     "src/halaman/Analisa/komponen/game/game.jsx",
     "src/halaman/Analisa/komponen/game/name.jsx",
     "src/halaman/Analisa/komponen/menu/analysis/summary/playersAccuracy.jsx",
-    "src/halaman/Analisa/komponen/nav/wawasan/kartuProfil.jsx",
+    "src/halaman/Wawasan/komponen/kartuProfil.jsx",
   ]) assert.ok(konsumen.has(expected), `Pemanggil belum memakai API Profil: ${expected}`);
 });

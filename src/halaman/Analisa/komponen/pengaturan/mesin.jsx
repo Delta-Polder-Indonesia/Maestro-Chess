@@ -8,8 +8,7 @@ import { useMesin } from "../../../../modul/sesi/mesin.js";
 import { AnalyzeContext } from "../../../../modul/sesi/analisa.js";
 
 import { tulis } from "../../../../modul/sesi/preferensi.js";
-import Gambar from "../Gambar.jsx";
-import PilihRingkas from "./pilihRingkas.jsx";
+import { Gambar, PilihRingkas } from "../../../../components/ui/index.js";
 
 function ChevronElo({ arah }) {
   return (

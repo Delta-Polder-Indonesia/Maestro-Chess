@@ -4,9 +4,8 @@ import { memo, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, u
 import { BISHOP, BLACK, Chess, KING, KNIGHT, PAWN, QUEEN, ROOK, WHITE } from "chess.js";
 import { ConfigContext, boardThemes } from "../../../../modul/sesi/preferensi.js";
 import PieceSVG from "../svg/piece.jsx";
-import RatingSVG from "../svg/rating.jsx";
-import ResultSVG from "../svg/result.jsx";
-import Image from "../Gambar.jsx";
+import { RatingSVG, ResultSVG } from "../../../../components/svg/index.js";
+import { Gambar as Image } from "../../../../components/ui/index.js";
 import { berkasPublik } from "../../../../lib/asets.js";
 // Kecepatan luncuran bidak: SATU sumber untuk semua papan (lihat penjelasan
 // panjang di animasiBidak.js). Nilai isepic-chess-ui: 300 ms, kurva `ease`.

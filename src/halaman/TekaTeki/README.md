@@ -54,7 +54,7 @@ src/halaman/TekaTeki/
     ├── modeTekaTeki.js           # daftar mode latihan + urutan tahapnya
     ├── pgnDariSoal.js            # PGN aman (tanpa bocor kunci jawaban saat belum selesai) untuk Analisa
     ├── sesiTersimpan.js          # penyimpanan sesi berjalan mode per-soal (review, rating, harian)
-    ├── suaraOtomatis.js          # klasifikasi dan pemutaran langkah otomatis melalui audio bersama
+    ├── suaraOtomatis.js          # klasifikasi suara langkah pemain dan otomatis melalui audio bersama
     ├── tandaBantu.js             # toggle mark petak + panah (klik kanan, ala chess.com)
     ├── usePewaktuSoal.js         # sub-hook pewaktu per-soal bebas kebocoran durasi jeda
     ├── usePreferensiTekaTeki.js  # preferensi milik fitur (bukan config umum)
@@ -120,7 +120,8 @@ bidak ke asal tanpa state sementara; promosi, rokade, en passant, dan jalur
 terhalang mengikuti legalitas chess.js; animasi memakai konstanta bersama
 `GESER_ISEPIC` (300 ms `ease`, 120 ms saat reduced-motion) dari
 `papan/animasiBidak.js`; petak raja yang skak diturunkan dari `isCheck()` chess.js;
-suara langkah/menangkap/rokade/promosi/skak memakai sistem bersama
+langkah sah tapi salah solusi berbunyi `illegal`, sementara langkah benar dan otomatis
+memakai suara langkah/menangkap/rokade/promosi/skak dari sistem bersama
 `src/lib/suara.js` dan menghormati preferensi `boardSounds` yang sama dengan
 Analisa; flip papan hanya mengubah pemetaan visual `daftarPetak(orientasi)`,
 tidak pernah mengubah koordinat logis, FEN, atau riwayat.

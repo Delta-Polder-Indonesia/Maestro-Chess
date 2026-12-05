@@ -9,7 +9,7 @@ import TestRenderer from "react-test-renderer";
 
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 
-const muat = buatPemuatJsx({});
+const muat = buatPemuatJsx({ "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children } });
 const PanelHarian = muat("src/halaman/TekaTeki/harian/PanelHarian.jsx").default;
 
 const t = (kunci, ganti = {}) => Object.entries(ganti)

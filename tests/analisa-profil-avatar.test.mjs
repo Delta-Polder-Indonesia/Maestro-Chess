@@ -154,9 +154,8 @@ function kompilasi(path, dependencies) {
 
 const IkonProfil = () => React.createElement("span", { "data-uji": "ikon-profil" });
 const Name = kompilasi("../src/halaman/Analisa/komponen/game/name.jsx", {
-  "../svg/profile.jsx": { default: IkonProfil },
   "./capturedPieces.jsx": { default: () => null },
-  "../LencanaGelar.jsx": { default: () => null },
+  "../../../../components/svg/index.js": { LencanaGelar: () => null, Profile: IkonProfil },
   "@/modul/profil/index.js": { urlBendera },
 });
 

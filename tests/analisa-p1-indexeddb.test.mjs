@@ -195,10 +195,9 @@ test("account deletion cancels late downloads and pending collection creation ac
   assert.equal((await basis.ambilSemuaKoleksi()).some((k) => k.id === "chessCom:race"), false);
 });
 
-test("clearing IndexedDB also removes an unreadable fallback so it cannot be restored later", async () => {
+test("clearing is held while the fallback is unreadable", async () => {
   const kunci = `${prefix}snapshot-v2`;
   storage.setItem(kunci, "{broken");
-  assert.equal(await basis.bersihkanBasisData(), true);
-  assert.equal(storage.getItem(kunci), null);
-  assert.equal((await basis.ambilDaftarPartai({ limit: 0 })).total, 0);
+  assert.equal(await basis.bersihkanBasisData(), false);
+  assert.equal(storage.getItem(kunci), "{broken");
 });

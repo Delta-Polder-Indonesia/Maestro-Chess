@@ -27,3 +27,19 @@ export {
   IkonLingkaranCentang,
   IkonLingkaranSilang,
 } from "./status/IkonStatusTekaTeki.jsx";
+export { default as LencanaGelar } from "./catur/LencanaGelar.jsx";
+export { default as Check } from "./ikon/check.jsx";
+export { default as Refresh } from "./ikon/refresh.jsx";
+export { default as Back } from "./ikon/back.jsx";
+export { default as Database } from "./ikon/database.jsx";
+export { default as Trash } from "./ikon/trash.jsx";
+export { default as Profile } from "./ikon/profile.jsx";
+export { default as ResultSVG } from "./catur/result.jsx";
+export { default as RatingSVG } from "./catur/rating.jsx";
+export { default as SoundMute } from "./ikon/sound-mute.jsx";
+export { default as SoundMax } from "./ikon/soundMax.jsx";
+export { default as SquareFillEqual } from "./ikon/square-fill-equal.jsx";
+export { default as SquareFillPlus } from "./ikon/square-fill-plus.jsx";
+export { default as SquareFillMinus } from "./ikon/square-fill-minus.jsx";
+export { default as LichessLogo } from "./ikon/LichessLogo.jsx";
+export { default as ChessComLogo } from "./ikon/ChessComLogo.jsx";
