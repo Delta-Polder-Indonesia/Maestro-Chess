@@ -25,6 +25,7 @@ import {
   Terminal,
   X,
 } from "lucide-react";
+import { IkonJeda } from "../../components/svg/index.js";
 import { tekanPanahTab } from "../../components/ui/navigasi/index.js";
 import { DAFTAR_ENGINE, cariEngine } from "../../modul/analisis/mesin.js";
 import { KonteksMesin } from "../../modul/sesi/mesin.js";
@@ -354,8 +355,10 @@ export default function PanelAnalisis({
                           >
                             {engineMemuat ? (
                               <RefreshCw size={15} className="animate-spin" />
+                            ) : engineSiap ? (
+                              <IkonJeda size={24} className="text-foreground" />
                             ) : (
-                              <Play size={15} className={engineSiap ? "fill-current" : ""} />
+                              <Play size={15} />
                             )}
                           </button>
                           <strong className="truncate text-sm text-foreground">{engineLabel}</strong>

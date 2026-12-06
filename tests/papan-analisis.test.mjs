@@ -9,14 +9,18 @@ import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 
 const { act } = TestRenderer;
 const Board = () => null;
+const IkonJeda = () => null;
+const IkonPlay = () => null;
+const IkonMemuat = () => null;
 const ConfigContext = React.createContext({ boardSounds: [false] });
 const muat = buatPemuatJsx({
   "src/halaman/TekaTeki/papan/papanTekaTeki.jsx": { default: Board },
+  "src/components/svg/index.js": { IkonJeda },
   "src/components/ui/index.js": { PanelLayar: ({ children }) => React.createElement("section", null, children) },
   "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
   "src/modul/sesi/preferensi.js": { ConfigContext },
   "src/lib/suara.js": { mainkanSuaraLangkah: () => {} },
-}, { "lucide-react": Object.fromEntries(["ArrowDownUp", "Camera", "ChevronDown", "ChevronLeft", "ChevronRight", "ChevronsLeft", "ChevronsRight", "Copy", "Database", "Eye", "FileText", "GripVertical", "Info", "List", "Pin", "Play", "RefreshCw", "RotateCcw", "Save", "Search", "Settings", "Share2", "SquarePen", "Target", "Terminal", "X"].map((key) => [key, () => null])) });
+}, { "lucide-react": Object.fromEntries(["ArrowDownUp", "Camera", "ChevronDown", "ChevronLeft", "ChevronRight", "ChevronsLeft", "ChevronsRight", "Copy", "Database", "Eye", "FileText", "GripVertical", "Info", "List", "Pin", "Play", "RefreshCw", "RotateCcw", "Save", "Search", "Settings", "Share2", "SquarePen", "Target", "Terminal", "X"].map((key) => [key, key === "Play" ? IkonPlay : key === "RefreshCw" ? IkonMemuat : () => null])) });
 const PapanAnalisis = muat("src/halaman/PapanAnalisis/PapanAnalisis.jsx").default;
 const { susunBaris, panahPv } = muat("src/halaman/PapanAnalisis/logika/analisaPapan.js");
 
@@ -243,4 +247,34 @@ test("laporan yang sudah selesai tidak menghentikan pencarian lain saat tab ditu
   act(() => view.update(React.createElement(Harness, { aktif: false })));
   act(() => view.unmount());
   assert.equal(stop, stopSebelum);
+});
+
+test("ikon engine mengikuti status mati, memuat, dan menyala tanpa mengubah aksi", (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  let nyala = 0;
+  let mati = 0;
+  const mesin = { status: "mati", idEngine: "stockfish", opsi: {}, siapkan: () => { nyala++; }, matikan: () => { mati++; }, ambilMesin: () => null };
+  const pohon = () => React.createElement(KonteksMesin.Provider, { value: { ...mesin } }, React.createElement(PapanAnalisis, { aktif: false }));
+  let view;
+  act(() => { view = TestRenderer.create(pohon()); });
+  const tombol = () => view.root.findAllByType("button").find((node) => node.props["data-status"]);
+  assert.equal(tombol().props["aria-pressed"], false);
+  assert.equal(tombol().findAllByType(IkonPlay).length, 1);
+  act(() => tombol().props.onClick());
+  assert.equal(nyala, 1);
+  mesin.status = "memuat";
+  act(() => view.update(pohon()));
+  assert.equal(tombol().props.disabled, true);
+  assert.equal(tombol().findAllByType(IkonMemuat).length, 1);
+  mesin.status = "siap";
+  act(() => view.update(pohon()));
+  assert.equal(tombol().props["aria-pressed"], true);
+  assert.equal(tombol().findByType(IkonJeda).props.size, 24);
+  assert.equal(tombol().findAllByType(IkonPlay).length, 0);
+  act(() => tombol().props.onClick());
+  assert.equal(mati, 1);
+  act(() => view.unmount());
 });
