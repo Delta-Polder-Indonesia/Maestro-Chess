@@ -12,10 +12,11 @@ const Board = () => null;
 const ConfigContext = React.createContext({ boardSounds: [false] });
 const muat = buatPemuatJsx({
   "src/halaman/TekaTeki/papan/papanTekaTeki.jsx": { default: Board },
+  "src/components/ui/index.js": { PanelLayar: ({ children }) => React.createElement("section", null, children) },
   "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
   "src/modul/sesi/preferensi.js": { ConfigContext },
   "src/lib/suara.js": { mainkanSuaraLangkah: () => {} },
-}, { "lucide-react": Object.fromEntries(["ArrowDownUp", "ChevronLeft", "ChevronRight", "ChevronsLeft", "ChevronsRight", "RotateCcw"].map((key) => [key, () => null])) });
+}, { "lucide-react": Object.fromEntries(["ArrowDownUp", "Camera", "ChevronDown", "ChevronLeft", "ChevronRight", "ChevronsLeft", "ChevronsRight", "Copy", "Database", "Eye", "FileText", "GripVertical", "Info", "List", "Pin", "Play", "RefreshCw", "RotateCcw", "Save", "Search", "Settings", "Share2", "SquarePen", "Target", "Terminal", "X"].map((key) => [key, () => null])) });
 const PapanAnalisis = muat("src/halaman/PapanAnalisis/PapanAnalisis.jsx").default;
 
 test("posisi mengikuti chess.js, navigasi dan cabang tidak mengubah posisi awal", () => {
@@ -55,12 +56,12 @@ test("panel dan papan menggunakan posisi sama, navigasi langkah dan tab tersedia
   assert.equal(papan().props.fen, new Chess().fen());
   act(() => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.akhir" }).props.onClick());
   assert.equal(new Chess(papan().props.fen).get("e4").type, "p");
-  act(() => view.root.findByProps({ role: "tab", children: "analisa.papanAnalisis.info" }).props.onClick());
-  assert.equal(view.root.findByType("input").props.value, papan().props.fen);
+  act(() => view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.info"))).props.onClick());
+  assert.equal(view.root.findAllByType("input").find((node) => node.props.readOnly).props.value, papan().props.fen);
   assert.match(view.root.findByType("pre").children.join(""), /e4/);
   for (const tab of ["database", "anotasi", "analisis"]) {
-    act(() => view.root.findByProps({ role: "tab", children: `analisa.papanAnalisis.${tab}` }).props.onClick());
-    assert.equal(view.root.findByProps({ role: "tab", children: `analisa.papanAnalisis.${tab}` }).props["aria-selected"], true);
+    act(() => view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes(`analisa.papanAnalisis.${tab}`))).props.onClick());
+    assert.equal(view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes(`analisa.papanAnalisis.${tab}`))).props["aria-selected"], true);
   }
   act(() => view.unmount());
 });

@@ -5,6 +5,7 @@
 
 export const analisa = {
     papanAnalisis: {
+      kelolaEngine: "Manage Engines", buatReport: "Generate report", pilihDatabase: "add a database", tulisKomentar: "Write here...", posisiAwal: "Starting Position", editPosisi: "Edit position",
       papan: "Analysis board", panel: "Analysis panel", posisi: "Board position", putihBawah: "White at bottom", hitamBawah: "Black at bottom",
       balik: "Flip board", reset: "Reset to starting position", analisis: "Analysis", database: "Database", anotasi: "Annotate", info: "Info",
       engine: "Engine", report: "Report", log: "Logs", belumTerhubung: "Not connected",
