@@ -1,6 +1,6 @@
+import { RatingSVG } from "../../../../../../components/svg/index.js";
 /* Port dari Brilliant-Chess (MIT, © 2025 Delo) — jangan sunting massal tanpa cek README. */
 import { useContext } from "react";
-import RatingSVG from "../../../svg/rating.jsx";
 import { useI18n } from "../../../../../../lib/i18n.jsx";
 import { apakahMateTerminal } from "../../../../../../modul/analisis/evaluasi.js";
 import { ConfigContext, tulis } from "../../../../../../modul/sesi/preferensi.js";

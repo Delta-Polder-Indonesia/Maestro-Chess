@@ -1,3 +1,7 @@
+import { formatPlayerLabel } from "../src/halaman/Analisa/komponen/game/util/index.js";
+import { HIGHLIGHT_COLORS, PIECES_VALUES } from "../src/halaman/Analisa/komponen/game/data/index.js";
+import { muatCoronation } from "./bantuCoronation.mjs";
+import { adaptSquare, flipBoard, getCastleRookFromSquare, getCastleRookToSquare, getSquareId, isEven } from "../src/halaman/Analisa/komponen/game/util/index.js";
 // Karakterisasi preferensi Tier 3 adopsi En Croissant: pratinjau papan saat
 // hover, gulir langkah dengan roda mouse, koleksi suara, ukuran font, warna
 // aksen, dan tema terang/gelap — plus penerapannya ke perilaku nyata (papan,
@@ -40,7 +44,23 @@ function kompilasi(path, dependencies) {
   const result = { exports: {} };
   factory((id) => {
     if (id === "react" || id === "react/jsx-runtime" || id === "chess.js") return require(id);
+    if (id === "./komponen/index.js" && filename.pathname.endsWith("/game/board.jsx")) return muatCoronation(dependencies);
+    if (id === "./data/index.js" && filename.pathname.endsWith("/game/board.jsx")) return { HIGHLIGHT_COLORS, PIECES_VALUES };
+    if (id === "./util/index.js" && filename.pathname.endsWith("/game/board.jsx")) return { adaptSquare, flipBoard, getCastleRookFromSquare, getCastleRookToSquare, getSquareId, isEven };
     if (id in dependencies) return dependencies[id];
+    if (id === "./index.js" && ("./sakelarPengaturan.jsx" in dependencies || "./barisPengaturan.jsx" in dependencies)) return {
+      SakelarPengaturan: dependencies["./sakelarPengaturan.jsx"]?.default,
+      BarisPengaturan: dependencies["./barisPengaturan.jsx"]?.default,
+      PilihTema: dependencies["./pilihTema.jsx"]?.default,
+      GeserPengaturan: dependencies["./geserPengaturan.jsx"]?.default,
+    };
+    if (id === "../../../components/ui/index.js" && "./pilihRingkas.jsx" in dependencies) return { PilihRingkas: dependencies["./pilihRingkas.jsx"].default };
+    if (id === "../../../components/svg/index.js" && ("../svg/piece.jsx" in dependencies || "../svg/rating.jsx" in dependencies || "../svg/sound-mute.jsx" in dependencies || "../svg/soundMax.jsx" in dependencies)) return { PieceSVG: dependencies["../svg/piece.jsx"]?.default, RatingSVG: dependencies["../svg/rating.jsx"]?.default, SoundMute: dependencies["../svg/sound-mute.jsx"]?.default, SoundMax: dependencies["../svg/soundMax.jsx"]?.default };
+    if (id === "../../../components/chess/index.js" && filename.pathname.endsWith("/bestMoves.jsx") && "../game/board.jsx" in dependencies) return dependencies["../game/board.jsx"];
+    if (filename.pathname.includes("/halaman/Pengaturan/komponen/")) {
+      const lama = {"../../../modul/sesi/preferensi.js": "../../../../modul/sesi/preferensi.js", "../../../lib/i18n.jsx": "../../../../lib/i18n.jsx", "../../Analisa/komponen/pengaturan/pilihRingkas.jsx": "./pilihRingkas.jsx", "../../../components/chess/index.js": "./setBidak.js", "../../Analisa/komponen/svg/piece.jsx": "../svg/piece.jsx", "../../Analisa/komponen/svg/rating.jsx": "../svg/rating.jsx", "../../Analisa/komponen/svg/soundMax.jsx": "../svg/soundMax.jsx", "../../Analisa/komponen/svg/sound-mute.jsx": "../svg/sound-mute.jsx", "../../Analisa/komponen/game/board.jsx": "../game/board.jsx"}[id];
+      if (lama && lama in dependencies) return dependencies[lama];
+    }
     throw new Error(`Unexpected dependency: ${id}`);
   }, result, result.exports);
   return result.exports;
@@ -301,7 +321,7 @@ test("sound collection whitelist matches the settings list and resolves collecti
 
 const PratinjauPapan = kompilasi("../src/halaman/Analisa/komponen/menu/analysis/moves/pratinjauPapan.jsx", {
   "react-dom": { createPortal: (children) => children },
-  "../../../pengaturan/setBidak.js": await import("../src/halaman/Analisa/komponen/pengaturan/setBidak.js"),
+  "../../../../../../components/chess/index.js": await import("../src/components/chess/setBidak.js"),
 }).default;
 
 function renderPratinjau(props) {
@@ -328,6 +348,7 @@ test("hover preview renders a 64-square mini board with pieces, last-move highli
   const kotak = renderer.root.findAllByProps({ "data-kotak-pratinjau": "6-4" });
   assert.equal(renderer.root.findAll((n) => typeof n.props["data-kotak-pratinjau"] === "string").length, 64);
   assert.equal(renderer.root.findAllByType("img").length, 32);
+  assert.ok(renderer.root.findAllByType("img").some((img) => img.props.src === "/bidak/cburnett/wP.svg"));
   // e2 (row 1) dan e4 (row 3) disorot pada orientasi putih.
   for (const dr of ["6-4", "4-4"]) {
     const sel = renderer.root.findByProps({ "data-kotak-pratinjau": dr });
@@ -383,8 +404,8 @@ test("move list shows the hover preview only when the preference is on, and hide
     "./notasi.js": { notasiLangkah: (san) => san },
     "./pratinjauPapan.jsx": { default: PratinjauStub },
     "../gameChart.jsx": { default: kosong },
-    "../../../svg/rating.jsx": { default: kosong },
-    "../../../game/getMoves.js": { getMoves: (daftar, n) => ({ previousMove: daftar[n - 1], move: daftar[n] }) },
+    "../../../../../../components/svg/index.js": { RatingSVG: kosong },
+    "../../../game/util/index.js": { getMoves: (daftar, n) => ({ previousMove: daftar[n - 1], move: daftar[n] }) },
     "../../../../../../modul/analisis/evaluasi.js": { langkahTerpaksa: () => false, ratingTampilan: () => null },
     "../../../../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
     "./movesData.js": { RATING_TEXT_COLORS: {}, getLastBookMove: () => -1 },
@@ -435,9 +456,9 @@ test("board syncs the sound collection and forwards onWheel to the board root", 
     "../suaraPapan.js": { buatSuara: () => ({ play: noop }) },
     "../../../../modul/sesi/preferensi.js": { ...configContext, boardThemes },
     "../svg/piece.jsx": { default: kosong },
-    "../svg/rating.jsx": { default: kosong },
-    "../svg/result.jsx": { default: kosong },
-    "../Gambar.jsx": { default: kosong },
+    "../../../../components/chess/index.js": { Arrow: () => null },
+    "../../../../components/svg/index.js": { PieceSVG: kosong, RatingSVG: kosong, ResultSVG: kosong },
+    "../../../../components/ui/index.js": { Gambar: kosong },
     "../../../../lib/asets.js": { berkasPublik: (p) => p },
     "../../../TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
     "../../../../lib/suara.js": { aturSuaraAktif: noop, mainkanSuara: noop, suaraLangkah: () => "move-self", aturVolumePengguna: (v) => panggilan.volume.push(v), aturKoleksiPengguna: (k) => panggilan.koleksi.push(k) },
@@ -478,9 +499,9 @@ test("game wires the wheel handler to the board and the boardScroll preference g
   const Game = kompilasi("../src/halaman/Analisa/komponen/game/game.jsx", {
     "../../../../lib/suara.js": { aturSuaraAktif: noop, aturVolumePengguna: noop, aturKoleksiPengguna: noop },
     "./board.jsx": { default: BoardStub },
-    "./clock.jsx": { default: kosong },
+    "./util/index.js": { formatPlayerLabel, getArrows: () => [], getCapturedPieces, getMoves: (game, i) => ({ move: game[i] }) },
+    "./komponen/index.js": { Clock: kosong, Evaluation: kosong },
     "./name.jsx": { default: kosong },
-    "./evaluation.jsx": { default: kosong },
     "../../../../modul/sesi/analisa.js": analyzeContext,
     "../../../../modul/analisis/evaluasi.js": { ratingTampilan: noop },
     "../../../../modul/sesi/galat.js": { ErrorsContext: React.createContext({ errors: [[], noop] }), pushPageWarning: noop },
@@ -491,7 +512,7 @@ test("game wires the wheel handler to the board and the boardScroll preference g
     "../../../../modul/sesi/preferensi.js": configContext,
     "../menu/analysis/gameButtons.jsx": { default: kosong },
     "../menu/analysis/tablebase.jsx": { default: kosong },
-    "./getMoves.js": { getMoves: (game, i) => ({ move: game[i] }), getArrows: () => [], getCapturedPieces, getCustomResult: () => "", formatPlayerLabel: (player) => player?.name ?? "" },
+    "./getMoves.js": { getCustomResult: () => "" },
     "./useMuatPartai.js": { useMuatPartai: () => ({ controllerRef: {}, muatSeqRef: {}, openingsRef: {} }) },
     "./useAnalisisPapan.js": { useAnalisisPapan: () => ({ analyzeMove: noop, analyzingMoveRef: { current: false } }) },
     "./usePekerjaanLaporan.js": { usePekerjaanLaporan: () => ({}) },
@@ -544,14 +565,14 @@ test("Tier 3 controls persist switches, collection, font size, accent and theme 
   const tulisan = [];
   const preferensi = { ...configContext, boardThemes, bacaTeks: () => null, tulis: (k, v) => tulisan.push([k, v]) };
   const i18n = { useI18n: () => ({ t: (key) => key }) };
-  const Baris = kompilasi("../src/halaman/Analisa/komponen/pengaturan/barisPengaturan.jsx", {}).default;
-  const Sakelar = kompilasi("../src/halaman/Analisa/komponen/pengaturan/sakelarPengaturan.jsx", {}).default;
-  const Pilih = kompilasi("../src/halaman/Analisa/komponen/pengaturan/pilihRingkas.jsx", {}).default;
-  const Geser = kompilasi("../src/halaman/Analisa/komponen/pengaturan/geserPengaturan.jsx", {}).default;
-  const PilihTema = kompilasi("../src/halaman/Analisa/komponen/pengaturan/pilihTema.jsx", {}).default;
+  const Baris = kompilasi("../src/halaman/Pengaturan/komponen/barisPengaturan.jsx", {}).default;
+  const Sakelar = kompilasi("../src/halaman/Pengaturan/komponen/sakelarPengaturan.jsx", {}).default;
+  const Pilih = kompilasi("../src/components/ui/pilihRingkas.jsx", {}).default;
+  const Geser = kompilasi("../src/halaman/Pengaturan/komponen/geserPengaturan.jsx", {}).default;
+  const PilihTema = kompilasi("../src/halaman/Pengaturan/komponen/pilihTema.jsx", {}).default;
   const umum = { "../../../../modul/sesi/preferensi.js": preferensi, "../../../../lib/i18n.jsx": i18n, "./barisPengaturan.jsx": { default: Baris }, "./sakelarPengaturan.jsx": { default: Sakelar }, "./pilihRingkas.jsx": { default: Pilih }, "./geserPengaturan.jsx": { default: Geser }, "./pilihTema.jsx": { default: PilihTema }, "../svg/piece.jsx": { default: kosong }, "../svg/soundMax.jsx": { default: kosong }, "../svg/sound-mute.jsx": { default: kosong } };
-  const Moves = kompilasi("../src/halaman/Analisa/komponen/pengaturan/moves.jsx", umum).default;
-  const Tampilan = kompilasi("../src/halaman/Analisa/komponen/pengaturan/tampilan.jsx", umum).default;
+  const Moves = kompilasi("../src/halaman/Pengaturan/komponen/moves.jsx", umum).default;
+  const Tampilan = kompilasi("../src/halaman/Pengaturan/komponen/tampilan.jsx", umum).default;
   function Harness() {
     const value = {
       boardTheme: React.useState(0), pieceSet: React.useState("cburnett"), usedRatings: React.useState(configContext.defaultUsedRatings),

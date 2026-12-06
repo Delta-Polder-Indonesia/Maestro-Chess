@@ -306,9 +306,10 @@ test("only mapped application callers import or re-export MULTI_PV and antiCheat
     ["src/modul/analisis/dasarAntiCheat.js", ["MULTI_PV"]],
     ["src/halaman/Analisa/mesin/engine.js", ["MULTI_PV"]],
     ["src/halaman/Analisa/mesin/antiCheat.js", ["MULTI_PV"]],
-    ["src/halaman/Analisa/akun/antiCheatRiwayat.js", ["MULTI_PV"]],
-    ["src/halaman/Analisa/komponen/nav/ringkasanAntiCheat.jsx", ["MULTI_PV"]],
-    ["src/halaman/Analisa/komponen/nav/layarDeteksiEngine.jsx", ["MULTI_PV"]],
+    ["src/halaman/DeteksiEngine/logika/antiCheatRiwayat.js", ["MULTI_PV"]],
+    ["src/modul/analisis/cacheRiwayat.js", ["MULTI_PV"]],
+    ["src/halaman/DeteksiEngine/komponen/ringkasanAntiCheat.jsx", ["MULTI_PV"]],
+    ["src/halaman/DeteksiEngine/DeteksiEngine.jsx", ["MULTI_PV"]],
   ]);
   for (const path of berkasKode(src)) {
     const nodes = astBerkas(path).statements.filter((node) =>

@@ -227,8 +227,9 @@ test("downstream analysis modules preserve shared cpBaku identity and evaluation
 
 test("UI components Evaluation, Comments/FormatEval and RatingCount render expected outputs using evaluasi helpers", async () => {
   const muat = buatPemuatJsx({
+    "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
     "src/lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
-    "src/halaman/Analisa/komponen/svg/rating.jsx": { default: ({ rating }) => React.createElement("span", { "data-rating": rating }) },
+    "src/components/svg/catur/rating.jsx": { default: ({ rating }) => React.createElement("span", { "data-rating": rating }) },
   });
   const Evaluation = muat("src/halaman/Analisa/komponen/game/evaluation.jsx").default;
   const { FormatEval } = muat("src/halaman/Analisa/komponen/menu/analysis/moves/comments.jsx");

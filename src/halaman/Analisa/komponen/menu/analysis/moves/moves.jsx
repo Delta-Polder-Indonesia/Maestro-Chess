@@ -1,3 +1,4 @@
+import { RatingSVG } from "../../../../../../components/svg/index.js";
 /* Port dari Brilliant-Chess (MIT, © 2025 Delo) — jangan sunting massal tanpa cek README. */
 import { useContext, useEffect, useRef, useState } from "react";
 import Comments, { FormatEval } from "./comments.jsx";
@@ -6,8 +7,7 @@ import { notasiLangkah } from "./notasi.js";
 import PratinjauPapan from "./pratinjauPapan.jsx";
 import { WHITE } from "chess.js";
 import GameChart from "../gameChart.jsx";
-import RatingSVG from "../../../svg/rating.jsx";
-import { getMoves } from "../../../game/getMoves.js";
+import { getMoves } from "../../../game/util/index.js";
 import { langkahTerpaksa, ratingTampilan } from "../../../../../../modul/analisis/evaluasi.js";
 import { useI18n } from "../../../../../../lib/i18n.jsx";
 import { RATING_TEXT_COLORS, getLastBookMove } from "./movesData.js";

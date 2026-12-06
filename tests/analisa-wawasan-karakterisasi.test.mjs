@@ -441,27 +441,26 @@ test("LayarWawasan integrates real wawasan module and analisisTersimpan across f
   ];
 
   const AnalyzeContext = React.createContext(null);
-  const LayarWawasan = kompilasi("../src/halaman/Analisa/komponen/nav/layarWawasan.jsx", {
-    "../../../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
-    "../../../../lib/pgnRingan.js": { hashPgn },
-    "../../../../modul/sesi/analisa.js": { AnalyzeContext },
-    "../../basisData.js": {
+  const LayarWawasan = kompilasi("../src/halaman/Wawasan/Wawasan.jsx", {
+    "../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
+    "../../lib/pgnRingan.js": { hashPgn },
+    "../../modul/sesi/analisa.js": { AnalyzeContext },
+    "../../modul/koleksi/database.js": {
       ambilDaftarPartai: async () => ({ partai: daftarPartai, total: daftarPartai.length }),
       langgananRevisi: () => () => {},
     },
-    "../../akun/useAkunKoleksi.js": { useAkunKoleksi: () => ({ akunTersimpan: [], koleksi: [] }) },
-    "../../akun/DashboardAkun.jsx": { default: kosong },
-    "../../../../modul/analisis/wawasan.js": wawasan,
-    "../../../../modul/analisis/analisisTersimpan.js": { ambilPetaAnalisis, langgananAnalisis },
-    "./PanelLayar.jsx": { default: wrapper },
-    "./SelectDaftar.jsx": { default: kosong },
-    "./wawasan/kartuProfil.jsx": { default: kosong },
-    "./wawasan/filterBar.jsx": { default: (props) => React.createElement("div", { "data-uji": "filter-bar", ...props }) },
-    "./wawasan/kpiGrid.jsx": { default: ({ wawasan: w }) => React.createElement("div", { "data-uji": "kpi-grid", wawasan: w }) },
-    "./wawasan/grafikTrenRating.jsx": { default: kosong },
-    "./wawasan/distribusiHasil.jsx": { default: (props) => React.createElement("div", { "data-uji": "distribusi-hasil", ...props }) },
-    "./wawasan/kartuPembukaan.jsx": { default: (props) => React.createElement("div", { "data-uji": "kartu-pembukaan", ...props }) },
-    "./wawasan/kartuAkurasi.jsx": { default: kosong },
+    "../../modul/koleksi/hook.js": { useAkunKoleksi: () => ({ akunTersimpan: [], koleksi: [] }) },
+    "./komponen/DashboardAkun.jsx": { default: kosong },
+    "../../modul/analisis/wawasan.js": wawasan,
+    "../../modul/analisis/analisisTersimpan.js": { ambilPetaAnalisis, langgananAnalisis },
+    "../../components/ui/index.js": { PanelLayar: wrapper, SelectDaftar: kosong },
+    "./komponen/kartuProfil.jsx": { default: kosong },
+    "./komponen/filterBar.jsx": { default: (props) => React.createElement("div", { "data-uji": "filter-bar", ...props }) },
+    "./komponen/kpiGrid.jsx": { default: ({ wawasan: w }) => React.createElement("div", { "data-uji": "kpi-grid", wawasan: w }) },
+    "./komponen/grafikTrenRating.jsx": { default: kosong },
+    "./komponen/distribusiHasil.jsx": { default: (props) => React.createElement("div", { "data-uji": "distribusi-hasil", ...props }) },
+    "./komponen/kartuPembukaan.jsx": { default: (props) => React.createElement("div", { "data-uji": "kartu-pembukaan", ...props }) },
+    "./komponen/kartuAkurasi.jsx": { default: kosong },
   });
 
   const context = { akun: [{ platform: "chessCom", username: "Alice" }, () => {}], game: [[]], players: [[]] };

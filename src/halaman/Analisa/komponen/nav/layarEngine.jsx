@@ -13,9 +13,8 @@ import { DAFTAR_ENGINE } from "../../../../modul/analisis/mesin.js";
 import { gambar } from "../../../../lib/asets.js";
 import { AnalyzeContext } from "../../../../modul/sesi/analisa.js";
 import { useMesin } from "../../../../modul/sesi/mesin.js";
-import PanelLayar from "./PanelLayar.jsx";
 import PengaturanMesin from "../pengaturan/mesin.jsx";
-import Gambar from "../Gambar.jsx";
+import { Gambar, PanelLayar } from "../../../../components/ui/index.js";
 
 function Statistik({ label, nilai }) {
   return (

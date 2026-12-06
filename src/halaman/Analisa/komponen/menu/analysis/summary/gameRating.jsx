@@ -1,7 +1,7 @@
+import { RatingSVG } from "../../../../../../components/svg/index.js";
 /* Port dari Brilliant-Chess (MIT, © 2025 Delo) — jangan sunting massal tanpa cek README. */
 import { avg } from "./playersAccuracyData.js";
 import RatingBox from "./ratingBox.jsx";
-import RatingSVG from "../../../svg/rating.jsx";
 import { useI18n } from "../../../../../../lib/i18n.jsx";
 import { TooltipLabel } from "../../../../../../components/ui/tooltip.jsx";
 function topElo(elo) {

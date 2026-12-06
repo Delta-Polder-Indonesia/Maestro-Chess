@@ -1,3 +1,4 @@
+import { kodeBendera } from "../src/halaman/Analisa/komponen/game/util/index.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -7,7 +8,7 @@ import React from "react";
 import TestRenderer from "react-test-renderer";
 import ts from "typescript";
 import * as profil from "../src/modul/profil/index.js";
-import { KELAS_RATING } from "../src/halaman/Analisa/komponen/nav/wawasan/opsiWawasan.js";
+import { KELAS_RATING } from "../src/halaman/Wawasan/komponen/opsiWawasan.js";
 
 const require = createRequire(import.meta.url);
 const { act } = TestRenderer;
@@ -70,27 +71,25 @@ test("account, insights, and board consumers use the real shared profile module 
     "AlertDialog", "AlertDialogAction", "AlertDialogCancel", "AlertDialogContent",
     "AlertDialogDescription", "AlertDialogFooter", "AlertDialogHeader", "AlertDialogTitle",
   ].map((nama) => [nama, pembungkus]));
-  const Akun = kompilasi("../src/halaman/Analisa/akun/KartuAkun.jsx", {
+  const Akun = kompilasi("../src/halaman/Akun/komponen/KartuAkun.jsx", {
     "../../../lib/i18n.jsx": { useI18n: () => ({ t: (key) => key, bahasa: "en" }) },
     "../../../components/ui/tooltip.jsx": { TooltipLabel: pembungkus },
     "../../../components/ui/alert-dialog.jsx": dialog,
     "@/modul/profil/index.js": profil,
-    "../basisData.js": { bacaRevisiBasis: () => 0, ambilDaftarPartai: async () => ({ partai: [], total: 2 }) },
-    "../komponen/svg/profile.jsx": { default: kosong },
-    "../komponen/svg/trash.jsx": { default: kosong },
+    "../../../modul/koleksi/database.js": { bacaRevisiBasis: () => 0, ambilDaftarPartai: async () => ({ partai: [], total: 2 }) },
+    "../../../components/svg/index.js": { Trash: kosong, Profile: kosong },
   });
-  const Wawasan = kompilasi("../src/halaman/Analisa/komponen/nav/wawasan/kartuProfil.jsx", {
+  const Wawasan = kompilasi("../src/halaman/Wawasan/komponen/kartuProfil.jsx", {
     "@/modul/profil/index.js": profil,
-    "../../LencanaGelar.jsx": { default: kosong },
-    "../../svg/refresh.jsx": { default: kosong },
+    "../../../components/svg/index.js": { LencanaGelar: kosong, Refresh: kosong },
     "./opsiWawasan.js": { KELAS_RATING },
-    "../../../../../components/ui/tooltip.jsx": { TooltipLabel: pembungkus },
+    "../../../components/ui/tooltip.jsx": { TooltipLabel: pembungkus },
   });
   const NamaPapan = kompilasi("../src/halaman/Analisa/komponen/game/name.jsx", {
+    "./util/index.js": { kodeBendera },
     "@/modul/profil/index.js": profil,
-    "../svg/profile.jsx": { default: kosong },
-    "./capturedPieces.jsx": { default: kosong },
-    "../LencanaGelar.jsx": { default: kosong },
+    "./komponen/index.js": { CapturedPieces: kosong },
+    "../../../../components/svg/index.js": { LencanaGelar: kosong, Profile: kosong },
   });
   let akun;
   let wawasan;

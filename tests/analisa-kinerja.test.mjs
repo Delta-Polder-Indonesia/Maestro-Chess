@@ -1,3 +1,7 @@
+import { formatPlayerLabel } from "../src/halaman/Analisa/komponen/game/util/index.js";
+import { HIGHLIGHT_COLORS, PIECES_VALUES } from "../src/halaman/Analisa/komponen/game/data/index.js";
+import { muatCoronation } from "./bantuCoronation.mjs";
+import { adaptSquare, flipBoard, getCastleRookFromSquare, getCastleRookToSquare, getSquareId, isEven } from "../src/halaman/Analisa/komponen/game/util/index.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -33,6 +37,9 @@ function kompilasi(path, dependencies) {
   const factory = runInThisContext(`(function (require, module, exports) {\n${compiled}\n})`);
   const result = { exports: {} };
   factory((id) => {
+    if (id === "./komponen/index.js" && filename.pathname.endsWith("/game/board.jsx")) return muatCoronation(dependencies);
+    if (id === "./data/index.js" && filename.pathname.endsWith("/game/board.jsx")) return { HIGHLIGHT_COLORS, PIECES_VALUES };
+    if (id === "./util/index.js" && filename.pathname.endsWith("/game/board.jsx")) return { adaptSquare, flipBoard, getCastleRookFromSquare, getCastleRookToSquare, getSquareId, isEven };
     if (id in dependencies) return dependencies[id];
     if (id === "react" || id === "react/jsx-runtime" || id === "chess.js") return require(id);
     throw new Error(`Unexpected dependency: ${id}`);
@@ -128,9 +135,9 @@ test("the board ignores unrelated configuration, applies sound/theme, and caches
     "../../../../lib/suara.js": { aturSuaraAktif: noop, mainkanSuara: (nama) => suara.push(nama), suaraLangkah: () => "move-self", aturVolumePengguna: noop, aturKoleksiPengguna: noop },
     "../../../../modul/sesi/preferensi.js": { ...configContext, boardThemes },
     "../svg/piece.jsx": { default: Bidak },
-    "../svg/rating.jsx": { default: kosong },
-    "../svg/result.jsx": { default: kosong },
-    "../Gambar.jsx": { default: kosong },
+    "../../../../components/chess/index.js": { Arrow: () => null },
+    "../../../../components/svg/index.js": { PieceSVG: Bidak, RatingSVG: kosong, ResultSVG: kosong },
+    "../../../../components/ui/index.js": { Gambar: kosong },
     "../../../../lib/asets.js": { berkasPublik: (path) => path },
     "../../../TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
   }).default;
@@ -230,14 +237,12 @@ test("move navigation defers the side panel without overriding a later tab selec
     "./loading/loading.jsx": { default: kosong },
     "./loading/grafikMuat.jsx": { default: kosong },
     "./analysis/gameButtons.jsx": { default: kosong },
-    "../svg/star.jsx": { default: kosong },
-    "../svg/boardIcon.jsx": { default: kosong },
     "./analysis/summary/summary.jsx": { default: Summary },
     "./analysis/moves/moves.jsx": { default: Moves },
     "./analysis/moves/overallGameComment.jsx": { default: () => "" },
-    "../svg/profile.jsx": { default: kosong },
-    "../svg/files.jsx": { default: kosong },
-    "../navigasiTab.js": navigasiTab,
+    "../../../../components/svg/index.js": { Profile: kosong },
+    "./ikon/index.js": { BoardIcon: kosong, Files: kosong, Star: kosong },
+    "../../../../components/ui/navigasi/index.js": navigasiTab,
   }).default;
   const kendali = {};
   function Harness() {
@@ -314,9 +319,9 @@ test("the board observes its workspace from the first mount and resizes when the
   const Game = kompilasi("../src/halaman/Analisa/komponen/game/game.jsx", {
     "../../../../lib/suara.js": { aturSuaraAktif: noop, aturVolumePengguna: noop, aturKoleksiPengguna: noop },
     "./board.jsx": { default: Board },
-    "./clock.jsx": { default: kosong },
+    "./util/index.js": { formatPlayerLabel, getArrows: () => [], getCapturedPieces, getMoves: (game, i) => ({ move: game[i] }) },
+    "./komponen/index.js": { Clock: kosong, Evaluation: kosong },
     "./name.jsx": { default: kosong },
-    "./evaluation.jsx": { default: kosong },
     "../../../../modul/sesi/analisa.js": analyzeContext,
     "../../../../modul/analisis/evaluasi.js": { ratingTampilan: noop },
     "../../../../modul/sesi/galat.js": { ErrorsContext: React.createContext({ errors: [[], noop] }), pushPageWarning: noop },
@@ -328,8 +333,7 @@ test("the board observes its workspace from the first mount and resizes when the
     "../menu/analysis/gameButtons.jsx": { default: kosong },
     "../menu/analysis/tablebase.jsx": { default: kosong },
     "./getMoves.js": {
-      getMoves: (game, i) => ({ move: game[i] }), getArrows: () => [], getCapturedPieces,
-      getCustomResult: () => "", formatPlayerLabel: (player) => player.name,
+      getCustomResult: () => "",
     },
     "./useMuatPartai.js": { useMuatPartai: () => ({ controllerRef: {}, muatSeqRef: {}, openingsRef: {} }) },
     "./useAnalisisPapan.js": { useAnalisisPapan: () => ({ analyzeMove: noop, analyzingMoveRef: {} }) },
@@ -488,8 +492,7 @@ test("papan Analisa memakai klasifikasi suara bersama dan hanya satu bunyi per p
     "../../mesin/engine.js": { deformatSquare: noop, formatSquare: noop },
     "../../../../lib/suara.js": { aturSuaraAktif: noop, aturVolumePengguna: noop, aturKoleksiPengguna: noop, mainkanSuara: (nama) => suara.push(nama), suaraLangkah },
     "../../../../modul/sesi/preferensi.js": { ...configContext, boardThemes },
-    "../svg/piece.jsx": { default: kosong }, "../svg/rating.jsx": { default: kosong },
-    "../svg/result.jsx": { default: kosong }, "../Gambar.jsx": { default: kosong },
+    "../svg/piece.jsx": { default: kosong }, "../../../../components/chess/index.js": { Arrow: () => null }, "../../../../components/svg/index.js": { PieceSVG: kosong, RatingSVG: kosong, ResultSVG: kosong }, "../../../../components/ui/index.js": { Gambar: kosong },
     "../../../../lib/asets.js": { berkasPublik: (path) => path },
     "../../../TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
   }).default;

@@ -83,10 +83,10 @@ function siapkanAreaKerja(store, navigasi) {
     React.useEffect(() => () => { navigasi.tabBar = null; }, []);
     return React.createElement("div", { "data-uji": "tab-kerja-bar-test" });
   }
-  const layar = Object.fromEntries([
-    "layarAkun", "layarDeteksiEngine", "layarWawasan",
-  ].map((nama) => [`./nav/${nama}.jsx`, { default: LayarAkunTabMock }]));
-  layar["./nav/layarPengaturan.jsx"] = { default: kosong };
+  const layar = { "../../Akun/Akun.jsx": { default: LayarAkunTabMock } };
+  layar["../../DeteksiEngine/DeteksiEngine.jsx"] = { default: LayarAkunTabMock };
+  layar["../../Wawasan/Wawasan.jsx"] = { default: LayarAkunTabMock };
+  layar["../../Pengaturan/Pengaturan.jsx"] = { default: kosong };
   layar["./nav/layarEngine.jsx"] = { default: kosong };
   const dependencies = {
     "../../../modul/sesi/analisa.js": { TAMPILAN_ANALISA },
@@ -118,14 +118,14 @@ function siapkanAreaKerja(store, navigasi) {
     "./boardMenu/boardMenu.jsx": { default: kosong },
     "./menu/menu.jsx": { default: kosong },
     "./menu/analysis/gameButtons.jsx": { default: kosong },
-    "./nav/validasiImpor.js": { validasiPgn: () => {} },
+    "../../ImporPermainan/validasi.js": { validasiPgn: () => {} },
     "../../../modul/sesi/titipan.js": { ambilPgnTitipan: () => "" },
     // areaKerja mengingat mode latihan terakhir lewat penyimpanan preferensi.
     "../../../modul/sesi/preferensi.js": { tulis: (k, v) => { navigasi.tersimpan = { ...navigasi.tersimpan, [k]: v }; } },
     "./nav/layarPapan.jsx": { default: layarPapan },
-    "./nav/layarImpor.jsx": { default: layarImpor },
+    "../../ImporPermainan/ImporPermainan.jsx": { default: layarImpor },
     "../../TekaTeki/TekaTeki.jsx": { default: layarTekaTeki },
-    "./nav/layarDatabase.jsx": { default: LayarDatabaseMock },
+    "../../Database/Database.jsx": { default: LayarDatabaseMock },
     ...layar,
   };
   const area = kompilasi("../src/halaman/Analisa/komponen/areaKerja.jsx", dependencies);

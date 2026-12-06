@@ -12,7 +12,7 @@
  */
 import { createPortal } from "react-dom";
 import { Chess } from "chess.js";
-import { urlBidak } from "../../../pengaturan/setBidak.js";
+import { urlBidak } from "../../../../../../components/chess/index.js";
 
 const UKURAN = 200;
 const KOTAK = UKURAN / 8;

@@ -1,5 +1,5 @@
+import { RatingSVG } from "../../../../../../components/svg/index.js";
 /* Port dari Brilliant-Chess (MIT, © 2025 Delo) — jangan sunting massal tanpa cek README. */
-import RatingSVG from "../../../svg/rating.jsx";
 import { useEffect, useState } from "react";
 import { useI18n } from "../../../../../../lib/i18n.jsx";
 import { langkahTerpaksa } from "../../../../../../modul/analisis/evaluasi.js";

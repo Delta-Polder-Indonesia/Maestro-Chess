@@ -8,8 +8,8 @@ const pendengar = new Map();
 globalThis.localStorage = storage;
 globalThis.window = { addEventListener: (nama, callback) => pendengar.set(nama, callback) };
 const koordinasi = await import("../src/halaman/Analisa/akun/koordinasiAkun.js");
-const tabA = await import("../src/halaman/Analisa/database/migrasi.js?tab-a");
-const tabB = await import("../src/halaman/Analisa/database/migrasi.js?tab-b");
+const tabA = await import("../src/modul/koleksi/repository/migrasi.js?tab-a");
+const tabB = await import("../src/modul/koleksi/repository/migrasi.js?tab-b");
 const kunci = "maestro-analisa-db-snapshot-v2";
 
 function simpan(tab, nama, id) {
@@ -65,7 +65,8 @@ test("a cross-tab deletion event clears legacy temporary data even if storage re
   storage.gagalBaca = true;
   t.after(() => { storage.gagalBaca = false; });
   const operasi = koordinasi.daftarkanOperasiAkun("chessCom", "Legacy");
-  assert.equal(operasi.signal.aborted, false);
+  // Jurnal yang tidak terbaca tidak boleh dianggap kosong saat memulai operasi.
+  assert.equal(operasi.signal.aborted, true);
   pendengar.get("storage")({
     key: `maestro-analisa-generasi-akun-${hashPgn("chesscom:legacy")}`,
     newValue: JSON.stringify({ versi: "deleted-version", status: "terhapus" }),
@@ -103,6 +104,19 @@ test("a delayed deletion event does not discard new-generation temporary games o
   operasi.selesai();
   await koordinasi.denganKunciAkun(() => {});
   assert.equal(tabA.memoriPartai.has("carol-new"), true);
+});
+
+test("a journal storage event aborts the pending account operation but not another account", (t) => {
+  const alice = koordinasi.daftarkanOperasiAkun("chessCom", "JournalAlice");
+  const bob = koordinasi.daftarkanOperasiAkun("chessCom", "JournalBob");
+  t.after(() => { alice.selesai(); bob.selesai(); storage.removeItem(koordinasi.KUNCI_HAPUS_TERTUNDA); });
+  assert.equal(alice.signal.aborted, false);
+  assert.equal(bob.signal.aborted, false);
+  assert.equal(koordinasi.catatHapusTertunda("chessCom", "JournalAlice"), true);
+  pendengar.get("storage")({ key: koordinasi.KUNCI_HAPUS_TERTUNDA });
+  assert.equal(alice.signal.aborted, true);
+  assert.equal(bob.signal.aborted, false);
+  assert.equal(koordinasi.aktifkanKembaliAkun("chessCom", "JournalAlice"), false);
 });
 
 test("the local fallback lock serializes operations and releases after failures", async () => {

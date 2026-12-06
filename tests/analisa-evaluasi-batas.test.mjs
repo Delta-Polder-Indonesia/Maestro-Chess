@@ -224,7 +224,7 @@ test("evaluation symbols have exactly one source definition", () => {
 
 test("all fifteen mapped application callers import evaluation symbols through the lightweight facade", () => {
   const callers = new Map([
-    ["src/halaman/Analisa/komponen/game/evaluation.jsx", ["apakahMateTerminal"]],
+    ["src/halaman/Analisa/komponen/game/komponen/Evaluation.jsx", ["apakahMateTerminal"]],
     ["src/halaman/Analisa/komponen/game/game.jsx", ["ratingTampilan"]],
     ["src/halaman/Analisa/komponen/game/useAnalisisPapan.js", ["STATUS_EVALUASI"]],
     ["src/halaman/Analisa/komponen/menu/analysis/gameChart.jsx", ["ratingTampilan"]],

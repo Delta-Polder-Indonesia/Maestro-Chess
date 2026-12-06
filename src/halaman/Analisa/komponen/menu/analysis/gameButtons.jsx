@@ -1,9 +1,6 @@
 /* Port dari Brilliant-Chess (MIT, © 2025 Delo) — jangan sunting massal tanpa cek README. */
 import { useEffect, useRef, useState } from "react";
-import NextMove from "../../svg/nextMove.jsx";
-import Play from "../../svg/play.jsx";
-import SkipGame from "../../svg/skipGame.jsx";
-import Pause from "../../svg/pause.jsx";
+import { NextMove, Pause, Play, SkipGame } from "./ikon/index.js";
 import { useBoard } from "../../../../../modul/sesi/papan.js";
 import { useI18n } from "../../../../../lib/i18n.jsx";
 import { TooltipLabel } from "../../../../../components/ui/tooltip.jsx";

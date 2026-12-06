@@ -1,0 +1,21 @@
+/** Fasad repository dengan 18 ekspor kompatibel. */
+export {
+  bacaRevisiBasis,
+  langgananRevisi,
+  buatIdPartai,
+  normalisasiHasil,
+  normalisasiDataPartai,
+  hitungStatistikKoleksiRingan,
+  simpanBanyakPartai,
+  pastikanKoleksi,
+  ambilSemuaKoleksi,
+  ambilDaftarPartai,
+  ambilPartai,
+  hapusPartai,
+  hapusKoleksi,
+  gabungkanPemain,
+  bersihkanBasisData,
+  hitungStatistikBasisData,
+  eksporPgnKoleksi,
+  imporPgnKeBasisData,
+} from "./repository/index.js";

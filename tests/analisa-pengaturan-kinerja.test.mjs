@@ -6,9 +6,10 @@ import { runInThisContext } from "node:vm";
 import React from "react";
 import TestRenderer from "react-test-renderer";
 import ts from "typescript";
+import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 import * as configContext from "../src/halaman/Analisa/konteks/configKonteks.js";
 import { boardThemes } from "../src/halaman/Analisa/komponen/pengaturan/boardThemes.js";
-import * as setBidak from "../src/halaman/Analisa/komponen/pengaturan/setBidak.js";
+import * as setBidak from "../src/components/chess/setBidak.js";
 import { analisa as indonesia } from "../src/lib/terjemahan/id/analisa.js";
 import { analisa as english } from "../src/lib/terjemahan/en/analisa.js";
 
@@ -26,6 +27,19 @@ function kompilasi(path, dependencies) {
   factory((id) => {
     if (id === "react" || id === "react/jsx-runtime" || id === "chess.js") return require(id);
     if (id in dependencies) return dependencies[id];
+    if (id === "./index.js" && ("./sakelarPengaturan.jsx" in dependencies || "./barisPengaturan.jsx" in dependencies)) return {
+      SakelarPengaturan: dependencies["./sakelarPengaturan.jsx"]?.default,
+      BarisPengaturan: dependencies["./barisPengaturan.jsx"]?.default,
+      PilihTema: dependencies["./pilihTema.jsx"]?.default,
+      GeserPengaturan: dependencies["./geserPengaturan.jsx"]?.default,
+    };
+    if (id === "../../../components/ui/index.js" && "./pilihRingkas.jsx" in dependencies) return { PilihRingkas: dependencies["./pilihRingkas.jsx"].default };
+    if (id === "../../../components/svg/index.js" && ("../svg/piece.jsx" in dependencies || "../svg/rating.jsx" in dependencies || "../svg/sound-mute.jsx" in dependencies || "../svg/soundMax.jsx" in dependencies)) return { PieceSVG: dependencies["../svg/piece.jsx"]?.default, RatingSVG: dependencies["../svg/rating.jsx"]?.default, SoundMute: dependencies["../svg/sound-mute.jsx"]?.default, SoundMax: dependencies["../svg/soundMax.jsx"]?.default };
+    if (id === "../../../components/chess/index.js" && filename.pathname.endsWith("/bestMoves.jsx") && "../game/board.jsx" in dependencies) return dependencies["../game/board.jsx"];
+    if (filename.pathname.includes("/halaman/Pengaturan/komponen/")) {
+      const lama = {"../../../modul/sesi/preferensi.js": "../../../../modul/sesi/preferensi.js", "../../../lib/i18n.jsx": "../../../../lib/i18n.jsx", "../../Analisa/komponen/pengaturan/pilihRingkas.jsx": "./pilihRingkas.jsx", "../../../components/chess/index.js": "./setBidak.js", "../../Analisa/komponen/svg/piece.jsx": "../svg/piece.jsx", "../../Analisa/komponen/svg/rating.jsx": "../svg/rating.jsx", "../../Analisa/komponen/svg/soundMax.jsx": "../svg/soundMax.jsx", "../../Analisa/komponen/svg/sound-mute.jsx": "../svg/sound-mute.jsx", "../../Analisa/komponen/game/board.jsx": "../game/board.jsx"}[id];
+      if (lama && lama in dependencies) return dependencies[lama];
+    }
     throw new Error(`Unexpected dependency: ${id}`);
   }, result, result.exports);
   return result.exports.default;
@@ -53,20 +67,20 @@ test("a setting updates only the relevant panels while theme changes reach every
     "../svg/rating.jsx": { default: kosong },
     "./barisPengaturan.jsx": { default: function BarisPengaturanUji({ children }) { return React.createElement("div", null, children); } },
   };
-  const Themes = kompilasi("../src/halaman/Analisa/komponen/pengaturan/themes.jsx", {
+  const Themes = kompilasi("../src/halaman/Pengaturan/komponen/themes.jsx", {
     ...umum, "./pilihRingkas.jsx": { default: pilih("themes") }, "./setBidak.js": setBidak,
   });
-  const Ratings = kompilasi("../src/halaman/Analisa/komponen/pengaturan/ratings.jsx", {
-    ...umum, "../menu/analyze/selectChessComData.js": { capitalizeFirst: (value) => value[0].toUpperCase() + value.slice(1) },
+  const Ratings = kompilasi("../src/halaman/Pengaturan/komponen/ratings.jsx", {
+    ...umum, "./util/index.js": { capitalizeFirst: (value) => value[0].toUpperCase() + value.slice(1) },
     "./sakelarPengaturan.jsx": { default: saklar("ratings") },
     "./pilihRingkas.jsx": { default: pilih("ratings") },
   });
-  const Moves = kompilasi("../src/halaman/Analisa/komponen/pengaturan/moves.jsx", {
+  const Moves = kompilasi("../src/halaman/Pengaturan/komponen/moves.jsx", {
     ...umum, "../svg/soundMax.jsx": { default: kosong }, "../svg/sound-mute.jsx": { default: kosong },
     "./sakelarPengaturan.jsx": { default: saklar("moves") },
     "./pilihRingkas.jsx": { default: pilih("moves") }, "./geserPengaturan.jsx": { default: kosong },
   });
-  const BestMoves = kompilasi("../src/halaman/Analisa/komponen/pengaturan/bestMoves.jsx", {
+  const BestMoves = kompilasi("../src/halaman/Pengaturan/komponen/bestMoves.jsx", {
     ...umum, "../game/board.jsx": { Arrow: kosong },
     "./sakelarPengaturan.jsx": { default: saklar("best") }, "./pilihRingkas.jsx": { default: pilih("best") },
   });
@@ -111,15 +125,15 @@ test("a setting updates only the relevant panels while theme changes reach every
 });
 
 test("theme dropdown names match the visible colour labels while state and persistence stay correct", async () => {
-  const Baris = kompilasi("../src/halaman/Analisa/komponen/pengaturan/barisPengaturan.jsx", {});
-  const PilihRingkas = kompilasi("../src/halaman/Analisa/komponen/pengaturan/pilihRingkas.jsx", {});
+  const Baris = kompilasi("../src/halaman/Pengaturan/komponen/barisPengaturan.jsx", {});
+  const PilihRingkas = kompilasi("../src/components/ui/pilihRingkas.jsx", {});
   const previousDocument = globalThis.document;
   globalThis.document = { addEventListener() {}, removeEventListener() {} };
   const labelSpan = (node) => node.findAllByType("span").find((s) => typeof s.props.className === "string" && s.props.className.includes("truncate"));
   try {
     for (const dictionary of [indonesia, english]) {
       const saved = [];
-      const Themes = kompilasi("../src/halaman/Analisa/komponen/pengaturan/themes.jsx", {
+      const Themes = kompilasi("../src/halaman/Pengaturan/komponen/themes.jsx", {
         "../../../../modul/sesi/preferensi.js": { ...configContext, boardThemes, bacaTeks: () => "0", tulis: (key, value) => saved.push([key, value]) },
         "../../../../lib/i18n.jsx": { useI18n: () => ({ t: (key) => key.split(".").reduce((value, part) => value?.[part], { analisa: dictionary }) }) },
         "./pilihRingkas.jsx": { default: PilihRingkas },
@@ -159,14 +173,55 @@ test("theme dropdown names match the visible colour labels while state and persi
   }
 });
 
+test("barrel lokal dan adaptor lama mengekspor sakelar yang sama", () => {
+  const muat = buatPemuatJsx();
+  const implementasi = muat("src/halaman/Pengaturan/komponen/sakelarPengaturan.jsx");
+  const barrel = muat("src/halaman/Pengaturan/komponen/index.js");
+  const adaptor = muat("src/halaman/Analisa/komponen/pengaturan/sakelarPengaturan.jsx");
+  assert.deepEqual(Object.keys(implementasi), ["default"]);
+  assert.deepEqual(Object.keys(barrel).sort(), ["BarisPengaturan", "GeserPengaturan", "PilihTema", "SakelarPengaturan"]);
+  assert.deepEqual(Object.keys(adaptor), ["default"]);
+  assert.strictEqual(barrel.SakelarPengaturan, implementasi.default);
+  assert.strictEqual(adaptor.default, implementasi.default);
+});
+
+test("baris lokal dan adaptor lama mengekspor komponen identik", () => {
+  const muat = buatPemuatJsx();
+  const implementasi = muat("src/halaman/Pengaturan/komponen/barisPengaturan.jsx");
+  const barrel = muat("src/halaman/Pengaturan/komponen/index.js");
+  const adaptor = muat("src/halaman/Analisa/komponen/pengaturan/barisPengaturan.jsx");
+  assert.deepEqual(Object.keys(implementasi), ["default"]);
+  assert.deepEqual(Object.keys(adaptor), ["default"]);
+  assert.strictEqual(barrel.BarisPengaturan, implementasi.default);
+  assert.strictEqual(adaptor.default, implementasi.default);
+});
+
+test("baris mempertahankan judul, deskripsi opsional, kontrol dan garis tipis", () => {
+  const Baris = buatPemuatJsx()("src/halaman/Pengaturan/komponen/index.js").BarisPengaturan;
+  let renderer;
+  act(() => { renderer = TestRenderer.create(React.createElement(Baris, { judul: "Judul", deskripsi: "Keterangan" }, React.createElement("button", null, "Kontrol"))); });
+  assert.match(renderer.root.findAllByType("div")[0].props.className, /border-t border-border.*first:border-t-0/);
+  assert.equal(renderer.root.findByType("p").children[0], "Keterangan");
+  assert.equal(renderer.root.findByType("button").children[0], "Kontrol");
+  assert.ok(JSON.stringify(renderer.toJSON()).includes("Judul"));
+  act(() => renderer.update(React.createElement(Baris, { judul: "Judul" })));
+  assert.equal(renderer.root.findAllByType("p").length, 0);
+  assert.equal(renderer.root.findAllByType("button").length, 0);
+  act(() => renderer.unmount());
+});
+
 test("settings switch preserves its boolean toggle behaviour", () => {
-  const Sakelar = kompilasi("../src/halaman/Analisa/komponen/pengaturan/sakelarPengaturan.jsx", {});
+  const Sakelar = kompilasi("../src/halaman/Pengaturan/komponen/sakelarPengaturan.jsx", {});
   for (const checked of [true, false]) {
     const changes = [];
     const renderer = TestRenderer.create(React.createElement(Sakelar, {
       checked, onCheckedChange: (value) => changes.push(value), "aria-label": "Tampilkan panah",
     }));
     const button = renderer.root.findByType("button");
+    assert.equal(button.props.type, "button");
+    assert.equal(button.props.role, "switch");
+    assert.match(button.props.className, /focus-visible:outline/);
+    assert.ok(button.props.className.includes(checked ? "bg-backgroundBoxBoxHighlighted" : "bg-backgroundTrack"));
     assert.equal(button.props["aria-label"], "Tampilkan panah");
     assert.equal(button.props["aria-checked"], checked);
     assert.equal(button.findAllByType("span")[0].props["aria-hidden"], "true");

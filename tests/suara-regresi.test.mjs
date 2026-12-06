@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { Chess } from "chess.js";
 import { DAFTAR_KOLEKSI_SUARA } from "../src/modul/sesi/configKonteks.js";
 import { alamatSuara, aturKoleksiPengguna, aturSuaraAktif, aturVolumePengguna, mainkanSuara, suaraLangkah, SUARA } from "../src/lib/suara.js";
-import { bunyikanLangkahOtomatis } from "../src/halaman/TekaTeki/logika/suaraOtomatis.js";
+import { bunyikanLangkahOtomatis, bunyikanLangkahPemain } from "../src/halaman/TekaTeki/logika/suaraOtomatis.js";
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -70,6 +70,21 @@ test("koleksi lama tidak masuk cache baru, mute membatalkan audio tertunda dan v
   mainkanSuara(SUARA.rokade);
   assert.deepEqual(dimainkan.slice(-2).map((entry) => entry[0]), ["decode-baru", "decode-baru"]);
 
+  // Salah menurut soal, termasuk langkah yang memberi skak, hanya illegal.
+  aturKoleksiPengguna("standard");
+  const before = dimainkan.length;
+  bunyikanLangkahPemain(new Chess().fen(), { from: "e2", to: "e4" }, false);
+  assert.equal(requests.at(-1).url, "/sounds/standard/illegal.mp3");
+  requests.at(-1).resolve({ ok: true, arrayBuffer: async () => "illegal" });
+  await tick();
+  bunyikanLangkahPemain("4k3/4p3/8/8/8/8/4R3/4K3 w - - 0 1", { from: "e2", to: "e7" }, false);
+  assert.deepEqual(dimainkan.slice(before).map((entry) => entry[0]), ["illegal", "illegal"]);
+  bunyikanLangkahPemain("4k3/4p3/8/8/8/8/4R3/4K3 w - - 0 1", { from: "e2", to: "e7" }, true);
+  assert.equal(requests.at(-1).url, "/sounds/standard/move-check.mp3");
+  requests.at(-1).resolve({ ok: true, arrayBuffer: async () => "check" });
+  await tick();
+  assert.deepEqual(dimainkan.slice(before).map((entry) => entry[0]), ["illegal", "illegal", "check"]);
+
   aturSuaraAktif(false);
   const jumlah = requests.length;
   bunyikanLangkahOtomatis(new Chess().fen(), { from: "e2", to: "e4" });
@@ -107,4 +122,23 @@ test("prioritas suara langkah: akhir, skak, promosi, rokade, tangkapan, biasa", 
 test("langkah otomatis menggunakan posisi sebelum langkah dan tidak melempar pada input rusak", () => {
   assert.doesNotThrow(() => bunyikanLangkahOtomatis("invalid", { from: "a1", to: "a2" }));
   assert.doesNotThrow(() => bunyikanLangkahOtomatis(new Chess().fen(), { from: "e2", to: "e4" }));
+});
+
+test("langkah catur nyata menghasilkan nama suara yang sesuai, termasuk langkah khusus", () => {
+  function pilih(fen, langkah, opsi) {
+    const game = new Chess(fen);
+    const hasil = game.move(langkah);
+    return suaraLangkah(hasil, game, opsi);
+  }
+  const awal = new Chess().fen();
+  assert.equal(pilih(awal, "e4"), SUARA.langkahSendiri);
+  assert.equal(pilih(awal, "e4", { lawan: true }), SUARA.langkahLawan);
+  assert.equal(pilih("4k3/8/8/8/8/8/p7/R3K3 w Q - 0 1", "Rxa2"), SUARA.makan);
+  assert.equal(pilih("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", "exd6"), SUARA.makan);
+  assert.equal(pilih("4k3/8/8/8/8/8/8/4K2R w K - 0 1", "O-O"), SUARA.rokade);
+  assert.equal(pilih("8/P5k1/8/8/8/8/8/7K w - - 0 1", "a8=Q"), SUARA.promosi);
+  assert.equal(pilih("4k3/4p3/8/8/8/8/4R3/4K3 w - - 0 1", "Rxe7+"), SUARA.skak);
+  const game = new Chess();
+  for (const langkah of ["f3", "e5", "g4"]) game.move(langkah);
+  assert.equal(suaraLangkah(game.move("Qh4#"), game), SUARA.selesai);
 });

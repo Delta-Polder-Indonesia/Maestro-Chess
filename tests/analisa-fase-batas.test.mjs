@@ -201,7 +201,7 @@ test("phase symbols have exactly one source definition", () => {
 test("all four mapped application callers import phase symbols through the lightweight facade", () => {
   const callers = new Map([
     ["src/halaman/Analisa/komponen/menu/analysis/summary/playersAccuracy.jsx", ["isEndOpening", "isEndMiddlegame"]],
-    ["src/halaman/Analisa/komponen/nav/ringkasanAntiCheat.jsx", ["DAFTAR_FASE"]],
+    ["src/halaman/DeteksiEngine/komponen/ringkasanAntiCheat.jsx", ["DAFTAR_FASE"]],
     ["src/halaman/Analisa/mesin/antiCheat/agregat.js", ["DAFTAR_FASE"]],
     ["src/modul/analisis/skorAntiCheat.js", ["DAFTAR_FASE", "FASE_PEMBUKAAN", "faseBerikutnya", "papanDariFen"]],
   ]);

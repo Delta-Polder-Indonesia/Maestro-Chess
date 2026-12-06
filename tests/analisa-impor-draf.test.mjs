@@ -8,7 +8,7 @@ import TestRenderer from "react-test-renderer";
 import ts from "typescript";
 import { buatPenyimpananPekerjaan, simpanDrafImpor } from "../src/halaman/Analisa/pekerjaan.js";
 import { tangkapGalatDiuji } from "./bantuGalat.mjs";
-import { pesanPenyimpananPartai } from "../src/halaman/Analisa/database/statusSimpan.js";
+import { pesanPenyimpananPartai } from "../src/halam../../modul/koleksi/index.js";
 
 const require = createRequire(import.meta.url);
 const { act } = TestRenderer;
@@ -31,22 +31,21 @@ function komponenImpor(store, onDatabaseImport = async () => ({ tersimpan: 1, di
   let idBaru = 0;
   const ErrorsContext = React.createContext({ errors: [[], () => {}] });
   const dependencies = {
-    "./PanelLayar.jsx": { default: ({ headerKanan, children }) => React.createElement("section", null, headerKanan, children) },
-    "../svg/ChessComLogo.jsx": { default: () => null },
-    "../svg/LichessLogo.jsx": { default: () => null },
-    "../../../../lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
-    "../../basisData.js": { imporPgnKeBasisData: onDatabaseImport },
-    "../../database/statusSimpan.js": { pesanPenyimpananPartai },
-    "../../../../modul/sesi/galat.js": { ErrorsContext, pushPageWarning: (_set, judul, pesan, opsi) => warnings.push({ judul, pesan, opsi }) },
-    "../../../../modul/pekerjaan/index.js": {
+    "../../components/ui/index.js": { PanelLayar: ({ headerKanan, children }) => React.createElement("section", null, headerKanan, children) },
+    "../../components/svg/index.js": { ChessComLogo: () => null, LichessLogo: () => null },
+    "../../lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
+    "../../modul/koleksi/database.js": { imporPgnKeBasisData: onDatabaseImport },
+    "../../modul/koleksi/index.js": { pesanPenyimpananPartai },
+    "../../modul/sesi/galat.js": { ErrorsContext, pushPageWarning: (_set, judul, pesan, opsi) => warnings.push({ judul, pesan, opsi }) },
+    "../../modul/pekerjaan/index.js": {
       ID_DRAF_IMPOR: "draf:impor", pekerjaan: store,
       buatIdDrafImpor: () => `draf:baru-${++idBaru}`,
       simpanDrafImpor: (draf, id) => simpanDrafImpor(draf, id, store),
       usePekerjaan: () => store.snapshot(),
     },
-    "./validasiImpor.js": { BATAS_IMPOR: {}, KODE_GALAT: {}, validasiPgn: () => {}, validasiFen: (fen) => fen },
+    "./validasi.js": { BATAS_IMPOR: {}, KODE_GALAT: {}, validasiPgn: () => {}, validasiFen: (fen) => fen },
   };
-  const filename = new URL("../src/halaman/Analisa/komponen/nav/layarImpor.jsx", import.meta.url);
+  const filename = new URL("../src/halaman/ImporPermainan/ImporPermainan.jsx", import.meta.url);
   const source = readFileSync(filename, "utf8");
   const compiled = ts.transpileModule(source, {
     fileName: filename.pathname,

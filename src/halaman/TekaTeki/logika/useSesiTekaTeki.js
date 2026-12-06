@@ -37,12 +37,12 @@ const durasiGeserAktif = () => (typeof modulAnimasiBidak.durasiGeser === "functi
 
 const JEDA_SOLUSI = 450;
 const JEDA_PEMBUKA = 550;
-const JEDA_BALASAN_RATING = 380;
+const JEDA_BALASAN = 500;
+const JEDA_BALASAN_RATING = 580;
 const JEDA_SALAH = 650;
 const JEDA_SALAH_KILAT = 450;
 const JEDA_LANJUT_BENAR = 250;
 const JEDA_LANJUT_SALAH = 500;
-
 export default function useSesiTekaTeki({
   sumber = "skakmat",
   ratingMin = 1000,
@@ -61,7 +61,7 @@ export default function useSesiTekaTeki({
   tanggalHarian = "",
   modeSesi = "review",
   ratingPemain = 0,
-  onTandai,
+  onTandai, onLangkahPemain,
   onLangkahOtomatis,
   terpakaiTambahan = [],
   kunciMuat = 0,
@@ -470,6 +470,7 @@ export default function useSesiTekaTeki({
       || balasanBerjalan || batalBalasan.current) return;
     const hasil = nilaiLangkah({ fen, langkahSoal: soal.langkah, indeks, pemain: langkah });
     if (!hasil.sah) return;
+    onLangkahPemain?.(fen, langkah, hasil.benar);
     if (!hasil.benar) {
       // Harian/Kesalahan/Rentetan: konsekuensi mode (selesai/streak/nyawa)
       // baru diproses SETELAH umpan balik visual selesai, supaya game-over
@@ -566,7 +567,7 @@ export default function useSesiTekaTeki({
     setLangkahNyata((lama) => [...lama, langkahPemain]);
     tandaiSelesai();
 
-    await jedaLuncuran(pengendali, modeRating ? JEDA_BALASAN_RATING : durasiGeserAktif());
+    await jedaLuncuran(pengendali, modeRating ? JEDA_BALASAN_RATING : JEDA_BALASAN);
     if (pengendali.signal.aborted) return;
     if (posisiAkhir !== hasil.fenBaru) onLangkahOtomatis?.(hasil.fenBaru, hasil.balasan, true);
     setFen(posisiAkhir);
@@ -610,7 +611,7 @@ export default function useSesiTekaTeki({
     jedaLuncuran,
     batalkanLanjut,
     sesiBertahapSelesai,
-    onLangkahOtomatis,
+    onLangkahOtomatis, onLangkahPemain,
   ]);
   const ambilPetunjuk = useCallback(() => {
     if (!soal || !belumSelesai || solusiBerjalan || balasanBerjalan) return;
@@ -624,7 +625,6 @@ export default function useSesiTekaTeki({
     }
     setPesan("salah");
   }, [soal, belumSelesai, solusiBerjalan, balasanBerjalan, indeks, status, tandai]);
-
   const lihatSolusi = useCallback(async () => {
     if (!soal || solusiBerjalan || balasanBerjalan || modeKhususSelesai()) return;
     const belum = status === STATUS_SOAL.BELUM;

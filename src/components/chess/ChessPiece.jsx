@@ -1,4 +1,4 @@
-import PieceSVG from "../../halaman/Analisa/komponen/svg/piece.jsx";
+import { PieceSVG } from "../svg/index.js";
 
 /** Bidak tertangkap memakai set yang sama dengan papan (bawaan Cburnett CC-BY-SA). */
 export function ChessPiece({ piece, className = "w-full h-full", set }) {

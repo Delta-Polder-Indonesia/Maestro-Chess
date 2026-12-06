@@ -9,6 +9,7 @@ import ts from "typescript";
 import * as koordinasi from "../src/halaman/Analisa/akun/koordinasiAkun.js";
 import { pesanPenyimpananPartai } from "../src/halaman/Analisa/database/statusSimpan.js";
 import { hashPgn } from "../src/lib/pgnRingan.js";
+import { storageMemori } from "./bantuStorage.mjs";
 
 const require = createRequire(import.meta.url);
 const { act } = TestRenderer;
@@ -26,13 +27,17 @@ function kompilasi(path, dependencies) {
   const result = { exports: {} };
   runInThisContext(`(function (require, module, exports) {\n${compiled}\n})`)((id) => {
     if (["react", "react/jsx-runtime", "lucide-react"].includes(id)) return require(id);
+    if (id === "../../components/koleksi/index.js") return { StatusPemulihan: () => null };
     if (id in dependencies) return dependencies[id];
     throw new Error(`Unexpected dependency: ${id}`);
   }, result, result.exports);
   return result.exports.default;
 }
 
-test("account deletion waits for each step; failures retain the account and warn, success updates tabs", async () => {
+test("account deletion waits for each step; failures retain the account and warn, success updates tabs", async (tes) => {
+  const storageAwal = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: storageMemori() });
+  tes.after(() => { if (storageAwal) Object.defineProperty(globalThis, "localStorage", storageAwal); else delete globalThis.localStorage; });
   const AnalyzeContext = React.createContext(null);
   let daftar = [{ platform: "chessCom", username: "Alice" }, { platform: "chessCom", username: "Bob" }];
   let resolveHapus;
@@ -42,13 +47,13 @@ test("account deletion waits for each step; failures retain the account and warn
   let navigasi = 0;
   const pemberitahuan = [];
   const warnings = [];
-  const Akun = kompilasi("../src/halaman/Analisa/komponen/nav/layarAkun.jsx", {
-    "../../../../lib/i18n.jsx": { useI18n: () => ({ t }) },
-    "./PanelLayar.jsx": { default: wrapper },
-    "../../akun/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "account-list", ...props }) },
-    "../../akun/PanelTarikPartai.jsx": { default: kosong },
-    "../../akun/daftarAkun.js": {
-      bacaDaftarAkun: () => [...daftar], tambahKeDaftar: () => [...daftar],
+  const Akun = kompilasi("../src/halaman/Akun/Akun.jsx", {
+    "../../lib/i18n.jsx": { useI18n: () => ({ t }) },
+    "../../components/ui/index.js": { PanelLayar: wrapper },
+    "./komponen/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "account-list", ...props }) },
+    "./komponen/PanelTarikPartai.jsx": { default: kosong },
+    "../../modul/koleksi/index.js": {
+      bacaDaftarAkun: () => [...daftar], cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [...daftar] }), tambahKeDaftar: () => [...daftar], cobaTambahKeDaftar: () => ({ status: "berhasil", daftar: [...daftar] }),
       hapusDariDaftar: (platform, nama) => {
         hapusDaftar++;
         if (!daftarBerhasil) return { tersimpan: false, daftar: [] };
@@ -56,18 +61,18 @@ test("account deletion waits for each step; failures retain the account and warn
         return { tersimpan: true, daftar: [...daftar] };
       },
     },
-    "../../database/migrasi.js": { bukaDB: async () => null },
-    "../../basisData.js": {
+    "../../modul/koleksi/pemulihan.js": { bukaDBMutasi: async () => ({ siap: true }), denganJurnalPenghapusan: (_p, _n, fn) => fn(() => new Promise((resolve) => { resolveHapus = resolve; })) },
+    "../../modul/koleksi/database.js": {
       bacaRevisiBasis: () => 0, langgananRevisi: () => () => {}, pastikanKoleksi: async () => null,
       hapusKoleksi: () => new Promise((resolve) => { resolveHapus = resolve; }),
     },
-    "../../../../modul/sesi/analisa.js": { AnalyzeContext },
-    "../../../../modul/sesi/galat.js": {
+    "../../modul/sesi/analisa.js": { AnalyzeContext },
+    "../../modul/sesi/galat.js": {
       ErrorsContext: React.createContext({ errors: [[], () => {}] }),
       pushPageWarning: (_set, judul, pesan, opsi) => warnings.push({ judul, pesan, opsi }),
     },
-    "../../akun/antiCheatRiwayat.js": { bersihkanCacheAntiCheat: () => cacheBerhasil },
-    "../../akun/koordinasiAkun.js": koordinasi,
+    "../../modul/analisis/cacheRiwayat.js": { bersihkanCacheAntiCheat: () => cacheBerhasil },
+    "../../modul/koleksi/koordinasi.js": koordinasi,
   });
   let akun;
   function Harness({ aktif = true }) {
@@ -160,25 +165,28 @@ test("deleting the last account in another tab keeps the account screen open", a
 
   const AnalyzeContext = React.createContext(null);
   let daftar = [{ platform: "chessCom", username: "Alice" }];
+  let jurnal = [];
   let navigasi = 0;
   const pemberitahuan = [];
-  const Akun = kompilasi("../src/halaman/Analisa/komponen/nav/layarAkun.jsx", {
-    "../../../../lib/i18n.jsx": { useI18n: () => ({ t }) },
-    "./PanelLayar.jsx": { default: wrapper },
-    "../../akun/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "account-list", ...props }) },
-    "../../akun/PanelTarikPartai.jsx": { default: kosong },
-    "../../akun/daftarAkun.js": { bacaDaftarAkun: () => [...daftar], tambahKeDaftar: () => [...daftar], hapusDariDaftar: () => ({ tersimpan: true, daftar: [] }) },
-    "../../database/migrasi.js": { bukaDB: async () => null },
-    "../../basisData.js": {
+  const Akun = kompilasi("../src/halaman/Akun/Akun.jsx", {
+    "../../lib/i18n.jsx": { useI18n: () => ({ t }) },
+    "../../components/ui/index.js": { PanelLayar: wrapper },
+    "./komponen/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "account-list", ...props }) },
+    "./komponen/PanelTarikPartai.jsx": { default: kosong },
+    "../../modul/koleksi/index.js": { bacaDaftarAkun: () => [...daftar], cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [...daftar] }), tambahKeDaftar: () => [...daftar], cobaTambahKeDaftar: () => ({ status: "berhasil", daftar: [...daftar] }), hapusDariDaftar: () => ({ tersimpan: true, daftar: [] }) },
+    "../../modul/koleksi/pemulihan.js": { bukaDBMutasi: async () => ({ siap: true }), denganJurnalPenghapusan: (_p, _n, fn) => fn(async () => true) },
+    "../../modul/koleksi/database.js": {
       bacaRevisiBasis: () => 0, langgananRevisi: () => () => {}, pastikanKoleksi: async () => null,
       hapusKoleksi: async () => true,
     },
-    "../../../../modul/sesi/analisa.js": { AnalyzeContext },
-    "../../../../modul/sesi/galat.js": { ErrorsContext: React.createContext({ errors: [[], () => {}] }), pushPageWarning: () => {} },
-    "../../akun/antiCheatRiwayat.js": { bersihkanCacheAntiCheat: () => true },
-    "../../akun/koordinasiAkun.js": {
+    "../../modul/sesi/analisa.js": { AnalyzeContext },
+    "../../modul/sesi/galat.js": { ErrorsContext: React.createContext({ errors: [[], () => {}] }), pushPageWarning: () => {} },
+    "../../modul/analisis/cacheRiwayat.js": { bersihkanCacheAntiCheat: () => true },
+    "../../modul/koleksi/koordinasi.js": {
       ...koordinasi,
       akunSedangDihapus: () => true,
+      bacaGenerasiAkun: () => ({ tersedia: true, status: "terhapus" }),
+      bacaHapusTertunda: () => ({ berhasil: true, daftar: jurnal }),
       denganKunciAkun: async (kerja) => kerja(),
     },
   });
@@ -196,11 +204,19 @@ test("deleting the last account in another tab keeps the account screen open", a
   const panel = () => renderer.root.findByProps({ "data-uji": "account-list" }).props;
   assert.deepEqual(panel().daftar.map((item) => item.username), ["Alice"]);
   daftar = [];
+  jurnal = [{ platform: "chessCom", username: "Alice" }];
   await act(async () => {
     pendengar.get("storage")({ key: "maestro-analisa-daftar-akun", newValue: "[]" });
     await flush();
   });
   assert.deepEqual(panel().daftar, []);
+  assert.equal(pemberitahuan.length, 0);
+  assert.equal(akun[0].username, "Alice");
+  jurnal = [];
+  await act(async () => {
+    pendengar.get("storage")({ key: koordinasi.KUNCI_HAPUS_TERTUNDA, newValue: null });
+    await flush();
+  });
   assert.equal(pemberitahuan.length, 1);
   assert.deepEqual(akun[0], { platform: "", username: "" });
   assert.equal(navigasi, 0);
@@ -209,17 +225,17 @@ test("deleting the last account in another tab keeps the account screen open", a
 
 test("account fetch panel distinguishes committed, temporary, and failed storage", async () => {
   let penyimpanan = { tersimpan: 1, sementara: 0, media: "indexedDB" };
-  const Panel = kompilasi("../src/halaman/Analisa/akun/PanelTarikPartai.jsx", {
+  const Panel = kompilasi("../src/halaman/Akun/komponen/PanelTarikPartai.jsx", {
     "../../../components/ui/tabs.jsx": { Tabs: wrapper, TabsContent: wrapper, TabsList: wrapper, TabsTrigger: wrapper },
     "../../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
     "../../../modul/sesi/preferensi.js": { bacaTeks: () => "", tulis: () => true },
-    "./muatPartaiAkun.js": {
+    "../layanan/muatPartaiAkun.js": {
       muatPartaiChessCom: async () => ({ partai: [{}], penyimpanan }),
       muatPartaiLichess: async () => ({ partai: [{}], penyimpanan }),
     },
-    "../database/statusSimpan.js": { pesanPenyimpananPartai },
+    "../../../modul/koleksi/index.js": { pesanPenyimpananPartai },
     "./PemilihRentang.jsx": { default: kosong },
-    "./rentangTanggal.js": { PRESET_RENTANG: ["30hari"], rentangPreset: () => ({ dari: "2026-01-01", sampai: "2026-01-31" }), formatTanggal: (lokal, kunci) => kunci },
+    "../logika/rentangTanggal.js": { PRESET_RENTANG: ["30hari"], rentangPreset: () => ({ dari: "2026-01-01", sampai: "2026-01-31" }), formatTanggal: (lokal, kunci) => kunci },
   });
   let renderer;
   await act(async () => { renderer = TestRenderer.create(React.createElement(Panel, { akun: { platform: "chessCom", username: "Alice" }, abortRef: { current: null } })); });
@@ -250,18 +266,18 @@ test("fungsi tarik partai melaporkan status di baris yang sama, sebelum dan sesu
    * baris status di kanan ringkasan rentang.
    */
   let selesai;
-  const Panel = kompilasi("../src/halaman/Analisa/akun/PanelTarikPartai.jsx", {
+  const Panel = kompilasi("../src/halaman/Akun/komponen/PanelTarikPartai.jsx", {
     "../../../components/ui/tabs.jsx": { Tabs: wrapper, TabsContent: wrapper, TabsList: wrapper, TabsTrigger: wrapper },
     "../../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
     "../../../modul/sesi/preferensi.js": { bacaTeks: () => "", tulis: () => true },
-    "./muatPartaiAkun.js": {
+    "../layanan/muatPartaiAkun.js": {
       // Tarikan yang bisa ditahan supaya keadaan "sedang" bisa diperiksa.
       muatPartaiChessCom: () => new Promise((resolve) => { selesai = () => resolve({ partai: [{}, {}], penyimpanan: { tersimpan: 2, sementara: 0, media: "indexedDB" } }); }),
       muatPartaiLichess: kosong,
     },
-    "../database/statusSimpan.js": { pesanPenyimpananPartai },
+    "../../../modul/koleksi/index.js": { pesanPenyimpananPartai },
     "./PemilihRentang.jsx": { default: kosong },
-    "./rentangTanggal.js": { PRESET_RENTANG: ["30hari"], rentangPreset: () => ({ dari: "2026-10-31", sampai: "2026-11-29" }), formatTanggal: (lokal, kunci) => kunci },
+    "../logika/rentangTanggal.js": { PRESET_RENTANG: ["30hari"], rentangPreset: () => ({ dari: "2026-10-31", sampai: "2026-11-29" }), formatTanggal: (lokal, kunci) => kunci },
   });
   let renderer;
   await act(async () => { renderer = TestRenderer.create(React.createElement(Panel, { akun: { platform: "chessCom", username: "Alice" }, abortRef: { current: null } })); });
@@ -304,27 +320,25 @@ test("the visible 'analyze again' action bypasses the cache and changing engine 
   const AnalyzeContext = React.createContext(null);
   const mesin = { idEngine: "engine-a", opsi: { hash: 32 }, siapkan: async () => ({ idEngine: mesin.idEngine }), setop() {} };
   const calls = [];
-  const Deteksi = kompilasi("../src/halaman/Analisa/komponen/nav/layarDeteksiEngine.jsx", {
-    "../../../../lib/i18n.jsx": { useI18n: () => ({ t }) },
-    "../../../../lib/asets.js": { gambar: (x) => x },
-    "../../../../modul/analisis/mesin.js": { DAFTAR_ENGINE: [{ id: "engine-a", label: "Stockfish 18" }], cariEngine: () => ({ label: "Stockfish 18" }), hashUntukEngine: () => 32 },
-    "../../../../modul/sesi/analisa.js": { AnalyzeContext },
-    "../../../../modul/sesi/mesin.js": { useMesin: () => mesin },
-    "../../basisData.js": { ambilDaftarPartai: async () => ({ partai: [{ pgn: "1. e4 *" }] }) },
-    "../../akun/useAkunKoleksi.js": { useAkunKoleksi: () => ({ akunTersimpan: [], koleksi: [] }) },
-    "../../akun/koordinasiAkun.js": koordinasi,
-    "../../akun/antiCheatRiwayat.js": {
+  const Deteksi = kompilasi("../src/halaman/DeteksiEngine/DeteksiEngine.jsx", {
+    "../../lib/i18n.jsx": { useI18n: () => ({ t }) },
+    "../../lib/asets.js": { gambar: (x) => x },
+    "../../modul/analisis/mesin.js": { DAFTAR_ENGINE: [{ id: "engine-a", label: "Stockfish 18" }], cariEngine: () => ({ label: "Stockfish 18" }), hashUntukEngine: () => 32 },
+    "../../modul/sesi/analisa.js": { AnalyzeContext },
+    "../../modul/sesi/mesin.js": { useMesin: () => mesin },
+    "../../modul/koleksi/database.js": { ambilDaftarPartai: async () => ({ partai: [{ pgn: "1. e4 *" }] }) },
+    "../../modul/koleksi/hook.js": { useAkunKoleksi: () => ({ akunTersimpan: [], koleksi: [] }) },
+    "../../modul/koleksi/koordinasi.js": koordinasi,
+    "./logika/antiCheatRiwayat.js": {
       BATAS_PARTAI: 12, KEDALAMAN_AGGREGAT: 8, batasPartaiDariInput: (value) => Number(value) || 12,
       analisisRiwayatAntiCheat: async (opsi) => { calls.push(opsi); return { agregat: { jumlahPartai: 1 }, galat: [], dibatalkan: false }; },
     },
-    "../../../../modul/analisis/multiPv.js": { MULTI_PV: 5 },
-    "../../mesin/laporanPeninjauan.js": { unduhLaporanPeninjauan() {} },
-    "./PanelLayar.jsx": { default: wrapper },
-    "./ringkasanAntiCheat.jsx": { default: kosong },
-    "./ringkasanSidikAlat.jsx": { default: kosong },
-    "./SelectDaftar.jsx": { default: kosong },
-    "../Gambar.jsx": { default: kosong },
-    "../../../../components/ui/alert-dialog.jsx": {
+    "../../modul/analisis/multiPv.js": { MULTI_PV: 5 },
+    "../Analisa/mesin/laporanPeninjauan.js": { unduhLaporanPeninjauan() {} },
+    "./komponen/ringkasanAntiCheat.jsx": { default: kosong },
+    "./komponen/ringkasanSidikAlat.jsx": { default: kosong },
+    "../../components/ui/index.js": { Gambar: kosong, PanelLayar: wrapper, SelectDaftar: kosong },
+    "../../components/ui/alert-dialog.jsx": {
       AlertDialog: wrapper, AlertDialogAction: wrapper, AlertDialogContent: wrapper, AlertDialogDescription: wrapper,
       AlertDialogFooter: wrapper, AlertDialogHeader: wrapper, AlertDialogTitle: wrapper,
     },
@@ -333,6 +347,7 @@ test("the visible 'analyze again' action bypasses the cache and changing engine 
   const isi = () => React.createElement(AnalyzeContext.Provider, { value: analyze }, React.createElement(Deteksi));
   let renderer;
   await act(async () => { renderer = TestRenderer.create(isi()); await flush(); });
+  assert.equal(calls.length, 0, "membuka layar tidak otomatis menjalankan analisis");
   const button = (key) => renderer.root.findAllByType("button").find((node) => node.children.includes(key));
   await act(async () => { button("analisa.antiCheat.riwayat.mulai").props.onClick(); await flush(); });
   assert.equal(calls[0].paksa, false);
@@ -390,5 +405,76 @@ test("critical background storage warnings remain visible until explicitly dismi
   assert.ok(tutup);
   act(() => tutup.callback());
   assert.equal(renderer.root.findAllByProps({ role: "alert" }).length, 0);
+  act(() => renderer.unmount());
+});
+
+test("account collection failures surface for sync, selection and add; successful retry clears only its own error", async () => {
+  const AnalyzeContext = React.createContext(null);
+  let daftar = [{ platform: "chessCom", username: "Alice" }];
+  const outcomes = new Map([["alice", null]]);
+  const panggilan = [];
+  const Akun = kompilasi("../src/halaman/Akun/Akun.jsx", {
+    "../../lib/i18n.jsx": { useI18n: () => ({ t }) },
+    "../../components/ui/index.js": { PanelLayar: wrapper },
+    "./komponen/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "account-list-koleksi", ...props }) },
+    "./komponen/PanelTarikPartai.jsx": { default: kosong },
+    "../../modul/koleksi/index.js": {
+      bacaDaftarAkun: () => [...daftar],
+      cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [...daftar] }),
+      cobaTambahKeDaftar: (akun) => {
+        if (!daftar.some((item) => item.platform === akun.platform && item.username === akun.username)) daftar = [...daftar, akun];
+        return { status: "berhasil", daftar: [...daftar] };
+      },
+      hapusDariDaftar: () => ({ tersimpan: false, daftar: [] }),
+    },
+    "../../modul/koleksi/pemulihan.js": { bukaDBMutasi: async () => ({ siap: true }), denganJurnalPenghapusan: (_p, _n, fn) => fn(async () => true) },
+    "../../modul/koleksi/database.js": {
+      bacaRevisiBasis: () => 0, langgananRevisi: () => () => {}, hapusKoleksi: async () => false,
+      pastikanKoleksi: async ({ username }) => {
+        panggilan.push(username);
+        const value = outcomes.get(username.toLowerCase());
+        if (value instanceof Error) throw value;
+        return value;
+      },
+    },
+    "../../modul/sesi/analisa.js": { AnalyzeContext },
+    "../../modul/sesi/galat.js": { ErrorsContext: React.createContext({ errors: [[], () => {}] }), pushPageWarning: () => {} },
+    "../../modul/analisis/cacheRiwayat.js": { bersihkanCacheAntiCheat: () => true },
+    "../../modul/koleksi/koordinasi.js": {
+      denganKunciAkun: async (fn) => fn(), akunSedangDihapus: () => false, aktifkanKembaliAkun: () => true,
+      bacaHapusTertunda: () => ({ berhasil: true, daftar: [] }),
+    },
+  });
+  let akun;
+  function Harness({ aktif = true }) {
+    akun = React.useState({ platform: "chessCom", username: "Alice" });
+    return React.createElement(AnalyzeContext.Provider, { value: { akun } }, React.createElement(Akun, { aktif }));
+  }
+  let renderer;
+  await act(async () => { renderer = TestRenderer.create(React.createElement(Harness)); await flush(); });
+  const panel = () => renderer.root.findByProps({ "data-uji": "account-list-koleksi" }).props;
+  const alert = () => renderer.root.findAllByProps({ "data-uji": "koleksi-akun-gagal" });
+  assert.equal(alert()[0].props.role, "alert");
+  assert.equal(alert()[0].children[0], "analisa.basisData.sinkronKoleksiGagal");
+  assert.equal(akun[0].username, "Alice");
+
+  outcomes.set("bob", null);
+  await act(async () => { await panel().onTambah("chessCom", "Bob"); await flush(); });
+  assert.equal(akun[0].username, "Bob");
+  assert.equal(panel().daftar.length, 2);
+  assert.equal(alert().length, 1);
+
+  outcomes.set("alice", { id: "chessCom:alice" });
+  await act(async () => { await panel().onPilih("chessCom", "Alice"); await flush(); });
+  assert.equal(alert().length, 1, "a successful Alice retry must not clear Bob's error");
+  await act(async () => { await panel().onPilih("chessCom", "Bob"); await flush(); });
+  assert.equal(alert().length, 1, "selection must surface null too");
+  outcomes.set("bob", new Error("storage error"));
+  await act(async () => { await panel().onPilih("chessCom", "Bob"); await flush(); });
+  assert.equal(alert().length, 1, "rejected requests are also failures");
+  outcomes.set("bob", { id: "chessCom:bob" });
+  await act(async () => { await panel().onPilih("chessCom", "Bob"); await flush(); });
+  assert.equal(alert().length, 0);
+  assert.ok(panggilan.includes("Alice") && panggilan.includes("Bob"));
   act(() => renderer.unmount());
 });

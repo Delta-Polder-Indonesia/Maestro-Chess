@@ -1,3 +1,4 @@
+import { PieceSVG } from "../../../components/svg/index.js";
 /**
  * Papan catur interaktif teka-teki — diadopsi dari ChessClub
  * (`src/halaman/TekaTeki/PapanTekaTeki.jsx`), ditulis ulang untuk repo ini dan
@@ -16,8 +17,7 @@
  * Induk memiliki `terpilih`/`sasaran`; papan hanya melaporkan peristiwa.
  */
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import PieceSVG from "../../Analisa/komponen/svg/piece.jsx";
-import { urlBidak } from "../../Analisa/komponen/pengaturan/setBidak.js";
+import { urlBidak } from "../../../components/chess/index.js";
 import { boardThemes } from "../../../modul/sesi/preferensi.js";
 import { GESER_ISEPIC, durasiGeser, geseranDenganAsalEksplisit, petaBidak } from "./animasiBidak.js";
 import {
@@ -93,6 +93,7 @@ const Petak = memo(function Petak({
 
 export default function PapanInteraktif({
   fen,
+  pratinjauPromosi = null,
   orientasi = "w",
   terpilih = null,
   sasaran = [],
@@ -124,6 +125,16 @@ export default function PapanInteraktif({
   onHapusTanda,
 }) {
   const peta = useMemo(() => petaBidak(fen), [fen]);
+  // Pratinjau hanya memengaruhi render; FEN, giliran, aturan dan riwayat
+  // tetap memakai posisi asli sampai pemain memilih jenis promosi.
+  const petaTampilan = useMemo(() => {
+    const from = pratinjauPromosi?.from;
+    const to = pratinjauPromosi?.to;
+    if (!from || !to || !["P", "p"].includes(peta[from])) return peta;
+    const hasil = { ...peta, [to]: peta[from] };
+    delete hasil[from];
+    return hasil;
+  }, [peta, pratinjauPromosi?.from, pratinjauPromosi?.to]);
   const petak = useMemo(() => daftarPetak(orientasi), [orientasi]);
   const setSasaran = useMemo(() => new Set(sasaran), [sasaran]);
   const setSasaranTangkap = useMemo(() => new Set(sasaranTangkap), [sasaranTangkap]);
@@ -390,6 +401,9 @@ export default function PapanInteraktif({
       const petakTujuan = pindah ? cariPetak(e.clientX, e.clientY) : null;
       const tujuan = petakTujuan || dari;
       const klikUlang = !pindah && tujuan === dari && terpilihSebelumnya;
+      // Sentuhan memicu klik sintetis setelah pointerup. Pilihan sudah
+      // ditangani oleh mulai/selesai seret; klik itu akan membatalkannya lagi.
+      if (e.pointerType === "touch") abaikanKlikRef.current = true;
       if (pindah && tujuan !== dari) {
         abaikanKlikRef.current = true;
         lewatiGeserRef.current = { ke: tujuan, waktu: Date.now() };
@@ -494,7 +508,7 @@ export default function PapanInteraktif({
         {petak.map((sq, i) => {
           const baris = Math.floor(i / 8);
           const kolom = i % 8;
-          const bidak = peta[sq] || "";
+          const bidak = petaTampilan[sq] || "";
           const warnaBidak = bidak ? (bidak === bidak.toUpperCase() ? "w" : "b") : null;
           return (
             <Petak

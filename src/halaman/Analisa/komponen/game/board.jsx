@@ -1,13 +1,13 @@
 /* Port dari Brilliant-Chess (MIT, © 2025 Delo) — jangan sunting massal tanpa cek README. */
+import { Coronation } from "./komponen/index.js";
+import { HIGHLIGHT_COLORS, PIECES_VALUES } from "./data/index.js";
 import { deformatSquare, formatSquare } from "../../mesin/engine.js";
+import { adaptSquare, flipBoard, getCastleRookFromSquare, getCastleRookToSquare, getSquareId, isEven } from "./util/index.js";
 import { memo, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { BISHOP, BLACK, Chess, KING, KNIGHT, PAWN, QUEEN, ROOK, WHITE } from "chess.js";
+import { Chess, KING, PAWN, QUEEN, WHITE } from "chess.js";
 import { ConfigContext, boardThemes } from "../../../../modul/sesi/preferensi.js";
-import PieceSVG from "../svg/piece.jsx";
-import RatingSVG from "../svg/rating.jsx";
-import ResultSVG from "../svg/result.jsx";
-import Image from "../Gambar.jsx";
-import { berkasPublik } from "../../../../lib/asets.js";
+import { Arrow } from "../../../../components/chess/index.js";
+import { RatingSVG, ResultSVG, PieceSVG } from "../../../../components/svg/index.js";
 // Kecepatan luncuran bidak: SATU sumber untuk semua papan (lihat penjelasan
 // panjang di animasiBidak.js). Nilai isepic-chess-ui: 300 ms, kurva `ease`.
 import { GESER_ISEPIC } from "../../../TekaTeki/papan/animasiBidak.js";
@@ -16,199 +16,11 @@ import { aturVolumePengguna, aturKoleksiPengguna, aturSuaraAktif, mainkanSuara, 
 // memakai durasi isepic-chess-ui semula; sakelar animateMoves tetap menjadi
 // sakelar nyala/mati terpisah sehingga perilaku bawaan tidak berubah.
 const DURASI_KECEPATAN = { fast: 150, normal: GESER_ISEPIC.durasi, slow: 600 };
-const HIGHLIGHT_COLORS = {
-  forced: "",
-  brilliant: "var(--highlightBrilliant)",
-  great: "var(--highlightGreat)",
-  // `critical` sengaja memakai warna `best`: tidak ada kosakata visual baru.
-  critical: "var(--highlightBest)",
-  best: "var(--highlightBest)",
-  excellent: "var(--highlightExcellent)",
-  good: "var(--highlightGood)",
-  book: "var(--highlightBook)",
-  inaccuracy: "var(--highlightInaccuracy)",
-  mistake: "var(--highlightMistake)",
-  miss: "var(--highlightMiss)",
-  blunder: "var(--highlightBlunder)"
-};
-const PIECES_VALUES = {
-  p: 1,
-  n: 3,
-  b: 3,
-  r: 5,
-  q: 9,
-  k: 0
-};
 /* Array kosong STABIL untuk `castleRookMove` ketika langkah bukan rokade —
    dependensi efek animasi harus identik antar-render agar luncuran tidak
    di-restart oleh render yang tidak berkaitan. */
 const KOSONG_TANPA_GESER = Object.freeze([]);
 
-function isEven(num) {
-  return num % 2 === 0;
-}
-function getSquareId(column, row) {
-  const columnId = String.fromCharCode(97 + column);
-  const rowId = 8 - row;
-  return columnId + rowId;
-}
-function adaptSquare(square2) {
-  return { col: square2.col, row: 7 - square2.row };
-}
-function getCastleRookFromSquare(castle, whiteMoving) {
-  if (!castle) return;
-  return { col: castle === "k" ? 7 : 0, row: whiteMoving ? 7 : 0 };
-}
-function getCastleRookToSquare(castle, whiteMoving) {
-  if (!castle) return;
-  return { col: castle === "k" ? 5 : 3, row: whiteMoving ? 7 : 0 };
-}
-function flipBoard(board) {
-  for (const row of board) {
-    row.reverse();
-  }
-  board.reverse();
-}
-function isKnightMove(from, to) {
-  return Math.abs(from.col - to.col) === 2 && Math.abs(from.row - to.row) === 1 || Math.abs(from.col - to.col) === 1 && Math.abs(from.row - to.row) === 2;
-}
-function Arrow(props) {
-  const { move, squareSize, white } = props;
-  if (!move[1]) {
-    const elementPosition = {
-      x: squareSize * move[0].col + "px",
-      y: squareSize * move[0].row + "px"
-    };
-    let rounded = "";
-    if (move[0].row === 0 && move[0].col === 0) rounded = white ? "rounded-tl-borderRoundness" : "rounded-br-borderRoundness";
-    if (move[0].row === 7 && move[0].col === 0) rounded = white ? "rounded-bl-borderRoundness" : "rounded-tr-borderRoundness";
-    if (move[0].row === 0 && move[0].col === 7) rounded = white ? "rounded-tr-borderRoundness" : "rounded-bl-borderRoundness";
-    if (move[0].row === 7 && move[0].col === 7) rounded = white ? "rounded-br-borderRoundness" : "rounded-tl-borderRoundness";
-    const size = squareSize + "px";
-    return <div style={{ top: white ? elementPosition.y : "", bottom: !white ? elementPosition.y : "", left: white ? elementPosition.x : "", right: !white ? elementPosition.x : "", width: size, height: size }} className={`absolute opacity-80 z-[10] ${props.class} ${rounded}`} />;
-  }
-  const [from, to] = move;
-  if (isKnightMove(from, to)) {
-    const getTransform = () => {
-      const longY = Math.abs(from.row - to.row) > Math.abs(from.col - to.col);
-      const toDown = white ? from.row < to.row : from.row > to.row;
-      const toLeft = white ? from.col < to.col : from.col > to.col;
-      let rotation = 0;
-      let scaleX = 1;
-      let scaleY = 1;
-      if (longY) {
-        if (toDown) {
-          rotation = 270;
-          if (toLeft) scaleY = -1;
-        } else {
-          rotation = 90;
-          if (!toLeft) scaleY = -1;
-        }
-      } else {
-        if (toDown) {
-          rotation = 180;
-          if (!toLeft) scaleX = -1;
-        } else {
-          if (toLeft) scaleX = -1;
-        }
-      }
-      return `rotate(${rotation}deg) scaleX(${scaleX}) scaleY(${scaleY})`;
-    };
-    const fromElementPosition2 = {
-      x: squareSize * (white ? from.col : 7 - from.col),
-      y: squareSize * (white ? from.row : 7 - from.row)
-    };
-    const toElementPosition2 = {
-      x: squareSize * (white ? to.col : 7 - to.col),
-      y: squareSize * (white ? to.row : 7 - to.row)
-    };
-    const distance2 = {
-      x: Math.abs(fromElementPosition2.x - toElementPosition2.x),
-      y: Math.abs(fromElementPosition2.y - toElementPosition2.y)
-    };
-    const longLineLength = Math.abs(Math.max(distance2.x, distance2.y));
-    const shortLineLength = Math.abs(Math.min(distance2.x, distance2.y));
-    const lineWidth2 = squareSize / 2 * (3 / 7);
-    const arrowHeadHeight2 = lineWidth2 * 1.6;
-    const arrowHeadWidth = squareSize / 2;
-    const height2 = shortLineLength + lineWidth2 / 2;
-    const width2 = longLineLength + squareSize / 4 - arrowHeadHeight2;
-    const longLineCenter = height2 - lineWidth2 / 2;
-    const shortLineCenter = arrowHeadWidth / 2;
-    const positionX2 = `${toElementPosition2.x + squareSize / 2 - arrowHeadWidth / 2}px`;
-    const positionY2 = `${toElementPosition2.y + squareSize / 2}px`;
-    return <svg style={{ top: positionY2, left: positionX2, transformOrigin: `${arrowHeadWidth / 2}px 0`, transform: getTransform() }} className={`absolute opacity-65 z-[70] pointer-events-none ${props.class}`} width={width2} height={height2} xmlns="http://www.w3.org/2000/svg">
-                <polygon strokeWidth={0} points={`0,${arrowHeadHeight2} ${shortLineCenter},0 ${arrowHeadWidth},${arrowHeadHeight2}`} />
-                <path fill="none" strokeWidth={lineWidth2} d={`M ${shortLineCenter} ${arrowHeadHeight2 - 1} L ${shortLineCenter} ${longLineCenter} L ${width2} ${longLineCenter}`} />
-            </svg>;
-  }
-  const fromElementPosition = {
-    x: squareSize * from.col,
-    y: squareSize * from.row
-  };
-  const toElementPosition = {
-    x: squareSize * to.col,
-    y: squareSize * to.row
-  };
-  const distance = {
-    x: (fromElementPosition.x - toElementPosition.x) * (white ? 1 : -1),
-    y: (fromElementPosition.y - toElementPosition.y) * (white ? 1 : -1)
-  };
-  const realDistance = Math.sqrt(distance.x ** 2 + distance.y ** 2);
-  const angle = Math.atan2(distance.x, distance.y);
-  const degs = angle * (180 / Math.PI);
-  const width = squareSize / 2;
-  const lineCenter = width / 2;
-  const lineWidth = width * (3 / 7);
-  const arrowHeadHeight = lineWidth * 1.6;
-  const height = realDistance - arrowHeadHeight;
-  const positionX = `${toElementPosition.x + squareSize / 2 - width / 2}px`;
-  const positionY = `${toElementPosition.y + squareSize / 2 - (white ? 0 : height)}px`;
-  return <svg style={{ top: white ? positionY : "", bottom: !white ? positionY : "", left: white ? positionX : "", right: !white ? positionX : "", transformOrigin: "50% 0", rotate: -degs + "deg" }} className={`absolute opacity-65 z-[70] pointer-events-none ${props.class}`} width={width} height={height} xmlns="http://www.w3.org/2000/svg">
-            <line x1={lineCenter} y1={height} x2={lineCenter} y2={arrowHeadHeight - 1} strokeWidth={lineWidth} markerEnd="url(#arrowhead)" />
-            <polygon strokeWidth={0} points={`0,${arrowHeadHeight} ${lineCenter},0 ${width},${arrowHeadHeight}`} />
-        </svg>;
-}
-function Coronation(props) {
-  const { white, column, coroningWhite, squareSize, clearCoronation, coronate, fokusKembali, t, pieceSet } = props;
-  const coronationRef = useRef(null);
-  const pieces = [
-    QUEEN,
-    KNIGHT,
-    ROOK,
-    BISHOP
-  ];
-  useEffect(() => {
-    coronationRef.current?.querySelector("button")?.focus();
-  }, []);
-  useEffect(() => {
-    function clickClearCoronation(e) {
-      if (coronationRef.current?.contains(e.target)) return;
-      clearCoronation();
-    }
-    document.addEventListener("mousedown", clickClearCoronation);
-    return () => document.removeEventListener("mousedown", clickClearCoronation);
-  }, [clearCoronation]);
-  const color = coroningWhite ? WHITE : BLACK;
-  const top = white && coroningWhite || !white && !coroningWhite;
-  return <div ref={coronationRef} role="group" aria-label={t("analisa.papanKeyboard.promosi")} onKeyDown={(e) => {
-    if (e.key !== "Escape") return;
-    e.preventDefault();
-    e.stopPropagation();
-    clearCoronation();
-    fokusKembali();
-  }} className="flex absolute bg-white z-[90] shadow-lg shadow-black/50 cursor-pointer" style={{ flexDirection: top ? "column" : "column-reverse", top: top ? 0 : void 0, bottom: !top ? 0 : void 0, left: white ? column * squareSize : void 0, right: !white ? column * squareSize : void 0 }}>
-            {pieces.map((piece) => <button type="button" aria-label={t("analisa.papanKeyboard.pilihPromosi", { bidak: t(`analisa.papanKeyboard.${piece}`) })} onClick={() => {
-    coronate(piece);
-    fokusKembali();
-  }} key={piece} className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-700">
-                    <PieceSVG piece={piece} color={color} size={squareSize} set={pieceSet} />
-                </button>)}
-            <button type="button" aria-label={t("analisa.papanKeyboard.batalPromosi")} onClick={() => { clearCoronation(); fokusKembali(); }} className="bg-neutral-200 w-full flex justify-center items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-700" style={{ height: squareSize / 2 }}>
-                <Image draggable={false} src={berkasPublik("images/analisa/cross.svg")} alt="" aria-hidden="true" width={squareSize / 4.5} height={squareSize / 4.5} />
-            </button>
-        </div>;
-}
 function Piece(props) {
   const { boardRef, pieceRef, castleRookRef, moved, isCastleRook, pieceColor, pieceSymbol, pieceSet, drag, setDrag, id, squareSize, setPlaying, isCoronating, bolehSeret, kotakDariKursor, onLepasSentuh, cleanArrows } = props;
   const [movement, setMovement] = useState({ x: 0, y: 0 });
@@ -432,6 +244,7 @@ function Piece(props) {
 function Board(props) {
   const [hoverDrag, setHoverDrag] = useState("");
   const [coronation, setCoronation] = useState({ choosing: false, movement: [] });
+  const [coronationKeluar, setCoronationKeluar] = useState(null);
   const [kotakFokus, setKotakFokus] = useState("e2");
   const idPetunjuk = useId();
   const t = props.t || ((kunci) => kunci);
@@ -451,6 +264,15 @@ function Board(props) {
   const { drag, bestMoveSan, setDrag, pushArrow, cleanArrows, setMaterialAdvantage, setPlaying, analyzingMove, arrows, previousStaticEvals, kandidat, sacrifice, boardSize, bestMove, previousBestMove, moveRating: moveRating2, forward, white, animation, gameEnded, capture, nextCapture, castle, nextCastle, setAnimation, result: result2, analyzeMove } = props;
   const fen = props.fen;
   const nextFen = props.nextFen;
+  useEffect(() => {
+    setCoronation((lama) => lama.choosing && lama.fen !== fen ? { choosing: false, movement: [] } : lama);
+    setCoronationKeluar((lama) => lama && lama.fen !== fen ? null : lama);
+  }, [fen]);
+  useEffect(() => {
+    if (!coronationKeluar) return undefined;
+    const timer = setTimeout(() => setCoronationKeluar(null), 150);
+    return () => clearTimeout(timer);
+  }, [coronationKeluar]);
   const move = useMemo(() => props.move ?? [], [props.move]);
   const nextMove = useMemo(() => props.nextMove ?? [], [props.nextMove]);
   const squareSize = Math.round(boardSize / 8);
@@ -626,7 +448,7 @@ function Board(props) {
   function jalankanLangkah(from, to, animasi) {
     clearTimeout(dragTimerRef.current);
     dragTimerRef.current = setTimeout(() => setDrag({ is: false, id: "" }), 0);
-    if (analyzingMove) return false;
+    if (analyzingMove || coronation.choosing) return false;
     const formattedFrom = formatSquare(from);
     const formattedTo = formatSquare(to);
     if (chess.get(from)?.type === PAWN && [0, 7].includes(formattedTo.row)) {
@@ -634,7 +456,8 @@ function Board(props) {
       if (autoPromote) {
         analyzeMove(fen, { from, to, promotion: QUEEN }, sacrifice ?? false, previousStaticEvals ?? [], animasi, bestMoveSan, kandidat ?? []);
       } else {
-        setCoronation({ choosing: true, movement: [formattedFrom, formattedTo] });
+        setCoronationKeluar(null);
+        setCoronation({ choosing: true, movement: [formattedFrom, formattedTo], fen, warna: chess.get(from)?.color });
       }
     } else {
       analyzeMove(fen, { from, to }, sacrifice ?? false, previousStaticEvals ?? [], animasi, bestMoveSan, kandidat ?? []);
@@ -648,7 +471,7 @@ function Board(props) {
   function handleLepasSentuh(from, to) {
     // Pointer capture bypasses the legal-move overlay used by the mouse.
     // Validate against the CURRENT position before moving or promoting.
-    if (props.pratinjau || chess.get(from)?.color !== chess.turn() ||
+    if (props.pratinjau || coronation.choosing || chess.get(from)?.color !== chess.turn() ||
         !chess.moves({ square: from, verbose: true }).some((langkah) => langkah.to === to)) return false;
     return jalankanLangkah(from, to, false);
   }
@@ -657,7 +480,7 @@ function Board(props) {
     setDrag({ id: "", is: false });
   }
   function handleMouseDown(e) {
-    if (drag.is) return;
+    if (drag.is || coronation.choosing) return;
     cleanDrag(e.target);
     if (e.button === 2) {
       e.preventDefault();
@@ -735,9 +558,9 @@ function Board(props) {
   }
   // Langkah sah hanya berubah saat kotak yang diseret atau posisinya berubah.
   const legalMoves = useMemo(() => {
-    if (!drag.id) return [];
+    if (!drag.id || coronation.choosing) return [];
     return chess.moves({ square: drag.id, verbose: true }).map((move2) => move2.to);
-  }, [drag.id, chess]);
+  }, [drag.id, chess, coronation.choosing]);
 
   function aktifkanKotak(id) {
     if (props.pratinjau || analyzingMove || drag.is || coronation.choosing) return;
@@ -784,7 +607,11 @@ function Board(props) {
   }
 
   const boardColors = [boardThemes[boardTheme].white, boardThemes[boardTheme].black];
-  const adaptedCoronationSquare = coronation.movement[0] ? adaptSquare(coronation.movement[0]) : null;
+  const promosiAktif = coronation.choosing && coronation.fen === fen;
+  const asalPromosi = promosiAktif ? deformatSquare(coronation.movement[0]) : null;
+  const tujuanPromosi = promosiAktif ? deformatSquare(coronation.movement[1]) : null;
+  const pionPromosi = asalPromosi ? chess.get(asalPromosi) : null;
+  const adaptedCoronationSquare = promosiAktif ? adaptSquare(coronation.movement[0]) : null;
   return <div ref={boardRef} role="group" aria-label={t("analisa.papanKeyboard.nama")} aria-describedby={idPetunjuk} onContextMenu={(e) => e.preventDefault()} onMouseDown={handleMouseDown} onMouseUp={handleMouseUp} onWheel={props.onWheel} className="grid w-fit h-fit relative select-none" style={{ gridTemplateColumns: `repeat(8, ${squareSize}px)`, pointerEvents: drag.is ? "none" : "unset" }}>
             <span id={idPetunjuk} className="sr-only">{t("analisa.papanKeyboard.petunjuk")}</span>
             {(() => {
@@ -865,8 +692,9 @@ function Board(props) {
         const adaptedToAnimateSquare = toAnimateSquare ? adaptSquare(toAnimateSquare) : { col: NaN, row: NaN };
         const moved = adaptedToAnimateSquare.col === columnNumber && adaptedToAnimateSquare.row === rowNumber;
         const isCastleRook = forward ? castleRookTo?.col === columnNumber && castleRookTo?.row === rowNumber : castleRookFrom?.col === columnNumber && castleRookFrom?.row === rowNumber;
-        const pieceColor = square2?.color;
-        const pieceType = square2?.type;
+        const bidakTampilan = squareId === asalPromosi ? null : squareId === tujuanPromosi ? pionPromosi : square2;
+        const pieceColor = bidakTampilan?.color;
+        const pieceType = bidakTampilan?.type;
         let piece;
         if (pieceColor && pieceType) {
           piece = <Piece
@@ -883,11 +711,11 @@ function Board(props) {
             pieceSymbol={pieceType}
             pieceSet={pieceSet}
             boardRef={boardRef}
-            bolehSeret={!props.pratinjau && pieceColor === chess.turn()}
+            bolehSeret={!props.pratinjau && !promosiAktif && pieceColor === chess.turn()}
             kotakDariKursor={kotakDariKursor}
             onLepasSentuh={handleLepasSentuh}
             cleanArrows={cleanArrows}
-            isCoronating={coronation.choosing && adaptedCoronationSquare?.col === columnNumber && adaptedCoronationSquare?.row === rowNumber}
+            isCoronating={false}
           />;
         }
         /* Cincin penanda kotak tujuan saat menyeret.
@@ -937,15 +765,19 @@ function Board(props) {
     return <Arrow key={i} move={singleSquare ? [move2[0]] : move2} squareSize={squareSize} class={singleSquare ? "bg-badArrow" : "fill-normalArrow stroke-normalArrow"} white={white} />;
   })}
             {(() => {
-    if (!coronation.choosing) return;
-    function coronate(piece) {
-      const from = deformatSquare(coronation.movement[0]);
-      const to2 = deformatSquare(coronation.movement[1]);
-      analyzeMove(fen, { from, to: to2, promotion: piece }, sacrifice ?? false, previousStaticEvals ?? [], false, bestMoveSan, kandidat ?? []);
+    const pilihan = promosiAktif ? coronation : coronationKeluar;
+    if (!pilihan) return;
+    const from = deformatSquare(pilihan.movement[0]);
+    const to = deformatSquare(pilihan.movement[1]);
+    function tutup() {
+      setCoronationKeluar(pilihan);
       setCoronation({ choosing: false, movement: [] });
     }
-    const to = coronation.movement[1];
-    return <Coronation white={white} squareSize={squareSize} column={to.col} coroningWhite={!whiteMoving} t={t} fokusKembali={() => boardRef.current?.querySelector(`[data-square="${deformatSquare(to)}"]`)?.focus()} clearCoronation={() => setCoronation({ choosing: false, movement: [] })} coronate={coronate} pieceSet={pieceSet} />;
+    function coronate(piece) {
+      tutup();
+      analyzeMove(fen, { from, to, promotion: piece }, sacrifice ?? false, previousStaticEvals ?? [], false, bestMoveSan, kandidat ?? []);
+    }
+    return <Coronation white={white} tujuan={to} coroningWhite={pilihan.warna === WHITE} t={t} aktif={promosiAktif} clearCoronation={tutup} coronate={coronate} pieceSet={pieceSet} />;
   })()}
         </div>;
 }
