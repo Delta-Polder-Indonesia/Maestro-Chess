@@ -115,3 +115,25 @@ Simbol yang bukan sufiks SAN disimpan sebagai markup komentar PGN
 `[%maestro_nag ...]`; aplikasi lain dapat membacanya sebagai komentar, bukan
 selalu sebagai NAG. Filter glif atau markup tambahan dapat membuang markup ini.
 
+
+## Database lokal
+
+Pilih Grandmaster pada tab Database untuk mengunduh dan mengindeks PGN A00 dan
+A01 dalam Web Worker. A02 tidak dimuat karena identik dengan A00; sumber yang
+byte-nya identik juga disaring dengan SHA-256. Partai berbeda yang kebetulan
+berisi permainan yang sama tidak dideduplikasi. Indeks dan cache 16 posisi hanya
+berada di memori tab dan dibangun ulang setelah reload atau di tab lain; tidak
+ada penyimpanan persisten. File PGN dan indeks disimpan di memori, sehingga beban
+memori dan waktu impor dapat tinggi. Partai yang tidak dapat dibaca dilewati
+dan jumlahnya ditampilkan; data tanpa langkah tetap dihitung pada posisi
+awalnya sebagai akhir partai. Hasil belum selesai dihitung dalam total tetapi
+tidak dalam kolom menang atau seri.
+
+Pencarian menggunakan posisi empat field FEN (termasuk giliran, hak rokade,
+dan en passant), memilih kandidat dengan dua hash lalu memverifikasi posisi
+melalui replay. Hasil mencakup satu kemunculan pertama per partai. Tabel partai
+menampilkan 20 per halaman dan memilih partai membuka tab analisis baru. Tab
+baru memuat jalur utama dan posisi awal PGN, bukan variasi, komentar, header,
+atau anotasi; tab tersebut dan indeks tidak dipulihkan setelah reload. Sumber
+Lichess dan opsi filter belum diimplementasikan. Asal dan lisensi dataset
+Grandmaster yang tersedia di repositori belum diverifikasi.

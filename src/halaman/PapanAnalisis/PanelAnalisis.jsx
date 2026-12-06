@@ -35,6 +35,7 @@ import { pgnPadaPosisi, saringPgn } from "./posisi.js";
 import { gambarPapan, unduhKanvas, unduhTeks } from "./logika/tangkapanPapan.js";
 import { NAG_LANJUTAN, NAG_TAMBAHAN, NAG_UTAMA, beriPrefiks, hapusMarkah, hitungNag, sisipkanMarkah, toggleNag } from "./logika/anotasi.js";
 import GrafikLaporan from "./komponen/grafikLaporan.jsx";
+import { useDatabaseLokal } from "./database/useDatabaseLokal.js";
 
 const tombol =
   "flex h-9 items-center justify-center rounded border border-border bg-backgroundBoxBox px-3 text-xs text-foreground transition-colors hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50";
@@ -173,11 +174,13 @@ export default function PanelAnalisis({
   akurasiLive,
   onUbahLangkah,
   editor, onMulaiEditor, onTutupEditor, onTeksEditor, onDraftEditor, onPilihBidakEditor, onResetEditor, onJatuhBidakEditor,
+  onBukaPartaiDatabase, onLangkahDatabase,
 }) {
   const [tab, setTab] = useState("analisis");
   const [sub, setSub] = useState("engine");
   const [dbSub, setDbSub] = useState("statistik");
   const [sumber, setSumber] = useState("lokal");
+  const [databaseDipilih, setDatabaseDipilih] = useState("");
   const [grafik, setGrafik] = useState("cp");
   const [filterLog, setFilterLog] = useState("all");
   const [nagTambahan, setNagTambahan] = useState(false);
@@ -194,6 +197,7 @@ export default function PanelAnalisis({
   const setBidak = config?.pieceSet?.[0] ?? "cburnett";
   const id = useId();
   const posisi = riwayat[indeks];
+  const database = useDatabaseLokal({ aktif: sumber === "lokal" && databaseDipilih === "grandmaster", fen: posisi.fen, onBuka: onBukaPartaiDatabase });
   const bisaAnotasi = indeks > 0;
   const nagAktif = posisi?.nag ?? "";
   const statistikNag = useMemo(() => hitungNag(riwayat), [riwayat]);
@@ -821,19 +825,42 @@ export default function PanelAnalisis({
                   </div>
                   <select
                     className={`${input} h-[28px] py-0 text-[11.5px]`}
-                    {...disabled}
+                    disabled={sumber !== "lokal"} value={databaseDipilih} onChange={(e) => setDatabaseDipilih(e.target.value)}
                     aria-label={label("pilihDatabase")}
                   >
-                    <option>{label("pilihDatabase")}</option>
+                    <option value="">{label("pilihDatabase")}</option>
+                    <option value="grandmaster">Grandmaster</option>
                   </select>
-                  <span className="text-xs text-foregroundGrey">— {label("pertandingan")}</span>
+                  <span className="text-xs text-foregroundGrey">{database.data && sumber === "lokal" ? database.data.ids.length.toLocaleString() : "—"} {label("pertandingan")}</span>
                 </div>
-                <div className="space-y-1 text-[12.5px] text-foreground">
-                  <p>{label("databaseIsi")}</p>
-                  <button type="button" className="text-backgroundBoxBoxHighlighted underline" {...disabled}>
-                    {label("pilihDatabase")}
-                  </button>
-                </div>
+                {sumber !== "lokal" || !databaseDipilih ? (
+                  <div className="space-y-1 text-[12.5px] text-foreground"><p>{label("databaseIsi")}</p></div>
+                ) : (
+                  <>
+                    {(database.status === "impor" || database.status === "cari") && <p role="status" className="text-xs text-foregroundGrey">{label(database.status === "impor" ? "databaseIndeks" : "databaseCari")} {database.total ? `${database.selesai.toLocaleString()} / ${database.total.toLocaleString()}` : "…"}</p>}
+                    {database.status === "galat" && <p role="alert" className="text-xs text-foregroundGrey">{label("databaseGalat")}: {database.galat}</p>}
+                    {database.status === "siap" && database.data && database.cache && <p className="text-xs text-foregroundGrey">{label("databaseCache")}</p>}
+                    {database.gagal > 0 && <p className="text-xs text-foregroundGrey">{label("databaseDilewati")}: {database.gagal}</p>}
+                    {database.status === "siap" && database.data && dbSub === "statistik" && (
+                      <div className="overflow-x-auto" data-uji="database-statistik">
+                        <table className="w-full text-left text-xs"><thead><tr><th>{label("databaseLangkah")}</th><th>{label("pertandingan")}</th><th>{label("putih")}</th><th>{label("seri")}</th><th>{label("hitam")}</th></tr></thead>
+                          <tbody>{database.data.langkah.map((l) => <tr key={l.san} className="border-t border-border"><td><button type="button" className="py-1.5 font-semibold text-foreground" disabled={l.san === "*" || !!editor} onClick={() => onLangkahDatabase?.(l.san)}>{l.san === "*" ? label("databaseAkhir") : l.san}</button></td><td>{l.total}</td><td>{l.putih}</td><td>{l.seri}</td><td>{l.hitam}</td></tr>)}</tbody>
+                        </table>
+                        {database.data.langkah.length === 0 && <p className="py-2 text-xs text-foregroundGrey">{label("databaseKosong")}</p>}
+                      </div>
+                    )}
+                    {database.status === "siap" && database.data && dbSub === "partai" && (
+                      <div data-uji="database-partai" className="space-y-2">
+                        <table className="w-full text-left text-xs"><thead><tr><th>{label("putih")}</th><th>{label("hitam")}</th><th>{label("databaseTanggal")}</th><th>{label("databaseHasil")}</th></tr></thead>
+                          <tbody>{database.daftar.map((p) => <tr key={p.id} className="border-t border-border"><td><button type="button" className="py-1.5 text-left underline" onClick={() => database.buka(p.id)}>{p.putih}{p.putihElo ? ` (${p.putihElo})` : ""}</button></td><td>{p.hitam}{p.hitamElo ? ` (${p.hitamElo})` : ""}</td><td>{p.tanggal}</td><td>{p.hasil}</td></tr>)}</tbody>
+                        </table>
+                        {!database.data.ids.length && <p className="text-xs text-foregroundGrey">{label("databaseKosong")}</p>}
+                        <div className="flex items-center gap-2"><button type="button" className={tombol} disabled={database.halaman <= 1} onClick={() => database.ubahHalaman(database.halaman - 1)}>{label("sebelum")}</button><span className="text-xs">{database.halaman} / {Math.max(1, Math.ceil(database.data.ids.length / 20))}</span><button type="button" className={tombol} disabled={database.halaman >= Math.ceil(database.data.ids.length / 20)} onClick={() => database.ubahHalaman(database.halaman + 1)}>{label("sesudah")}</button></div>
+                      </div>
+                    )}
+                    {dbSub === "opsi" && <p className="text-xs text-foregroundGrey">{unavailable}</p>}
+                  </>
+                )}
               </div>
               <Strip items={["statistik", "partai", "opsi"]} nilai={dbSub} pilih={setDbSub} label={label} />
             </div>

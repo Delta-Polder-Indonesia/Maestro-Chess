@@ -238,6 +238,7 @@ function LapisanLayar({
   const bukaRuangPapanRef = useRef(null);
   const peralihanTabRef = useRef(null);
   const panelTerpasangRef = useRef(new Map());
+  const pgnTabDatabaseRef = useRef(new Map());
   // Untuk kembali ke bilah tab dari fitur, pengguna lebih dulu membuka Papan.
   // Pertahankan panel fitur yang pernah dikunjungi per tab agar input dan
   // filternya tidak hilang pada perjalanan itu. Papan tetap satu instance;
@@ -534,6 +535,7 @@ function LapisanLayar({
   }
 
   function tutupTab(id) {
+    pgnTabDatabaseRef.current.delete(id);
     if (id !== tabAktifRef.current) {
       // Pembacaan target yang baru ditutup tidak boleh selesai belakangan
       // lalu mengganti papan pada tab yang masih aktif.
@@ -667,6 +669,15 @@ function LapisanLayar({
                     {layar === TAMPILAN_ANALISA.PAPAN_ANALISIS ? (
                       <LayarPapanAnalisis
                         aktif={aktif}
+                        pgnAwal={pgnTabDatabaseRef.current.get(tab.id)}
+                        onBukaPartaiDatabase={(pgn) => {
+                          if (!masihAktif()) return;
+                          const baru = tambah();
+                          pgnTabDatabaseRef.current.set(baru.id, pgn);
+                          catat(baru.id, { tampilan: TAMPILAN_ANALISA.PAPAN_ANALISIS, tampilanPapan: TAMPILAN_ANALISA.PAPAN_ANALISIS });
+                          peralihanTabRef.current = { asalId: tabAktifRef.current, tampilan: TAMPILAN_ANALISA.PAPAN_ANALISIS };
+                          setTampilan(TAMPILAN_ANALISA.PAPAN_ANALISIS);
+                        }}
                         onKelolaEngine={() => {
                           if (masihAktif()) setTampilan(TAMPILAN_ANALISA.ENGINE);
                         }}

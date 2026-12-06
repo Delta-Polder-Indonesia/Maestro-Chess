@@ -18,6 +18,7 @@ export const analisa = {
       baris: "Baris (MultiPV)", utas: "Utas", hash: "Hash (MB)",
       brilian: "Brilian", bagus: "Bagus", menarik: "Menarik", meragukan: "Meragukan", kesalahan: "Kesalahan", blunder: "Blunder",
       segarkanLog: "Segarkan log", salinLog: "Salin log", semua: "Semua", filterLog: "Filter log...", pilihEngine: "Pilih engine",
+      databaseCache: "Hasil dari cache", databaseIndeks: "Mengindeks PGN", databaseCari: "Mencari posisi", databaseGalat: "Database gagal dimuat", databaseDilewati: "Partai tidak valid dilewati", databaseLangkah: "Langkah", databaseAkhir: "Akhir partai", databaseTanggal: "Tanggal", databaseHasil: "Hasil", databaseKosong: "Tidak ada partai untuk posisi ini.",
       sumberLokal: "Lokal", lichessAll: "Lichess Semua", lichessMasters: "Lichess Masters", pertandingan: "pertandingan",
       statistik: "Statistik", partai: "Partai", opsi: "Opsi",
       nagTambahan: "Simbol anotasi lain", tebal: "Tebal", miring: "Miring", garisBawah: "Garis bawah", coret: "Coret", hapusFormat: "Hapus format",

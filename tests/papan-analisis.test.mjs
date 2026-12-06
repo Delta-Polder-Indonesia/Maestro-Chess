@@ -21,6 +21,7 @@ const muat = buatPemuatJsx({
   "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
   "src/modul/sesi/preferensi.js": { ConfigContext },
   "src/lib/suara.js": { mainkanSuaraLangkah: () => {} },
+  "src/halaman/PapanAnalisis/database/useDatabaseLokal.js": { useDatabaseLokal: () => ({ status: "kosong" }) },
 }, { "recharts": {
   Area: () => null, AreaChart: ({ children }) => React.createElement("div", null, children),
   ResponsiveContainer: ({ children }) => React.createElement("div", null, children), XAxis: () => null, YAxis: () => null,

@@ -10,7 +10,7 @@ import { mainkanSuaraLangkah } from "../../lib/suara.js";
 import { PanelLayar } from "../../components/ui/index.js";
 import useUkuranPapan from "../../components/chess/useUkuranPapan.js";
 import PapanTekaTeki from "../TekaTeki/papan/papanTekaTeki.jsx";
-import { posisiAwal, tambahLangkah, ubahLangkah } from "./posisi.js";
+import { posisiAwal, riwayatDariPgn, tambahLangkah, ubahLangkah } from "./posisi.js";
 import { bacaDraft, fenDraft, fenValid, ubahPetak, FEN_KOSONG } from "./logika/editorPosisi.js";
 import { panahPv, useAnalisaPapan } from "./logika/analisaPapan.js";
 import { gabungEvaluasi, ringkasAkurasiPapan, susunGrafik, useLaporanPapan } from "./logika/laporan.js";
@@ -19,13 +19,16 @@ import { gabungEvaluasi, ringkasAkurasiPapan, susunGrafik, useLaporanPapan } fro
 import Evaluation from "../Analisa/komponen/game/evaluation.jsx";
 import PanelAnalisis from "./PanelAnalisis.jsx";
 
-export default function PapanAnalisis({ aktif = true, onKelolaEngine }) {
+export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, onBukaPartaiDatabase }) {
   const { t } = useI18n();
   const config = useContext(ConfigContext);
   const mesin = useContext(KonteksMesin);
   const statusEngine = mesin?.status ?? "mati";
   const engineSiap = statusEngine === "siap";
-  const [riwayat, setRiwayat] = useState(posisiAwal);
+  const [riwayat, setRiwayat] = useState(() => {
+    if (!pgnAwal) return posisiAwal();
+    try { return riwayatDariPgn(pgnAwal); } catch { return posisiAwal(); }
+  });
   const [indeks, setIndeks] = useState(0);
   const [orientasi, setOrientasi] = useState("w");
   const [editor, setEditor] = useState(null);
@@ -142,6 +145,11 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine }) {
     </section>
     <PanelAnalisis
       label={label}
+      onBukaPartaiDatabase={onBukaPartaiDatabase}
+      onLangkahDatabase={(san) => {
+        if (editor) return;
+        try { const m = new Chess(posisi.fen).move(san); if (m) jalan({ from: m.from, to: m.to, promotion: m.promotion }); } catch { /* posisi telah berubah */ }
+      }}
       editor={editor}
       onMulaiEditor={mulaiEditor}
       onTutupEditor={tutupEditor}

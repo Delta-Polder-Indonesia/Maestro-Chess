@@ -10,6 +10,16 @@ export function posisiAwal() {
   return [{ fen: game.fen(), san: null, from: null, to: null, nag: "", komentar: "" }];
 }
 
+/** Import the main line of a single PGN as a separate analysis path. */
+export function riwayatDariPgn(pgn) {
+  const game = new Chess();
+  game.loadPgn(pgn);
+  const langkah = game.history({ verbose: true });
+  const awal = langkah[0]?.before ?? game.fen();
+  return [{ fen: awal, san: null, from: null, to: null, nag: "", komentar: "" },
+    ...langkah.map((m) => ({ fen: m.after, san: m.san, from: m.from, to: m.to, promotion: m.promotion, nag: "", komentar: "" }))];
+}
+
 export function tambahLangkah(riwayat, indeks, langkah) {
   const saatIni = riwayat[indeks];
   if (!saatIni) return null;
