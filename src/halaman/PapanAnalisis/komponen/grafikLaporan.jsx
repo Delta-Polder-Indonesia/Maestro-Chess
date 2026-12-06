@@ -4,8 +4,8 @@ import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { NAG_UTAMA } from "../logika/anotasi.js";
 
 function labelTitik(titik, mode, label) {
-  const nomor = Math.ceil(titik.indeks / 2);
-  const langkah = titik.san ? `${nomor}${titik.indeks % 2 ? "." : "..."} ${titik.san}${titik.nag || ""}` : label("posisiAwal");
+  const nomor = titik.nomor ?? Math.ceil(titik.indeks / 2);
+  const langkah = titik.san ? `${nomor}${titik.pemain ? (titik.pemain === "w" ? "." : "...") : (titik.indeks % 2 ? "." : "...")} ${titik.san}${titik.nag || ""}` : label("posisiAwal");
   if (mode === "wdl") {
     if (!titik.wdl) return `${langkah} · ${label("grafikBelumAnalisis")}`;
     const persen = (v) => `${(v * 100).toFixed(1)}%`;

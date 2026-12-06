@@ -26,6 +26,7 @@ export const analisa = {
       komentar: "Comments", glif: "Glyphs", variasi: "Variations", markupTambahan: "Extra Markups",
       salinFen: "Copy FEN", salinPgn: "Copy PGN", ambilSnapshot: "Take board snapshot", simpanPgn: "Save PGN", bagikan: "Share",
       tampilkanBidak: "Hide/show pieces", daftarDuaKolom: "Two-column move list", tampilanPohon: "Inline tree view",
+      fenTidakValid: "Invalid position or FEN. Correct it before closing the editor.", petunjukEditor: "Select a piece and square, or move a piece. Drag a piece off the board to remove it. Close to apply the position.", bidak_p: "pawn", bidak_n: "knight", bidak_b: "bishop", bidak_r: "rook", bidak_q: "queen", bidak_k: "king",
       mulai: "Start", kosong: "Empty", giliran: "Turn", giliranPutih: "White to move", giliranHitam: "Black to move", tutupEditor: "Close position editor",
     },
     remah: "Breadcrumb",

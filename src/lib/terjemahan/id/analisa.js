@@ -26,6 +26,7 @@ export const analisa = {
       komentar: "Komentar", glif: "Glif", variasi: "Variasi", markupTambahan: "Markup tambahan",
       salinFen: "Salin FEN", salinPgn: "Salin PGN", ambilSnapshot: "Ambil tangkapan papan", simpanPgn: "Simpan PGN", bagikan: "Bagikan",
       tampilkanBidak: "Sembunyikan/tampilkan bidak", daftarDuaKolom: "Daftar langkah dua kolom", tampilanPohon: "Tampilan pohon sebaris",
+      fenTidakValid: "Posisi atau FEN tidak valid. Perbaiki sebelum menutup editor.", petunjukEditor: "Pilih bidak lalu petak, atau pindahkan bidak. Seret bidak keluar untuk menghapus. Tutup untuk menerapkan posisi.", bidak_p: "pion", bidak_n: "kuda", bidak_b: "gajah", bidak_r: "benteng", bidak_q: "menteri", bidak_k: "raja",
       mulai: "Mulai", kosong: "Kosong", giliran: "Giliran", giliranPutih: "Putih melangkah", giliranHitam: "Hitam melangkah", tutupEditor: "Tutup editor posisi",
     },
     remah: "Remah navigasi",

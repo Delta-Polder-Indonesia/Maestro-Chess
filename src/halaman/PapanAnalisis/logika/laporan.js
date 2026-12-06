@@ -65,6 +65,8 @@ export function wdlEngine(wdl, giliran) {
   return giliran === "b" ? { putih: kalah, seri, hitam: menang } : { putih: menang, seri, hitam: kalah };
 }
 
+function daftarSebelum(riwayat, i) { return i > 0 ? riwayat[i - 1] : null; }
+
 /** Grafik terisi hanya untuk posisi yang sudah memiliki evaluasi. */
 export function susunGrafik(riwayat, evaluasi = []) {
   return (Array.isArray(riwayat) ? riwayat : []).map((entri, i) => {
@@ -76,7 +78,8 @@ export function susunGrafik(riwayat, evaluasi = []) {
     const nilai = mate !== null ? (mate === 0 ? -1 : Math.sign(mate)) * tanda : Number.isFinite(cp) ? nilaiGrafikCp(cp) : null;
     const evalTeks = mate !== null ? (mate === 0 ? "#" : `${mate * tanda > 0 ? "+" : "-"}M${Math.abs(mate)}`)
       : Number.isFinite(cp) ? `${cp > 0 ? "+" : ""}${(cp / 100).toFixed(2)}` : null;
-    return { indeks: i, san: entri?.san ?? null, nag: entri?.nag ?? "", cp, nilai, evalTeks, wdl: wdlEngine(evaluasi[i]?.wdl, giliran) };
+    const [, pemain, , , , nomor] = (daftarSebelum(riwayat, i)?.fen ?? "").split(" ");
+    return { indeks: i, san: entri?.san ?? null, nomor: Number(nomor) || null, pemain, nag: entri?.nag ?? "", cp, nilai, evalTeks, wdl: wdlEngine(evaluasi[i]?.wdl, giliran) };
   });
 }
 

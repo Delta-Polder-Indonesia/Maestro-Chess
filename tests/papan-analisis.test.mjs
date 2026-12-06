@@ -10,12 +10,13 @@ import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 const { act } = TestRenderer;
 const Board = () => null;
 const IkonJeda = () => null;
+const PieceSVG = () => null;
 const IkonPlay = () => null;
 const IkonMemuat = () => null;
 const ConfigContext = React.createContext({ boardSounds: [false] });
 const muat = buatPemuatJsx({
   "src/halaman/TekaTeki/papan/papanTekaTeki.jsx": { default: Board },
-  "src/components/svg/index.js": { IkonJeda },
+  "src/components/svg/index.js": { IkonJeda, PieceSVG },
   "src/components/ui/index.js": { PanelLayar: ({ children }) => React.createElement("section", null, children) },
   "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
   "src/modul/sesi/preferensi.js": { ConfigContext },
@@ -549,4 +550,54 @@ test("kartu akurasi memperbarui dari analisa live tanpa membuat report dan berhe
   kartu = view.root.findByProps({ "data-uji": "kartu-akurasi" });
   assert.ok(kartu.findAllByType("span").some((n) => n.children.join("").includes("· 1 ")));
   act(() => view.unmount());
+});
+
+test("draft editor terpisah dari validasi posisi dan membersihkan hak rokade", async () => {
+  const { bacaDraft, fenDraft, fenValid, ubahPetak, FEN_KOSONG } = await import("../src/halaman/PapanAnalisis/logika/editorPosisi.js");
+  const awal = posisiAwal()[0].fen;
+  assert.equal(fenValid(awal), true);
+  assert.equal(fenValid(FEN_KOSONG), false);
+  assert.equal(fenDraft(bacaDraft(FEN_KOSONG)), FEN_KOSONG);
+  assert.equal(bacaDraft("ini bukan FEN"), null);
+  const hasil = ubahPetak(bacaDraft(awal), "h1", null);
+  assert.equal(hasil.rokade, "Qkq");
+  assert.equal(hasil.petak.h1, undefined);
+  assert.equal(fenValid("4k3/8/8/8/8/8/4K3/8 b - - 0 1"), true);
+  assert.equal(fenValid("4k3/4K3/8/8/8/8/8/8 w - - 0 1"), false);
+  assert.equal(fenValid("4k3/8/8/8/8/8/8/4K3 w K - 0 1"), false);
+});
+
+test("editor memisahkan draft, menolak FEN invalid, dan menerapkan akar riwayat", (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: true })); });
+  const tombol = (nama) => view.root.findAllByType("button").find((n) => n.props["aria-label"] === `analisa.papanAnalisis.${nama}`);
+  act(() => view.root.findByType(Board).props.onLangkah({ from: "e2", to: "e4" }));
+  act(() => tombol("editPosisi").props.onClick());
+  assert.ok(view.root.findByType(Board).props.editor);
+  act(() => view.root.findAllByType("button").find((n) => n.children.includes("analisa.papanAnalisis.kosong")).props.onClick());
+  assert.match(view.root.findByType(Board).props.fen, /^8\/8\/8/);
+  act(() => tombol("tutupEditor").props.onClick());
+  assert.ok(view.root.findByType(Board).props.editor, "draft kosong tidak diterapkan");
+  assert.equal(view.root.findAllByProps({ "aria-invalid": true }).length, 1);
+  const fen = "4k3/8/8/8/8/8/4K3/8 b - - 0 37";
+  act(() => view.root.findByProps({ "aria-label": "FEN" }).props.onChange({ target: { value: fen } }));
+  act(() => tombol("tutupEditor").props.onClick());
+  assert.equal(view.root.findByType(Board).props.fen, fen);
+  assert.equal(view.root.findByType(Board).props.editor, null);
+  assert.equal(view.root.findAllByProps({ children: "e4" }).length, 0);
+  act(() => view.root.findByType(Board).props.onLangkah({ from: "e8", to: "d8" }));
+  assert.ok(view.root.findAllByType("span").some((n) => n.children.join("") === "37..."));
+  act(() => view.unmount());
+});
+
+test("PGN anotasi mempertahankan giliran dan nomor FEN akar kustom", async () => {
+  const { ubahLangkah } = await import("../src/halaman/PapanAnalisis/posisi.js");
+  const awal = [{ fen: "4k3/8/8/8/8/8/4K3/8 b - - 0 37" }];
+  const riwayat = tambahLangkah(awal, 0, { from: "e8", to: "d8" }).riwayat;
+  const pgn = pgnPadaPosisi(ubahLangkah(riwayat, 1, { nag: "!", komentar: "uji" }), 1);
+  assert.match(pgn, /37\.\.\. Kd8!/);
+  assert.doesNotThrow(() => new Chess().loadPgn(pgn));
 });

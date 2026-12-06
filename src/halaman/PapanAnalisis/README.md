@@ -24,10 +24,9 @@ masih memakai perhitungan ukurannya sendiri dan belum dimigrasikan ke hook ini.
 Panel kanan mengikuti susunan visual referensi en-croissant: tab utama,
 subtab vertikal, panel notasi, navigasi dan tampilan editor FEN. Tombol kontak
 engine (putar, daftar engine, Kelola Engine), Report, dan Anotasi sudah aktif;
-Log, Database, dan penyusunan posisi belum terhubung. Kontrol yang belum
+Log dan Database belum terhubung. Kontrol yang belum
 tersedia tetap ditampilkan di tempatnya dalam keadaan nonaktif agar siap
-dihubungkan pada pembaruan berikutnya. Editor posisi memperlihatkan FEN, tombol
-Start/Empty, giliran, hak rokade, dan palet 12 bidak sebagai pratinjau. Data report tidak diisi angka palsu.
+dihubungkan pada pembaruan berikutnya. Editor posisi menyediakan FEN, tombol Mulai/Kosong, giliran, hak rokade, dan palet 12 bidak yang memakai set bidak papan. Data report tidak diisi angka palsu.
 
 Analisa live berada di `logika/analisaPapan.js`: hook memakai worker engine
 bersama dari `MesinProvider` (tidak membuat worker kedua), membatasi pencarian
@@ -50,6 +49,23 @@ menyambung langkah milik pihak yang sama (0, 2, 4 …) sampai tiga panah. Panah
 digambar oleh lapisan panah `PapanInteraktif` yang sudah dipakai Teka-Teki,
 mewarisi token `--bestArrow`, dan ikut hilang saat engine dimatikan atau posisi
 berubah.
+
+## Editor posisi
+
+Editor memakai draft terpisah: posisi yang belum lengkap tetap dapat disusun,
+dan engine live dihentikan sementara editor terbuka. Pilih bidak palet lalu
+petak, seret dari palet, atau pindahkan bidak di papan. Bidak dapat dihapus
+dengan menyeretnya keluar atau tombol Delete/Backspace saat petak fokus.
+FEN dapat ditulis langsung; teks yang belum dapat dibaca tidak mengubah papan.
+Tutup editor menerapkan posisi hanya setelah validasi; posisi tidak valid tetap
+di editor dengan pesan kesalahan. Mulai memulihkan posisi standar dan Kosong
+mengosongkan papan draft. Perubahan papan membersihkan en passant dan hak rokade
+yang tidak lagi memiliki raja/benteng yang sesuai.
+
+Menerapkan posisi yang berbeda menjadikannya akar baru dan menghapus jalur,
+anotasi, dan cache evaluasi sebelumnya, seperti `setFen` di En Croissant;
+menutup posisi yang tidak berubah mempertahankan riwayat. Nomor langkah dan PGN
+mengikuti giliran dan nomor pada FEN akar. Posisi editor hanya sementara.
 
 ## Tab Report
 

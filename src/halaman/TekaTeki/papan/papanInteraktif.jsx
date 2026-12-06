@@ -109,6 +109,7 @@ export default function PapanInteraktif({
   tampilkanBidak = true,
   terkunci = false,
   membeku = false,
+  modeEditor = false,
   setBidak = "cburnett",
   tema = 0,
   tampilKoordinat = "tepi",
@@ -123,6 +124,7 @@ export default function PapanInteraktif({
   onSelesaiSeret,
   onBatalSeret,
   onBatalPilih,
+  onHapusBidak,
   onTandaPetak,
   onTandaPanah,
   onHapusTanda,
@@ -375,7 +377,7 @@ export default function PapanInteraktif({
     baruBatalRef.current = false;
     const bidak = peta[petakAwal];
     const warnaBidak = bidak ? (bidak === bidak.toUpperCase() ? "w" : "b") : null;
-    if (bidak && warnaBidak === giliran) mulaiSeret(e, petakAwal);
+    if (bidak && (modeEditor || warnaBidak === giliran)) mulaiSeret(e, petakAwal);
   }
 
   function padaGerak(e) {
@@ -402,7 +404,7 @@ export default function PapanInteraktif({
       seretRef.current = null;
       setSeret(null);
       const petakTujuan = pindah ? cariPetak(e.clientX, e.clientY) : null;
-      const tujuan = petakTujuan || dari;
+      const tujuan = modeEditor && pindah ? petakTujuan : petakTujuan || dari;
       const klikUlang = !pindah && tujuan === dari && terpilihSebelumnya;
       // Sentuhan memicu klik sintetis setelah pointerup. Pilihan sudah
       // ditangani oleh mulai/selesai seret; klik itu akan membatalkannya lagi.
@@ -447,6 +449,7 @@ export default function PapanInteraktif({
     onKlik?.(sq);
   }
   function padaTombolPetak(e, sq) {
+    if (modeEditor && (e.key === "Delete" || e.key === "Backspace")) { e.preventDefault(); onHapusBidak?.(sq); return; }
     if (e.key === "Escape") {
       if (seretRef.current) { e.preventDefault(); batalkanSeretInternal(); return; }
       if (terpilih) {
@@ -526,7 +529,7 @@ export default function PapanInteraktif({
               baris={baris}
               kolom={kolom}
               bidak={bidak}
-              bisaSeret={!!bidak && warnaBidak === giliran && !terkunci}
+              bisaSeret={!!bidak && (modeEditor || warnaBidak === giliran) && !terkunci}
               dipilih={terpilih === sq}
               jadiSasaran={tampilTitikLangkah && setSasaran.has(sq)}
               jadiTangkap={setSasaranTangkap.has(sq)}

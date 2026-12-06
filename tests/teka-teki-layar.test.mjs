@@ -1885,6 +1885,7 @@ function pasangPapan(tes, { fen, terkunci = false, suaraAktif = true } = {}) {
     "../../Analisa/mesin/engine.js": { formatSquare: (x) => x },
     "./papanInteraktif.jsx": { default: PapanStub },
     "./dialogPromosi.jsx": { default: DialogStub },
+    "./animasiBidak.js": animasiBidak,
     "../logika/tandaBantu.js": tandaBantu,
   }).default;
   const nilai = { boardTheme: [0], pieceSet: ["cburnett"], coordinates: ["edge"], boardSounds: [suaraAktif] };
@@ -2354,6 +2355,7 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
     "../../Analisa/mesin/engine.js": { formatSquare: (x) => x },
     "./papanInteraktif.jsx": { default: PapanSpy },
     "./dialogPromosi.jsx": { default: DialogStub },
+    "./animasiBidak.js": animasiBidak,
     "../logika/tandaBantu.js": tandaBantu,
   }).default;
   // Pembungkus asli dipakai apa adanya; `onLangkah` hanya dibungkus untuk

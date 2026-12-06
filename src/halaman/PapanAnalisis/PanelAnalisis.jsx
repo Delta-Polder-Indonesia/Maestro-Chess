@@ -25,7 +25,7 @@ import {
   Terminal,
   X,
 } from "lucide-react";
-import { IkonJeda } from "../../components/svg/index.js";
+import { IkonJeda, PieceSVG } from "../../components/svg/index.js";
 import { tekanPanahTab } from "../../components/ui/navigasi/index.js";
 import { DAFTAR_ENGINE, cariEngine } from "../../modul/analisis/mesin.js";
 import { KonteksMesin } from "../../modul/sesi/mesin.js";
@@ -87,14 +87,16 @@ function Notasi({ riwayat, indeks, navigasi, duaKolom, pohon, label }) {
       {gerak.nag ? <span className="ml-0.5 text-backgroundBoxBoxHighlighted">{gerak.nag}</span> : null}
     </button>
   );
+  const langkah = riwayat.slice(1).map((gerak, i) => {
+    const [, giliran, , , , nomor] = riwayat[i].fen.split(" ");
+    return { gerak, i, giliran, nomor };
+  });
   if (pohon) {
     return (
       <ol className="flex flex-col gap-0.5" data-uji="notasi-pohon">
-        {riwayat.slice(1).map((gerak, i) => (
+        {langkah.map(({ gerak, i, giliran, nomor }) => (
           <li key={i} className="flex items-center gap-2">
-            <span className="w-10 shrink-0 text-right text-xs text-foregroundGrey">
-              {Math.floor(i / 2) + 1}{i % 2 === 0 ? "." : "..."}
-            </span>
+            <span className="w-10 shrink-0 text-right text-xs text-foregroundGrey">{nomor}{giliran === "w" ? "." : "..."}</span>
             {tombolLangkah(gerak, i)}
           </li>
         ))}
@@ -102,13 +104,18 @@ function Notasi({ riwayat, indeks, navigasi, duaKolom, pohon, label }) {
     );
   }
   if (duaKolom) {
+    const baris = [];
+    for (const entri of langkah) {
+      if (entri.giliran === "w" || !baris.length) baris.push({ nomor: entri.nomor });
+      baris[baris.length - 1][entri.giliran] = entri;
+    }
     return (
       <div className="grid grid-cols-[28px_1fr_1fr] items-center gap-x-1 gap-y-0.5" data-uji="notasi-dua-kolom">
-        {riwayat.slice(1).filter((_, i) => i % 2 === 0).map((gerak, baris) => (
-          <Fragment key={baris}>
-            <span className="text-xs text-foregroundGrey">{baris + 1}.</span>
-            {tombolLangkah(gerak, baris * 2)}
-            {riwayat[baris * 2 + 2] ? tombolLangkah(riwayat[baris * 2 + 2], baris * 2 + 1) : <span />}
+        {baris.map(({ nomor, w, b }, i) => (
+          <Fragment key={i}>
+            <span className="text-xs text-foregroundGrey">{nomor}.</span>
+            {w ? tombolLangkah(w.gerak, w.i) : <span />}
+            {b ? tombolLangkah(b.gerak, b.i) : <span />}
           </Fragment>
         ))}
       </div>
@@ -116,9 +123,9 @@ function Notasi({ riwayat, indeks, navigasi, duaKolom, pohon, label }) {
   }
   return (
     <div className="flex flex-wrap items-center gap-x-1 gap-y-1 text-[12.5px]">
-      {riwayat.slice(1).map((gerak, i) => (
+      {langkah.map(({ gerak, i, giliran, nomor }) => (
         <Fragment key={i}>
-          {i % 2 === 0 && <span className="text-xs text-foregroundGrey">{Math.floor(i / 2) + 1}.</span>}
+          {(giliran === "w" || i === 0) && <span className="text-xs text-foregroundGrey">{nomor}{giliran === "w" ? "." : "..."}</span>}
           {tombolLangkah(gerak, i)}
         </Fragment>
       ))}
@@ -165,6 +172,7 @@ export default function PanelAnalisis({
   grafikLive = [],
   akurasiLive,
   onUbahLangkah,
+  editor, onMulaiEditor, onTutupEditor, onTeksEditor, onDraftEditor, onPilihBidakEditor, onResetEditor, onJatuhBidakEditor,
 }) {
   const [tab, setTab] = useState("analisis");
   const [sub, setSub] = useState("engine");
@@ -184,7 +192,6 @@ export default function PanelAnalisis({
   const config = useContext(ConfigContext);
   const temaPapan = config?.boardTheme?.[0] ?? 0;
   const setBidak = config?.pieceSet?.[0] ?? "cburnett";
-  const [editing, setEditing] = useState(false);
   const id = useId();
   const posisi = riwayat[indeks];
   const bisaAnotasi = indeks > 0;
@@ -194,7 +201,10 @@ export default function PanelAnalisis({
   const dataLaporan = keadaanLaporan?.data ?? null;
   const laporanJalan = keadaanLaporan?.status === "jalan";
   const refKomentar = useRef(null);
-  const [, giliran, rokade] = posisi.fen.split(" ");
+  const seretPalet = useRef(null);
+  const abaikanKlikPalet = useRef(false);
+  const [, giliran] = posisi.fen.split(" ");
+  const rokade = editor?.draft.rokade ?? "-";
   // Konteks engine bisa saja tidak tersedia (mis. pratinjau/test tanpa
   // <MesinProvider>); kontrol engine lalu tampil nonaktif, bukan melempar galat.
   const mesin = useContext(KonteksMesin);
@@ -1019,22 +1029,23 @@ export default function PanelAnalisis({
         </div>
       </section>
 
-      {editing ? (
+      {editor ? (
         <section className="shrink-0 rounded border border-border bg-backgroundBox p-3" aria-label={label("editPosisi")}>
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <strong className="text-[13px] font-bold tracking-wide text-foreground">FEN</strong>
               <div className="relative flex items-center">
                 <input
-                  readOnly
-                  value={posisi.fen}
+                  value={editor.teks}
+                  onChange={(e) => onTeksEditor(e.target.value)}
+                  aria-invalid={editor.galat || undefined}
                   aria-label="FEN"
                   className={`${input} h-[30px] w-full py-0 pr-8 font-mono text-[11.5px]`}
                 />
                 <button
                   type="button"
                   className={`${ikon} absolute right-1 h-6 w-6`}
-                  onClick={() => salinTeks(posisi.fen)}
+                  onClick={() => salinTeks(editor.teks)}
                   aria-label={label("salinFen")}
                   title={label("salinFen")}
                 >
@@ -1042,10 +1053,11 @@ export default function PanelAnalisis({
                 </button>
               </div>
               <div className="flex items-center gap-2">
-                <button type="button" className={`${tombol} h-[30px]`} {...disabled}>{label("mulai")}</button>
-                <button type="button" className={`${tombol} h-[30px]`} {...disabled}>{label("kosong")}</button>
-                <select className={`${input} h-[30px] flex-1 py-0`} {...disabled} aria-label={label("giliran")}>
-                  <option>{giliran === "w" ? label("giliranPutih") : label("giliranHitam")}</option>
+                <button type="button" className={`${tombol} h-[30px]`} onClick={() => onResetEditor(false)}>{label("mulai")}</button>
+                <button type="button" className={`${tombol} h-[30px]`} onClick={() => onResetEditor(true)}>{label("kosong")}</button>
+                <select className={`${input} h-[30px] flex-1 py-0`} value={editor.draft.giliran} onChange={(e) => onDraftEditor({ ...editor.draft, giliran: e.target.value, ep: "-" })} aria-label={label("giliran")}>
+                  <option value="w">{label("giliranPutih")}</option>
+                  <option value="b">{label("giliranHitam")}</option>
                 </select>
               </div>
             </div>
@@ -1053,7 +1065,7 @@ export default function PanelAnalisis({
               <button
                 type="button"
                 className={ikon}
-                onClick={() => setEditing(false)}
+                onClick={onTutupEditor}
                 aria-label={label("tutupEditor")}
                 title={label("tutupEditor")}
               >
@@ -1069,7 +1081,7 @@ export default function PanelAnalisis({
                   ["q", "O-O-O"],
                 ].map(([v, teks]) => (
                   <label key={v} className="flex items-center gap-1.5">
-                    <input type="checkbox" checked={rokade.includes(v)} readOnly disabled className="accent-backgroundBoxBoxHighlighted" />
+                    <input type="checkbox" checked={rokade.includes(v)} onChange={(e) => { const hak = new Set(rokade === "-" ? [] : rokade); if (e.target.checked) hak.add(v); else hak.delete(v); onDraftEditor({ ...editor.draft, rokade: [..."KQkq"].filter((x) => hak.has(x)).join("") || "-" }); }} className="accent-backgroundBoxBoxHighlighted" />
                     <span>{teks}</span>
                   </label>
                 ))}
@@ -1078,14 +1090,18 @@ export default function PanelAnalisis({
           </div>
           <div className="mt-3 rounded border border-border bg-backgroundBoxDarker p-1.5">
             <div className="grid grid-cols-6 gap-1.5">
-              {["♙", "♘", "♗", "♖", "♕", "♔", "♟", "♞", "♝", "♜", "♛", "♚"].map((v) => (
-                <button key={v} type="button" className={`${tombol} h-[35px] px-0 text-2xl`} {...disabled}>
-                  {v}
+              {["P", "N", "B", "R", "Q", "K", "p", "n", "b", "r", "q", "k"].map((v) => (
+                <button key={v} type="button" className={`${tombol} h-[35px] px-0 text-2xl ${editor.bidak === v ? "ring-2 ring-inset ring-backgroundBoxBoxHighlighted" : ""}`} aria-label={`${label(v === v.toUpperCase() ? "putih" : "hitam")} ${label(`bidak_${v.toLowerCase()}`)}`} aria-pressed={editor.bidak === v} style={{ touchAction: "none" }}
+                  onPointerDown={(e) => { if (e.button !== 0) return; seretPalet.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture?.(e.pointerId); }}
+                  onPointerUp={(e) => { const awal = seretPalet.current; seretPalet.current = null; if (!awal || Math.hypot(e.clientX - awal.x, e.clientY - awal.y) < 5) return; abaikanKlikPalet.current = true; setTimeout(() => { abaikanKlikPalet.current = false; }, 0); onJatuhBidakEditor(v, e.clientX, e.clientY); }}
+                  onPointerCancel={() => { seretPalet.current = null; }}
+                  onClick={() => { if (abaikanKlikPalet.current) { abaikanKlikPalet.current = false; return; } onPilihBidakEditor(v); }}>
+                  <PieceSVG piece={v.toLowerCase()} color={v === v.toUpperCase() ? "w" : "b"} set={setBidak} size="28px" className="pointer-events-none" />
                 </button>
               ))}
             </div>
           </div>
-          <p className="mt-2 text-[11px] text-foregroundGrey">{unavailable}</p>
+          <p className="mt-2 text-[11px] text-foregroundGrey" role="status">{editor.galat ? label("fenTidakValid") : label("petunjukEditor")}</p>
         </section>
       ) : (
         <>
@@ -1097,7 +1113,7 @@ export default function PanelAnalisis({
               {[
                 [Camera, "ambilSnapshot", ambilTangkapan],
                 [Target, "tandaiLangkah", () => onTampilPanah?.(!tampilPanah)],
-                [SquarePen, "editPosisi", () => setEditing(true)],
+                [SquarePen, "editPosisi", onMulaiEditor],
                 [Save, "simpanPgn", simpanPgn],
                 [ArrowDownUp, "balik", balik],
               ].map(([Icon, kunci, aksi]) => (

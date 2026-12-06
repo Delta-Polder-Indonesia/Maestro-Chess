@@ -96,14 +96,16 @@ export function saringPgn(pgn, { komentar = true, glif = true, variasi = true, m
 
 /**
  * Movetext PGN dengan simbol dasar pada SAN dan anotasi lain di komentar.
- * Nomor langkah dihitung dari awal jalur (papan selalu mulai dari posisi awal).
+ * Nomor langkah mengikuti giliran dan nomor penuh pada FEN akar.
  */
 function movetextBeranotasi(riwayat, indeks) {
   const bagian = [];
   for (let i = 1; i <= indeks; i += 1) {
     const gerak = riwayat[i];
     if (!gerak?.san) continue;
-    if (i % 2 === 1) bagian.push(`${Math.ceil(i / 2)}.`);
+    const [, giliran, , , , nomor] = riwayat[i - 1].fen.split(" ");
+    if (giliran === "w") bagian.push(`${nomor}.`);
+    else if (i === 1) bagian.push(`${nomor}...`);
     const nag = String(gerak.nag ?? "");
     const dasar = /^(?:!|\?|!!|\?\?|!\?|\?!)$/.test(nag);
     bagian.push(`${gerak.san}${dasar ? nag : ""}`);

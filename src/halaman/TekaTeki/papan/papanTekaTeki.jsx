@@ -13,6 +13,7 @@ import { ConfigContext } from "../../../modul/sesi/preferensi.js";
 import { mainkanSuara, SUARA } from "../../../lib/suara.js";
 import PapanInteraktif from "./papanInteraktif.jsx";
 import DialogPromosi from "./dialogPromosi.jsx";
+import { petaBidak } from "./animasiBidak.js";
 import { useTandaBantu } from "../logika/tandaBantu.js";
 
 const KOORDINAT = { no: "tidak", edge: "tepi", all: "semua" };
@@ -20,7 +21,9 @@ const KOORDINAT = { no: "tidak", edge: "tepi", all: "semua" };
 export default function PapanTekaTeki({
   fen, pihak, ukuran, onLangkah, petunjuk, kesalahan = null, sorotBenar = null,
   langkahAkhir, langkahLuncur, terkunci, panahAnalisis = [], tampilkanBidak = true,
+  editor = null,
 }) {
+  const modeEditor = !!editor;
   const config = useContext(ConfigContext);
   const boardTheme = config?.boardTheme?.[0] ?? 0;
   const pieceSet = config?.pieceSet?.[0] ?? "cburnett";
@@ -48,7 +51,7 @@ export default function PapanTekaTeki({
   // pilihan DAN dialog promosi lama dibersihkan. Dialog yang dibiarkan terbuka
   // akan menempel pada soal berikutnya dan tombolnya mengirim langkah promosi
   // dari soal lama ke posisi yang baru.
-  useEffect(() => { setTerpilih(null); setPromosi(null); promosiRef.current = null; }, [fen, terkunci]);
+  useEffect(() => { setTerpilih(null); setPromosi(null); promosiRef.current = null; }, [fen, terkunci, modeEditor]);
 
   const { sasaran, sasaranTangkap } = useMemo(() => {
     if (!terpilih || !fen || terkunci) return { sasaran: [], sasaranTangkap: [] };
@@ -64,6 +67,7 @@ export default function PapanTekaTeki({
   }, [fen, terpilih, terkunci]);
 
   function cobaLangkah(from, to, promo) {
+    if (editor) { editor.onPindah(from, to); setTerpilih(null); return; }
     if (terkunci || !fen || !to || from === to || (promosiRef.current && !promo)) return;
     let game;
     try { game = new Chess(fen); } catch { return; }
@@ -94,6 +98,7 @@ export default function PapanTekaTeki({
   }
 
   function pilihPetak(sq) {
+    if (editor) { if (!editor.bidak) setTerpilih(petaBidak(fen)[sq] ? sq : null); return; }
     if (terkunci || !fen || promosiRef.current) return;
     try {
       const game = new Chess(fen);
@@ -103,6 +108,13 @@ export default function PapanTekaTeki({
   }
 
   function klikPetak(sq) {
+    if (editor) {
+      if (editor.bidak) { editor.onLetak(sq, editor.bidak); setTerpilih(null); }
+      else if (terpilih && terpilih !== sq) { editor.onPindah(terpilih, sq); setTerpilih(null); }
+      else if (terpilih === sq) setTerpilih(null);
+      else pilihPetak(sq);
+      return;
+    }
     if (terkunci || !fen || promosiRef.current) return;
     if (terpilih && sasaran.includes(sq)) { cobaLangkah(terpilih, sq); return; }
     if (terpilih === sq) { setTerpilih(null); return; }
@@ -163,22 +175,32 @@ export default function PapanTekaTeki({
         langkahAkhir={langkahAkhir}
         langkahLuncur={langkahLuncur}
         terkunci={terkunci || !!promosi}
+        modeEditor={modeEditor}
         setBidak={pieceSet}
         tema={boardTheme}
         tampilKoordinat={KOORDINAT[coordinates] ?? "tepi"}
         tampilTitikLangkah={tampilTitikLangkah}
         sorotLangkahAkhir={sorotLangkahAkhir}
-        animasi={animasi}
+        animasi={animasi && !editor}
         hapusTandaSaatKlik={hapusTandaSaatKlik}
         onKlik={klikPetak}
         onPilih={pilihPetak}
-        onMulaiSeret={pilihPetak}
+        onMulaiSeret={editor ? () => {} : pilihPetak}
         onSelesaiSeret={(from, to, klikUlang) => {
+          if (editor) {
+            if (to !== from) { editor.onPindah(from, to); setTerpilih(null); }
+            else if (editor.bidak) { editor.onLetak(to, editor.bidak); setTerpilih(null); }
+            else if (klikUlang) setTerpilih(null);
+            else if (terpilih && terpilih !== to) { editor.onPindah(terpilih, to); setTerpilih(null); }
+            else setTerpilih(from);
+            return;
+          }
           if (klikUlang) { setTerpilih(null); return; }
           cobaLangkah(from, to);
         }}
         onBatalSeret={() => setTerpilih(null)}
         onBatalPilih={() => setTerpilih(null)}
+        onHapusBidak={editor ? (sq) => { editor.onPindah(sq, null); setTerpilih(null); } : undefined}
         onJatuh={cobaLangkah}
         onTandaPetak={tandaPetak}
         onTandaPanah={tandaPanah}
