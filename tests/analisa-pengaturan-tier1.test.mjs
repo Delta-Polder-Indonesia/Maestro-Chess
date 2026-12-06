@@ -18,6 +18,7 @@ import * as configContext from "../src/halaman/Analisa/konteks/configKonteks.js"
 import { boardThemes } from "../src/halaman/Analisa/komponen/pengaturan/boardThemes.js";
 import { deformatSquare, formatSquare } from "../src/halaman/Analisa/mesin/engine.js";
 import { analisa } from "../src/lib/terjemahan/id/analisa.js";
+import { tekaTeki } from "../src/lib/terjemahan/id/tekaTeki.js";
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 
 const require = createRequire(import.meta.url);
@@ -25,7 +26,7 @@ const { act } = TestRenderer;
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 const noop = () => {};
 const translate = (key, args = {}) => {
-  let value = key.split(".").reduce((node, part) => node?.[part], { analisa }) ?? key;
+  let value = key.split(".").reduce((node, part) => node?.[part], { analisa, tekaTeki }) ?? key;
   for (const [name, replacement] of Object.entries(args)) value = value.replaceAll(`{${name}}`, replacement);
   return value;
 };
@@ -176,7 +177,7 @@ test("auto-promote moves a pawn straight to a queen without opening the picker",
   app.key("a7", "Enter");
   app.key("a8", "Enter");
   assert.deepEqual(app.calls[0][1], { from: "a7", to: "a8", promotion: "q" });
-  assert.equal(app.renderer.root.findAllByProps({ "aria-label": "Pilih promosi pion" }).length, 0);
+  assert.equal(app.renderer.root.findAllByProps({ "aria-label": "Pilih bidak promosi" }).length, 0);
   act(() => app.renderer.unmount());
 });
 
@@ -185,7 +186,7 @@ test("with auto-promote off the promotion picker still opens (default behaviour)
   app.key("a7", "Enter");
   app.key("a8", "Enter");
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
-  assert.ok(app.renderer.root.findByProps({ "aria-label": "Pilih promosi pion" }));
+  assert.ok(app.renderer.root.findByProps({ "aria-label": "Pilih bidak promosi" }));
   assert.equal(app.calls.length, 0);
   act(() => app.renderer.unmount());
 });

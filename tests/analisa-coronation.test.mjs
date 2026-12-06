@@ -14,6 +14,7 @@ const muat = buatPemuatJsx({
 });
 const implementasi = muat("src/halaman/Analisa/komponen/game/komponen/Coronation.jsx");
 const barrel = muat("src/halaman/Analisa/komponen/game/komponen/index.js");
+const dialogBersama = muat("src/components/chess/DialogPromosi.jsx").default;
 
 test("barrel lokal meneruskan identitas Coronation", () => {
   assert.deepEqual(Object.keys(implementasi), ["default"]);
@@ -23,47 +24,42 @@ test("barrel lokal meneruskan identitas Coronation", () => {
 
 test("Coronation mempertahankan posisi, pilihan, fokus dan pembersihan listener", (t) => {
   const lama = globalThis.document;
-  const listeners = new Set();
+  const listeners = new Map();
+  const pemicu = { focus() { fokusKembali++; } };
+  let fokusAwal = 0, fokusKembali = 0;
   globalThis.document = {
-    addEventListener: (nama, fn) => { assert.equal(nama, "mousedown"); listeners.add(fn); },
-    removeEventListener: (nama, fn) => { assert.equal(nama, "mousedown"); listeners.delete(fn); },
+    activeElement: pemicu,
+    contains: (el) => el === pemicu,
+    addEventListener: (nama, fn) => listeners.set(nama, fn),
+    removeEventListener: (nama) => listeners.delete(nama),
   };
   t.after(() => { if (lama === undefined) delete globalThis.document; else globalThis.document = lama; });
-  for (const white of [true, false]) {
-    for (const coroningWhite of [true, false]) {
-      let fokusAwal = 0, fokusKembali = 0, batal = 0;
-      const pilihan = [];
-      const dalam = {};
-      const node = { querySelector: (selector) => { assert.equal(selector, "button"); return { focus: () => { fokusAwal++; } }; }, contains: (target) => target === dalam };
-      const props = { white, coroningWhite, column: 3, squareSize: 40, pieceSet: "set-uji", t: (key, args) => args ? `${key}:${args.bidak}` : key, clearCoronation: () => { batal++; }, coronate: (piece) => pilihan.push(piece), fokusKembali: () => { fokusKembali++; } };
+  const node = { querySelectorAll: () => [{ focus: () => { fokusAwal++; } }], contains: () => false };
+  for (const white of [true, false]) for (const coroningWhite of [true, false]) {
+    for (const pilihan of ["q", "n", "r", "b", "batal", "escape"]) {
+      const hasil = [];
+      const props = { white, coroningWhite, tujuan: coroningWhite ? "d8" : "d1", pieceSet: "set-uji", t: (key) => key,
+        clearCoronation: () => hasil.push("batal"), coronate: (piece) => hasil.push(piece) };
       let view;
       act(() => { view = TestRenderer.create(React.createElement(barrel.Coronation, props), { createNodeMock: () => node }); });
-      const group = view.root.findByProps({ role: "group" });
-      const top = white === coroningWhite;
-      assert.deepEqual(group.props.style, { flexDirection: top ? "column" : "column-reverse", top: top ? 0 : undefined, bottom: top ? undefined : 0, left: white ? 120 : undefined, right: white ? undefined : 120 });
-      assert.equal(fokusAwal, 1);
-      assert.equal(listeners.size, 1);
-      const pieces = group.findAllByType(Bidak);
+      assert.equal(view.root.findAllByType(dialogBersama).length, 1, "Analisa memakai dialog bersama");
+      const dialog = view.root.findByProps({ role: "dialog" });
+      assert.equal(dialog.props.style.transform, `translateX(${(white ? 3 : 4) * 100}%)`);
+      assert.match(dialog.props.className, white === coroningWhite ? /top-0 flex-col/ : /bottom-0 flex-col-reverse/);
+      const pieces = dialog.findAllByType(Bidak);
       assert.deepEqual(pieces.map((item) => item.props.piece), ["q", "n", "r", "b"]);
       assert.ok(pieces.every((item) => item.props.color === (coroningWhite ? "w" : "b") && item.props.set === "set-uji"));
-      const buttons = group.findAllByType("button");
-      assert.equal(buttons.length, 5);
-      for (const button of buttons.slice(0, 4)) act(() => button.props.onClick());
-      assert.deepEqual(pilihan, ["q", "n", "r", "b"]);
-      assert.equal(fokusKembali, 4);
-      act(() => buttons[4].props.onClick());
-      assert.equal(batal, 1);
-      assert.equal(fokusKembali, 5);
-      let dicegah = 0, dihentikan = 0;
-      act(() => group.props.onKeyDown({ key: "Escape", preventDefault: () => { dicegah++; }, stopPropagation: () => { dihentikan++; } }));
-      assert.equal(dicegah, 1); assert.equal(dihentikan, 1); assert.equal(batal, 2); assert.equal(fokusKembali, 6);
-      act(() => { for (const fn of listeners) fn({ target: dalam }); });
-      assert.equal(batal, 2);
-      act(() => { for (const fn of listeners) fn({ target: {} }); });
-      assert.equal(batal, 3);
-      assert.equal(fokusKembali, 6);
+      assert.equal(dialog.findAllByType("button").length, 5);
+      if (pilihan === "escape") act(() => listeners.get("keydown")({ key: "Escape", preventDefault() {}, stopPropagation() {} }));
+      else {
+        const indeks = ["q", "n", "r", "b", "batal"].indexOf(pilihan);
+        act(() => dialog.findAllByType("button")[indeks].props.onClick({ stopPropagation() {} }));
+      }
+      assert.deepEqual(hasil, [pilihan === "escape" ? "batal" : pilihan]);
       act(() => view.unmount());
       assert.equal(listeners.size, 0);
     }
   }
+  assert.equal(fokusAwal, 24);
+  assert.equal(fokusKembali, 24);
 });

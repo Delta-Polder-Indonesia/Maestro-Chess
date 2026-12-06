@@ -244,6 +244,7 @@ function Piece(props) {
 function Board(props) {
   const [hoverDrag, setHoverDrag] = useState("");
   const [coronation, setCoronation] = useState({ choosing: false, movement: [] });
+  const [coronationKeluar, setCoronationKeluar] = useState(null);
   const [kotakFokus, setKotakFokus] = useState("e2");
   const idPetunjuk = useId();
   const t = props.t || ((kunci) => kunci);
@@ -263,6 +264,15 @@ function Board(props) {
   const { drag, bestMoveSan, setDrag, pushArrow, cleanArrows, setMaterialAdvantage, setPlaying, analyzingMove, arrows, previousStaticEvals, kandidat, sacrifice, boardSize, bestMove, previousBestMove, moveRating: moveRating2, forward, white, animation, gameEnded, capture, nextCapture, castle, nextCastle, setAnimation, result: result2, analyzeMove } = props;
   const fen = props.fen;
   const nextFen = props.nextFen;
+  useEffect(() => {
+    setCoronation((lama) => lama.choosing && lama.fen !== fen ? { choosing: false, movement: [] } : lama);
+    setCoronationKeluar((lama) => lama && lama.fen !== fen ? null : lama);
+  }, [fen]);
+  useEffect(() => {
+    if (!coronationKeluar) return undefined;
+    const timer = setTimeout(() => setCoronationKeluar(null), 150);
+    return () => clearTimeout(timer);
+  }, [coronationKeluar]);
   const move = useMemo(() => props.move ?? [], [props.move]);
   const nextMove = useMemo(() => props.nextMove ?? [], [props.nextMove]);
   const squareSize = Math.round(boardSize / 8);
@@ -438,7 +448,7 @@ function Board(props) {
   function jalankanLangkah(from, to, animasi) {
     clearTimeout(dragTimerRef.current);
     dragTimerRef.current = setTimeout(() => setDrag({ is: false, id: "" }), 0);
-    if (analyzingMove) return false;
+    if (analyzingMove || coronation.choosing) return false;
     const formattedFrom = formatSquare(from);
     const formattedTo = formatSquare(to);
     if (chess.get(from)?.type === PAWN && [0, 7].includes(formattedTo.row)) {
@@ -446,7 +456,8 @@ function Board(props) {
       if (autoPromote) {
         analyzeMove(fen, { from, to, promotion: QUEEN }, sacrifice ?? false, previousStaticEvals ?? [], animasi, bestMoveSan, kandidat ?? []);
       } else {
-        setCoronation({ choosing: true, movement: [formattedFrom, formattedTo] });
+        setCoronationKeluar(null);
+        setCoronation({ choosing: true, movement: [formattedFrom, formattedTo], fen, warna: chess.get(from)?.color });
       }
     } else {
       analyzeMove(fen, { from, to }, sacrifice ?? false, previousStaticEvals ?? [], animasi, bestMoveSan, kandidat ?? []);
@@ -460,7 +471,7 @@ function Board(props) {
   function handleLepasSentuh(from, to) {
     // Pointer capture bypasses the legal-move overlay used by the mouse.
     // Validate against the CURRENT position before moving or promoting.
-    if (props.pratinjau || chess.get(from)?.color !== chess.turn() ||
+    if (props.pratinjau || coronation.choosing || chess.get(from)?.color !== chess.turn() ||
         !chess.moves({ square: from, verbose: true }).some((langkah) => langkah.to === to)) return false;
     return jalankanLangkah(from, to, false);
   }
@@ -469,7 +480,7 @@ function Board(props) {
     setDrag({ id: "", is: false });
   }
   function handleMouseDown(e) {
-    if (drag.is) return;
+    if (drag.is || coronation.choosing) return;
     cleanDrag(e.target);
     if (e.button === 2) {
       e.preventDefault();
@@ -547,9 +558,9 @@ function Board(props) {
   }
   // Langkah sah hanya berubah saat kotak yang diseret atau posisinya berubah.
   const legalMoves = useMemo(() => {
-    if (!drag.id) return [];
+    if (!drag.id || coronation.choosing) return [];
     return chess.moves({ square: drag.id, verbose: true }).map((move2) => move2.to);
-  }, [drag.id, chess]);
+  }, [drag.id, chess, coronation.choosing]);
 
   function aktifkanKotak(id) {
     if (props.pratinjau || analyzingMove || drag.is || coronation.choosing) return;
@@ -596,7 +607,11 @@ function Board(props) {
   }
 
   const boardColors = [boardThemes[boardTheme].white, boardThemes[boardTheme].black];
-  const adaptedCoronationSquare = coronation.movement[0] ? adaptSquare(coronation.movement[0]) : null;
+  const promosiAktif = coronation.choosing && coronation.fen === fen;
+  const asalPromosi = promosiAktif ? deformatSquare(coronation.movement[0]) : null;
+  const tujuanPromosi = promosiAktif ? deformatSquare(coronation.movement[1]) : null;
+  const pionPromosi = asalPromosi ? chess.get(asalPromosi) : null;
+  const adaptedCoronationSquare = promosiAktif ? adaptSquare(coronation.movement[0]) : null;
   return <div ref={boardRef} role="group" aria-label={t("analisa.papanKeyboard.nama")} aria-describedby={idPetunjuk} onContextMenu={(e) => e.preventDefault()} onMouseDown={handleMouseDown} onMouseUp={handleMouseUp} onWheel={props.onWheel} className="grid w-fit h-fit relative select-none" style={{ gridTemplateColumns: `repeat(8, ${squareSize}px)`, pointerEvents: drag.is ? "none" : "unset" }}>
             <span id={idPetunjuk} className="sr-only">{t("analisa.papanKeyboard.petunjuk")}</span>
             {(() => {
@@ -677,8 +692,9 @@ function Board(props) {
         const adaptedToAnimateSquare = toAnimateSquare ? adaptSquare(toAnimateSquare) : { col: NaN, row: NaN };
         const moved = adaptedToAnimateSquare.col === columnNumber && adaptedToAnimateSquare.row === rowNumber;
         const isCastleRook = forward ? castleRookTo?.col === columnNumber && castleRookTo?.row === rowNumber : castleRookFrom?.col === columnNumber && castleRookFrom?.row === rowNumber;
-        const pieceColor = square2?.color;
-        const pieceType = square2?.type;
+        const bidakTampilan = squareId === asalPromosi ? null : squareId === tujuanPromosi ? pionPromosi : square2;
+        const pieceColor = bidakTampilan?.color;
+        const pieceType = bidakTampilan?.type;
         let piece;
         if (pieceColor && pieceType) {
           piece = <Piece
@@ -695,11 +711,11 @@ function Board(props) {
             pieceSymbol={pieceType}
             pieceSet={pieceSet}
             boardRef={boardRef}
-            bolehSeret={!props.pratinjau && pieceColor === chess.turn()}
+            bolehSeret={!props.pratinjau && !promosiAktif && pieceColor === chess.turn()}
             kotakDariKursor={kotakDariKursor}
             onLepasSentuh={handleLepasSentuh}
             cleanArrows={cleanArrows}
-            isCoronating={coronation.choosing && adaptedCoronationSquare?.col === columnNumber && adaptedCoronationSquare?.row === rowNumber}
+            isCoronating={false}
           />;
         }
         /* Cincin penanda kotak tujuan saat menyeret.
@@ -749,15 +765,19 @@ function Board(props) {
     return <Arrow key={i} move={singleSquare ? [move2[0]] : move2} squareSize={squareSize} class={singleSquare ? "bg-badArrow" : "fill-normalArrow stroke-normalArrow"} white={white} />;
   })}
             {(() => {
-    if (!coronation.choosing) return;
-    function coronate(piece) {
-      const from = deformatSquare(coronation.movement[0]);
-      const to2 = deformatSquare(coronation.movement[1]);
-      analyzeMove(fen, { from, to: to2, promotion: piece }, sacrifice ?? false, previousStaticEvals ?? [], false, bestMoveSan, kandidat ?? []);
+    const pilihan = promosiAktif ? coronation : coronationKeluar;
+    if (!pilihan) return;
+    const from = deformatSquare(pilihan.movement[0]);
+    const to = deformatSquare(pilihan.movement[1]);
+    function tutup() {
+      setCoronationKeluar(pilihan);
       setCoronation({ choosing: false, movement: [] });
     }
-    const to = coronation.movement[1];
-    return <Coronation white={white} squareSize={squareSize} column={to.col} coroningWhite={!whiteMoving} t={t} fokusKembali={() => boardRef.current?.querySelector(`[data-square="${deformatSquare(to)}"]`)?.focus()} clearCoronation={() => setCoronation({ choosing: false, movement: [] })} coronate={coronate} pieceSet={pieceSet} />;
+    function coronate(piece) {
+      tutup();
+      analyzeMove(fen, { from, to, promotion: piece }, sacrifice ?? false, previousStaticEvals ?? [], false, bestMoveSan, kandidat ?? []);
+    }
+    return <Coronation white={white} tujuan={to} coroningWhite={pilihan.warna === WHITE} t={t} aktif={promosiAktif} clearCoronation={tutup} coronate={coronate} pieceSet={pieceSet} />;
   })()}
         </div>;
 }

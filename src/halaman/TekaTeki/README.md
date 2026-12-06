@@ -222,6 +222,8 @@ ada kepala "Teka-teki / Latih taktik dengan soal dari basis data lokal." di dala
 layar: nama fitur cukup dibaca dari tab, sehingga papan dan panel latihan langsung
 mendapat ruang penuh.
 
+Dialog promosi memakai komponen bersama `src/components/chess/DialogPromosi.jsx`, juga dipakai papan Analisa.
+
 ## Aturan main
 
 Semua aturan tinggal di modul bersama **`src/modul/tekaTeki/`** (lihat README-nya);

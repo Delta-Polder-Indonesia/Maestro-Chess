@@ -1506,10 +1506,10 @@ function pasangDialogPromosi(tes, { onPilih, onBatal, warna = "w", tujuan = "a8"
   };
   const asli = globalThis.document;
   globalThis.document = lingkungan;
-  const Komponen = kompilasi("../src/halaman/TekaTeki/papan/dialogPromosi.jsx", {
-    "../../../components/svg/index.js": { ...svgPusat, PieceSVG: () => React.createElement("span") },
-    "../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
-  }).default;
+  const Komponen = buatPemuatJsx({
+    "src/components/svg/index.js": { ...svgPusat, PieceSVG: () => React.createElement("span") },
+    "src/lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
+  })("src/halaman/TekaTeki/papan/dialogPromosi.jsx").default;
   let renderer;
   act(() => {
     renderer = TestRenderer.create(React.createElement(Komponen, {
