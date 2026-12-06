@@ -290,7 +290,7 @@ export default function PanelAnalisis({
   const judulNotasi = label("posisiAwal");
   return (
     <aside
-      className="flex w-full min-w-0 flex-col gap-2.5 lg:min-h-0 lg:w-[520px] lg:flex-none xl:w-[560px]"
+      className="flex w-full min-w-0 flex-col gap-2.5 lg:min-h-0 lg:w-[560px] lg:flex-none xl:w-[600px]"
       aria-label={label("panel")}
     >
       <section className={`flex min-h-[300px] flex-col lg:min-h-0 lg:flex-1 ${kartu}`}>

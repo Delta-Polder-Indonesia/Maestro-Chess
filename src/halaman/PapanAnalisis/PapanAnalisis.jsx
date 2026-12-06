@@ -75,16 +75,21 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine }) {
         data-panel-sejajar="true"
         className="group/papan flex aspect-square w-full items-stretch justify-center gap-2 lg:aspect-auto lg:h-full lg:max-h-[640px]"
       >
-        {engineSiap && terbaik && (
-          <Evaluation
-            size={ukuran}
-            white={orientasi === "w"}
-            advantage={terbaik.evaluasi}
-            whiteMoving={giliran === "w"}
-          />
-        )}
+        <div className="w-9 shrink-0" aria-hidden="true" />
         <div ref={refPapan} className="flex min-w-0 flex-1 items-center justify-center">
-          <PapanTekaTeki fen={posisi.fen} pihak={orientasi} ukuran={ukuran} onLangkah={jalan} langkahAkhir={indeks ? posisi : null} langkahLuncur={indeks ? posisi : null} terkunci={false} panahAnalisis={panah} tampilkanBidak={tampilkanBidak} />
+          <div className="relative shrink-0" style={{ width: ukuran }}>
+            {engineSiap && terbaik && (
+              <div className="absolute right-full top-0 mr-2">
+                <Evaluation
+                  size={ukuran}
+                  white={orientasi === "w"}
+                  advantage={terbaik.evaluasi}
+                  whiteMoving={giliran === "w"}
+                />
+              </div>
+            )}
+            <PapanTekaTeki fen={posisi.fen} pihak={orientasi} ukuran={ukuran} onLangkah={jalan} langkahAkhir={indeks ? posisi : null} langkahLuncur={indeks ? posisi : null} terkunci={false} panahAnalisis={panah} tampilkanBidak={tampilkanBidak} />
+          </div>
         </div>
       </div>
     </section>

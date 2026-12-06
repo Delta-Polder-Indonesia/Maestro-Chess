@@ -278,3 +278,30 @@ test("ikon engine mengikuti status mati, memuat, dan menyala tanpa mengubah aksi
   assert.equal(mati, 1);
   act(() => view.unmount());
 });
+
+test("ruang evaluasi dan ukuran papan tetap ada saat engine mati maupun menyala", async (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  const engine = { setop() {}, cari: async () => ({ info: { cp: 34, kedalaman: 16, pv: ["e2e4"] }, daftarPv: [{ peringkat: 1, cp: 34, pv: ["e2e4"] }] }) };
+  const mesin = { status: "mati", idEngine: "stockfish", opsi: {}, ambilMesin: () => ({ engine }) };
+  const pohon = () => React.createElement(KonteksMesin.Provider, { value: { ...mesin } }, React.createElement(PapanAnalisis, { aktif: true }));
+  let view;
+  act(() => { view = TestRenderer.create(pohon()); });
+  const ukuran = view.root.findByType(Board).props.ukuran;
+  const cekRuang = () => assert.equal(view.root.findByProps({ "data-panel-sejajar": "true" }).findAll((n) => n.props.className === "w-9 shrink-0" && n.props["aria-hidden"] === "true").length, 1);
+  cekRuang();
+  mesin.status = "siap";
+  act(() => view.update(pohon()));
+  await act(async () => { await new Promise((r) => setTimeout(r, 250)); });
+  cekRuang();
+  assert.equal(view.root.findByType(Board).props.ukuran, ukuran);
+  assert.equal(view.root.findAll((n) => typeof n.props.className === "string" && n.props.className.includes("bg-evaluationBarBlack")).length, 1);
+  mesin.status = "mati";
+  act(() => view.update(pohon()));
+  cekRuang();
+  assert.equal(view.root.findByType(Board).props.ukuran, ukuran);
+  assert.equal(view.root.findAll((n) => typeof n.props.className === "string" && n.props.className.includes("bg-evaluationBarBlack")).length, 0);
+  act(() => view.unmount());
+});
