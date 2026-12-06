@@ -23,7 +23,7 @@ export const GARIS_BAKU = 3;
 /** Kedalaman tetap untuk mode "kedalaman" pada analisa papan. */
 export const KEDALAMAN_BAKU = 16;
 
-const KEADAAN_AWAL = { baris: [], kedalaman: 0, menghitung: false, galat: "" };
+const KEADAAN_AWAL = { baris: [], kedalaman: 0, statistik: null, menghitung: false, galat: "" };
 
 /** Giliran dari FEN: "w" atau "b". */
 function giliranDariFen(fen) {
@@ -208,7 +208,7 @@ export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU }) {
       return undefined;
     }
 
-    setKeadaan((sebelum) => ({ ...sebelum, menghitung: true, galat: "" }));
+    setKeadaan((sebelum) => ({ ...sebelum, statistik: null, menghitung: true, galat: "" }));
     let hidup = true;
     let mulai = false;
     const batas = batasPencarian({ mode, movetime, nodes });
@@ -217,13 +217,20 @@ export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU }) {
       if (!hidup) return;
       mulai = true;
       engine
-        .cari({ fen, multiPv, ...batas })
+        .cari({
+          fen, multiPv, ...batas, statistikInfo: true,
+          padaInfo: (info) => {
+            if (!hidup || urutan.current !== nomor) return;
+            setKeadaan((sebelum) => ({ ...sebelum, statistik: info }));
+          },
+        })
         .then((hasil) => {
           mulai = false;
           if (!hidup || urutan.current !== nomor) return;
           setKeadaan({
             baris: susunBaris(fen, hasil?.daftarPv, hasil?.info),
             kedalaman: hasil?.info?.kedalaman ?? 0,
+            statistik: hasil?.info ?? null,
             menghitung: false,
             galat: "",
           });
@@ -234,6 +241,7 @@ export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU }) {
           setKeadaan({
             baris: [],
             kedalaman: 0,
+            statistik: null,
             menghitung: false,
             galat: galatDiabaikan(galat) ? "" : String(galat?.message ?? galat),
           });

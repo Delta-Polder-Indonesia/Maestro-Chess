@@ -30,6 +30,7 @@ import { tekanPanahTab } from "../../components/ui/navigasi/index.js";
 import { DAFTAR_ENGINE, cariEngine } from "../../modul/analisis/mesin.js";
 import { KonteksMesin } from "../../modul/sesi/mesin.js";
 import { ConfigContext } from "../../modul/sesi/preferensi.js";
+import { skorPutih } from "./logika/analisaPapan.js";
 import { pgnPadaPosisi, saringPgn } from "./posisi.js";
 import { gambarPapan, unduhKanvas, unduhTeks } from "./logika/tangkapanPapan.js";
 import { NAG_LANJUTAN, NAG_TAMBAHAN, NAG_UTAMA, beriPrefiks, hapusMarkah, hitungNag, sisipkanMarkah, toggleNag } from "./logika/anotasi.js";
@@ -50,6 +51,12 @@ const stripTombol = (aktif) =>
       ? "border-backgroundBoxBoxHighlighted bg-backgroundBoxBoxHover text-foreground"
       : "border-transparent text-foregroundGrey hover:bg-backgroundBoxBoxHover hover:text-foreground"
   }`;
+
+function ringkasNodes(nodes) {
+  if (nodes < 1000) return String(nodes);
+  const satuan = nodes >= 1e9 ? [1e9, "G"] : nodes >= 1e6 ? [1e6, "M"] : [1000, "k"];
+  return `${(nodes / satuan[0]).toFixed(1).replace(/\.0$/, "")}${satuan[1]}`;
+}
 
 async function salinTeks(teks) {
   try {
@@ -194,6 +201,8 @@ export default function PanelAnalisis({
   const engineSiap = statusEngine === "siap";
   const engineMemuat = statusEngine === "memuat";
   const engineLabel = cariEngine(mesin?.idEngine).label;
+  const statistik = engineSiap ? analisa.statistik : null;
+  const skor = statistik ? skorPutih(statistik, giliran) : "";
 
   function beriPesan(teks) {
     setPesan(teks);
@@ -336,7 +345,7 @@ export default function PanelAnalisis({
                   <>
                     <div className={kartu}>
                       <div className="relative flex items-center justify-between gap-2 border-b border-border px-3 py-2.5">
-                        <div className="flex min-w-0 items-center gap-2.5">
+                        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">
                           <button
                             type="button"
                             className={`${ikon} ${engineSiap ? "text-backgroundBoxBoxHighlighted" : ""}`}
@@ -361,25 +370,15 @@ export default function PanelAnalisis({
                               <Play size={15} />
                             )}
                           </button>
-                          <strong className="truncate text-sm text-foreground">{engineLabel}</strong>
-                          <span
-                            className={`rounded px-1.5 py-0.5 font-mono text-[11px] font-bold ${
-                              engineSiap
-                                ? "bg-backgroundBoxBoxHighlighted text-backgroundBoxDarker"
-                                : "bg-foreground text-backgroundBoxDarker"
-                            }`}
-                          >
-                            {engineMemuat ? "…" : engineSiap ? "ON" : "—"}
-                          </span>
-                          <span className="truncate font-mono text-[11px] text-foregroundGrey">
-                            {engineMemuat
-                              ? label("engineMemuat")
-                              : engineSiap
-                                ? analisa.kedalaman > 0
-                                  ? `${label("engineSiap")} · d${analisa.kedalaman}`
-                                  : label("engineSiap")
-                                : label("engineMati")}
-                          </span>
+                          <strong className="min-w-0 truncate text-sm text-foreground" title={engineLabel}>{engineLabel}</strong>
+                          {statistik && (
+                            <div className="flex shrink-0 items-center gap-1 whitespace-nowrap font-mono text-[10px] tracking-tight text-foregroundGrey" aria-label="Engine statistics">
+                              {skor && <span>Eval {skor}</span>}
+                              {Number.isFinite(statistik.kedalaman) && statistik.kedalaman > 0 && <span>Depth {statistik.kedalaman}</span>}
+                              {Number.isFinite(statistik.waktuMs) && statistik.waktuMs >= 0 && <span>{statistik.waktuMs}ms</span>}
+                              {Number.isFinite(statistik.nodes) && statistik.nodes >= 0 && <span title={`Nodes ${statistik.nodes}`}>Nodes {ringkasNodes(statistik.nodes)}</span>}
+                            </div>
+                          )}
                         </div>
                         <div className="flex shrink-0 items-center gap-0.5 text-foregroundGrey">
                           <button

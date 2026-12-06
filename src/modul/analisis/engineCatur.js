@@ -70,6 +70,7 @@ export class EngineCatur {
     this.janjiSiap = null;
     this.penyelesaiSiap = null;
     this.padaInfo = null; // callback info pencarian yang sedang berjalan
+    this.statistikInfo = false; // metadata UCI hanya untuk pencarian yang memintanya
     this.padaSelesai = null; // callback bestmove pencarian yang sedang berjalan
     this.sedangCari = false;
     this.terakhir = null; // permintaan terbaru yang menunggu pencarian lama selesai
@@ -226,6 +227,10 @@ export class EngineCatur {
       const cocokWdl = baris.match(/ wdl (\d+) (\d+) (\d+)(?: |$)/);
       const wdl = cocokWdl ? [Number(cocokWdl[1]), Number(cocokWdl[2]), Number(cocokWdl[3])] : null;
       const info = { kedalaman: angkaUci(baris, "depth") ?? 0, cp, mate, pv, adaBatas };
+      if (this.statistikInfo) {
+        info.waktuMs = angkaUci(baris, "time");
+        info.nodes = angkaUci(baris, "nodes");
+      }
 
       // Rekam semua peringkat saat pencarian MultiPV — entri peringkat sama
       // ditimpa agar yang tersisa adalah batch terdalam sebelum "bestmove".
@@ -280,8 +285,8 @@ export class EngineCatur {
    * pencarian). Permintaan yang datang berikutnya selalu menggantikan yang
    * sebelumnya sehingga hanya analisis terbaru yang ditampilkan.
    */
-  analisis(fen, { movetime = 800, kedalaman = null, nodes = null, multiPv = 1, padaInfo, padaSelesai }) {
-    const permintaan = { fen, movetime, kedalaman, nodes, multiPv, padaInfo, padaSelesai };
+  analisis(fen, { movetime = 800, kedalaman = null, nodes = null, multiPv = 1, padaInfo, padaSelesai, statistikInfo = false }) {
+    const permintaan = { fen, movetime, kedalaman, nodes, multiPv, padaInfo, padaSelesai, statistikInfo };
     if (this.sedangCari) {
       // Permintaan lama yang belum sempat jalan digantikan — pemanggilnya
       // harus diberi tahu, kalau tidak janji `cari()` miliknya menggantung
@@ -308,13 +313,15 @@ export class EngineCatur {
    *   `daftarPv` hanya terisi bila `multiPv > 1`: daftar kandidat
    *   `{ peringkat, cp, mate, pv, wdl }` terurut peringkat (baris bersih).
    */
-  cari({ fen, kedalaman = 12, movetime = null, nodes = null, multiPv = 1 }) {
+  cari({ fen, kedalaman = 12, movetime = null, nodes = null, multiPv = 1, padaInfo, statistikInfo = false }) {
     return new Promise((selesai, gagal) => {
       this.analisis(fen, {
         kedalaman,
         movetime,
         nodes,
         multiPv,
+        padaInfo,
+        statistikInfo,
         padaSelesai: (uci, info, galat, daftarPv) => {
           if (galat) gagal(galat);
           else selesai({ uci, info: info ?? null, daftarPv: daftarPv ?? null });
@@ -323,7 +330,8 @@ export class EngineCatur {
     });
   }
 
-  jalankan({ fen, movetime, kedalaman, nodes = null, multiPv = 1, padaInfo, padaSelesai }) {
+  jalankan({ fen, movetime, kedalaman, nodes = null, multiPv = 1, padaInfo, padaSelesai, statistikInfo = false }) {
+    this.statistikInfo = statistikInfo;
     this.padaInfo = padaInfo;
     this.padaSelesai = padaSelesai;
     this.sedangCari = true;

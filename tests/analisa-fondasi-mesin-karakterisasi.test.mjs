@@ -394,3 +394,21 @@ test("a null navigator still throws rather than silently falling back", (t) => {
   gantiGlobal(t, { navigator: null });
   assert.throws(hashUntukEngine, TypeError);
 });
+
+test("UCI statistik waktu dan nodes hanya muncul bila diminta dan mengikuti pencarian aktif", async (t) => {
+  const workers = pasangWorker(t);
+  const mesin = new EngineCatur();
+  const worker = await mulaiSiap(mesin, workers);
+  const berita = [];
+  const cari = mesin.cari({ fen: "posisi", kedalaman: 5, statistikInfo: true, padaInfo: (info) => berita.push(info) });
+  worker.kirim("info depth 5 multipv 1 score cp 34 nodes 12500 time 123 pv e2e4");
+  assert.equal(berita[0].nodes, 12500);
+  assert.equal(berita[0].waktuMs, 123);
+  worker.kirim("bestmove e2e4");
+  assert.deepEqual((await cari).info, { kedalaman: 5, cp: 34, mate: null, pv: ["e2e4"], adaBatas: false, waktuMs: 123, nodes: 12500 });
+  const biasa = mesin.cari({ fen: "posisi", kedalaman: 5 });
+  worker.kirim("info depth 5 score cp 34 nodes 12500 time 123 pv e2e4");
+  worker.kirim("bestmove e2e4");
+  assert.deepEqual((await biasa).info, { kedalaman: 5, cp: 34, mate: null, pv: ["e2e4"], adaBatas: false });
+  mesin.tamat();
+});

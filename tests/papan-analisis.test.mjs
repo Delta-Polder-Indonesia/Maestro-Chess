@@ -305,3 +305,30 @@ test("ruang evaluasi dan ukuran papan tetap ada saat engine mati maupun menyala"
   assert.equal(view.root.findAll((n) => typeof n.props.className === "string" && n.props.className.includes("bg-evaluationBarBlack")).length, 0);
   act(() => view.unmount());
 });
+
+test("baris engine menampilkan statistik nyata dan membersihkannya ketika mesin mati", async (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  let kirimInfo; let selesai;
+  const engine = { setop() {}, cari: ({ padaInfo, statistikInfo }) => { assert.equal(statistikInfo, true); kirimInfo = padaInfo; return new Promise((resolve) => { selesai = resolve; }); } };
+  const mesin = { status: "mati", idEngine: "stockfish", opsi: {}, ambilMesin: () => ({ engine }) };
+  const pohon = () => React.createElement(KonteksMesin.Provider, { value: { ...mesin } }, React.createElement(PapanAnalisis, { aktif: true }));
+  let view;
+  act(() => { view = TestRenderer.create(pohon()); });
+  assert.equal(view.root.findAllByProps({ "aria-label": "Engine statistics" }).length, 0);
+  mesin.status = "siap";
+  act(() => view.update(pohon()));
+  await act(async () => { await new Promise((r) => setTimeout(r, 200)); });
+  const info = { kedalaman: 12, cp: 34, mate: null, pv: ["e2e4"], waktuMs: 123, nodes: 12500 };
+  act(() => kirimInfo(info));
+  const stats = view.root.findByProps({ "aria-label": "Engine statistics" });
+  assert.deepEqual(stats.findAllByType("span").map((s) => s.children.join("")), ["Eval +0.34", "Depth 12", "123ms", "Nodes 12.5k"]);
+  await act(async () => { selesai({ info, daftarPv: null }); await Promise.resolve(); });
+  assert.equal(view.root.findByProps({ "aria-label": "Engine statistics" }).findAllByType("span").length, 4);
+  mesin.status = "mati";
+  act(() => view.update(pohon()));
+  assert.equal(view.root.findAllByProps({ "aria-label": "Engine statistics" }).length, 0);
+  act(() => view.unmount());
+});
