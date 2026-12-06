@@ -83,7 +83,7 @@ export default function PapanTekaTeki({
         onLangkah({ from, to, promotion: "q" });
         return;
       }
-      const permintaan = { from, to, warna: bidak.color };
+      const permintaan = { from, to, warna: bidak.color, fen };
       promosiRef.current = permintaan;
       setPromosiKeluar(null);
       setPromosi(permintaan);
@@ -152,6 +152,7 @@ export default function PapanTekaTeki({
     <div className="relative" style={{ width: ukuran, height: ukuran }}>
       <PapanInteraktif
         fen={fen}
+        pratinjauPromosi={promosi && promosi.fen === fen && !terkunci ? { from: promosi.from, to: promosi.to } : null}
         orientasi={pihak}
         terpilih={terpilih}
         sasaran={sasaran}

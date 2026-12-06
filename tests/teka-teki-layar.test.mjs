@@ -1994,15 +1994,46 @@ test("puzzle board: pawn to last rank opens promotion dialog and plays the chose
   assert.deepEqual(panggilan.at(-1), { from: "a7", to: "a8", promotion: "q" });
 });
 
+test("promotion preview keeps the logical FEN and moves the pawn only visually until cancel", (tes) => {
+  const fen = "7r/6P1/4k3/8/8/8/8/4K3 w - - 0 1";
+  const papan = pasangPapan(tes, { fen });
+  act(() => papan.props().onSelesaiSeret("g7", "h8", false));
+  assert.deepEqual(papan.props().pratinjauPromosi, { from: "g7", to: "h8" });
+  assert.equal(papan.props().fen, fen);
+  assert.equal(papan.panggilan.length, 0);
+  const dialog = papan.renderer.root.findByProps({ "data-dialog": true });
+  act(() => dialog.findByProps({ "data-batal": true }).props.onClick());
+  assert.equal(papan.props().pratinjauPromosi, null);
+  assert.equal(papan.props().fen, fen);
+  assert.deepEqual(papan.panggilan, []);
+});
+
+test("board preview draws the pawn at the destination and restores captured pieces when cancelled", (tes) => {
+  for (const { fen, from, to, pawn, captured } of [
+    { fen: "7r/6P1/4k3/8/8/8/8/4K3 w - - 0 1", from: "g7", to: "h8", pawn: "P", captured: "r" },
+    { fen: "4k3/8/8/8/8/4K3/1p6/R7 b - - 0 1", from: "b2", to: "a1", pawn: "p", captured: "R" },
+  ]) {
+    const papan = pasangPapanInteraktif(tes, { fen, pratinjauPromosi: { from, to } });
+    const bidak = (sq) => papan.renderer.root.findByProps({ "data-petak": sq }).findAll((n) => n.props?.["data-bidak"]).map((n) => n.props["data-bidak"]);
+    assert.deepEqual(bidak(from), []);
+    assert.deepEqual(bidak(to), [pawn]);
+    const semula = pasangPapanInteraktif(tes, { fen });
+    assert.deepEqual(semula.renderer.root.findByProps({ "data-petak": from }).findAll((n) => n.props?.["data-bidak"]).map((n) => n.props["data-bidak"]), [pawn]);
+    assert.deepEqual(semula.renderer.root.findByProps({ "data-petak": to }).findAll((n) => n.props?.["data-bidak"]).map((n) => n.props["data-bidak"]), [captured]);
+  }
+});
+
 test("puzzle board: a new position closes a pending promotion dialog instead of carrying it over", (tes) => {
   const FEN_PROMOSI = "7k/P7/8/8/8/8/8/7K w - - 0 1";
   const papan = pasangPapan(tes, { fen: FEN_PROMOSI });
   act(() => papan.props().onSelesaiSeret("a7", "a8", false));
   assert.ok(papan.adaDialog(), "dialog promosi terbuka");
+  assert.deepEqual(papan.props().pratinjauPromosi, { from: "a7", to: "a8" });
   assert.equal(papan.panggilan.length, 0);
 
   // Soal baru terbuka saat dialog masih menggantung.
   papan.gantiFen(FEN_MAT);
+  assert.equal(papan.props().pratinjauPromosi, null);
   assert.equal(papan.adaDialog(), false, "dialog soal lama tidak boleh muncul di soal baru");
   assert.equal(papan.props().terpilih, null, "pilihan lama dibersihkan");
   assert.equal(papan.panggilan.length, 0, "tidak ada langkah yang terkirim ke soal baru");
@@ -2721,7 +2752,7 @@ test("animasi 7: promosi meluncurkan bidak hasil promosi tanpa kedip pion di pet
   assert.equal(tahap1.length, 1, "satu luncuran untuk langkah promosi");
   assert.equal(tahap1[0].petak, "a8");
   assert.equal(tahap1[0].kode, "Q", "yang meluncur langsung menteri, bukan pion lalu bertukar");
-  assert.equal(animasiBidak.petaBidak(layar.papan().fen).a8, "Q", "tidak ada keadaan antara pion di a8");
+  assert.equal(animasiBidak.petaBidak(layar.papan().fen).a8, "Q", "FEN tidak menyimpan pratinjau pion di a8");
   await layar.rangkaianSelesai();
   assert.equal(layar.mulai().length, 2);
   assert.equal(layar.mulai()[1].petak, "h7");

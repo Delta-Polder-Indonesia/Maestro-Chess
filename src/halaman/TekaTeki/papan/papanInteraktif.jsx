@@ -93,6 +93,7 @@ const Petak = memo(function Petak({
 
 export default function PapanInteraktif({
   fen,
+  pratinjauPromosi = null,
   orientasi = "w",
   terpilih = null,
   sasaran = [],
@@ -124,6 +125,16 @@ export default function PapanInteraktif({
   onHapusTanda,
 }) {
   const peta = useMemo(() => petaBidak(fen), [fen]);
+  // Pratinjau hanya memengaruhi render; FEN, giliran, aturan dan riwayat
+  // tetap memakai posisi asli sampai pemain memilih jenis promosi.
+  const petaTampilan = useMemo(() => {
+    const from = pratinjauPromosi?.from;
+    const to = pratinjauPromosi?.to;
+    if (!from || !to || !["P", "p"].includes(peta[from])) return peta;
+    const hasil = { ...peta, [to]: peta[from] };
+    delete hasil[from];
+    return hasil;
+  }, [peta, pratinjauPromosi?.from, pratinjauPromosi?.to]);
   const petak = useMemo(() => daftarPetak(orientasi), [orientasi]);
   const setSasaran = useMemo(() => new Set(sasaran), [sasaran]);
   const setSasaranTangkap = useMemo(() => new Set(sasaranTangkap), [sasaranTangkap]);
@@ -497,7 +508,7 @@ export default function PapanInteraktif({
         {petak.map((sq, i) => {
           const baris = Math.floor(i / 8);
           const kolom = i % 8;
-          const bidak = peta[sq] || "";
+          const bidak = petaTampilan[sq] || "";
           const warnaBidak = bidak ? (bidak === bidak.toUpperCase() ? "w" : "b") : null;
           return (
             <Petak
