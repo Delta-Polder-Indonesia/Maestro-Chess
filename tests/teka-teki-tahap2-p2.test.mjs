@@ -380,7 +380,7 @@ test("MC-TT-007: PapanTekaTeki mematuhi showLegalMoves, moveHighlight, animateMo
       default: (p) => { interaktifProps = p; return React.createElement("div", { "data-interaktif": true }); },
     },
     "src/halaman/TekaTeki/papan/dialogPromosi.jsx": {
-      default: () => React.createElement("div", { "data-dialog-promosi": true }),
+      default: (p) => p.aktif ? React.createElement("div", { "data-dialog-promosi": true }) : null,
     },
   }, {
     "chess.js": chessPkg,

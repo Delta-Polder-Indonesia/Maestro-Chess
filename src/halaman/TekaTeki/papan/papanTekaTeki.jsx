@@ -7,7 +7,7 @@
  * Papan interaktifnya diadopsi dari ChessClub (drag bidak hantu, pointer capture,
  * slop 5px, klik-untuk-jalan, klik-kanan batal seret) — lihat papanInteraktif.jsx.
  */
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { ConfigContext } from "../../../modul/sesi/preferensi.js";
 import { mainkanSuara, SUARA } from "../../../lib/suara.js";
@@ -35,13 +35,20 @@ export default function PapanTekaTeki({
   const suaraPapan = config?.boardSounds?.[0] ?? true;
   const [terpilih, setTerpilih] = useState(null);
   const [promosi, setPromosi] = useState(null); // { from, to, warna }
+  const [promosiKeluar, setPromosiKeluar] = useState(null);
+  const promosiRef = useRef(null);
+  useEffect(() => {
+    if (!promosiKeluar) return undefined;
+    const timer = setTimeout(() => setPromosiKeluar(null), 150);
+    return () => clearTimeout(timer);
+  }, [promosiKeluar]);
   const { tanda, tandaPetak, tandaPanah, hapusSemuaTanda } = useTandaBantu();
 
   // Posisi berganti (langkah dimainkan / soal baru) atau papan terkunci →
   // pilihan DAN dialog promosi lama dibersihkan. Dialog yang dibiarkan terbuka
   // akan menempel pada soal berikutnya dan tombolnya mengirim langkah promosi
   // dari soal lama ke posisi yang baru.
-  useEffect(() => { setTerpilih(null); setPromosi(null); }, [fen, terkunci]);
+  useEffect(() => { setTerpilih(null); setPromosi(null); promosiRef.current = null; }, [fen, terkunci]);
 
   const { sasaran, sasaranTangkap } = useMemo(() => {
     if (!terpilih || !fen || terkunci) return { sasaran: [], sasaranTangkap: [] };
@@ -57,7 +64,7 @@ export default function PapanTekaTeki({
   }, [fen, terpilih, terkunci]);
 
   function cobaLangkah(from, to, promo) {
-    if (terkunci || !fen || !to || from === to) return;
+    if (terkunci || !fen || !to || from === to || (promosiRef.current && !promo)) return;
     let game;
     try { game = new Chess(fen); } catch { return; }
     const bidak = game.get(from);
@@ -76,7 +83,10 @@ export default function PapanTekaTeki({
         onLangkah({ from, to, promotion: "q" });
         return;
       }
-      setPromosi({ from, to, warna: bidak.color });
+      const permintaan = { from, to, warna: bidak.color };
+      promosiRef.current = permintaan;
+      setPromosiKeluar(null);
+      setPromosi(permintaan);
       return;
     }
     setTerpilih(null);
@@ -84,7 +94,7 @@ export default function PapanTekaTeki({
   }
 
   function pilihPetak(sq) {
-    if (terkunci || !fen) return;
+    if (terkunci || !fen || promosiRef.current) return;
     try {
       const game = new Chess(fen);
       const bidak = game.get(sq);
@@ -93,7 +103,7 @@ export default function PapanTekaTeki({
   }
 
   function klikPetak(sq) {
-    if (terkunci || !fen) return;
+    if (terkunci || !fen || promosiRef.current) return;
     if (terpilih && sasaran.includes(sq)) { cobaLangkah(terpilih, sq); return; }
     if (terpilih === sq) { setTerpilih(null); return; }
     if (terpilih) {
@@ -151,7 +161,7 @@ export default function PapanTekaTeki({
         petakSkak={petakSkak}
         langkahAkhir={langkahAkhir}
         langkahLuncur={langkahLuncur}
-        terkunci={terkunci}
+        terkunci={terkunci || !!promosi}
         setBidak={pieceSet}
         tema={boardTheme}
         tampilKoordinat={KOORDINAT[coordinates] ?? "tepi"}
@@ -174,11 +184,28 @@ export default function PapanTekaTeki({
         onHapusTanda={hapusSemuaTanda}
         tanda={tanda}
       />
-      {promosi && (
+      {(promosi || promosiKeluar) && (
         <DialogPromosi
-          warna={promosi.warna}
-          onPilih={(tipe) => { const { from, to } = promosi; setPromosi(null); cobaLangkah(from, to, tipe); }}
-          onBatal={() => { setPromosi(null); setTerpilih(null); }}
+          warna={(promosi || promosiKeluar).warna}
+          tujuan={(promosi || promosiKeluar).to}
+          orientasi={pihak ?? "w"}
+          setBidak={pieceSet}
+          aktif={!!promosi}
+          onPilih={(tipe) => {
+            const permintaan = promosiRef.current;
+            if (!permintaan) return;
+            promosiRef.current = null;
+            setPromosiKeluar(permintaan);
+            setPromosi(null);
+            cobaLangkah(permintaan.from, permintaan.to, tipe);
+          }}
+          onBatal={() => {
+            if (!promosiRef.current) return;
+            setPromosiKeluar(promosiRef.current);
+            promosiRef.current = null;
+            setPromosi(null);
+            setTerpilih(null);
+          }}
         />
       )}
     </div>

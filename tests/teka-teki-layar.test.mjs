@@ -618,7 +618,7 @@ function documentPapanPalsu() {
 // memasang peta koordinat→petak terkendali. Ini uji unit handler, BUKAN uji
 // browser: hit-testing nyata tidak diverifikasi di sini.
 function pasangPapanInteraktif(tes, { fen = new Chess().fen(), ...props } = {}) {
-  const panggilan = { panah: [], petak: [], hapus: 0, selesaiSeret: [], batal: 0 };
+  const panggilan = { panah: [], petak: [], hapus: 0, selesaiSeret: [], batal: 0, klik: [] };
   const Komponen = kompilasi("../src/halaman/TekaTeki/papan/papanInteraktif.jsx", {
     "../../../components/svg/index.js": { ...svgPusat, PieceSVG: () => React.createElement("span") },
     "../../../components/chess/index.js": { urlBidak: () => "" },
@@ -636,6 +636,7 @@ function pasangPapanInteraktif(tes, { fen = new Chess().fen(), ...props } = {}) 
       onHapusTanda: () => { panggilan.hapus++; },
       onSelesaiSeret: (from, to, klikUlang) => panggilan.selesaiSeret.push({ from, to, klikUlang }),
       onBatalSeret: () => { panggilan.batal++; },
+      onKlik: (sq) => panggilan.klik.push(sq),
       ...props,
     }));
   });
@@ -657,20 +658,21 @@ function pasangPapanInteraktif(tes, { fen = new Chess().fen(), ...props } = {}) 
     renderer,
     panggilan,
     // Tekan tombol pada petak; kembalikan koordinat untuk gerak/lepas.
-    tekan(sq, { button = 2, shiftKey = false, ctrlKey = false, altKey = false, metaKey = false } = {}) {
+    tekan(sq, { button = 2, shiftKey = false, ctrlKey = false, altKey = false, metaKey = false, pointerType = "mouse" } = {}) {
       titik += 10;
       const x = titik; const y = titik;
       petaTitik.set(`${x},${y}`, sq);
       const peristiwa = {
         button, shiftKey, ctrlKey, altKey, metaKey, pointerId: 1, buttons: button === 2 ? 2 : 1,
-        clientX: x, clientY: y, pointerType: "mouse", preventDefault() {},
+        clientX: x, clientY: y, pointerType, preventDefault() {},
       };
       act(() => petakEl(sq).props.onPointerDown(peristiwa));
       return { x, y };
     },
     arahkan(x, y, sq) { if (sq) petaTitik.set(`${x},${y}`, sq); },
     gerak(x, y) { act(() => akar().props.onPointerMove({ clientX: x, clientY: y, buttons: 2, pointerId: 1 })); },
-    lepas(x, y, button = 2) { act(() => akar().props.onPointerUp({ clientX: x, clientY: y, button, pointerId: 1 })); },
+    lepas(x, y, button = 2, pointerType = "mouse") { act(() => akar().props.onPointerUp({ clientX: x, clientY: y, button, pointerId: 1, pointerType })); },
+    klik(sq) { act(() => petakEl(sq).props.onClick()); },
     batal() { act(() => akar().props.onPointerCancel({ pointerId: 1 })); },
     panahSementara() {
       const svg = renderer.root.findAll((n) => n.props?.className === "arrow");
@@ -678,6 +680,32 @@ function pasangPapanInteraktif(tes, { fen = new Chess().fen(), ...props } = {}) 
     },
   };
 }
+
+test("touch tap on a piece does not replay the synthetic click; next destination still clicks", (tes) => {
+  const papan = pasangPapanInteraktif(tes);
+  const titik = papan.tekan("e2", { button: 0, pointerType: "touch" });
+  papan.lepas(titik.x, titik.y, 0, "touch");
+  papan.klik("e2");
+  assert.deepEqual(papan.panggilan.selesaiSeret, [{ from: "e2", to: "e2", klikUlang: false }]);
+  assert.deepEqual(papan.panggilan.klik, [], "klik sentuh duplikat pada pion ditelan");
+  papan.klik("e4");
+  assert.deepEqual(papan.panggilan.klik, ["e4"], "tap tujuan berikutnya tetap diteruskan");
+});
+
+test("touching an already selected piece deselects once; mouse click behavior is unchanged", (tes) => {
+  const sentuh = pasangPapanInteraktif(tes, { terpilih: "e2" });
+  const t = sentuh.tekan("e2", { button: 0, pointerType: "touch" });
+  sentuh.lepas(t.x, t.y, 0, "touch");
+  sentuh.klik("e2");
+  assert.deepEqual(sentuh.panggilan.selesaiSeret, [{ from: "e2", to: "e2", klikUlang: true }]);
+  assert.deepEqual(sentuh.panggilan.klik, []);
+
+  const mouse = pasangPapanInteraktif(tes);
+  const m = mouse.tekan("e2", { button: 0 });
+  mouse.lepas(m.x, m.y, 0);
+  mouse.klik("e2");
+  assert.deepEqual(mouse.panggilan.klik, ["e2"]);
+});
 
 // Sumber terkendali: setiap panggilan muatSoal mengembalikan janji yang bisa
 // diselesaikan manual, untuk menguji keadaan selama memuat dan respons yang
@@ -1457,8 +1485,8 @@ function pasangPengaturanLayar(tes, prefsOverride = {}, temaTersedia = []) {
 // Lingkungan fokus terkendali untuk uji aksesibilitas dialog. react-test-renderer
 // tidak punya DOM, jadi uji ini menyediakan activeElement/contains/querySelector
 // minimal. Ini uji unit perilaku fokus, BUKAN uji browser/screen reader.
-function pasangDialogPromosi(tes, { onPilih, onBatal } = {}) {
-  const tombol = ["q", "r", "b", "n", "batal"].map((nama) => ({
+function pasangDialogPromosi(tes, { onPilih, onBatal, warna = "w", tujuan = "a8", orientasi = "w", aktif = true } = {}) {
+  const tombol = ["q", "n", "r", "b", "batal"].map((nama) => ({
     nama,
     fokus: false,
     focus() { this.fokus = true; lingkungan.activeElement = this; },
@@ -1485,10 +1513,10 @@ function pasangDialogPromosi(tes, { onPilih, onBatal } = {}) {
   let renderer;
   act(() => {
     renderer = TestRenderer.create(React.createElement(Komponen, {
-      warna: "w", onPilih: onPilih ?? (() => {}), onBatal: onBatal ?? (() => {}),
+      warna, tujuan, orientasi, aktif, onPilih: onPilih ?? (() => {}), onBatal: onBatal ?? (() => {}),
     }), {
       // Ref wadah dialog diisi mock agar querySelector/contains bisa dipakai.
-      createNodeMock: (el) => (typeof el.props?.className === "string" && el.props.className.includes("flex flex-col") ? wadah : null),
+      createNodeMock: (el) => (el.props?.role === "dialog" ? wadah : null),
     });
   });
   tes.after(() => {
@@ -1542,28 +1570,39 @@ test("promotion dialog cancels on Escape and restores focus to the trigger on cl
 });
 
 test("promotion dialog keeps its four choices and cancel button wired", (tes) => {
-  const pilihan = [];
-  let batal = 0;
-  const dialog = pasangDialogPromosi(tes, { onPilih: (tipe) => pilihan.push(tipe), onBatal: () => { batal++; } });
-  const root = dialog.renderer.root;
-  assert.equal(root.findAllByProps({ role: "dialog" }).length, 1);
-  const kotak = root.findByProps({ role: "dialog" });
-  assert.equal(String(kotak.props["aria-modal"]), "true", "dialog ditandai modal");
-  const tombol = root.findAllByType("button");
-  assert.equal(tombol.length, 5, "empat bidak + tombol batal");
-  for (const tipe of ["q", "r", "b", "n"]) {
-    const target = tombol.find((b) => b.props["aria-label"] === `tekaTeki.promosi.${tipe}`);
-    act(() => target.props.onClick());
-    assert.equal(pilihan.at(-1), tipe);
+  for (const tipe of ["q", "n", "r", "b"]) {
+    const pilihan = [];
+    const dialog = pasangDialogPromosi(tes, { onPilih: (nilai) => pilihan.push(nilai) });
+    const root = dialog.renderer.root;
+    const kotak = root.findByProps({ role: "dialog" });
+    assert.equal(String(kotak.props["aria-modal"]), "true");
+    assert.equal(root.findAllByType("button").length, 5);
+    const target = root.findAllByType("button").find((b) => b.props["aria-label"] === `tekaTeki.promosi.${tipe}`);
+    act(() => { target.props.onClick({ stopPropagation() {} }); target.props.onClick({ stopPropagation() {} }); });
+    assert.deepEqual(pilihan, [tipe], "pilihan ganda hanya dikirim sekali");
+    act(() => dialog.renderer.unmount());
   }
-  act(() => tombol.at(-1).props.onClick());
-  assert.equal(batal, 1, "tombol batal membatalkan");
-  // Klik latar membatalkan; klik isi dialog tidak.
-  act(() => kotak.props.onMouseDown({ target: kotak, currentTarget: kotak }));
-  assert.equal(batal, 2);
-  const isi = {};
-  act(() => kotak.props.onMouseDown({ target: isi, currentTarget: kotak }));
-  assert.equal(batal, 2, "klik di dalam dialog tidak membatalkan");
+  let batal = 0;
+  const dialog = pasangDialogPromosi(tes, { onBatal: () => { batal++; } });
+  const kotak = dialog.renderer.root.findByProps({ role: "dialog" });
+  assert.doesNotMatch(kotak.props.className, /bg-black\/50|inset-0/);
+  act(() => dialog.renderer.root.findAllByType("button").at(-1).props.onClick({ stopPropagation() {} }));
+  assert.equal(batal, 1);
+});
+
+test("promotion dialog follows target screen coordinates for both colors and orientations", (tes) => {
+  for (const warna of ["w", "b"]) for (const orientasi of ["w", "b"]) for (const file of ["a", "d", "h"]) {
+    const tujuan = `${file}${warna === "w" ? "8" : "1"}`;
+    const dialog = pasangDialogPromosi(tes, { warna, tujuan, orientasi });
+    const kotak = dialog.renderer.root.findByProps({ role: "dialog" });
+    const kolom = "abcdefgh".indexOf(file);
+    assert.equal(kotak.props.style.transform, `translateX(${(orientasi === "w" ? kolom : 7 - kolom) * 100}%)`);
+    assert.match(kotak.props.className, warna === orientasi ? /top-0/ : /bottom-0/);
+    assert.match(kotak.props.className, /w-\[12\.5%\]/);
+    assert.match(kotak.props.className, /h-\[56\.25%\]/);
+    assert.deepEqual(dialog.renderer.root.findAllByType("button").slice(0, 4).map((b) => b.props["aria-label"]), ["q", "n", "r", "b"].map((p) => `tekaTeki.promosi.${p}`));
+    act(() => dialog.renderer.unmount());
+  }
 });
 
 test("the theme catalog offers every theme the active source actually has", () => {
@@ -1830,7 +1869,7 @@ function pasangPapan(tes, { fen, terkunci = false, suaraAktif = true } = {}) {
   const ConfigContext = React.createContext(null);
   let papanProps = null;
   const PapanStub = (props) => { papanProps = props; return React.createElement("div", { "data-papan": true }); };
-  const DialogStub = (props) => React.createElement("div", { "data-dialog": true, "data-warna": props.warna },
+  const DialogStub = (props) => !props.aktif ? null : React.createElement("div", { "data-dialog": true, "data-warna": props.warna },
     ...["q", "r", "b", "n"].map((tipe) => React.createElement(
       "button", { "data-pilih": tipe, onClick: () => props.onPilih(tipe) },
     )),
@@ -2271,7 +2310,7 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
     "../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
   }).default;
   const PapanSpy = (props) => { papanProps = props; return React.createElement(PapanAsli, props); };
-  const DialogStub = (props) => React.createElement("div", { "data-dialog": true, "data-warna": props.warna },
+  const DialogStub = (props) => !props.aktif ? null : React.createElement("div", { "data-dialog": true, "data-warna": props.warna },
     ...["q", "r", "b", "n"].map((tipe) => React.createElement("button", { "data-pilih": tipe, onClick: () => props.onPilih(tipe) })));
   const PapanTekaTekiAsli = kompilasi("../src/halaman/TekaTeki/papan/papanTekaTeki.jsx", {
     "chess.js": require("chess.js"),

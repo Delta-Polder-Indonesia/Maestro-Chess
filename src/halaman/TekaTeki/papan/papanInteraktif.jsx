@@ -390,6 +390,9 @@ export default function PapanInteraktif({
       const petakTujuan = pindah ? cariPetak(e.clientX, e.clientY) : null;
       const tujuan = petakTujuan || dari;
       const klikUlang = !pindah && tujuan === dari && terpilihSebelumnya;
+      // Sentuhan memicu klik sintetis setelah pointerup. Pilihan sudah
+      // ditangani oleh mulai/selesai seret; klik itu akan membatalkannya lagi.
+      if (e.pointerType === "touch") abaikanKlikRef.current = true;
       if (pindah && tujuan !== dari) {
         abaikanKlikRef.current = true;
         lewatiGeserRef.current = { ke: tujuan, waktu: Date.now() };
