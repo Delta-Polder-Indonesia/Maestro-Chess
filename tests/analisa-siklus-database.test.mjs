@@ -119,7 +119,7 @@ test("source imports and re-exports have no circular dependencies", () => {
   assert.ok(semuaBerkas.length > 0);
   assert.deepEqual(belumTerpecahkan, [], "Semua referensi relatif/alias harus dapat diresolusi");
   assert.deepEqual(nonliteral, [], "Import/require nonliteral perlu ditinjau agar graf tidak diam-diam tidak lengkap");
-  const database = join(src, "halaman", "Analisa", "database");
+  const database = join(src, "modul", "koleksi", "repository");
   const index = join(database, "index.js");
   const revisi = join(database, "revisiBasis.js");
   assert.ok(graf.get(index)?.has(revisi), "Barrel harus me-re-export bus revisi");

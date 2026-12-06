@@ -8,8 +8,8 @@ const pendengar = new Map();
 globalThis.localStorage = storage;
 globalThis.window = { addEventListener: (nama, callback) => pendengar.set(nama, callback) };
 const koordinasi = await import("../src/halaman/Analisa/akun/koordinasiAkun.js");
-const tabA = await import("../src/halaman/Analisa/database/migrasi.js?tab-a");
-const tabB = await import("../src/halaman/Analisa/database/migrasi.js?tab-b");
+const tabA = await import("../src/modul/koleksi/repository/migrasi.js?tab-a");
+const tabB = await import("../src/modul/koleksi/repository/migrasi.js?tab-b");
 const kunci = "maestro-analisa-db-snapshot-v2";
 
 function simpan(tab, nama, id) {

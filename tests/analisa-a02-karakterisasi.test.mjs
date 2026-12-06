@@ -29,20 +29,20 @@ const dependencies = {
   "../../components/ui/index.js": { PanelLayar: wrapper },
   "./komponen/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "daftar", ...props }) },
   "./komponen/PanelTarikPartai.jsx": { default: kosong },
-  "../Analisa/akun/daftarAkun.js": daftarAkun,
-  "../Analisa/database/migrasi.js": migrasi,
-  "../Analisa/basisData.js": basis,
+  "../../modul/koleksi/index.js": daftarAkun,
+  "../../modul/koleksi/pemulihan.js": migrasi,
+  "../../modul/koleksi/database.js": basis,
   "../../modul/sesi/analisa.js": { AnalyzeContext },
   "../../modul/sesi/galat.js": { ErrorsContext: React.createContext({ errors: [[], () => {}] }), pushPageWarning() {} },
-  "../Analisa/akun/antiCheatRiwayat.js": { bersihkanCacheAntiCheat: () => true },
-  "../Analisa/akun/koordinasiAkun.js": koordinasi,
+  "../../modul/analisis/cacheRiwayat.js": { bersihkanCacheAntiCheat: () => true },
+  "../../modul/koleksi/koordinasi.js": koordinasi,
 };
 const file = new URL("../src/halaman/Akun/Akun.jsx", import.meta.url);
 const compiled = ts.transpileModule(readFileSync(file, "utf8"), { fileName: file.pathname, compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
 const modul = { exports: {} };
 runInThisContext(`(function(require, module, exports) {\n${compiled}\n})`)((id) => {
   if (["react", "react/jsx-runtime"].includes(id)) return require(id);
-  if (id === "../Analisa/database/StatusPemulihan.jsx") return { default: () => null };
+  if (id === "../../components/koleksi/index.js") return { StatusPemulihan: () => null };
     if (id in dependencies) return dependencies[id];
   throw new Error(`Unexpected dependency: ${id}`);
 }, modul, modul.exports);

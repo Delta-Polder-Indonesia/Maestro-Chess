@@ -174,3 +174,21 @@ Layar Akun dan Database telah menangani `null` maupun rejection dengan peringata
 ### Pembaruan penggabungan branch kerja
 
 Penggabungan branch remote `1c908eb` ke pekerjaan lokal `cd8426d` telah diselesaikan setelah konflik diperiksa; isi hasil penggabungan sebelum pembaruan catatan identik dengan commit pekerjaan lokal. Riwayat remote dipertahankan tanpa rebase atau force-push. Hasil validasi setelah penggabungan: 1.393/1.393 tes, lint, typecheck, build, verifikasi static export, verifikasi Vercel lokal dan pemeriksaan whitespace lulus. Pengujian manual browser, visual/animasi, keyboard/sentuh, audio, penyimpanan nyata dan lintas tab belum dilakukan. Periksa status push dan pemeriksaan PR aktual sebelum melanjutkan; catatan status non-fast-forward pada bagian sebelumnya adalah snapshot historis.
+
+### Akun / Database — pekerjaan lanjutan
+
+Pengguna menyetujui pengerjaan bertahap seluruh area Akun / Database dalam satu rangkaian tanpa persetujuan terpisah untuk setiap tahap, selama tidak mengubah perilaku atau mengambil keputusan berisiko tanpa izin. Audit awal dan pemindahan `rentangTanggal.js` ke `Akun/logika/` dengan adaptor lama tercatat di PRD; 15/15 tes terkait, suite 1.396/1.396, lint dan typecheck lulus. Area ini belum selesai: petakan seluruh pemanggil, state singleton, transaksi, fallback, migrasi data lama, jurnal penghapusan dan koordinasi lintas tab sebelum memindahkan data atau komponen bersama. Uji browser, penyimpanan, jaringan, kuota dan lintas tab nyata belum dilakukan. Periksa status Git aktual; perubahan tahap ini belum di-commit atau di-push.
+
+### Akun / Database — modul koleksi awal
+
+Daftar akun, pesan status simpan, dan parser/perbaikan tanggal PGN kini berada dalam `src/modul/koleksi/`, dengan fasad serta adaptor path lama; repository dan koordinasi masih di Analisa. Lihat PRD dan README modul untuk batas dan audit. Suite penuh 1.400/1.400, lint, typecheck, build, verifikasi static export dan Vercel serta diff-check lulus; browser, IndexedDB, kuota, jaringan dan lintas tab nyata belum diuji. Area Akun / Database belum selesai. Perubahan tahap ini dan rentang tanggal masih lokal, belum di-commit atau di-push; lanjutkan bertahap tanpa meminta izin tiap tahap, menjaga state singleton dan data pengguna.
+
+### Akun / Database — penataan kode selesai
+
+Repository koleksi, revisi, fallback dan pemulihan, penanda serta koordinasi akun telah dikelompokkan di `src/modul/koleksi/` dengan fasad dan adaptor kompatibilitas lama. Layanan tarik berada di Akun, status pemulihan di komponen bersama, dashboard/statistik di Wawasan, cache anti-cheat di modul analisis dan orkestrasi riwayat di Deteksi Engine. Satu instance state tetap dipakai oleh path lama dan baru; API publik database tetap 18 nama. Rincian audit dan tes terarah tercatat di PRD; penataan kode Akun / Database ditandai selesai, bukan seluruh pengujian nyata.
+
+Validasi terakhir: 1.405/1.405 tes otomatis, lint, typecheck, build, verifikasi static export (83 berkas), verifikasi Vercel dan diff-check lulus. Simulasi dua instance memakai fake IndexedDB/storage, bukan dua tab nyata. Browser, visual, keyboard/sentuh, jaringan, IndexedDB/storage, kuota dan lintas tab nyata belum diuji. Semua perubahan setelah `dfe592a` masih lokal dan belum di-commit atau di-push. Snapshot pada entri terdahulu yang menyatakan penataan ini belum selesai adalah historis.
+
+### Validasi sebelum commit penataan Akun / Database
+
+Validasi ulang sebelum commit: 1.405/1.405 tes, lint, typecheck, build, verifikasi static export (83 berkas), verifikasi Vercel dan diff-check lulus. Uji browser, IndexedDB, kuota, jaringan dan lintas tab nyata masih belum dilakukan. Commit lama `11393e7` memakai identitas akun pemilik melalui GitHub dan dipertahankan tanpa mengubah riwayat; commit kerja baru memakai identitas Git pemilik. Periksa status Git dan PR aktual untuk mengetahui apakah perubahan telah di-push.

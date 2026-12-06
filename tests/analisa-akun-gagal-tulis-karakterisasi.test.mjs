@@ -51,7 +51,7 @@ function kompilasi(path, dependencies) {
   const modul = { exports: {} };
   runInThisContext(`(function(require, module, exports) {\n${compiled}\n})`)((id) => {
     if (["react", "react/jsx-runtime"].includes(id)) return require(id);
-    if (id === "../Analisa/database/StatusPemulihan.jsx") return { default: () => null };
+    if (id === "../../components/koleksi/index.js") return { StatusPemulihan: () => null };
     if (id in dependencies) return dependencies[id];
     throw new Error(`Unexpected dependency: ${id}`);
   }, modul, modul.exports);
@@ -104,16 +104,16 @@ test("account screen retains selection and list on failed write, and retry persi
     "../../components/ui/index.js": { PanelLayar: wrapper },
     "./komponen/DaftarAkun.jsx": { default: Daftar },
     "./komponen/PanelTarikPartai.jsx": { default: (props) => React.createElement("div", { "data-uji": "tarik-tiruan", ...props }) },
-    "../Analisa/akun/daftarAkun.js": daftarAkun,
-    "../Analisa/database/migrasi.js": { bukaDBMutasi: async () => ({ siap: true }) },
-    "../Analisa/basisData.js": {
+    "../../modul/koleksi/index.js": daftarAkun,
+    "../../modul/koleksi/pemulihan.js": { bukaDBMutasi: async () => ({ siap: true }) },
+    "../../modul/koleksi/database.js": {
       bacaRevisiBasis: () => 0, langgananRevisi: () => () => {},
       pastikanKoleksi: async (akun) => { koleksi.push(akun); return akun; },
     },
     "../../modul/sesi/analisa.js": { AnalyzeContext },
     "../../modul/sesi/galat.js": { ErrorsContext: React.createContext({ errors: [[], () => {}] }), pushPageWarning: (...args) => peringatan.push(args) },
-    "../Analisa/akun/antiCheatRiwayat.js": { bersihkanCacheAntiCheat: () => true },
-    "../Analisa/akun/koordinasiAkun.js": koordinasi,
+    "../../modul/analisis/cacheRiwayat.js": { bersihkanCacheAntiCheat: () => true },
+    "../../modul/koleksi/koordinasi.js": koordinasi,
   });
   let pilihan;
   function Harness({ aktif }) {

@@ -27,7 +27,7 @@ function kompilasi(path, dependencies) {
   const result = { exports: {} };
   runInThisContext(`(function (require, module, exports) {\n${compiled}\n})`)((id) => {
     if (["react", "react/jsx-runtime", "lucide-react"].includes(id)) return require(id);
-    if (id === "../Analisa/database/StatusPemulihan.jsx") return { default: () => null };
+    if (id === "../../components/koleksi/index.js") return { StatusPemulihan: () => null };
     if (id in dependencies) return dependencies[id];
     throw new Error(`Unexpected dependency: ${id}`);
   }, result, result.exports);
@@ -52,7 +52,7 @@ test("account deletion waits for each step; failures retain the account and warn
     "../../components/ui/index.js": { PanelLayar: wrapper },
     "./komponen/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "account-list", ...props }) },
     "./komponen/PanelTarikPartai.jsx": { default: kosong },
-    "../Analisa/akun/daftarAkun.js": {
+    "../../modul/koleksi/index.js": {
       bacaDaftarAkun: () => [...daftar], cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [...daftar] }), tambahKeDaftar: () => [...daftar], cobaTambahKeDaftar: () => ({ status: "berhasil", daftar: [...daftar] }),
       hapusDariDaftar: (platform, nama) => {
         hapusDaftar++;
@@ -61,8 +61,8 @@ test("account deletion waits for each step; failures retain the account and warn
         return { tersimpan: true, daftar: [...daftar] };
       },
     },
-    "../Analisa/database/migrasi.js": { bukaDBMutasi: async () => ({ siap: true }), denganJurnalPenghapusan: (_p, _n, fn) => fn(() => new Promise((resolve) => { resolveHapus = resolve; })) },
-    "../Analisa/basisData.js": {
+    "../../modul/koleksi/pemulihan.js": { bukaDBMutasi: async () => ({ siap: true }), denganJurnalPenghapusan: (_p, _n, fn) => fn(() => new Promise((resolve) => { resolveHapus = resolve; })) },
+    "../../modul/koleksi/database.js": {
       bacaRevisiBasis: () => 0, langgananRevisi: () => () => {}, pastikanKoleksi: async () => null,
       hapusKoleksi: () => new Promise((resolve) => { resolveHapus = resolve; }),
     },
@@ -71,8 +71,8 @@ test("account deletion waits for each step; failures retain the account and warn
       ErrorsContext: React.createContext({ errors: [[], () => {}] }),
       pushPageWarning: (_set, judul, pesan, opsi) => warnings.push({ judul, pesan, opsi }),
     },
-    "../Analisa/akun/antiCheatRiwayat.js": { bersihkanCacheAntiCheat: () => cacheBerhasil },
-    "../Analisa/akun/koordinasiAkun.js": koordinasi,
+    "../../modul/analisis/cacheRiwayat.js": { bersihkanCacheAntiCheat: () => cacheBerhasil },
+    "../../modul/koleksi/koordinasi.js": koordinasi,
   });
   let akun;
   function Harness({ aktif = true }) {
@@ -173,16 +173,16 @@ test("deleting the last account in another tab keeps the account screen open", a
     "../../components/ui/index.js": { PanelLayar: wrapper },
     "./komponen/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "account-list", ...props }) },
     "./komponen/PanelTarikPartai.jsx": { default: kosong },
-    "../Analisa/akun/daftarAkun.js": { bacaDaftarAkun: () => [...daftar], cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [...daftar] }), tambahKeDaftar: () => [...daftar], cobaTambahKeDaftar: () => ({ status: "berhasil", daftar: [...daftar] }), hapusDariDaftar: () => ({ tersimpan: true, daftar: [] }) },
-    "../Analisa/database/migrasi.js": { bukaDBMutasi: async () => ({ siap: true }), denganJurnalPenghapusan: (_p, _n, fn) => fn(async () => true) },
-    "../Analisa/basisData.js": {
+    "../../modul/koleksi/index.js": { bacaDaftarAkun: () => [...daftar], cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [...daftar] }), tambahKeDaftar: () => [...daftar], cobaTambahKeDaftar: () => ({ status: "berhasil", daftar: [...daftar] }), hapusDariDaftar: () => ({ tersimpan: true, daftar: [] }) },
+    "../../modul/koleksi/pemulihan.js": { bukaDBMutasi: async () => ({ siap: true }), denganJurnalPenghapusan: (_p, _n, fn) => fn(async () => true) },
+    "../../modul/koleksi/database.js": {
       bacaRevisiBasis: () => 0, langgananRevisi: () => () => {}, pastikanKoleksi: async () => null,
       hapusKoleksi: async () => true,
     },
     "../../modul/sesi/analisa.js": { AnalyzeContext },
     "../../modul/sesi/galat.js": { ErrorsContext: React.createContext({ errors: [[], () => {}] }), pushPageWarning: () => {} },
-    "../Analisa/akun/antiCheatRiwayat.js": { bersihkanCacheAntiCheat: () => true },
-    "../Analisa/akun/koordinasiAkun.js": {
+    "../../modul/analisis/cacheRiwayat.js": { bersihkanCacheAntiCheat: () => true },
+    "../../modul/koleksi/koordinasi.js": {
       ...koordinasi,
       akunSedangDihapus: () => true,
       bacaGenerasiAkun: () => ({ tersedia: true, status: "terhapus" }),
@@ -229,13 +229,13 @@ test("account fetch panel distinguishes committed, temporary, and failed storage
     "../../../components/ui/tabs.jsx": { Tabs: wrapper, TabsContent: wrapper, TabsList: wrapper, TabsTrigger: wrapper },
     "../../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
     "../../../modul/sesi/preferensi.js": { bacaTeks: () => "", tulis: () => true },
-    "../../Analisa/akun/muatPartaiAkun.js": {
+    "../layanan/muatPartaiAkun.js": {
       muatPartaiChessCom: async () => ({ partai: [{}], penyimpanan }),
       muatPartaiLichess: async () => ({ partai: [{}], penyimpanan }),
     },
-    "../../Analisa/database/statusSimpan.js": { pesanPenyimpananPartai },
+    "../../../modul/koleksi/index.js": { pesanPenyimpananPartai },
     "./PemilihRentang.jsx": { default: kosong },
-    "../../Analisa/akun/rentangTanggal.js": { PRESET_RENTANG: ["30hari"], rentangPreset: () => ({ dari: "2026-01-01", sampai: "2026-01-31" }), formatTanggal: (lokal, kunci) => kunci },
+    "../logika/rentangTanggal.js": { PRESET_RENTANG: ["30hari"], rentangPreset: () => ({ dari: "2026-01-01", sampai: "2026-01-31" }), formatTanggal: (lokal, kunci) => kunci },
   });
   let renderer;
   await act(async () => { renderer = TestRenderer.create(React.createElement(Panel, { akun: { platform: "chessCom", username: "Alice" }, abortRef: { current: null } })); });
@@ -270,14 +270,14 @@ test("fungsi tarik partai melaporkan status di baris yang sama, sebelum dan sesu
     "../../../components/ui/tabs.jsx": { Tabs: wrapper, TabsContent: wrapper, TabsList: wrapper, TabsTrigger: wrapper },
     "../../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
     "../../../modul/sesi/preferensi.js": { bacaTeks: () => "", tulis: () => true },
-    "../../Analisa/akun/muatPartaiAkun.js": {
+    "../layanan/muatPartaiAkun.js": {
       // Tarikan yang bisa ditahan supaya keadaan "sedang" bisa diperiksa.
       muatPartaiChessCom: () => new Promise((resolve) => { selesai = () => resolve({ partai: [{}, {}], penyimpanan: { tersimpan: 2, sementara: 0, media: "indexedDB" } }); }),
       muatPartaiLichess: kosong,
     },
-    "../../Analisa/database/statusSimpan.js": { pesanPenyimpananPartai },
+    "../../../modul/koleksi/index.js": { pesanPenyimpananPartai },
     "./PemilihRentang.jsx": { default: kosong },
-    "../../Analisa/akun/rentangTanggal.js": { PRESET_RENTANG: ["30hari"], rentangPreset: () => ({ dari: "2026-10-31", sampai: "2026-11-29" }), formatTanggal: (lokal, kunci) => kunci },
+    "../logika/rentangTanggal.js": { PRESET_RENTANG: ["30hari"], rentangPreset: () => ({ dari: "2026-10-31", sampai: "2026-11-29" }), formatTanggal: (lokal, kunci) => kunci },
   });
   let renderer;
   await act(async () => { renderer = TestRenderer.create(React.createElement(Panel, { akun: { platform: "chessCom", username: "Alice" }, abortRef: { current: null } })); });
@@ -326,10 +326,10 @@ test("the visible 'analyze again' action bypasses the cache and changing engine 
     "../../modul/analisis/mesin.js": { DAFTAR_ENGINE: [{ id: "engine-a", label: "Stockfish 18" }], cariEngine: () => ({ label: "Stockfish 18" }), hashUntukEngine: () => 32 },
     "../../modul/sesi/analisa.js": { AnalyzeContext },
     "../../modul/sesi/mesin.js": { useMesin: () => mesin },
-    "../Analisa/basisData.js": { ambilDaftarPartai: async () => ({ partai: [{ pgn: "1. e4 *" }] }) },
-    "../Analisa/akun/useAkunKoleksi.js": { useAkunKoleksi: () => ({ akunTersimpan: [], koleksi: [] }) },
-    "../Analisa/akun/koordinasiAkun.js": koordinasi,
-    "../Analisa/akun/antiCheatRiwayat.js": {
+    "../../modul/koleksi/database.js": { ambilDaftarPartai: async () => ({ partai: [{ pgn: "1. e4 *" }] }) },
+    "../../modul/koleksi/hook.js": { useAkunKoleksi: () => ({ akunTersimpan: [], koleksi: [] }) },
+    "../../modul/koleksi/koordinasi.js": koordinasi,
+    "./logika/antiCheatRiwayat.js": {
       BATAS_PARTAI: 12, KEDALAMAN_AGGREGAT: 8, batasPartaiDariInput: (value) => Number(value) || 12,
       analisisRiwayatAntiCheat: async (opsi) => { calls.push(opsi); return { agregat: { jumlahPartai: 1 }, galat: [], dibatalkan: false }; },
     },
@@ -418,7 +418,7 @@ test("account collection failures surface for sync, selection and add; successfu
     "../../components/ui/index.js": { PanelLayar: wrapper },
     "./komponen/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "account-list-koleksi", ...props }) },
     "./komponen/PanelTarikPartai.jsx": { default: kosong },
-    "../Analisa/akun/daftarAkun.js": {
+    "../../modul/koleksi/index.js": {
       bacaDaftarAkun: () => [...daftar],
       cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [...daftar] }),
       cobaTambahKeDaftar: (akun) => {
@@ -427,8 +427,8 @@ test("account collection failures surface for sync, selection and add; successfu
       },
       hapusDariDaftar: () => ({ tersimpan: false, daftar: [] }),
     },
-    "../Analisa/database/migrasi.js": { bukaDBMutasi: async () => ({ siap: true }), denganJurnalPenghapusan: (_p, _n, fn) => fn(async () => true) },
-    "../Analisa/basisData.js": {
+    "../../modul/koleksi/pemulihan.js": { bukaDBMutasi: async () => ({ siap: true }), denganJurnalPenghapusan: (_p, _n, fn) => fn(async () => true) },
+    "../../modul/koleksi/database.js": {
       bacaRevisiBasis: () => 0, langgananRevisi: () => () => {}, hapusKoleksi: async () => false,
       pastikanKoleksi: async ({ username }) => {
         panggilan.push(username);
@@ -439,8 +439,8 @@ test("account collection failures surface for sync, selection and add; successfu
     },
     "../../modul/sesi/analisa.js": { AnalyzeContext },
     "../../modul/sesi/galat.js": { ErrorsContext: React.createContext({ errors: [[], () => {}] }), pushPageWarning: () => {} },
-    "../Analisa/akun/antiCheatRiwayat.js": { bersihkanCacheAntiCheat: () => true },
-    "../Analisa/akun/koordinasiAkun.js": {
+    "../../modul/analisis/cacheRiwayat.js": { bersihkanCacheAntiCheat: () => true },
+    "../../modul/koleksi/koordinasi.js": {
       denganKunciAkun: async (fn) => fn(), akunSedangDihapus: () => false, aktifkanKembaliAkun: () => true,
       bacaHapusTertunda: () => ({ berhasil: true, daftar: [] }),
     },

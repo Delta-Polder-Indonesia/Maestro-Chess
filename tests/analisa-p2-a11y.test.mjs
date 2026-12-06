@@ -35,7 +35,7 @@ test("summary table keeps its row semantics and exposes a native analysis button
   const game = { id: "game-1", whiteName: "Alice", blackName: "Bob", timestamp: 1, plyCount: 2 };
   const calls = [];
   const TabelRingkasan = kompilasi("../src/halaman/Database/komponen/tabelRingkasan.jsx", {
-    "../../Analisa/basisData.js": { ambilDaftarPartai: async () => ({ partai: [game], total: 1 }) },
+    "../../../modul/koleksi/database.js": { ambilDaftarPartai: async () => ({ partai: [game], total: 1 }) },
     "./formatDatabase.js": formatDatabase,
     "./ikonDatabase.jsx": { IkonSearch: kosong },
     "./tabelPartai.jsx": { MenuKolom: kosong, HeaderKolom: kosong },
@@ -71,7 +71,7 @@ test("summary row numbers and analysis labels remain correct after pagination an
   }));
   const queries = [];
   const TabelRingkasan = kompilasi("../src/halaman/Database/komponen/tabelRingkasan.jsx", {
-    "../../Analisa/basisData.js": { ambilDaftarPartai: async (opts) => {
+    "../../../modul/koleksi/database.js": { ambilDaftarPartai: async (opts) => {
       queries.push(opts);
       const sorted = [...games].sort((a, b) => {
         const comparison = opts.urut === "putih" ? a.whiteName.localeCompare(b.whiteName) : a.timestamp - b.timestamp;

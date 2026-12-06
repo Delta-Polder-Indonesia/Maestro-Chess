@@ -26,7 +26,7 @@ function kompilasi(path, dependencies, namaExport = "default") {
   const result = { exports: {} };
   runInThisContext(`(function (require, module, exports) {\n${compiled}\n})`)((id) => {
     if (["react", "react/jsx-runtime", "lucide-react"].includes(id)) return require(id);
-    if (id === "../Analisa/database/StatusPemulihan.jsx") return { default: () => null };
+    if (id === "../../components/koleksi/index.js") return { StatusPemulihan: () => null };
     if (id in dependencies) return dependencies[id];
     throw new Error(`Unexpected panel dependency: ${id}`);
   }, result, result.exports);
@@ -103,7 +103,7 @@ test("a hidden account tab closes its portaled delete confirmation", async (tes)
     "../../../components/ui/tooltip.jsx": { TooltipLabel: wrapper },
     "../../../components/ui/alert-dialog.jsx": dialogMock(),
     "@/modul/profil/index.js": { useKartuPemain: () => null },
-    "../../Analisa/basisData.js": { bacaRevisiBasis: () => 0, ambilDaftarPartai: async () => ({ partai: [], total: 0 }) },
+    "../../../modul/koleksi/database.js": { bacaRevisiBasis: () => 0, ambilDaftarPartai: async () => ({ partai: [], total: 0 }) },
     "../../../components/svg/index.js": { Trash: kosong, Profile: kosong },
   });
   let renderer;
@@ -127,7 +127,7 @@ test("account cards refresh game counts on revision without accepting stale read
     "../../../components/ui/tooltip.jsx": { TooltipLabel: wrapper },
     "../../../components/ui/alert-dialog.jsx": dialogMock(),
     "@/modul/profil/index.js": { useKartuPemain: () => null },
-    "../../Analisa/basisData.js": {
+    "../../../modul/koleksi/database.js": {
       bacaRevisiBasis: () => revisi,
       ambilDaftarPartai: () => new Promise((resolve) => pembaca.push(resolve)),
     },
@@ -169,10 +169,10 @@ test("a hidden detection tab closes its portal and aborts its engine search with
     "../../modul/analisis/mesin.js": { DAFTAR_ENGINE: [{ id: "engine", label: "Stockfish 18" }], cariEngine: () => ({ label: "Stockfish 18" }), hashUntukEngine: () => 32 },
     "../../modul/sesi/analisa.js": { AnalyzeContext },
     "../../modul/sesi/mesin.js": { useMesin: () => mesin },
-    "../Analisa/basisData.js": { ambilDaftarPartai: async () => (galatBasis ? { partai: [], galat: true } : { partai: [{ pgn: "1. e4 *" }] }) },
-    "../Analisa/akun/useAkunKoleksi.js": { useAkunKoleksi: () => ({ akunTersimpan: [], koleksi: [], galatDaftarAkun: galatDaftarDeteksi, cobaMuatDaftarAkun: () => { galatDaftarDeteksi = false; } }) },
-    "../Analisa/akun/koordinasiAkun.js": koordinasiAkun,
-    "../Analisa/akun/antiCheatRiwayat.js": {
+    "../../modul/koleksi/database.js": { ambilDaftarPartai: async () => (galatBasis ? { partai: [], galat: true } : { partai: [{ pgn: "1. e4 *" }] }) },
+    "../../modul/koleksi/hook.js": { useAkunKoleksi: () => ({ akunTersimpan: [], koleksi: [], galatDaftarAkun: galatDaftarDeteksi, cobaMuatDaftarAkun: () => { galatDaftarDeteksi = false; } }) },
+    "../../modul/koleksi/koordinasi.js": koordinasiAkun,
+    "./logika/antiCheatRiwayat.js": {
       BATAS_PARTAI: 50, KEDALAMAN_AGGREGAT: 6, batasPartaiDariInput: (value) => Number(value) || 50,
       analisisRiwayatAntiCheat: ({ sinyal: value }) => { sinyal = value; return new Promise(() => {}); },
     },
@@ -224,7 +224,7 @@ test("hidden database dialogs and delayed reads cannot reopen or navigate a late
     "../../components/ui/alert.jsx": { Alert: wrapper, Alertjudul: wrapper },
     "../../components/ui/tooltip.jsx": { TooltipLabel: wrapper },
     "../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
-    "../Analisa/basisData.js": {
+    "../../modul/koleksi/database.js": {
       bacaRevisiBasis: () => 0, langgananRevisi: () => () => {},
       ambilSemuaKoleksi: async () => [], hitungStatistikBasisData: async () => ({}),
       ambilDaftarPartai: async () => ({ partai: [], total: 0 }),
@@ -232,7 +232,7 @@ test("hidden database dialogs and delayed reads cannot reopen or navigate a late
       eksporPgnKoleksi: () => new Promise((resolve) => ekspor.push(resolve)),
       ambilPartai: () => new Promise((resolve) => partai.push(resolve)),
     },
-    "../Analisa/akun/daftarAkun.js": { cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [] }) },
+    "../../modul/koleksi/index.js": { cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [] }) },
     "./komponen/formatDatabase.js": { BARIS_PER_HALAMAN: 20 },
     "./komponen/toolbarTabel.jsx": { default: kosong },
     "./komponen/kolomKoleksi.jsx": { default: (props) => React.createElement(React.Fragment, null,
@@ -284,14 +284,14 @@ test("database reloads metadata when its revision changes during a pending read"
     "../../components/ui/alert.jsx": { Alert: wrapper, Alertjudul: wrapper },
     "../../components/ui/tooltip.jsx": { TooltipLabel: wrapper },
     "../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
-    "../Analisa/basisData.js": {
+    "../../modul/koleksi/database.js": {
       bacaRevisiBasis: () => revisi,
       langgananRevisi: (callback) => { pendengar.add(callback); return () => pendengar.delete(callback); },
       ambilSemuaKoleksi: () => new Promise((resolve) => pembaca.push(resolve)),
       hitungStatistikBasisData: async () => ({}), ambilDaftarPartai: async () => ({ partai: [], total: 0 }),
       hitungStatistikKoleksiRingan: async () => ({}), pastikanKoleksi: async () => {},
     },
-    "../Analisa/akun/daftarAkun.js": { cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [] }) },
+    "../../modul/koleksi/index.js": { cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [] }) },
     "./komponen/formatDatabase.js": { BARIS_PER_HALAMAN: 20 },
     "./komponen/toolbarTabel.jsx": { default: kosong },
     "./komponen/kolomKoleksi.jsx": { default: (props) => React.createElement("div", { "data-uji": "koleksi-test", ...props }) },
@@ -326,14 +326,14 @@ test("database player and event summaries refresh when shared games change", asy
     "../../components/ui/alert.jsx": { Alert: wrapper, Alertjudul: wrapper },
     "../../components/ui/tooltip.jsx": { TooltipLabel: wrapper },
     "../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
-    "../Analisa/basisData.js": {
+    "../../modul/koleksi/database.js": {
       bacaRevisiBasis: () => revisi,
       langgananRevisi: (callback) => { pendengar.add(callback); return () => pendengar.delete(callback); },
       ambilSemuaKoleksi: async () => [], hitungStatistikBasisData: async () => ({}),
       ambilDaftarPartai: async () => ({ partai, total: partai.length }),
       hitungStatistikKoleksiRingan: async () => ({}), pastikanKoleksi: async () => {},
     },
-    "../Analisa/akun/daftarAkun.js": { cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [] }) },
+    "../../modul/koleksi/index.js": { cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [] }) },
     "./komponen/formatDatabase.js": { BARIS_PER_HALAMAN: 20 },
     "./komponen/toolbarTabel.jsx": { default: kosong },
     "./komponen/kolomKoleksi.jsx": { default: (props) => React.createElement("div", { "data-uji": "koleksi-test", ...props }) },
@@ -371,14 +371,14 @@ test("returning to an account tab refreshes the shared list changed by another t
   const pendengar = new Set();
   const Akun = kompilasi("../src/halaman/Akun/Akun.jsx", {
     "../../lib/i18n.jsx": { useI18n: () => ({ t }) },
-    "../Analisa/akun/antiCheatRiwayat.js": { bersihkanCacheAntiCheat: () => true },
-    "../Analisa/akun/koordinasiAkun.js": koordinasiAkun,
+    "../../modul/analisis/cacheRiwayat.js": { bersihkanCacheAntiCheat: () => true },
+    "../../modul/koleksi/koordinasi.js": koordinasiAkun,
     "../../components/ui/index.js": { PanelLayar: wrapper },
     "./komponen/DaftarAkun.jsx": { default: (props) => React.createElement("div", { "data-uji": "daftar-akun-test", ...props }) },
     "./komponen/PanelTarikPartai.jsx": { default: kosong },
-    "../Analisa/akun/daftarAkun.js": { bacaDaftarAkun: () => [...daftar], cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [...daftar] }), tambahKeDaftar: () => [...daftar], cobaTambahKeDaftar: () => ({ status: "berhasil", daftar: [...daftar] }), hapusDariDaftar: () => [...daftar] },
-    "../Analisa/database/migrasi.js": { bukaDBMutasi: async () => ({ siap: true }) },
-    "../Analisa/basisData.js": {
+    "../../modul/koleksi/index.js": { bacaDaftarAkun: () => [...daftar], cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [...daftar] }), tambahKeDaftar: () => [...daftar], cobaTambahKeDaftar: () => ({ status: "berhasil", daftar: [...daftar] }), hapusDariDaftar: () => [...daftar] },
+    "../../modul/koleksi/pemulihan.js": { bukaDBMutasi: async () => ({ siap: true }) },
+    "../../modul/koleksi/database.js": {
       bacaRevisiBasis: () => revisi, pastikanKoleksi: async () => {}, hapusKoleksi: async () => {},
       langgananRevisi: (callback) => { pendengar.add(callback); return () => pendengar.delete(callback); },
     },
@@ -413,12 +413,12 @@ test("active account options refresh on database revisions and ignore stale read
   let gagalBaca = false;
   const pembaca = [];
   const pendengar = new Set();
-  const useAkunKoleksi = kompilasi("../src/halaman/Analisa/akun/useAkunKoleksi.js", {
-    "../basisData.js": {
+  const useAkunKoleksi = kompilasi("../src/modul/koleksi/useAkunKoleksi.js", {
+    "./database.js": {
       ambilSemuaKoleksi: () => new Promise((resolve) => pembaca.push(resolve)),
       langgananRevisi: (callback) => { pendengar.add(callback); return () => pendengar.delete(callback); },
     },
-    "./daftarAkun.js": { cobaBacaDaftarAkun: () => gagalBaca ? { berhasil: false, daftar: null } : { berhasil: true, daftar: [...akun] } },
+    "./index.js": { cobaBacaDaftarAkun: () => gagalBaca ? { berhasil: false, daftar: null } : { berhasil: true, daftar: [...akun] } },
   }, "useAkunKoleksi");
   function Panel({ aktif }) {
     const data = useAkunKoleksi(aktif);
@@ -458,12 +458,12 @@ test("collection hook retains prior data on rejection and retry recovers", async
   let gagal = false;
   let koleksi = [{ username: "Alice" }];
   const pendengar = new Set();
-  const useAkunKoleksi = kompilasi("../src/halaman/Analisa/akun/useAkunKoleksi.js", {
-    "../basisData.js": {
+  const useAkunKoleksi = kompilasi("../src/modul/koleksi/useAkunKoleksi.js", {
+    "./database.js": {
       ambilSemuaKoleksi: async () => { if (gagal) throw new Error("read failure"); return koleksi; },
       langgananRevisi: (callback) => { pendengar.add(callback); return () => pendengar.delete(callback); },
     },
-    "./daftarAkun.js": { cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [] }) },
+    "./index.js": { cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [] }) },
   }, "useAkunKoleksi");
   function Panel() { return React.createElement("div", { "data-uji": "hook-galat", ...useAkunKoleksi(true) }); }
   let renderer;
@@ -493,7 +493,7 @@ test("database retains metadata when collection or statistics reading fails and 
     "../../components/ui/alert.jsx": { Alert: wrapper, Alertjudul: wrapper },
     "../../components/ui/tooltip.jsx": { TooltipLabel: wrapper },
     "../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
-    "../Analisa/basisData.js": {
+    "../../modul/koleksi/database.js": {
       bacaRevisiBasis: () => revisi,
       langgananRevisi: (cb) => { pendengar.add(cb); return () => pendengar.delete(cb); },
       ambilSemuaKoleksi: async () => { if (gagal === "koleksi") throw new Error("read"); return [{ id: "akun:alice", label: "Alice" }]; },
@@ -501,7 +501,7 @@ test("database retains metadata when collection or statistics reading fails and 
       hitungStatistikKoleksiRingan: async () => { if (gagal === "statistik") throw new Error("read"); return { jumlah: revisi + 1 }; },
       ambilDaftarPartai: async () => ({ partai: [], total: 0 }), pastikanKoleksi: async () => null,
     },
-    "../Analisa/akun/daftarAkun.js": { cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [] }) },
+    "../../modul/koleksi/index.js": { cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [] }) },
     "./komponen/formatDatabase.js": { BARIS_PER_HALAMAN: 20 },
     "./komponen/toolbarTabel.jsx": { default: kosong },
     "./komponen/kolomKoleksi.jsx": { default: (props) => React.createElement("div", { "data-uji": "metadata-test", ...props }) },
@@ -540,12 +540,12 @@ test("insights reload shared games on activation and revisions while retaining f
     "../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
     "../../lib/pgnRingan.js": { hashPgn: () => "hash" },
     "../../modul/sesi/analisa.js": { AnalyzeContext },
-    "../Analisa/basisData.js": {
+    "../../modul/koleksi/database.js": {
       ambilDaftarPartai: (query) => { permintaan.push(query); return new Promise((resolve) => pembaca.push(resolve)); },
       langgananRevisi: (callback) => { pendengar.add(callback); return () => pendengar.delete(callback); },
     },
-    "../Analisa/akun/useAkunKoleksi.js": { useAkunKoleksi: () => ({ akunTersimpan: [], koleksi: [], galatDaftarAkun: galatDaftarWawasan, cobaMuatDaftarAkun: () => { galatDaftarWawasan = false; } }) },
-    "../Analisa/akun/DashboardAkun.jsx": { default: kosong },
+    "../../modul/koleksi/hook.js": { useAkunKoleksi: () => ({ akunTersimpan: [], koleksi: [], galatDaftarAkun: galatDaftarWawasan, cobaMuatDaftarAkun: () => { galatDaftarWawasan = false; } }) },
+    "./komponen/DashboardAkun.jsx": { default: kosong },
     "../../modul/analisis/wawasan.js": {
       agregasiWawasan: (daftar) => { agregasi.push(daftar.length); return { totalPartai: daftar.length, trenRating: [], hasilUmum: {}, sebagaiPutih: {}, sebagaiHitam: {} }; },
       filterPartaiWawasan: (daftar) => daftar, hitungPembukaanTeratas: () => [],
@@ -618,7 +618,7 @@ test("database reports null collection synchronization without discarding readab
     "../../components/ui/alert.jsx": { Alert: wrapper, Alertjudul: wrapper },
     "../../components/ui/tooltip.jsx": { TooltipLabel: wrapper },
     "../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
-    "../Analisa/basisData.js": {
+    "../../modul/koleksi/database.js": {
       bacaRevisiBasis: () => 0, langgananRevisi: () => () => {},
       ambilSemuaKoleksi: async () => { metadata++; return [{ id: "lichessOrg:bob", label: "Bob" }]; },
       hitungStatistikBasisData: async () => ({}), hitungStatistikKoleksiRingan: async () => ({}),
@@ -631,7 +631,7 @@ test("database reports null collection synchronization without discarding readab
         return Promise.resolve({ id: "chessCom:alice" });
       },
     },
-    "../Analisa/akun/daftarAkun.js": { cobaBacaDaftarAkun: () => mode === "readfail" ? { berhasil: false, daftar: null } : { berhasil: true, daftar: [{ platform: "chessCom", username: "Alice" }, { platform: "lichessOrg", username: "Bob" }] } },
+    "../../modul/koleksi/index.js": { cobaBacaDaftarAkun: () => mode === "readfail" ? { berhasil: false, daftar: null } : { berhasil: true, daftar: [{ platform: "chessCom", username: "Alice" }, { platform: "lichessOrg", username: "Bob" }] } },
     "./komponen/formatDatabase.js": { BARIS_PER_HALAMAN: 20 },
     "./komponen/toolbarTabel.jsx": { default: kosong },
     "./komponen/kolomKoleksi.jsx": { default: (props) => React.createElement("div", { "data-uji": "koleksi-database-test", ...props }) },

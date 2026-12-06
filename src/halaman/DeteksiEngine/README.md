@@ -4,6 +4,6 @@
 
 Membuka layar tidak memulai analisis. Panel berbagi engine dengan papan: pencarian yang berjalan dibatalkan ketika panel tersembunyi; penggantian engine atau akun dan penghapusan akun juga mempertahankan penanganan yang telah ada. Hasil merupakan sinyal untuk ditinjau, **bukan bukti kecurangan**; penjelasan dan sanggahan pada antarmuka tetap penting.
 
-Akun, koordinasi operasi/penghapusan, database, analisis riwayat dan cache, laporan, panel dan gambar masih menggunakan dependensi warisan Analisa. Modul analisis/sesi dipakai melalui fasad yang ada. Pemindahan logika, cache, data atau engine memerlukan audit tersendiri; tahap ini hanya mengelompokkan layar dan dua kartu.
+Data dan koordinasi memakai fasad `src/modul/koleksi/`; analisis riwayat berada di `logika/`, dengan adaptor path lama. Cache bersama penghapusan akun berada di `src/modul/analisis/cacheRiwayat.js`. Parser engine dan laporan masih memakai dependensi Analisa; migrasi engine bukan cakupan penataan Akun / Database ini.
 
 Tes UI, batas modul, tab, fase dan anti-cheat memakai mock pada sebagian integrasi. Pengujian browser, engine aktual, jaringan, storage dan aksesibilitas visual tetap diperlukan.

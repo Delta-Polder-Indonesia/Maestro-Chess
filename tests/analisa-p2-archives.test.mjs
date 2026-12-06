@@ -111,10 +111,10 @@ for (const [language, dictionary] of [["id", indonesia], ["en", english]]) {
       "../../../components/ui/tabs.jsx": { Tabs: wrapper, TabsContent: wrapper, TabsList: wrapper, TabsTrigger: wrapper },
       "../../../lib/i18n.jsx": { useI18n: () => ({ t: translate, bahasa: language }) },
       "../../../modul/sesi/preferensi.js": { bacaTeks: () => "", tulis: () => true },
-      "../../Analisa/akun/muatPartaiAkun.js": { muatPartaiChessCom: async () => { if (download instanceof Error) throw download; return download; }, muatPartaiLichess: kosong },
-      "../../Analisa/database/statusSimpan.js": { pesanPenyimpananPartai },
+      "../layanan/muatPartaiAkun.js": { muatPartaiChessCom: async () => { if (download instanceof Error) throw download; return download; }, muatPartaiLichess: kosong },
+      "../../../modul/koleksi/index.js": { pesanPenyimpananPartai },
       "./PemilihRentang.jsx": { default: kosong },
-      "../../Analisa/akun/rentangTanggal.js": { PRESET_RENTANG: ["30hari"], rentangPreset: () => ({ dari: "2025-01-01", sampai: "2025-03-01" }), formatTanggal: (lokal, kunci) => kunci },
+      "../logika/rentangTanggal.js": { PRESET_RENTANG: ["30hari"], rentangPreset: () => ({ dari: "2025-01-01", sampai: "2025-03-01" }), formatTanggal: (lokal, kunci) => kunci },
     };
     const compiledModule = { exports: {} };
     runInThisContext(`(function (require, module, exports) {\n${compiled}\n})`)((id) => {

@@ -4,16 +4,16 @@
 import { PanelLayar } from "../../components/ui/index.js";
 import { useContext, useEffect, useRef, useState } from "react";
 import { useI18n } from "../../lib/i18n.jsx";
-import StatusPemulihan from "../Analisa/database/StatusPemulihan.jsx";
+import { StatusPemulihan } from "../../components/koleksi/index.js";
 import DaftarAkun from "./komponen/DaftarAkun.jsx";
 import PanelTarikPartai from "./komponen/PanelTarikPartai.jsx";
-import { cobaBacaDaftarAkun, cobaTambahKeDaftar, hapusDariDaftar } from "../Analisa/akun/daftarAkun.js";
-import { bacaRevisiBasis, langgananRevisi, pastikanKoleksi } from "../Analisa/basisData.js";
-import { bukaDBMutasi, denganJurnalPenghapusan } from "../Analisa/database/migrasi.js";
+import { cobaBacaDaftarAkun, cobaTambahKeDaftar, hapusDariDaftar } from "../../modul/koleksi/index.js";
+import { bacaRevisiBasis, langgananRevisi, pastikanKoleksi } from "../../modul/koleksi/database.js";
+import { bukaDBMutasi, denganJurnalPenghapusan } from "../../modul/koleksi/pemulihan.js";
 import { AnalyzeContext } from "../../modul/sesi/analisa.js";
 import { ErrorsContext, pushPageWarning } from "../../modul/sesi/galat.js";
-import { bersihkanCacheAntiCheat } from "../Analisa/akun/antiCheatRiwayat.js";
-import { akunSedangDihapus, aktifkanKembaliAkun, bacaGenerasiAkun, bacaHapusTertunda, catatHapusTertunda, denganKunciAkun, hapusCatatanTertunda, KUNCI_HAPUS_TERTUNDA, mulaiPenghapusanAkun, tandaiPenghapusanAkun } from "../Analisa/akun/koordinasiAkun.js";
+import { bersihkanCacheAntiCheat } from "../../modul/analisis/cacheRiwayat.js";
+import { akunSedangDihapus, aktifkanKembaliAkun, bacaGenerasiAkun, bacaHapusTertunda, catatHapusTertunda, denganKunciAkun, hapusCatatanTertunda, KUNCI_HAPUS_TERTUNDA, mulaiPenghapusanAkun, tandaiPenghapusanAkun } from "../../modul/koleksi/koordinasi.js";
 
 export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
   const { t } = useI18n();

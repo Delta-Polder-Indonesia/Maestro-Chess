@@ -8,14 +8,14 @@
 import { PanelLayar } from "../../components/ui/index.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircleIcon, CheckCircle2Icon, InfoIcon } from "lucide-react";
-import StatusPemulihan from "../Analisa/database/StatusPemulihan.jsx";
+import { StatusPemulihan } from "../../components/koleksi/index.js";
 
 import { Back } from "../../components/svg/index.js";
 import { Alert, Alertjudul } from "../../components/ui/alert.jsx";
 import { TooltipLabel } from "../../components/ui/tooltip.jsx";
 import { useI18n } from "../../lib/i18n.jsx";
-import { ambilDaftarPartai, ambilPartai, ambilSemuaKoleksi, bacaRevisiBasis, bersihkanBasisData, eksporPgnKoleksi, hapusKoleksi, hapusPartai, hitungStatistikBasisData, hitungStatistikKoleksiRingan, langgananRevisi, pastikanKoleksi } from "../Analisa/basisData.js";
-import { cobaBacaDaftarAkun } from "../Analisa/akun/daftarAkun.js";
+import { ambilDaftarPartai, ambilPartai, ambilSemuaKoleksi, bacaRevisiBasis, bersihkanBasisData, eksporPgnKoleksi, hapusKoleksi, hapusPartai, hitungStatistikBasisData, hitungStatistikKoleksiRingan, langgananRevisi, pastikanKoleksi } from "../../modul/koleksi/database.js";
+import { cobaBacaDaftarAkun } from "../../modul/koleksi/index.js";
 import { BARIS_PER_HALAMAN } from "./komponen/formatDatabase.js";
 import ToolbarTabel from "./komponen/toolbarTabel.jsx";
 import KolomKoleksi from "./komponen/kolomKoleksi.jsx";

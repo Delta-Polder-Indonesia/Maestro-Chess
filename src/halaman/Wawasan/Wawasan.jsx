@@ -13,9 +13,9 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "r
 import { useI18n } from "../../lib/i18n.jsx";
 import { hashPgn } from "../../lib/pgnRingan.js";
 import { AnalyzeContext } from "../../modul/sesi/analisa.js";
-import { ambilDaftarPartai, langgananRevisi } from "../Analisa/basisData.js";
-import { useAkunKoleksi } from "../Analisa/akun/useAkunKoleksi.js";
-import DashboardAkun from "../Analisa/akun/DashboardAkun.jsx";
+import { ambilDaftarPartai, langgananRevisi } from "../../modul/koleksi/database.js";
+import { useAkunKoleksi } from "../../modul/koleksi/hook.js";
+import DashboardAkun from "./komponen/DashboardAkun.jsx";
 import { agregasiWawasan, filterPartaiWawasan, hitungPembukaanTeratas } from "../../modul/analisis/wawasan.js";
 import { ambilPetaAnalisis, langgananAnalisis } from "../../modul/analisis/analisisTersimpan.js";
 import KartuProfilWawasan from "./komponen/kartuProfil.jsx";

@@ -26,7 +26,7 @@ function kompilasiDatabase(dependencies, path = "../src/halaman/Database/Databas
   const modul = { exports: {} };
   runInThisContext(`(function(require, module, exports) {\n${compiled}\n})`)((id) => {
     if (["react", "react/jsx-runtime", "lucide-react"].includes(id)) return require(id);
-    if (id === "../Analisa/database/StatusPemulihan.jsx") return { default: () => null };
+    if (id === "../../components/koleksi/index.js") return { StatusPemulihan: () => null };
     if (id in dependencies) return dependencies[id];
     throw new Error(`Unexpected dependency: ${id}`);
   }, modul, modul.exports);
@@ -44,13 +44,13 @@ function siapkanLayar(bacaPartai = basis.ambilDaftarPartai) {
     "../../components/ui/alert.jsx": { Alert: ({ children, variasi }) => React.createElement("div", { "data-uji": "notif", variasi }, children), Alertjudul: ({ children }) => React.createElement("span", null, children) },
     "../../components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
     "../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k, bahasa: "id" }) },
-    "../Analisa/basisData.js": {
+    "../../modul/koleksi/database.js": {
       bacaRevisiBasis: () => revisi,
       langgananRevisi: (cb) => { listener = cb; return () => { listener = null; }; },
       ambilSemuaKoleksi: async () => [], hitungStatistikBasisData: async () => ({ totalPartai: 1 }),
       ambilDaftarPartai: (query) => { pembaca++; return bacaPartai(query); },
     },
-    "../Analisa/akun/daftarAkun.js": { cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [] }) },
+    "../../modul/koleksi/index.js": { cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [] }) },
     "./komponen/formatDatabase.js": { BARIS_PER_HALAMAN: 20 },
     "./komponen/toolbarTabel.jsx": { default: kosong },
     "./komponen/kolomKoleksi.jsx": { default: (props) => React.createElement("div", { "data-uji": "kolom", ...props }) },

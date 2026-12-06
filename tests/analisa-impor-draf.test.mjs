@@ -8,7 +8,7 @@ import TestRenderer from "react-test-renderer";
 import ts from "typescript";
 import { buatPenyimpananPekerjaan, simpanDrafImpor } from "../src/halaman/Analisa/pekerjaan.js";
 import { tangkapGalatDiuji } from "./bantuGalat.mjs";
-import { pesanPenyimpananPartai } from "../src/halaman/Analisa/database/statusSimpan.js";
+import { pesanPenyimpananPartai } from "../src/halam../../modul/koleksi/index.js";
 
 const require = createRequire(import.meta.url);
 const { act } = TestRenderer;
@@ -34,8 +34,8 @@ function komponenImpor(store, onDatabaseImport = async () => ({ tersimpan: 1, di
     "../../components/ui/index.js": { PanelLayar: ({ headerKanan, children }) => React.createElement("section", null, headerKanan, children) },
     "../../components/svg/index.js": { ChessComLogo: () => null, LichessLogo: () => null },
     "../../lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
-    "../Analisa/basisData.js": { imporPgnKeBasisData: onDatabaseImport },
-    "../Analisa/database/statusSimpan.js": { pesanPenyimpananPartai },
+    "../../modul/koleksi/database.js": { imporPgnKeBasisData: onDatabaseImport },
+    "../../modul/koleksi/index.js": { pesanPenyimpananPartai },
     "../../modul/sesi/galat.js": { ErrorsContext, pushPageWarning: (_set, judul, pesan, opsi) => warnings.push({ judul, pesan, opsi }) },
     "../../modul/pekerjaan/index.js": {
       ID_DRAF_IMPOR: "draf:impor", pekerjaan: store,

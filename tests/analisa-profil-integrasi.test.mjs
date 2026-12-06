@@ -76,7 +76,7 @@ test("account, insights, and board consumers use the real shared profile module 
     "../../../components/ui/tooltip.jsx": { TooltipLabel: pembungkus },
     "../../../components/ui/alert-dialog.jsx": dialog,
     "@/modul/profil/index.js": profil,
-    "../../Analisa/basisData.js": { bacaRevisiBasis: () => 0, ambilDaftarPartai: async () => ({ partai: [], total: 2 }) },
+    "../../../modul/koleksi/database.js": { bacaRevisiBasis: () => 0, ambilDaftarPartai: async () => ({ partai: [], total: 2 }) },
     "../../../components/svg/index.js": { Trash: kosong, Profile: kosong },
   });
   const Wawasan = kompilasi("../src/halaman/Wawasan/komponen/kartuProfil.jsx", {

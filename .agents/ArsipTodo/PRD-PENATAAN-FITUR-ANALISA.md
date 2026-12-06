@@ -681,10 +681,30 @@ Hanya `getMoves` dipindahkan dari `game/getMoves.js` ke `game/util/getMoves.js` 
 
 Baseline 52/52 tes terkait setelah pemasangan dependensi lulus; sesudahnya 53/53 termasuk identitas implementasi, barrel dan adaptor. Suite penuh 1.393/1.393, lint, typecheck, diff/whitespace dan perbandingan fungsi terhadap HEAD lulus. Build belum dijalankan pada tahap ini; uji manual browser, visual/animasi, keyboard/sentuh, audio, penyimpanan nyata dan lintas tab belum dilakukan. Renderer tiruan bukan pengganti uji nyata. Pada pemeriksaan checkout ini HEAD `9db28c0`, objek commit lokal `e54a4f5` dan referensi remote lokal tidak tersedia; tidak dilakukan penyelarasan atau perubahan riwayat.
 
+### Akun / Database — audit awal dan rentang tanggal
+
+Audit awal: fasad `basisData.js` membekukan 18 ekspor; penyimpanan, revisi, koordinasi akun dan cache memiliki state bersama, sehingga tidak boleh disalin atau dipindah tanpa memeriksa seluruh pemanggil. `migrasi.js` memakai skema IndexedDB versi 3, snapshot fallback dan kunci lama, pemulihan berpenanda serta lock akun; penghapusan koleksi memakai transaksi kedua store dan pembersihan fallback, sementara jurnal penghapusan menyimpan identitas sampai selesai. Bus revisi dan penguncian lintas tab juga harus tetap singleton. Ini peta awal, bukan bukti audit menyeluruh maupun pengujian browser nyata.
+
+`rentangTanggal.js` hanya dipakai dua komponen Akun; implementasi dipindahkan utuh ke `Akun/logika/`, dan path lama menjadi re-export langsung. Tes karakterisasi preset UTC, tahun kabisat, grid dan identitas adaptor ditambahkan; baseline 14/14 tes terkait dan setelah pemindahan 15/15 lulus. Suite penuh 1.396/1.396, lint, typecheck dan pemeriksaan whitespace lulus. Pengujian browser, IndexedDB, jaringan, kuota dan lintas tab nyata belum dilakukan. Data bersama dan komponen lintas fitur masih perlu dipetakan dan ditata; bagian Akun / Database belum selesai.
+
+### Akun / Database — batas koleksi bersama awal
+
+Pesan status simpan dan daftar akun dipindah ke `src/modul/koleksi/` dengan fasad `index.js`; pemanggil Akun, Database, hook koleksi dan Impor memakai fasad, dan path lama adalah re-export bernama. Implementasi daftar akun tidak berubah selain path impor preferensi; kunci, pengolahan kesalahan dan perilaku operasi tetap. Baseline daftar akun 58/58 tes terkait, gabungan setelah pemindahan 70/70 lulus. Tes memeriksa identitas ekspor dan perilaku gagal baca/tulis.
+
+Parsing/perbaikan tanggal PGN dipindah utuh ke modul yang sama melalui fasad khusus `tanggal.js`; path lama tetap adaptor. Repository lama memakai fasad ini tanpa perubahan algoritme migrasi atau skema. Baseline 29/29 tes terkait, setelahnya 30/30 termasuk identitas dan perbaikan data lama lulus. Status simpan dan tanggal PGN identik byte dengan implementasi semula. Seluruh perubahan saat ini: 1.400/1.400 tes, lint, typecheck, build, verifikasi static export (83 berkas), verifikasi Vercel dan diff-check lulus. Uji manual browser, IndexedDB, jaringan, kuota dan lintas tab nyata belum dilakukan. Repository, pemulihan, revisi, koordinasi, cache dan komponen bersama lain masih perlu dipetakan; bagian ini belum selesai.
+
+### Akun / Database — repository, koordinasi dan komponen bersama
+
+Repository IndexedDB, fallback, migrasi, CRUD dan bus revisi dipindahkan ke `src/modul/koleksi/repository/`; koordinasi akun dan penanda pemulihan ke modul koleksi. Fasad `database.js` mempertahankan tepat 18 ekspor; fasad khusus koordinasi, pemulihan, tanggal dan hook memisahkan API. Path lama Analisa tetap adaptor langsung. Instance koneksi, peta memori, bus revisi, lock dan pendengar tidak digandakan. Tes yang menyimulasikan instance/tab terpisah melalui query ESM kini mengimpor implementasi langsung: query pada adaptor ESM tidak menciptakan instance target baru. Skema, kunci, protokol pemulihan dan implementasi repository tetap sama selain path impor; pengujian graf tetap memeriksa tidak ada siklus.
+
+Layanan tarik partai dikelompokkan di Akun; dashboard, daftar pembukaan dan statistiknya di Wawasan; status pemulihan dipusatkan sebagai komponen bersama. Cache anti-cheat bersama dipisahkan ke modul analisis; orkestrasi riwayat berada di Deteksi Engine dan adaptor lama tetap tersedia. Pemanggil Akun/Database memakai fasad domain dan komponen bersama, tanpa impor ke folder fitur Analisa. Pemindahan parser engine dan laporan Deteksi Engine tidak termasuk area ini.
+
+Baseline koordinasi/pemulihan 66/66, setelah pemindahan 67/67; tes repository, fallback, pemulihan, lintas tab simulasi dan bus 66/66; tes layanan tarik 36/36; tes cache/integrasi 69/69 dan tes Wawasan 26/26 lulus. Suite penuh 1.405/1.405, lint, typecheck, build, verifikasi static export (83 berkas), Vercel dan diff-check lulus. Tes mock dan fake IndexedDB tidak membuktikan perilaku di browser nyata; pengujian visual, keyboard/sentuh, jaringan, kuota dan lintas tab nyata belum dilakukan.
+
 ### Rencana 3 — Fitur lain secara terpisah
 
 - [x] **Wawasan UI (tahap kecil):** layar dan komponen khusus dikelompokkan lokal; akun, data, cache dan Deteksi Engine tetap pada lokasi semula. Lihat hasil dan batas di atas.
-- [ ] **Akun / Database:** entry dan komponen khusus Akun serta entry dan komponen UI Database sudah dikelompokkan; data dan komponen bersama keduanya belum. Audit transaksi, fallback, data lama, penghapusan dan dua tab sebelum migrasi lanjutan.
+- [x] **Akun / Database (penataan kode):** entry, komponen, layanan, repository dan komponen bersama telah dikelompokkan dengan adaptor; audit dan tes otomatis tercatat di atas. Uji browser, IndexedDB dan lintas tab nyata tetap terbuka dan tidak tersirat selesai.
 - [ ] **Papan / Pengaturan:** entry dan grup kontrol khusus Pengaturan sudah dikelompokkan lokal; primitive bersama, Papan, preferensi, tab, suara, pointer, keyboard dan animasi masih perlu dipetakan untuk tahap lanjutan.
 - [ ] **Mesin / Analisis:** ikuti kandidat Tahap 26+ di catatan kelanjutan setelah memeriksa status aktual; pilih satu batas kecil, bukan migrasi `engine.js` massal.
 - [ ] **Shell / shared:** tinjau setelah batas fitur yang terkait siap; hapus shim hanya dengan bukti semua pemanggil dan izin.

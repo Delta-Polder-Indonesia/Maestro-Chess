@@ -232,7 +232,7 @@ test("opening-book symbols have exactly one source definition", () => {
 
 test("only the three mapped application callers import opening-book symbols through the lightweight facade", () => {
   const callers = new Map([
-    ["src/halaman/Analisa/akun/antiCheatRiwayat.js", ["cariNamaPembukaan"]],
+    ["src/halaman/DeteksiEngine/logika/antiCheatRiwayat.js", ["cariNamaPembukaan"]],
     ["src/halaman/Analisa/komponen/game/useAnalisisPapan.js", ["cariNamaPembukaan"]],
     ["src/halaman/Analisa/komponen/game/useMuatPartai.js", ["cariNamaPembukaan"]],
   ]);

@@ -8,10 +8,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../components/ui/tabs.jsx";
 import { useI18n } from "../../../lib/i18n.jsx";
-import { muatPartaiChessCom, muatPartaiLichess } from "../../Analisa/akun/muatPartaiAkun.js";
-import { pesanPenyimpananPartai } from "../../Analisa/database/statusSimpan.js";
+import { muatPartaiChessCom, muatPartaiLichess } from "../layanan/muatPartaiAkun.js";
+import { pesanPenyimpananPartai } from "../../../modul/koleksi/index.js";
 import PemilihRentang from "./PemilihRentang.jsx";
-import { PRESET_RENTANG, formatTanggal, rentangPreset } from "../../Analisa/akun/rentangTanggal.js";
+import { PRESET_RENTANG, formatTanggal, rentangPreset } from "../logika/rentangTanggal.js";
 
 const MAKS_BAWAAN = 500;
 const BATAS_MAKS = 5000;

@@ -22,6 +22,18 @@ const eslintConfig = [
     rules: { "@next/next/no-img-element": "off" },
   },
   {
+    // Preserve the repository's existing destructuring and unused-parameter rules after relocation.
+    files: ["src/modul/koleksi/repository/partai.js"],
+    rules: {
+      "@typescript-eslint/no-unused-vars": ["warn", {
+        argsIgnorePattern: "^_",
+        varsIgnorePattern: "^_",
+        caughtErrorsIgnorePattern: "^_",
+        ignoreRestSiblings: true,
+      }],
+    },
+  },
+  {
     files: ["src/halaman/Analisa/**/*.{js,jsx}", "src/halaman/TekaTeki/**/*.{js,jsx}", "src/halaman/Wawasan/**/*.{js,jsx}", "src/halaman/Database/**/*.{js,jsx}", "src/halaman/Akun/**/*.{js,jsx}", "src/halaman/Pengaturan/**/*.{js,jsx}"],
     rules: {
       // Static export has no Next image optimizer; player avatars and local

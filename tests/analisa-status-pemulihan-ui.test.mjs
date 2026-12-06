@@ -16,13 +16,13 @@ globalThis.window = { indexedDB, addEventListener() {}, removeEventListener() {}
 globalThis.IDBKeyRange = IDBKeyRange;
 const migrasi = await import("../src/halaman/Analisa/database/migrasi.js");
 const require = createRequire(import.meta.url);
-const file = new URL("../src/halaman/Analisa/database/StatusPemulihan.jsx", import.meta.url);
+const file = new URL("../src/components/koleksi/StatusPemulihan.jsx", import.meta.url);
 const js = ts.transpileModule(readFileSync(file, "utf8"), { fileName: file.pathname, compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
 const modul = { exports: {} };
 runInThisContext(`(function(require, module, exports) {\n${js}\n})`)((id) => {
   if (["react", "react/jsx-runtime"].includes(id)) return require(id);
-  if (id === "../../../lib/i18n.jsx") return { useI18n: () => ({ t: (key) => key }) };
-  if (id === "./migrasi.js") return migrasi;
+  if (id === "../../lib/i18n.jsx") return { useI18n: () => ({ t: (key) => key }) };
+  if (id === "../../modul/koleksi/pemulihan.js") return migrasi;
   throw new Error(`Unexpected dependency: ${id}`);
 }, modul, modul.exports);
 const Status = modul.exports.default;

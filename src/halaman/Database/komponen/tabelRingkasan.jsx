@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { ambilDaftarPartai } from "../../Analisa/basisData.js";
+import { ambilDaftarPartai } from "../../../modul/koleksi/database.js";
 import { statusHasil, formatTanggal, BIRU } from "./formatDatabase.js";
 import { useLegacyTable, getCoreRowModel } from "@tanstack/react-table/legacy";
 import { IkonSearch } from "./ikonDatabase.jsx";

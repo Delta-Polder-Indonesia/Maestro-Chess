@@ -445,12 +445,12 @@ test("LayarWawasan integrates real wawasan module and analisisTersimpan across f
     "../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
     "../../lib/pgnRingan.js": { hashPgn },
     "../../modul/sesi/analisa.js": { AnalyzeContext },
-    "../Analisa/basisData.js": {
+    "../../modul/koleksi/database.js": {
       ambilDaftarPartai: async () => ({ partai: daftarPartai, total: daftarPartai.length }),
       langgananRevisi: () => () => {},
     },
-    "../Analisa/akun/useAkunKoleksi.js": { useAkunKoleksi: () => ({ akunTersimpan: [], koleksi: [] }) },
-    "../Analisa/akun/DashboardAkun.jsx": { default: kosong },
+    "../../modul/koleksi/hook.js": { useAkunKoleksi: () => ({ akunTersimpan: [], koleksi: [] }) },
+    "./komponen/DashboardAkun.jsx": { default: kosong },
     "../../modul/analisis/wawasan.js": wawasan,
     "../../modul/analisis/analisisTersimpan.js": { ambilPetaAnalisis, langgananAnalisis },
     "../../components/ui/index.js": { PanelLayar: wrapper, SelectDaftar: kosong },

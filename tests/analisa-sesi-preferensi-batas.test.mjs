@@ -223,7 +223,7 @@ test("all fourteen mapped consumers, including the relocated board provider, use
   const konsumen = new Map([
     ["src/halaman/Analisa/Analisa.jsx", [api, ["ConfigContextProvider"]]],
     ["src/halaman/Akun/komponen/FormulirAkun.jsx", [apiMurni, ["bacaTeks", "tulis"]]],
-    ["src/halaman/Analisa/akun/daftarAkun.js", [apiMurni, ["bacaTeks", "cobaBacaTeks", "tulis"]]],
+    ["src/modul/koleksi/daftarAkun.js", [apiMurni, ["bacaTeks", "cobaBacaTeks", "tulis"]]],
     ["src/halaman/Analisa/komponen/nav/nav.jsx", [apiMurni, ["bacaBoolean", "tulisBoolean"]]],
     ["src/halaman/Pengaturan/Pengaturan.jsx", [apiMurni, ["boardThemes"]]],
     ["src/halaman/Analisa/komponen/game/board.jsx", [apiMurni, ["ConfigContext", "boardThemes"]]],

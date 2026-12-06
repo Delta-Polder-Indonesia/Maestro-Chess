@@ -83,7 +83,7 @@ test("migration never erases a newer snapshot written by another browser tab", a
   const a = { ...dasar, id: "tab-a", disimpanPada: 5000 };
   const b = { ...dasar, id: "tab-b", disimpanPada: 6000 };
   storage.setItem(snapshotKey, JSON.stringify({ koleksi, partai: [a] }));
-  const modul = await import(`../src/halaman/Analisa/database/migrasi.js?race=${Date.now()}`);
+  const modul = await import(`../src/modul/koleksi/repository/migrasi.js?race=${Date.now()}`);
   const asli = IDBObjectStore.prototype.get;
   let disisipkan = false;
   IDBObjectStore.prototype.get = function (...args) {
@@ -98,7 +98,7 @@ test("migration never erases a newer snapshot written by another browser tab", a
   assert.equal(modul.statusPemulihan(), "tertunda");
   assert.equal(JSON.parse(storage.getItem(snapshotKey)).partai.length, 2);
   IDBObjectStore.prototype.get = asli;
-  const reload = await import(`../src/halaman/Analisa/database/migrasi.js?other-tab=${Date.now()}`);
+  const reload = await import(`../src/modul/koleksi/repository/migrasi.js?other-tab=${Date.now()}`);
   assert.ok(await reload.bukaDB());
   assert.equal(storage.getItem(snapshotKey), null);
   assert.ok(await basis.ambilPartai("tab-a"));

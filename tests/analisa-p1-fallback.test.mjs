@@ -23,7 +23,7 @@ test("fallback migrates old data atomically and persists more than 100 games aft
   assert.equal(storage.getItem(`${prefix}koleksi`), null);
   const snapshot = JSON.parse(storage.getItem(`${prefix}snapshot-v2`));
   assert.equal(snapshot.partai.length, 107);
-  const reload = await import(`../src/halaman/Analisa/database/migrasi.js?reload=${Date.now()}`);
+  const reload = await import(`../src/modul/koleksi/repository/migrasi.js?reload=${Date.now()}`);
   assert.equal(reload.memoriPartai.size, 107);
   assert.ok(reload.memoriPartai.has("lama-bob"));
 });
@@ -46,7 +46,7 @@ test("deletion removes persisted and temporary games without deleting other acco
   const snapshot = JSON.parse(storage.getItem(`${prefix}snapshot-v2`));
   assert.deepEqual(snapshot.partai.map((p) => p.id), ["lama-bob"]);
   assert.deepEqual(snapshot.koleksi.map((k) => k.id), ["chessCom:bob"]);
-  const reload = await import(`../src/halaman/Analisa/database/migrasi.js?afterDelete=${Date.now()}`);
+  const reload = await import(`../src/modul/koleksi/repository/migrasi.js?afterDelete=${Date.now()}`);
   assert.deepEqual([...reload.memoriPartai.keys()], ["lama-bob"]);
   assert.equal((await ambilDaftarPartai({ koleksiId: "chessCom:alice" })).total, 0);
 });
@@ -55,7 +55,7 @@ test("a SecurityError from the storage getter does not crash module loading or f
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
   t.after(() => Object.defineProperty(globalThis, "localStorage", descriptor));
   Object.defineProperty(globalThis, "localStorage", { configurable: true, get() { throw new DOMException("blocked", "SecurityError"); } });
-  const fallback = await import(`../src/halaman/Analisa/database/migrasi.js?blocked=${Date.now()}`);
+  const fallback = await import(`../src/modul/koleksi/repository/migrasi.js?blocked=${Date.now()}`);
   assert.equal(await fallback.bukaDB(), null);
   assert.equal(fallback.simpanFallbackKeStorage(), false);
   assert.equal(fallback.hapusFallbackKoleksi("chessCom:alice"), false);
@@ -66,7 +66,7 @@ test("a snapshot with malformed records is not silently discarded or overwritten
   const rusak = JSON.stringify({ koleksi: [], partai: [{ pgn: "recoverable" }] });
   globalThis.localStorage = storageMemori([[`${prefix}snapshot-v2`, rusak]]);
   t.after(() => { globalThis.localStorage = asli; });
-  const fallback = await import(`../src/halaman/Analisa/database/migrasi.js?malformed=${Date.now()}`);
+  const fallback = await import(`../src/modul/koleksi/repository/migrasi.js?malformed=${Date.now()}`);
   assert.equal(fallback.simpanFallbackKeStorage(), false);
   assert.equal(fallback.hapusFallbackKoleksi("chessCom:alice"), false);
   assert.equal(globalThis.localStorage.getItem(`${prefix}snapshot-v2`), rusak);
@@ -77,7 +77,7 @@ test("unreadable existing fallback data is never overwritten", async (t) => {
   const rusak = storageMemori([[`${prefix}snapshot-v2`, "{broken"]]);
   globalThis.localStorage = rusak;
   t.after(() => { globalThis.localStorage = asli; });
-  const fallback = await import(`../src/halaman/Analisa/database/migrasi.js?corrupt=${Date.now()}`);
+  const fallback = await import(`../src/modul/koleksi/repository/migrasi.js?corrupt=${Date.now()}`);
   fallback.memoriPartai.set("new", { id: "new" });
   assert.equal(fallback.simpanFallbackKeStorage(), false);
   assert.equal(rusak.getItem(`${prefix}snapshot-v2`), "{broken");

@@ -272,7 +272,7 @@ test("application consumers use the public facade, never legacy or private sessi
     "src/halaman/Analisa/Analisa.jsx -> src/modul/sesi/analisaProvider.js",
     "src/halaman/Analisa/Analisa.jsx -> src/modul/sesi/index.js",
     "src/halaman/Akun/komponen/FormulirAkun.jsx -> src/modul/sesi/preferensi.js",
-    "src/halaman/Analisa/akun/daftarAkun.js -> src/modul/sesi/preferensi.js",
+    "src/modul/koleksi/daftarAkun.js -> src/modul/sesi/preferensi.js",
     "src/halaman/Analisa/komponen/areaKerja.jsx -> src/modul/sesi/analisa.js",
     "src/halaman/Analisa/komponen/areaKerja.jsx -> src/modul/sesi/galat.js",
     "src/halaman/Analisa/komponen/areaKerja.jsx -> src/modul/sesi/impor.js",

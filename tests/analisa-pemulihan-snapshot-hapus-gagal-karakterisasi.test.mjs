@@ -65,7 +65,7 @@ test("failed cleanup retains marker and blocks every mutation, including supplie
   assert.equal(storage.getItem(snapshotKey), raw);
   assert.equal(basis.bacaRevisiBasis(), revisi);
   assert.ok(await bacaMentah(db, "partai", "snapshot-tertunda"));
-  const baru = await import("../src/halaman/Analisa/database/migrasi.js?instance-penanda");
+  const baru = await import("../src/modul/koleksi/repository/migrasi.js?instance-penanda");
   assert.ok(await baru.bukaDB());
   assert.equal(baru.statusPemulihan(), "tertunda");
   storage.removeItem = asli;
@@ -244,7 +244,7 @@ test("an IndexedDB open failure without a pending marker is a separate status", 
   const asli = window.indexedDB;
   window.indexedDB = { open() { throw new DOMException("blocked", "SecurityError"); } };
   t.after(() => { window.indexedDB = asli; });
-  const baru = await import("../src/halaman/Analisa/database/migrasi.js?buka-gagal-terpisah");
+  const baru = await import("../src/modul/koleksi/repository/migrasi.js?buka-gagal-terpisah");
   assert.equal(await baru.bukaDB(), null);
   assert.equal(baru.indexedDBGagalDibuka(), true);
   assert.equal(baru.statusPemulihan(), "siap");

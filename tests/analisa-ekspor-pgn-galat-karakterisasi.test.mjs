@@ -102,7 +102,7 @@ function kompilasiDatabase(dependencies) {
   const modul = { exports: {} };
   runInThisContext(`(function(require, module, exports) {\n${compiled}\n})`)((id) => {
     if (["react", "react/jsx-runtime", "lucide-react"].includes(id)) return require(id);
-    if (id === "../Analisa/database/StatusPemulihan.jsx") return { default: () => null };
+    if (id === "../../components/koleksi/index.js") return { StatusPemulihan: () => null };
     if (id in dependencies) return dependencies[id];
     throw new Error(`Unexpected dependency: ${id}`);
   }, modul, modul.exports);
@@ -119,14 +119,14 @@ test("Database reports export read failure, retains empty dialog for empty resul
     "../../components/ui/alert.jsx": { Alert: ({ children, variasi }) => React.createElement("div", { "data-uji": "notif", variasi }, children), Alertjudul: ({ children }) => React.createElement("span", null, children) },
     "../../components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
     "../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k, bahasa: "id" }) },
-    "../Analisa/basisData.js": {
+    "../../modul/koleksi/database.js": {
       bacaRevisiBasis: basis.bacaRevisiBasis, langgananRevisi: () => () => {},
       ambilSemuaKoleksi: async () => [koleksi], hitungStatistikBasisData: async () => ({ totalPartai: 1 }),
       hitungStatistikKoleksiRingan: async () => ({ jumlah: 1 }),
       ambilDaftarPartai: async () => ({ partai: [], total: 0 }),
       pastikanKoleksi: async () => koleksi, eksporPgnKoleksi: basis.eksporPgnKoleksi, ambilPartai: basis.ambilPartai,
     },
-    "../Analisa/akun/daftarAkun.js": { cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [] }) },
+    "../../modul/koleksi/index.js": { cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [] }) },
     "./komponen/formatDatabase.js": { BARIS_PER_HALAMAN: 20 },
     "./komponen/toolbarTabel.jsx": { default: komponenKosong },
     "./komponen/kolomKoleksi.jsx": { default: (props) => React.createElement("div", { "data-uji": "kolom", ...props }) },

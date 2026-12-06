@@ -21,7 +21,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "../../../components/ui/alert-dialog.jsx";
 import { useKartuPemain } from "@/modul/profil/index.js";
-import { ambilDaftarPartai, bacaRevisiBasis } from "../../Analisa/basisData.js";
+import { ambilDaftarPartai, bacaRevisiBasis } from "../../../modul/koleksi/database.js";
 import { Profile, Trash } from "../../../components/svg/index.js";
 
 const BIRU = "#4a9dd9";

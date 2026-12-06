@@ -27,7 +27,7 @@ import {
   PRESET_RENTANG,
   rentangPreset,
   susunGridBulan,
-} from "../../Analisa/akun/rentangTanggal.js";
+} from "../logika/rentangTanggal.js";
 
 const BARIS_GRID = 6;
 const KOLOM_GRID = 7;

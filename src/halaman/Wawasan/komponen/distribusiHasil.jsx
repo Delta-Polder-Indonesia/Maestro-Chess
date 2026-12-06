@@ -1,5 +1,5 @@
 /** Distribusi hasil (menang/seri/kalah) keseluruhan dan per warna bidak. */
-import { BarHasil } from "../../Analisa/akun/DaftarPembukaanAkun.jsx";
+import { BarHasil } from "./DaftarPembukaanAkun.jsx";
 
 function DistribusiHasil({ umum, putih, hitam, t }) {
   const baris = [

@@ -12,7 +12,7 @@ const pgnPutih = '[White "Lama"]\n[Black "Lawan"]\n\n1. e4 e5 *';
 const pgnHitam = '[White "Lawan"]\n[Black "Lama"]\n\n1. d4 d5 *';
 const akun = { platform: "chessCom", username: "Synthetic" };
 const koleksi = "chessCom:synthetic";
-const muatUlang = (nama) => import(`../src/halaman/Analisa/database/migrasi.js?gabung=${nama}`);
+const muatUlang = (nama) => import(`../src/modul/koleksi/repository/migrasi.js?gabung=${nama}`);
 
 test("failed fallback merge rolls back and retries without a later unrelated write persisting it", async (t) => {
   const disimpan = await basis.simpanBanyakPartai([
