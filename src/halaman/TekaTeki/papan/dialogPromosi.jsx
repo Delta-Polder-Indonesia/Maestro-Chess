@@ -1,10 +1,10 @@
+import { PieceSVG } from "../../../components/svg/index.js";
 /**
  * Dialog promosi teka-teki — pemain wajib memilih bidak (menteri/benteng/gajah/
  * kuda) saat pion mencapai baris akhir, pola ChessClub PromotionDialog. Escape
  * atau klik latar membatalkan. Pilihan diteruskan sebagai tipe chess.js (q/r/b/n).
  */
 import { useEffect, useRef } from "react";
-import PieceSVG from "../../Analisa/komponen/svg/piece.jsx";
 import { useI18n } from "../../../lib/i18n.jsx";
 
 const PILIHAN = ["q", "r", "b", "n"];

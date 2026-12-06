@@ -9,8 +9,8 @@ import { useI18n } from "../../../lib/i18n.jsx";
 import { ambilDaftarPartai, bacaRevisiBasis } from "../basisData.js";
 import { ringkasanOverview, riwayatRating, rekapPembukaan } from "./statsAkun.js";
 import DaftarPembukaanAkun from "./DaftarPembukaanAkun.jsx";
-import Database from "../komponen/svg/database.jsx";
-import DualRingSpinner from "../komponen/loading/DualRingSpinner.jsx";
+import { Database } from "../../../components/svg/index.js";
+import { DualRingSpinner } from "../../../components/ui/index.js";
 
 const BIRU = "#4a9dd9";
 

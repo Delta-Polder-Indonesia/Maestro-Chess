@@ -1,12 +1,12 @@
 /* Port dari Brilliant-Chess (MIT, © 2025 Delo) — jangan sunting massal tanpa cek README. */
 import { useEffect, useRef, useState } from "react";
-import Lens from "../../svg/lens.jsx";
+import { Lens } from "./ikon/index.js";
 import LoadingBar from "./loadingBar.jsx";
-import DualRingSpinner from "../../loading/DualRingSpinner.jsx";
+import { DualRingSpinner } from "../../../../../components/ui/index.js";
 import { useImport } from "../../../../../modul/sesi/impor.js";
 import { useMesin } from "../../../../../modul/sesi/mesin.js";
 import { useI18n } from "../../../../../lib/i18n.jsx";
-import { persenProgres } from "./persenProgres.js";
+import { persenProgres } from "./util/index.js";
 
 function Loading(props) {
   const { t } = useI18n();

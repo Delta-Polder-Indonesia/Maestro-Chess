@@ -1,3 +1,5 @@
+import { PIECES_ORDER } from "../src/halaman/Analisa/komponen/game/data/index.js";
+import { formatAdvantage } from "../src/halaman/Analisa/komponen/game/util/index.js";
 // Karakterisasi preferensi Tier 2 adopsi En Croissant + fondasi "1 pintu":
 // volume suara, kecepatan animasi, tampilan material, notasi langkah, dan
 // katalog pengaturan terpusat. Menguji fungsi murni, provider, render nyata,
@@ -135,20 +137,35 @@ function kompilasi(path, dependencies) {
   factory((id) => {
     if (id === "react" || id === "react/jsx-runtime" || id === "chess.js") return require(id);
     if (id in dependencies) return dependencies[id];
+    if (id === "./index.js" && ("./sakelarPengaturan.jsx" in dependencies || "./barisPengaturan.jsx" in dependencies)) return {
+      SakelarPengaturan: dependencies["./sakelarPengaturan.jsx"]?.default,
+      BarisPengaturan: dependencies["./barisPengaturan.jsx"]?.default,
+      PilihTema: dependencies["./pilihTema.jsx"]?.default,
+      GeserPengaturan: dependencies["./geserPengaturan.jsx"]?.default,
+    };
+    if (id === "../../../components/ui/index.js" && "./pilihRingkas.jsx" in dependencies) return { PilihRingkas: dependencies["./pilihRingkas.jsx"].default };
+    if (id === "../../../components/svg/index.js" && ("../svg/piece.jsx" in dependencies || "../svg/rating.jsx" in dependencies || "../svg/sound-mute.jsx" in dependencies || "../svg/soundMax.jsx" in dependencies)) return { PieceSVG: dependencies["../svg/piece.jsx"]?.default, RatingSVG: dependencies["../svg/rating.jsx"]?.default, SoundMute: dependencies["../svg/sound-mute.jsx"]?.default, SoundMax: dependencies["../svg/soundMax.jsx"]?.default };
+    if (id === "../../../components/chess/index.js" && filename.pathname.endsWith("/bestMoves.jsx") && "../game/board.jsx" in dependencies) return dependencies["../game/board.jsx"];
+    if (filename.pathname.includes("/halaman/Pengaturan/komponen/")) {
+      const lama = {"../../../modul/sesi/preferensi.js": "../../../../modul/sesi/preferensi.js", "../../../lib/i18n.jsx": "../../../../lib/i18n.jsx", "../../Analisa/komponen/pengaturan/pilihRingkas.jsx": "./pilihRingkas.jsx", "../../../components/chess/index.js": "./setBidak.js", "../../Analisa/komponen/svg/piece.jsx": "../svg/piece.jsx", "../../Analisa/komponen/svg/rating.jsx": "../svg/rating.jsx", "../../Analisa/komponen/svg/soundMax.jsx": "../svg/soundMax.jsx", "../../Analisa/komponen/svg/sound-mute.jsx": "../svg/sound-mute.jsx", "../../Analisa/komponen/game/board.jsx": "../game/board.jsx"}[id];
+      if (lama && lama in dependencies) return dependencies[lama];
+    }
     throw new Error(`Unexpected dependency: ${id}`);
   }, result, result.exports);
   return result.exports.default;
 }
 
-const CapturedPieces = kompilasi("../src/halaman/Analisa/komponen/game/capturedPieces.jsx", {
-  "../../../../modul/sesi/preferensi.js": { ...configContext },
-  "../../../../components/chess/ChessPiece.jsx": { ChessPiece: ({ piece }) => React.createElement("span", { "data-piece": piece }) },
+const CapturedPieces = kompilasi("../src/halaman/Analisa/komponen/game/komponen/CapturedPieces.jsx", {
+  "../util/index.js": { formatAdvantage },
+  "../data/index.js": { PIECES_ORDER },
+  "../../../../../modul/sesi/preferensi.js": { ...configContext },
+  "../../../../../components/chess/ChessPiece.jsx": { ChessPiece: ({ piece }) => React.createElement("span", { "data-piece": piece }) },
 });
 
-function renderMaterial(mode, { pieces = ["p", "n"], advantage = 2 } = {}) {
+function renderMaterial(mode, { pieces = ["p", "n"], advantage = 2, white = true } = {}) {
   const value = { pieceSet: ["cburnett", noop], materialDisplay: [mode, noop] };
   let renderer;
-  act(() => { renderer = TestRenderer.create(React.createElement(configContext.ConfigContext.Provider, { value }, React.createElement(CapturedPieces, { white: true, pieces, advantage }))); });
+  act(() => { renderer = TestRenderer.create(React.createElement(configContext.ConfigContext.Provider, { value }, React.createElement(CapturedPieces, { white, pieces, advantage }))); });
   return renderer;
 }
 
@@ -164,6 +181,31 @@ test("material display shows all pieces, difference only, or nothing", () => {
   const tanpa = renderMaterial("none");
   assert.equal(tanpa.toJSON(), null);
   act(() => tanpa.unmount());
+});
+
+test("material selisih mempertahankan tanda untuk kedua warna dan mode", () => {
+  for (const mode of ["all", "diff", "none"]) for (const white of [true, false]) for (const advantage of [-3, 0, 3]) {
+    const view = renderMaterial(mode, { white, advantage, pieces: [] });
+    const value = view.toJSON();
+    if (mode === "none") assert.equal(value, null);
+    else {
+      const spans = view.root.findAllByType("span");
+      const expected = white ? advantage : -advantage;
+      assert.deepEqual(spans.map((n) => n.children.join("")), expected > 0 ? [`+${expected}`] : []);
+    }
+    act(() => view.unmount());
+  }
+});
+
+test("urutan dan pengelompokan bidak tertangkap mempertahankan warna dan jenis tak dikenal", () => {
+  const pieces = ["q", "N", "x", "p", "B", "r", "P", "y", "b", "X"];
+  for (const white of [true, false]) {
+    const view = renderMaterial("all", { white, pieces, advantage: 0 });
+    const actual = view.root.findAll((node) => node.props["data-piece"]).map((node) => node.props["data-piece"]);
+    const expected = ["x", "x", "y", "p", "p", "b", "b", "n", "r", "q"];
+    assert.deepEqual(actual, white ? expected.map((piece) => piece.toUpperCase()) : expected);
+    act(() => view.unmount());
+  }
 });
 
 /* ------------------------- Katalog & persistensi ------------------------- */
@@ -190,13 +232,15 @@ test("Tier 2 controls persist volume, animation speed, material and notation", a
   const preferensi = { ...configContext, boardThemes, bacaTeks: () => null, tulis: (k, v) => tulisan.push([k, v]) };
   const i18n = { useI18n: () => ({ t: (key) => key }) };
   const kosong = () => null;
-  const Baris = kompilasi("../src/halaman/Analisa/komponen/pengaturan/barisPengaturan.jsx", {});
-  const Sakelar = kompilasi("../src/halaman/Analisa/komponen/pengaturan/sakelarPengaturan.jsx", {});
-  const Pilih = kompilasi("../src/halaman/Analisa/komponen/pengaturan/pilihRingkas.jsx", {});
-  const Geser = kompilasi("../src/halaman/Analisa/komponen/pengaturan/geserPengaturan.jsx", {});
+  const Baris = kompilasi("../src/halaman/Pengaturan/komponen/barisPengaturan.jsx", {});
+  const Sakelar = kompilasi("../src/halaman/Pengaturan/komponen/sakelarPengaturan.jsx", {});
+  const Pilih = kompilasi("../src/components/ui/pilihRingkas.jsx", {});
+  const Geser = kompilasi("../src/halaman/Pengaturan/komponen/geserPengaturan.jsx", {});
   const umum = { "../../../../modul/sesi/preferensi.js": preferensi, "../../../../lib/i18n.jsx": i18n, "./barisPengaturan.jsx": { default: Baris } };
-  const Moves = kompilasi("../src/halaman/Analisa/komponen/pengaturan/moves.jsx", { ...umum, "./sakelarPengaturan.jsx": { default: Sakelar }, "./pilihRingkas.jsx": { default: Pilih }, "./geserPengaturan.jsx": { default: Geser }, "../svg/piece.jsx": { default: kosong }, "../svg/soundMax.jsx": { default: kosong }, "../svg/sound-mute.jsx": { default: kosong } });
-  const BestMoves = kompilasi("../src/halaman/Analisa/komponen/pengaturan/bestMoves.jsx", { ...umum, "./sakelarPengaturan.jsx": { default: Sakelar }, "./pilihRingkas.jsx": { default: Pilih }, "../svg/piece.jsx": { default: kosong }, "../game/board.jsx": { Arrow: kosong } });
+  const SoundMute = buatPemuatJsx()("src/components/svg/ikon/sound-mute.jsx").default;
+  const SoundMax = buatPemuatJsx()("src/components/svg/ikon/soundMax.jsx").default;
+  const Moves = kompilasi("../src/halaman/Pengaturan/komponen/moves.jsx", { ...umum, "./sakelarPengaturan.jsx": { default: Sakelar }, "./pilihRingkas.jsx": { default: Pilih }, "./geserPengaturan.jsx": { default: Geser }, "../svg/piece.jsx": { default: kosong }, "../svg/soundMax.jsx": { default: SoundMax }, "../svg/sound-mute.jsx": { default: SoundMute } });
+  const BestMoves = kompilasi("../src/halaman/Pengaturan/komponen/bestMoves.jsx", { ...umum, "./sakelarPengaturan.jsx": { default: Sakelar }, "./pilihRingkas.jsx": { default: Pilih }, "../svg/piece.jsx": { default: kosong }, "../game/board.jsx": { Arrow: kosong } });
   function Harness() {
     const value = {
       boardTheme: React.useState(0), pieceSet: React.useState("cburnett"), usedRatings: React.useState(configContext.defaultUsedRatings),
@@ -209,6 +253,19 @@ test("Tier 2 controls persist volume, animation speed, material and notation", a
   }
   let renderer;
   await act(async () => { renderer = TestRenderer.create(React.createElement(Harness)); });
+  const ikonMute = () => renderer.root.findByType(SoundMute).findByType("svg");
+  const ikonMax = () => renderer.root.findByType(SoundMax).findByType("svg");
+  assert.equal(ikonMute().props.style.display, "none");
+  assert.equal(ikonMax().props.style.display, "");
+  assert.equal(ikonMute().props.width, 35);
+  assert.equal(ikonMax().props.width, 35);
+  const sakelarSuara = renderer.root.findByProps({ role: "switch", "aria-label": "analisa.pengaturan.suara" });
+  await act(async () => { sakelarSuara.props.onClick(); });
+  assert.equal(ikonMute().props.style.display, "");
+  assert.equal(ikonMax().props.style.display, "none");
+  await act(async () => { sakelarSuara.props.onClick(); });
+  assert.equal(ikonMute().props.style.display, "none");
+  assert.equal(ikonMax().props.style.display, "");
   // Kontrol angka volume (NumberField) menulis angka 0..100.
   const slider = renderer.root.findByProps({ type: "number", "aria-label": "analisa.pengaturan.volume" });
   await act(async () => { slider.props.onChange({ target: { value: "40" } }); });

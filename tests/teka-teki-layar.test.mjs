@@ -18,12 +18,13 @@ import * as modeTekaTeki from "../src/halaman/TekaTeki/logika/modeTekaTeki.js";
 import buatJejak from "../src/halaman/TekaTeki/logika/jejakLangkah.js";
 import * as tandaBantu from "../src/halaman/TekaTeki/logika/tandaBantu.js";
 import * as animasiBidak from "../src/halaman/TekaTeki/papan/animasiBidak.js";
+import * as setBidakBersama from "../src/components/chess/setBidak.js";
 import * as geometriPapan from "../src/halaman/TekaTeki/papan/geometriPapan.js";
 import { tekaTeki as kamusId } from "../src/lib/terjemahan/id/tekaTeki.js";
 import { tekaTeki as kamusEn } from "../src/lib/terjemahan/en/tekaTeki.js";
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 
-const svgPusat = buatPemuatJsx()("src/components/svg/index.js");
+const svgPusat = buatPemuatJsx({ "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children } })("src/components/svg/index.js");
 
 const require = createRequire(import.meta.url);
 const { act } = TestRenderer;
@@ -537,8 +538,9 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
     "../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
     // Layar membandingkan status soal dengan konstanta modul, bukan string lepas.
     "../../modul/tekaTeki/index.js": modulTekaTeki,
-    "../Analisa/komponen/nav/PanelLayar.jsx": { default: (p) => React.createElement("div", null, p.children) },
+    "../../components/ui/index.js": { PanelLayar: (p) => React.createElement("div", null, p.children) },
     "./logika/useSesiTekaTeki.js": { default: hook },
+    "./logika/suaraOtomatis.js": { bunyikanLangkahOtomatis: () => {}, bunyikanLangkahPemain: () => {} },
     "./logika/usePreferensiTekaTeki.js": {
       default: () => ({
         ratingMin: 1000, ratingMax: 1500, tema: "", progresif: false,
@@ -618,8 +620,8 @@ function documentPapanPalsu() {
 function pasangPapanInteraktif(tes, { fen = new Chess().fen(), ...props } = {}) {
   const panggilan = { panah: [], petak: [], hapus: 0, selesaiSeret: [], batal: 0 };
   const Komponen = kompilasi("../src/halaman/TekaTeki/papan/papanInteraktif.jsx", {
-    "../../Analisa/komponen/svg/piece.jsx": { default: () => React.createElement("span") },
-    "../../Analisa/komponen/pengaturan/setBidak.js": { urlBidak: () => "" },
+    "../../../components/svg/index.js": { ...svgPusat, PieceSVG: () => React.createElement("span") },
+    "../../../components/chess/index.js": { urlBidak: () => "" },
     "../../../modul/sesi/preferensi.js": { boardThemes: [{ white: "#ebecd0", black: "#779556" }] },
     "./animasiBidak.js": animasiBidak,
     "../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
@@ -1441,7 +1443,7 @@ function pasangPengaturanLayar(tes, prefsOverride = {}, temaTersedia = []) {
   const Rentang = (props) => React.createElement("div", { "data-rentang": true, "data-disabled": props.disabled || false });
   const Komponen = kompilasi("../src/halaman/TekaTeki/komponen/pengaturanTekaTeki.jsx", {
     "../../../modul/tekaTeki/index.js": modulTekaTeki,
-    "../../Analisa/komponen/pengaturan/pilihRingkas.jsx": { default: Pilih },
+    "../../../components/ui/index.js": { PilihRingkas: Pilih },
     "./sakelarRingkas.jsx": { default: Sakelar },
     "./rentangRating.jsx": { default: Rentang },
     "../logika/usePreferensiTekaTeki.js": { RATING_BAWAH: 600, RATING_ATAS: 2800 },
@@ -1477,7 +1479,7 @@ function pasangDialogPromosi(tes, { onPilih, onBatal } = {}) {
   const asli = globalThis.document;
   globalThis.document = lingkungan;
   const Komponen = kompilasi("../src/halaman/TekaTeki/papan/dialogPromosi.jsx", {
-    "../../Analisa/komponen/svg/piece.jsx": { default: () => React.createElement("span") },
+    "../../../components/svg/index.js": { ...svgPusat, PieceSVG: () => React.createElement("span") },
     "../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
   }).default;
   let renderer;
@@ -1822,8 +1824,9 @@ test("marks helper toggles square marks by color and arrows by pair", () => {
   assert.equal(t.panah.length, 0, "pasangan sama → hapus panah");
 });
 
-function pasangPapan(tes, { fen, terkunci = false } = {}) {
+function pasangPapan(tes, { fen, terkunci = false, suaraAktif = true } = {}) {
   const panggilan = [];
+  const suara = [];
   const ConfigContext = React.createContext(null);
   let papanProps = null;
   const PapanStub = (props) => { papanProps = props; return React.createElement("div", { "data-papan": true }); };
@@ -1836,7 +1839,7 @@ function pasangPapan(tes, { fen, terkunci = false } = {}) {
     "chess.js": require("chess.js"),
     "../../../modul/sesi/preferensi.js": { ConfigContext },
     "../../../lib/suara.js": {
-      mainkanSuara: () => {},
+      mainkanSuara: (nama) => suara.push(nama),
       suaraLangkah: () => "move-self",
       SUARA: { ilegal: "illegal" },
     },
@@ -1845,7 +1848,7 @@ function pasangPapan(tes, { fen, terkunci = false } = {}) {
     "./dialogPromosi.jsx": { default: DialogStub },
     "../logika/tandaBantu.js": tandaBantu,
   }).default;
-  const nilai = { boardTheme: [0], pieceSet: ["cburnett"], coordinates: ["edge"] };
+  const nilai = { boardTheme: [0], pieceSet: ["cburnett"], coordinates: ["edge"], boardSounds: [suaraAktif] };
   let renderer;
   act(() => {
     renderer = TestRenderer.create(React.createElement(ConfigContext.Provider, { value: nilai },
@@ -1862,6 +1865,7 @@ function pasangPapan(tes, { fen, terkunci = false } = {}) {
   return {
     renderer,
     panggilan,
+    suara,
     props: () => papanProps,
     // Soal berganti / solusi diputar / riwayat ditinjau: FEN papan berubah.
     gantiFen(fenBaru, kunciBaru) { act(() => renderer.update(pasang(fenBaru, kunciBaru))); },
@@ -2045,11 +2049,11 @@ test("puzzle enters only via the Papan card; its settings live in-screen, not in
   assert.ok(daftarMode.includes('kunci: "review"'), "mode review terdaftar di daftar mode");
   assert.ok(daftarMode.includes("segera: false"), "ada mode yang sudah hidup, bukan semua segera hadir");
   // Katalog & layar Pengaturan umum TIDAK memuat teka-teki (pengaturan personal fitur).
-  const katalog = baca("../src/halaman/Analisa/komponen/pengaturan/katalogPengaturan.js");
+  const katalog = baca("../src/halaman/Pengaturan/komponen/katalogPengaturan.js");
   assert.ok(!katalog.includes('id: "teka-teki"'), "katalog tanpa tab teka-teki");
   assert.ok(!katalog.includes('id: "tekaTeki"'), "katalog tanpa grup tekaTeki");
   assert.ok(!katalog.includes("puzzleRentangRating"), "katalog tanpa baris puzzle");
-  const layar = baca("../src/halaman/Analisa/komponen/nav/layarPengaturan.jsx");
+  const layar = baca("../src/halaman/Pengaturan/Pengaturan.jsx");
   assert.ok(!layar.includes("TekaTekiPengaturan"), "layar Pengaturan umum tanpa renderer teka-teki");
   // Preferensi TIDAK di config bersama; ia milik fitur.
   const provider = baca("../src/modul/sesi/ConfigContextProvider.jsx");
@@ -2100,7 +2104,7 @@ test("the feature keeps its own shelf: entry, components, logic, and a README", 
   assert.ok(interaktif.includes("setPointerCapture"), "pointer capture pada akar papan");
   assert.ok(interaktif.includes("jarak > 5"), "slop 5px membedakan klik dari seret");
   assert.ok(interaktif.includes("batalkanSeretInternal"), "klik kanan membatalkan seret");
-  assert.ok(interaktif.includes('import PieceSVG from "../../Analisa/komponen/svg/piece.jsx"'), "bidak memakai ulang PieceSVG Maestro");
+  assert.ok(interaktif.includes('import { PieceSVG } from "../../../components/svg/index.js"'), "bidak memakai ulang PieceSVG Maestro");
   assert.ok(interaktif.includes("./animasiBidak.js"), "luncuran memakai ulang animasiBidak Maestro");
   // Aturan main tetap di modul bersama, bukan ditulis ulang di hook.
   const hook = baca("../src/halaman/TekaTeki/logika/useSesiTekaTeki.js");
@@ -2233,7 +2237,7 @@ function domAnimasi({ bacaFen, bacaOrientasi, log, aktif, puncak }) {
     addEventListener() {}, removeEventListener() {},
     elementFromPoint: () => null,
     createElement() {
-      const el = { style: {}, setAttribute() {}, appendChild() {}, remove() {} };
+      const el = { style: {}, children: [], setAttribute() {}, appendChild(child) { this.children.push(child); }, remove() {} };
       return el;
     },
   };
@@ -2260,8 +2264,8 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
 
   const ConfigContext = React.createContext(null);
   const PapanAsli = kompilasi("../src/halaman/TekaTeki/papan/papanInteraktif.jsx", {
-    "../../Analisa/komponen/svg/piece.jsx": { default: () => React.createElement("span") },
-    "../../Analisa/komponen/pengaturan/setBidak.js": { urlBidak: (set, kode) => `/bidak/${set}/${kode}.svg` },
+    "../../../components/svg/index.js": { ...svgPusat, PieceSVG: () => React.createElement("span") },
+    "../../../components/chess/index.js": setBidakBersama,
     "../../../modul/sesi/preferensi.js": { boardThemes: [{ white: "#ebecd0", black: "#779556" }] },
     "./animasiBidak.js": animasiBidak,
     "../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
@@ -2370,8 +2374,9 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
     "../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
     // Layar membandingkan status soal dengan konstanta modul, bukan string lepas.
     "../../modul/tekaTeki/index.js": modulTekaTeki,
-    "../Analisa/komponen/nav/PanelLayar.jsx": { default: (p) => React.createElement("div", null, p.children) },
+    "../../components/ui/index.js": { PanelLayar: (p) => React.createElement("div", null, p.children) },
     "./logika/useSesiTekaTeki.js": { default: hook },
+    "./logika/suaraOtomatis.js": { bunyikanLangkahOtomatis: () => {}, bunyikanLangkahPemain: () => {} },
     "./logika/usePreferensiTekaTeki.js": {
       default: () => ({
         ratingMin: 600, ratingMax: 1500, tema: "", progresif: false,
@@ -2615,6 +2620,7 @@ test("animasi 4: langkah menangkap meluncurkan satu bidak dan hantu bidak tertan
   assert.equal(baru[0].petak, "e1");
   assert.equal(baru[0].kode, "r");
   assert.equal(layar.ghost("e1"), 1, "bidak tertangkap ditahan sebentar sebagai hantu");
+  assert.equal(layar.dom.anakGhost.get("e1")[0].children[0].src, "/bidak/cburnett/wQ.svg");
   await layar.selesaiAnimasi();
   await layar.tick(1000);
   await layar.tutup();
@@ -3008,4 +3014,73 @@ test("pewaktu 200 ms tidak dipasang di mode yang tidak menampilkan waktu", async
     assert.equal(interval.size, 0, `tidak ada detak pewaktu di ${kunci}`);
     sesi.unmount();
   }
+});
+
+test("balasan dan setiap langkah solusi mengirim satu peristiwa suara otomatis", async (tes) => {
+  const events = [];
+  const sesi = pasangHook(tes, { daftar: [SOAL_PANJANG], lompatCepat: false, ratingMin: 600,
+    onLangkahOtomatis: (...args) => events.push(args) });
+  await sesi.mount();
+  const sebelum = sesi.keluaran.current.fen;
+  await sesi.jalankan((s) => s.mainkan(SOAL_PANJANG.langkah[0]));
+  assert.equal(events.length, 1);
+  assert.equal(events[0][0], modulTekaTeki.terapkanLangkah(sebelum, SOAL_PANJANG.langkah[0]));
+  assert.deepEqual(events[0][1], SOAL_PANJANG.langkah[1]);
+  assert.equal(events[0][2], true);
+  events.length = 0;
+  await sesi.jalankan((s) => s.lihatSolusi());
+  assert.equal(events.length, SOAL_PANJANG.langkah.length);
+  assert.deepEqual(events.map((event) => event[1]), SOAL_PANJANG.langkah);
+  assert.deepEqual(events.map((event) => event[2]), [false, true, false]);
+  sesi.unmount();
+});
+
+
+test("papan: ilegal via seret atau klik berbunyi sekali; pindah pilihan dan mute tetap aman", (tes) => {
+  const papan = pasangPapan(tes, { fen: new Chess().fen() });
+  act(() => papan.props().onSelesaiSeret("e2", "e5", false));
+  assert.deepEqual(papan.suara, ["illegal"]);
+  act(() => papan.props().onKlik("e2"));
+  act(() => papan.props().onKlik("e5"));
+  assert.deepEqual(papan.suara, ["illegal", "illegal"]);
+  act(() => papan.props().onKlik("e2"));
+  act(() => papan.props().onKlik("d2"));
+  assert.equal(papan.props().terpilih, "d2");
+  assert.equal(papan.suara.length, 2, "ganti pilihan bukan kesalahan");
+  act(() => papan.props().onKlik("d4"));
+  assert.equal(papan.suara.length, 2, "langkah legal dinilai sesi, bukan dibunyikan dua kali");
+  const bisu = pasangPapan(tes, { fen: new Chess().fen(), suaraAktif: false });
+  act(() => bisu.props().onSelesaiSeret("e2", "e5", false));
+  act(() => bisu.props().onKlik("e2"));
+  act(() => bisu.props().onKlik("e5"));
+  assert.deepEqual(bisu.suara, []);
+});
+
+test("sesi: langkah sah tapi salah dinilai sebelum audio, kemudian langkah benar dinilai sekali", async (tes) => {
+  const events = [];
+  const sesi = pasangHook(tes, { lompatCepat: false, onLangkahPemain: (...args) => events.push(args) });
+  await sesi.mount();
+  const fen = sesi.keluaran.current.fen;
+  await sesi.jalankan((s) => s.mainkan({ from: "g2", to: "g3" }));
+  assert.deepEqual(events, [[fen, { from: "g2", to: "g3" }, false]]);
+  await sesi.jalankan((s) => s.mainkan({ from: "e1", to: "e8" }));
+  assert.deepEqual(events[1], [fen, { from: "e1", to: "e8" }, true]);
+  assert.equal(events.length, 2);
+  sesi.unmount();
+});
+
+test("langkah skak yang salah terhadap solusi dikirim sebagai kesalahan, bukan skak benar", async (tes) => {
+  const events = [];
+  const soal = { ...SOAL_PANJANG, langkah: [{ from: "d8", to: "d2" }] };
+  const sesi = pasangHook(tes, { daftar: [soal], lompatCepat: false, ratingMin: 600,
+    onLangkahPemain: (...args) => events.push(args) });
+  await sesi.mount();
+  const fen = sesi.keluaran.current.fen;
+  const catur = new Chess(fen);
+  const langkah = { from: "d8", to: "d1" };
+  catur.move(langkah);
+  assert.equal(catur.isCheck(), true);
+  await sesi.jalankan((s) => s.mainkan(langkah));
+  assert.deepEqual(events, [[fen, langkah, false]]);
+  sesi.unmount();
 });

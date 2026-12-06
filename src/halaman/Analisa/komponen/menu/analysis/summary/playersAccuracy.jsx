@@ -1,5 +1,5 @@
 /* Port dari Brilliant-Chess (MIT, © 2025 Delo) — jangan sunting massal tanpa cek README. */
-import Profile from "../../../svg/profile.jsx";
+import { Profile } from "../../../../../../components/svg/index.js";
 import { useEffect } from "react";
 import { useI18n } from "../../../../../../lib/i18n.jsx";
 import { useKartuPemain } from "@/modul/profil/index.js";

@@ -12,6 +12,7 @@ import { runInThisContext } from "node:vm";
 import React from "react";
 import TestRenderer from "react-test-renderer";
 import ts from "typescript";
+import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 
 const require = createRequire(import.meta.url);
 const { act } = TestRenderer;
@@ -33,7 +34,7 @@ function kompilasi(path, dependencies) {
   return result.exports;
 }
 
-const Geser = kompilasi("../src/halaman/Analisa/komponen/pengaturan/geserPengaturan.jsx", {}).default;
+const Geser = kompilasi("../src/halaman/Pengaturan/komponen/geserPengaturan.jsx", {}).default;
 
 // Harness stateful: onChange memperbarui nilai prop seperti induk sebenarnya,
 // sehingga operasi beruntun (chevron/keyboard/scrub) terakumulasi realistis.
@@ -52,6 +53,17 @@ async function render(props) {
 }
 const noop = () => {};
 const cegah = () => {};
+
+test("barrel lokal dan adaptor lama mengekspor kontrol angka yang sama", () => {
+  const muat = buatPemuatJsx();
+  const implementasi = muat("src/halaman/Pengaturan/komponen/geserPengaturan.jsx");
+  const barrel = muat("src/halaman/Pengaturan/komponen/index.js");
+  const adaptor = muat("src/halaman/Analisa/komponen/pengaturan/geserPengaturan.jsx");
+  assert.deepEqual(Object.keys(implementasi), ["default"]);
+  assert.deepEqual(Object.keys(adaptor), ["default"]);
+  assert.strictEqual(barrel.GeserPengaturan, implementasi.default);
+  assert.strictEqual(adaptor.default, implementasi.default);
+});
 
 test("renders a native number input with min/max/step, suffix, and two labelled chevron buttons", async () => {
   const renderer = await render({ nilai: 80, onChange: noop, ariaLabel: "Volume suara", satuan: "%", labelNaik: "Naikkan", labelTurun: "Turunkan", hintSeret: "Seret" });
@@ -149,8 +161,8 @@ test("scrub area drag changes the value one step per 2px and clamps, without a s
 });
 
 test("font and volume call sites use the NumberField with translated labels and no tick props", () => {
-  const tampilan = baca("../src/halaman/Analisa/komponen/pengaturan/tampilan.jsx");
-  const moves = baca("../src/halaman/Analisa/komponen/pengaturan/moves.jsx");
+  const tampilan = baca("../src/halaman/Pengaturan/komponen/tampilan.jsx");
+  const moves = baca("../src/halaman/Pengaturan/komponen/moves.jsx");
   assert.ok(/GeserPengaturan nilai=\{fontSize\}[^>]*min=\{50\}[^>]*max=\{200\}[^>]*step=\{10\}/.test(tampilan), "font 50–200 langkah 10");
   assert.ok(/GeserPengaturan nilai=\{volume\}[^>]*ariaLabel=\{labelVolume\}/.test(moves), "volume pakai GeserPengaturan");
   for (const isi of [tampilan, moves]) {
@@ -160,7 +172,7 @@ test("font and volume call sites use the NumberField with translated labels and 
     assert.ok(!/tickMajor|tickMinor/.test(isi), "prop tick slider lama dihapus");
   }
   // Komponen tetap mandiri: hanya react yang diimpor (deps-map pengaturan sederhana).
-  const sumber = baca("../src/halaman/Analisa/komponen/pengaturan/geserPengaturan.jsx");
+  const sumber = baca("../src/halaman/Pengaturan/komponen/geserPengaturan.jsx");
   const impor = [...sumber.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(impor, ["react"], "tanpa lucide/paket lain agar kontrak deps-map tetap");
 });

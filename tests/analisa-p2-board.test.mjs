@@ -1,3 +1,6 @@
+import { HIGHLIGHT_COLORS, PIECES_VALUES } from "../src/halaman/Analisa/komponen/game/data/index.js";
+import { muatCoronation } from "./bantuCoronation.mjs";
+import { adaptSquare, flipBoard, getCastleRookFromSquare, getCastleRookToSquare, getSquareId, isEven } from "../src/halaman/Analisa/komponen/game/util/index.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -25,17 +28,20 @@ const compiled = ts.transpileModule(source, {
   compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 const dependencies = {
+  "./data/index.js": { HIGHLIGHT_COLORS, PIECES_VALUES },
+  "./util/index.js": { adaptSquare, flipBoard, getCastleRookFromSquare, getCastleRookToSquare, getSquareId, isEven },
   "../../mesin/engine.js": { deformatSquare, formatSquare },
   "../suaraPapan.js": { buatSuara: () => ({ play: noop }) },
   "../../../../modul/sesi/preferensi.js": { ...configContext, boardThemes },
   "../svg/piece.jsx": { default: () => React.createElement("span", { "data-piece": true }) },
-  "../svg/rating.jsx": { default: () => null },
-  "../svg/result.jsx": { default: () => null },
-  "../Gambar.jsx": { default: () => null },
+  "../../../../components/chess/index.js": { Arrow: () => null },
+  "../../../../components/svg/index.js": { PieceSVG: () => React.createElement("span", { "data-piece": true }), RatingSVG: () => null, ResultSVG: () => null },
+  "../../../../components/ui/index.js": { Gambar: () => null },
   "../../../../lib/asets.js": { berkasPublik: (path) => path },
   "../../../TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
-  "../../../../lib/suara.js": { aturVolumePengguna: noop, aturKoleksiPengguna: noop },
+  "../../../../lib/suara.js": { aturSuaraAktif: noop, mainkanSuara: noop, suaraLangkah: () => "move-self", aturVolumePengguna: noop, aturKoleksiPengguna: noop },
 };
+dependencies["./komponen/index.js"] = muatCoronation(dependencies);
 const compiledModule = { exports: {} };
 runInThisContext(`(function (require, module, exports) {\n${compiled}\n})`)((id) => {
   if (id in dependencies) return dependencies[id];
@@ -44,7 +50,7 @@ runInThisContext(`(function (require, module, exports) {\n${compiled}\n})`)((id)
 }, compiledModule, compiledModule.exports);
 const Board = compiledModule.exports.default;
 
-function mount(t, { fen = new Chess().fen(), white = true } = {}) {
+function mount(t, { fen = new Chess().fen(), white = true, boardProps = {} } = {}) {
   const oldDocument = globalThis.document;
   const listeners = new Map();
   globalThis.document = {
@@ -55,6 +61,7 @@ function mount(t, { fen = new Chess().fen(), white = true } = {}) {
   t.after(() => { if (oldDocument === undefined) delete globalThis.document; else globalThis.document = oldDocument; });
   const calls = [];
   const focused = [];
+  const animasi = [];
   const settings = {
     usedRatings: [configContext.defaultUsedRatings, noop], highlightByRating: [true, noop],
     showArrows: [true, noop], arrowAfterMove: [true, noop], showLegalMoves: [true, noop],
@@ -68,6 +75,7 @@ function mount(t, { fen = new Chess().fen(), white = true } = {}) {
       fen, white, t: translate, boardSize: 320, forward: true, animation: false, arrows: [],
       drag: drag[0], setDrag: drag[1], setMaterialAdvantage: noop, setPlaying: noop,
       setAnimation: noop, cleanArrows: noop, pushArrow: noop, analyzeMove: (...args) => calls.push(args),
+      ...boardProps,
     }));
   }
   const boardNode = {
@@ -76,6 +84,13 @@ function mount(t, { fen = new Chess().fen(), white = true } = {}) {
   };
   let renderer;
   act(() => { renderer = TestRenderer.create(React.createElement(Harness), { createNodeMock: (node) => {
+    if (node.props["data-dontcleandrag"]) {
+      const el = { style: {}, animate: (frames, options) => {
+        animasi.push({ frames, options, zIndex: el.style.zIndex });
+        return { finished: new Promise(() => {}), cancel: noop };
+      } };
+      return el;
+    }
     if (node.props.role === "group" && node.props["aria-describedby"]) return boardNode;
     if (node.props.role === "group") return { querySelector: () => ({ focus: noop }), contains: () => false };
     return null;
@@ -93,8 +108,80 @@ function mount(t, { fen = new Chess().fen(), white = true } = {}) {
     const event = { pointerType: "touch", button: 0, isPrimary: true, pointerId, clientX: x, clientY: y, currentTarget: element, preventDefault: noop };
     act(() => piece.props.onPointerDown(event));
   };
-  return { renderer, square, key, pointer, emit, calls, focused, get state() { return state; } };
+  return { renderer, square, key, pointer, emit, calls, focused, animasi, get state() { return state; } };
 }
+
+
+test("material papan mempertahankan nilai bidak untuk kedua warna dan orientasi", (t) => {
+  for (const white of [true, false]) {
+    for (const [piece, value] of [["p", 1], ["n", 3], ["b", 3], ["r", 5], ["q", 9]]) {
+      for (const color of ["w", "b"]) {
+        const chess = new Chess("7k/8/8/8/8/8/8/K7 w - - 0 1");
+        chess.put({ type: piece, color }, "d4");
+        const hasil = [];
+        const app = mount(t, { fen: chess.fen(), white, boardProps: { setMaterialAdvantage: (nilai) => hasil.push(nilai) } });
+        assert.deepEqual(hasil, [color === "w" ? value : -value], `${piece} ${color}, white=${white}`);
+        act(() => app.renderer.unmount());
+      }
+    }
+    for (const fen of ["7k/8/8/8/8/8/8/K7 w - - 0 1", new Chess().fen()]) {
+      const hasil = [];
+      const app = mount(t, { fen, white, boardProps: { setMaterialAdvantage: (nilai) => hasil.push(nilai) } });
+      assert.deepEqual(hasil, [0]);
+      act(() => app.renderer.unmount());
+    }
+  }
+});
+
+test("castling rook animation uses the same coordinates forward and backward", (t) => {
+  const move = [formatSquare("e1"), formatSquare("g1")];
+  for (const white of [true, false]) {
+    for (const forward of [true, false]) {
+      const fen = forward ? "4k3/8/8/8/8/8/8/5RK1 b - - 0 1" : "4k3/8/8/8/8/8/8/4K2R w K - 0 1";
+      const app = mount(t, { fen, white, boardProps: { forward, animation: true, castle: forward ? "k" : undefined, nextCastle: forward ? undefined : "k", move: forward ? move : [], nextMove: forward ? [] : move } });
+      const rook = app.animasi.filter((entry) => entry.zIndex === "50");
+      assert.equal(rook.length, 1);
+      const distance = white ? -80 : 80;
+      assert.deepEqual(rook[0].frames, [
+        { transform: `translate(${forward ? -distance : 0}px, 0px)` },
+        { transform: `translate(${forward ? 0 : distance}px, 0px)` },
+      ]);
+      assert.equal(rook[0].options.direction, forward ? "normal" : "reverse");
+      app.key("a8", "ArrowDown");
+      assert.equal(app.animasi.filter((entry) => entry.zIndex === "50").length, 1, "unrelated state updates do not restart the rook animation");
+      act(() => app.renderer.unmount());
+    }
+  }
+});
+
+test("board renders all 64 square identities in both orientations", (t) => {
+  for (const white of [true, false]) {
+    const app = mount(t, { white });
+    const actual = app.renderer.root.findAll((node) => typeof node.props["data-square"] === "string").map((node) => node.props["data-square"]);
+    const expected = [];
+    for (let row = 0; row < 8; row += 1) {
+      for (let col = 0; col < 8; col += 1) {
+        expected.push(`${"abcdefgh"[white ? col : 7 - col]}${white ? 8 - row : row + 1}`);
+      }
+    }
+    assert.deepEqual(actual, expected);
+    act(() => app.renderer.unmount());
+  }
+});
+
+test("board preserves the colors of all 64 squares in both orientations", (t) => {
+  for (const white of [true, false]) {
+    const app = mount(t, { white });
+    for (let row = 0; row < 8; row += 1) {
+      for (let col = 0; col < 8; col += 1) {
+        const id = `${"abcdefgh"[col]}${8 - row}`;
+        const expected = (row + col) % 2 === 0 ? boardThemes[0].white : boardThemes[0].black;
+        assert.equal(app.square(id).props.style.backgroundColor, expected, `${id}, orientasi putih ${white}`);
+      }
+    }
+    act(() => app.renderer.unmount());
+  }
+});
 
 test("board squares expose one keyboard stop, navigate with orientation, and permit legal moves", (t) => {
   const app = mount(t);

@@ -1,222 +1,26 @@
 /* Port dari Brilliant-Chess (MIT, © 2025 Delo) — jangan sunting massal tanpa cek README. */
+import { Coronation } from "./komponen/index.js";
+import { HIGHLIGHT_COLORS, PIECES_VALUES } from "./data/index.js";
 import { deformatSquare, formatSquare } from "../../mesin/engine.js";
+import { adaptSquare, flipBoard, getCastleRookFromSquare, getCastleRookToSquare, getSquareId, isEven } from "./util/index.js";
 import { memo, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { BISHOP, BLACK, Chess, KING, KNIGHT, PAWN, QUEEN, ROOK, WHITE } from "chess.js";
-import { buatSuara } from "../suaraPapan.js";
+import { Chess, KING, PAWN, QUEEN, WHITE } from "chess.js";
 import { ConfigContext, boardThemes } from "../../../../modul/sesi/preferensi.js";
-import PieceSVG from "../svg/piece.jsx";
-import RatingSVG from "../svg/rating.jsx";
-import ResultSVG from "../svg/result.jsx";
-import Image from "../Gambar.jsx";
-import { berkasPublik } from "../../../../lib/asets.js";
+import { Arrow } from "../../../../components/chess/index.js";
+import { RatingSVG, ResultSVG, PieceSVG } from "../../../../components/svg/index.js";
 // Kecepatan luncuran bidak: SATU sumber untuk semua papan (lihat penjelasan
 // panjang di animasiBidak.js). Nilai isepic-chess-ui: 300 ms, kurva `ease`.
 import { GESER_ISEPIC } from "../../../TekaTeki/papan/animasiBidak.js";
-import { aturVolumePengguna, aturKoleksiPengguna } from "../../../../lib/suara.js";
+import { aturVolumePengguna, aturKoleksiPengguna, aturSuaraAktif, mainkanSuara, suaraLangkah } from "../../../../lib/suara.js";
 // Kecepatan animasi bidak (adopsi En Croissant: fast/normal/slow). "normal"
 // memakai durasi isepic-chess-ui semula; sakelar animateMoves tetap menjadi
 // sakelar nyala/mati terpisah sehingga perilaku bawaan tidak berubah.
 const DURASI_KECEPATAN = { fast: 150, normal: GESER_ISEPIC.durasi, slow: 600 };
-const HIGHLIGHT_COLORS = {
-  forced: "",
-  brilliant: "var(--highlightBrilliant)",
-  great: "var(--highlightGreat)",
-  // `critical` sengaja memakai warna `best`: tidak ada kosakata visual baru.
-  critical: "var(--highlightBest)",
-  best: "var(--highlightBest)",
-  excellent: "var(--highlightExcellent)",
-  good: "var(--highlightGood)",
-  book: "var(--highlightBook)",
-  inaccuracy: "var(--highlightInaccuracy)",
-  mistake: "var(--highlightMistake)",
-  miss: "var(--highlightMiss)",
-  blunder: "var(--highlightBlunder)"
-};
-const PIECES_VALUES = {
-  p: 1,
-  n: 3,
-  b: 3,
-  r: 5,
-  q: 9,
-  k: 0
-};
 /* Array kosong STABIL untuk `castleRookMove` ketika langkah bukan rokade —
    dependensi efek animasi harus identik antar-render agar luncuran tidak
    di-restart oleh render yang tidak berkaitan. */
 const KOSONG_TANPA_GESER = Object.freeze([]);
-/* Bunyi papan memakai Web Audio dan MP3 Lichess (lihat ../suaraPapan.js). */
-const moveSelfSound = buatSuara("move-self");
-const moveOpponentSound = buatSuara("move-opponent");
-const moveCheckSound = buatSuara("move-check");
-const gameEndSound = buatSuara("game-end");
-const captureSound = buatSuara("capture");
-const castleSound = buatSuara("castle");
 
-function isEven(num) {
-  return num % 2 === 0;
-}
-function getSquareId(column, row) {
-  const columnId = String.fromCharCode(97 + column);
-  const rowId = 8 - row;
-  return columnId + rowId;
-}
-function adaptSquare(square2) {
-  return { col: square2.col, row: 7 - square2.row };
-}
-function getCastleRookFromSquare(castle, whiteMoving) {
-  if (!castle) return;
-  return { col: castle === "k" ? 7 : 0, row: whiteMoving ? 7 : 0 };
-}
-function getCastleRookToSquare(castle, whiteMoving) {
-  if (!castle) return;
-  return { col: castle === "k" ? 5 : 3, row: whiteMoving ? 7 : 0 };
-}
-function flipBoard(board) {
-  for (const row of board) {
-    row.reverse();
-  }
-  board.reverse();
-}
-function isKnightMove(from, to) {
-  return Math.abs(from.col - to.col) === 2 && Math.abs(from.row - to.row) === 1 || Math.abs(from.col - to.col) === 1 && Math.abs(from.row - to.row) === 2;
-}
-function Arrow(props) {
-  const { move, squareSize, white } = props;
-  if (!move[1]) {
-    const elementPosition = {
-      x: squareSize * move[0].col + "px",
-      y: squareSize * move[0].row + "px"
-    };
-    let rounded = "";
-    if (move[0].row === 0 && move[0].col === 0) rounded = white ? "rounded-tl-borderRoundness" : "rounded-br-borderRoundness";
-    if (move[0].row === 7 && move[0].col === 0) rounded = white ? "rounded-bl-borderRoundness" : "rounded-tr-borderRoundness";
-    if (move[0].row === 0 && move[0].col === 7) rounded = white ? "rounded-tr-borderRoundness" : "rounded-bl-borderRoundness";
-    if (move[0].row === 7 && move[0].col === 7) rounded = white ? "rounded-br-borderRoundness" : "rounded-tl-borderRoundness";
-    const size = squareSize + "px";
-    return <div style={{ top: white ? elementPosition.y : "", bottom: !white ? elementPosition.y : "", left: white ? elementPosition.x : "", right: !white ? elementPosition.x : "", width: size, height: size }} className={`absolute opacity-80 z-[10] ${props.class} ${rounded}`} />;
-  }
-  const [from, to] = move;
-  if (isKnightMove(from, to)) {
-    const getTransform = () => {
-      const longY = Math.abs(from.row - to.row) > Math.abs(from.col - to.col);
-      const toDown = white ? from.row < to.row : from.row > to.row;
-      const toLeft = white ? from.col < to.col : from.col > to.col;
-      let rotation = 0;
-      let scaleX = 1;
-      let scaleY = 1;
-      if (longY) {
-        if (toDown) {
-          rotation = 270;
-          if (toLeft) scaleY = -1;
-        } else {
-          rotation = 90;
-          if (!toLeft) scaleY = -1;
-        }
-      } else {
-        if (toDown) {
-          rotation = 180;
-          if (!toLeft) scaleX = -1;
-        } else {
-          if (toLeft) scaleX = -1;
-        }
-      }
-      return `rotate(${rotation}deg) scaleX(${scaleX}) scaleY(${scaleY})`;
-    };
-    const fromElementPosition2 = {
-      x: squareSize * (white ? from.col : 7 - from.col),
-      y: squareSize * (white ? from.row : 7 - from.row)
-    };
-    const toElementPosition2 = {
-      x: squareSize * (white ? to.col : 7 - to.col),
-      y: squareSize * (white ? to.row : 7 - to.row)
-    };
-    const distance2 = {
-      x: Math.abs(fromElementPosition2.x - toElementPosition2.x),
-      y: Math.abs(fromElementPosition2.y - toElementPosition2.y)
-    };
-    const longLineLength = Math.abs(Math.max(distance2.x, distance2.y));
-    const shortLineLength = Math.abs(Math.min(distance2.x, distance2.y));
-    const lineWidth2 = squareSize / 2 * (3 / 7);
-    const arrowHeadHeight2 = lineWidth2 * 1.6;
-    const arrowHeadWidth = squareSize / 2;
-    const height2 = shortLineLength + lineWidth2 / 2;
-    const width2 = longLineLength + squareSize / 4 - arrowHeadHeight2;
-    const longLineCenter = height2 - lineWidth2 / 2;
-    const shortLineCenter = arrowHeadWidth / 2;
-    const positionX2 = `${toElementPosition2.x + squareSize / 2 - arrowHeadWidth / 2}px`;
-    const positionY2 = `${toElementPosition2.y + squareSize / 2}px`;
-    return <svg style={{ top: positionY2, left: positionX2, transformOrigin: `${arrowHeadWidth / 2}px 0`, transform: getTransform() }} className={`absolute opacity-65 z-[70] pointer-events-none ${props.class}`} width={width2} height={height2} xmlns="http://www.w3.org/2000/svg">
-                <polygon strokeWidth={0} points={`0,${arrowHeadHeight2} ${shortLineCenter},0 ${arrowHeadWidth},${arrowHeadHeight2}`} />
-                <path fill="none" strokeWidth={lineWidth2} d={`M ${shortLineCenter} ${arrowHeadHeight2 - 1} L ${shortLineCenter} ${longLineCenter} L ${width2} ${longLineCenter}`} />
-            </svg>;
-  }
-  const fromElementPosition = {
-    x: squareSize * from.col,
-    y: squareSize * from.row
-  };
-  const toElementPosition = {
-    x: squareSize * to.col,
-    y: squareSize * to.row
-  };
-  const distance = {
-    x: (fromElementPosition.x - toElementPosition.x) * (white ? 1 : -1),
-    y: (fromElementPosition.y - toElementPosition.y) * (white ? 1 : -1)
-  };
-  const realDistance = Math.sqrt(distance.x ** 2 + distance.y ** 2);
-  const angle = Math.atan2(distance.x, distance.y);
-  const degs = angle * (180 / Math.PI);
-  const width = squareSize / 2;
-  const lineCenter = width / 2;
-  const lineWidth = width * (3 / 7);
-  const arrowHeadHeight = lineWidth * 1.6;
-  const height = realDistance - arrowHeadHeight;
-  const positionX = `${toElementPosition.x + squareSize / 2 - width / 2}px`;
-  const positionY = `${toElementPosition.y + squareSize / 2 - (white ? 0 : height)}px`;
-  return <svg style={{ top: white ? positionY : "", bottom: !white ? positionY : "", left: white ? positionX : "", right: !white ? positionX : "", transformOrigin: "50% 0", rotate: -degs + "deg" }} className={`absolute opacity-65 z-[70] pointer-events-none ${props.class}`} width={width} height={height} xmlns="http://www.w3.org/2000/svg">
-            <line x1={lineCenter} y1={height} x2={lineCenter} y2={arrowHeadHeight - 1} strokeWidth={lineWidth} markerEnd="url(#arrowhead)" />
-            <polygon strokeWidth={0} points={`0,${arrowHeadHeight} ${lineCenter},0 ${width},${arrowHeadHeight}`} />
-        </svg>;
-}
-function Coronation(props) {
-  const { white, column, coroningWhite, squareSize, clearCoronation, coronate, fokusKembali, t, pieceSet } = props;
-  const coronationRef = useRef(null);
-  const pieces = [
-    QUEEN,
-    KNIGHT,
-    ROOK,
-    BISHOP
-  ];
-  useEffect(() => {
-    coronationRef.current?.querySelector("button")?.focus();
-  }, []);
-  useEffect(() => {
-    function clickClearCoronation(e) {
-      if (coronationRef.current?.contains(e.target)) return;
-      clearCoronation();
-    }
-    document.addEventListener("mousedown", clickClearCoronation);
-    return () => document.removeEventListener("mousedown", clickClearCoronation);
-  }, [clearCoronation]);
-  const color = coroningWhite ? WHITE : BLACK;
-  const top = white && coroningWhite || !white && !coroningWhite;
-  return <div ref={coronationRef} role="group" aria-label={t("analisa.papanKeyboard.promosi")} onKeyDown={(e) => {
-    if (e.key !== "Escape") return;
-    e.preventDefault();
-    e.stopPropagation();
-    clearCoronation();
-    fokusKembali();
-  }} className="flex absolute bg-white z-[90] shadow-lg shadow-black/50 cursor-pointer" style={{ flexDirection: top ? "column" : "column-reverse", top: top ? 0 : void 0, bottom: !top ? 0 : void 0, left: white ? column * squareSize : void 0, right: !white ? column * squareSize : void 0 }}>
-            {pieces.map((piece) => <button type="button" aria-label={t("analisa.papanKeyboard.pilihPromosi", { bidak: t(`analisa.papanKeyboard.${piece}`) })} onClick={() => {
-    coronate(piece);
-    fokusKembali();
-  }} key={piece} className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-700">
-                    <PieceSVG piece={piece} color={color} size={squareSize} set={pieceSet} />
-                </button>)}
-            <button type="button" aria-label={t("analisa.papanKeyboard.batalPromosi")} onClick={() => { clearCoronation(); fokusKembali(); }} className="bg-neutral-200 w-full flex justify-center items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-700" style={{ height: squareSize / 2 }}>
-                <Image draggable={false} src={berkasPublik("images/analisa/cross.svg")} alt="" aria-hidden="true" width={squareSize / 4.5} height={squareSize / 4.5} />
-            </button>
-        </div>;
-}
 function Piece(props) {
   const { boardRef, pieceRef, castleRookRef, moved, isCastleRook, pieceColor, pieceSymbol, pieceSet, drag, setDrag, id, squareSize, setPlaying, isCoronating, bolehSeret, kotakDariKursor, onLepasSentuh, cleanArrows } = props;
   const [movement, setMovement] = useState({ x: 0, y: 0 });
@@ -517,14 +321,6 @@ function Board(props) {
   const soundCaptureInstance = forward ? capture : nextCapture;
   const soundCastleInstance = forward ? castle : nextCastle;
   const selfTurn = !(soundChessInstance.turn() === "w" ? white : !white);
-  const skakSekarang = (() => {
-    try {
-      return soundChessInstance.isCheck();
-    } catch (error) {
-      console.error("Gagal memeriksa skak pada papan:", error);
-      return false;
-    }
-  })();
   useEffect(() => {
     if (drag.is) return;
     if (!drag.id) return;
@@ -547,7 +343,7 @@ function Board(props) {
       return;
     }
     /* "Satu perubahan posisi = satu bunyi." Gerakannya cukup `fen`: semua
-     * turunan di bawah (selfTurn, skakSekarang, capture/castle, gameEnded)
+     * turunan di bawah (selfTurn, capture/castle, gameEnded)
      * berubah BERSAMAAN dengan fen saat transisi langkah. Kunci posisi
      * mencegah bunyi terulang ketika render lain mengubah turunan itu tanpa
      * ganti posisi — membalik orientasi papan (selfTurn ikut berubah),
@@ -560,25 +356,16 @@ function Board(props) {
     const posisiPertama = kunciSuaraRef.current === null;
     kunciSuaraRef.current = fen;
     if (posisiPertama || !boardSoundsRef.current) return;
-    if (soundCastleInstance) {
-      castleSound.play();
-    } else if (soundCaptureInstance) {
-      captureSound.play();
-    } else if (skakSekarang) {
-      moveCheckSound.play();
-    } else {
-      if (selfTurn) {
-        moveSelfSound.play();
-      } else {
-        moveOpponentSound.play();
-      }
-    }
-    if (gameEnded) {
-      gameEndSound.play();
-    }
-    // Gunakan turunan primitif, bukan objek Chess: satu perubahan posisi
-    // menghasilkan paling banyak satu bunyi.
-  }, [fen, boardSoundsRef, gameEnded, props.fen, props.pratinjau, selfTurn, soundCaptureInstance, soundCastleInstance, skakSekarang]);
+    const langkahSuara = {
+      castle: soundCastleInstance,
+      captured: soundCaptureInstance,
+      san: forward ? props.sanLangkah : props.sanLangkahBerikut,
+    };
+    mainkanSuara(suaraLangkah(langkahSuara, soundChessInstance, {
+      lawan: !selfTurn, akhir: forward && gameEnded && ["1-0", "0-1", "1/2-1/2"].includes(result2),
+    }));
+    // Kunci FEN memastikan paling banyak satu bunyi per perubahan posisi.
+  }, [fen, boardSoundsRef, gameEnded, props.fen, props.pratinjau, selfTurn, soundCaptureInstance, soundCastleInstance, soundChessInstance, forward, result2, props.sanLangkah, props.sanLangkahBerikut]);
   useEffect(() => {
     if (!animation || !animateMoves) {
       // Animasi tidak aktif — transisi berikutnya (mis. kembali ke langkah ini
@@ -984,14 +771,13 @@ function BoardDenganConfig(props) {
   const boardSoundsRef = useRef(boardSounds);
   // Suara hanya dibaca saat posisi berubah; sakelarnya sendiri tidak perlu
   // membangun ulang 64 petak. Sinkron sebelum efek suara berikutnya berjalan.
-  useLayoutEffect(() => { boardSoundsRef.current = boardSounds; }, [boardSounds]);
+  useLayoutEffect(() => { boardSoundsRef.current = boardSounds; aturSuaraAktif(boardSounds); }, [boardSounds]);
   // Master volume pengguna ("1 pintu") diterapkan ke seluruh suara papan.
-  // Disinkron di sini karena papan selalu terpasang saat halaman Analisa aktif.
+  // Disinkron di papan; Game juga menjaga preferensi saat kerangka pemuatan tampil.
   const volume = config.volume?.[0] ?? 100;
   useLayoutEffect(() => { aturVolumePengguna(volume / 100); }, [volume]);
   // Koleksi suara aktif ("1 pintu") disinkron di tempat yang sama dengan
-  // volume: papan selalu terpasang saat halaman Analisa aktif, dan modul
-  // suara bersama membaca koleksi saat memuat bunyi berikutnya.
+  // volume. Game juga menjaganya saat papan diganti kerangka pemuatan.
   const koleksiSuara = config.soundCollection?.[0] ?? "standard";
   useLayoutEffect(() => { aturKoleksiPengguna(koleksiSuara); }, [koleksiSuara]);
   return <BoardMemo

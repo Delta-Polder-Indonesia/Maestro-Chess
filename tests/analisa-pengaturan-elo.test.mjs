@@ -37,8 +37,7 @@ function muatKomponen(mesinSaatIni) {
     "../../../../modul/sesi/mesin.js": { useMesin: () => mesinSaatIni() },
     "../../../../modul/sesi/analisa.js": { AnalyzeContext },
     "../../../../modul/sesi/preferensi.js": { tulis: noop },
-    "../Gambar.jsx": { default: () => null },
-    "./pilihRingkas.jsx": { default: () => null },
+    "../../../../components/ui/index.js": { PilihRingkas: () => null, Gambar: () => null },
   }).default;
 }
 

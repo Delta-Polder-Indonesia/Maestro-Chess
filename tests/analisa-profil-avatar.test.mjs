@@ -1,3 +1,4 @@
+import { kodeBendera } from "../src/halaman/Analisa/komponen/game/util/index.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -154,9 +155,9 @@ function kompilasi(path, dependencies) {
 
 const IkonProfil = () => React.createElement("span", { "data-uji": "ikon-profil" });
 const Name = kompilasi("../src/halaman/Analisa/komponen/game/name.jsx", {
-  "../svg/profile.jsx": { default: IkonProfil },
-  "./capturedPieces.jsx": { default: () => null },
-  "../LencanaGelar.jsx": { default: () => null },
+    "./util/index.js": { kodeBendera },
+  "./komponen/index.js": { CapturedPieces: () => null },
+  "../../../../components/svg/index.js": { LencanaGelar: () => null, Profile: IkonProfil },
   "@/modul/profil/index.js": { urlBendera },
 });
 

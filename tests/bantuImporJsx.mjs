@@ -33,6 +33,7 @@ export function buatPemuatJsx(tiruan = {}, paket = {}) {
       jalankan((ref) => {
         if (ref === "react" || ref === "react/jsx-runtime") return require(ref);
         if (Object.hasOwn(paket, ref)) return paket[ref];
+        if (ref === "chess.js") return require(ref);
         if (ref.startsWith("@/")) return muat(resolve(akar, "src", ref.slice(2)));
         if (ref.startsWith(".")) return muat(resolve(dirname(nama), ref));
         throw new Error(`Dependensi pengujian tidak dikenal: ${nama} -> ${ref}`);

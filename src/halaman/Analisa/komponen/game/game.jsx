@@ -1,9 +1,9 @@
 /* Port dari Brilliant-Chess (MIT, © 2025 Delo) — jangan sunting massal tanpa cek README. */
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useState, useRef, useContext } from "react";
 import Board from "./board.jsx";
-import Clock from "./clock.jsx";
+import { aturSuaraAktif, aturVolumePengguna, aturKoleksiPengguna } from "../../../../lib/suara.js";
+import { Clock, Evaluation } from "./komponen/index.js";
 import Name from "./name.jsx";
-import Evaluation from "./evaluation.jsx";
 import { AnalyzeContext } from "../../../../modul/sesi/analisa.js";
 import { ratingTampilan } from "../../../../modul/analisis/evaluasi.js";
 import { WHITE } from "chess.js";
@@ -15,7 +15,8 @@ import { maxSisiPapan, minSisiPapan, navTop } from "../../konstanta.js";
 import { ConfigContext } from "../../../../modul/sesi/preferensi.js";
 import GameButtons from "../menu/analysis/gameButtons.jsx";
 import Tablebase from "../menu/analysis/tablebase.jsx";
-import { getMoves, getArrows, getCapturedPieces, getCustomResult, formatPlayerLabel } from "./getMoves.js";
+import { getCustomResult } from "./getMoves.js";
+import { formatPlayerLabel, getArrows, getCapturedPieces, getMoves } from "./util/index.js";
 import { useMuatPartai } from "./useMuatPartai.js";
 import { useAnalisisPapan } from "./useAnalisisPapan.js";
 import { usePekerjaanLaporan } from "./usePekerjaanLaporan.js";
@@ -438,6 +439,8 @@ const IsiGame = memo(function IsiGame({ wadah, ukuranWadah, boardSoundsRef, boar
     previousBestMove={previousMove?.bestMove}
     move={move2?.movement}
     nextMove={nextMove?.movement}
+    sanLangkah={move2?.san}
+    sanLangkahBerikut={nextMove?.san}
     fen={memuatPartaiPapan ? posisiPratinjau ?? undefined : move2?.fen}
     nextFen={nextMove?.fen}
     boardSize={boardSize}
@@ -483,7 +486,13 @@ function Game({ wadah, ukuranWadah }) {
   const config = useContext(ConfigContext);
   const [boardSounds] = config.boardSounds;
   const boardSoundsRef = useRef(boardSounds);
-  useLayoutEffect(() => { boardSoundsRef.current = boardSounds; }, [boardSounds]);
+  useLayoutEffect(() => { boardSoundsRef.current = boardSounds; aturSuaraAktif(boardSounds); }, [boardSounds]);
+  // Game tetap mounted saat Board diganti kerangka pemuatan: preferensi audio
+  // tetap berlaku bagi Teka-Teki dan pemutaran yang masih menunggu decode.
+  const volumeSuara = config.volume?.[0] ?? 100;
+  const koleksiSuara = config.soundCollection?.[0] ?? "standard";
+  useLayoutEffect(() => { aturVolumePengguna(volumeSuara / 100); }, [volumeSuara]);
+  useLayoutEffect(() => { aturKoleksiPengguna(koleksiSuara); }, [koleksiSuara]);
   // Sakelar gulir langkah (Tier 3) lewat ref seperti suara: perubahan toggle
   // tidak membangun ulang papan yang di-memo. Defensif terhadap konteks lama.
   const boardScroll = config.boardScroll?.[0] ?? false;

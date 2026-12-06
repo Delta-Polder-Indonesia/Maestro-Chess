@@ -17,7 +17,12 @@ const eslintConfig = [
     },
   },
   {
-    files: ["src/halaman/Analisa/**/*.{js,jsx}", "src/halaman/TekaTeki/**/*.{js,jsx}"],
+    // Native images for static export: shared Gambar and piece-set assets.
+    files: ["src/components/ui/Gambar.jsx", "src/components/svg/catur/piece.jsx"],
+    rules: { "@next/next/no-img-element": "off" },
+  },
+  {
+    files: ["src/halaman/Analisa/**/*.{js,jsx}", "src/halaman/TekaTeki/**/*.{js,jsx}", "src/halaman/Wawasan/**/*.{js,jsx}", "src/halaman/Database/**/*.{js,jsx}", "src/halaman/Akun/**/*.{js,jsx}", "src/halaman/Pengaturan/**/*.{js,jsx}"],
     rules: {
       // Static export has no Next image optimizer; player avatars and local
       // flags deliberately use native images, as in the source workspace.

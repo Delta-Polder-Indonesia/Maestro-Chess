@@ -11,9 +11,7 @@ export function getMonthName(month, locale = "id") {
   return new Intl.DateTimeFormat(locale, { month: "long" }).format(new Date(2000, month - 1, 1));
 }
 
-export function capitalizeFirst(string) {
-  return string[0].toUpperCase() + string.substring(1).toLowerCase();
-}
+export { capitalizeFirst } from "../../../../Pengaturan/komponen/util/index.js";
 
 /** Format tanggal penuh singkat: 12 Agu 2026 (atau 12 Aug 2026 dalam EN). */
 export function formatTanggal(timestamp, locale) {

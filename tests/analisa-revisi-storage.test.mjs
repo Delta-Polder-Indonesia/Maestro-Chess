@@ -112,7 +112,7 @@ test("temporary fallback writes still notify and recover without changing the st
   const dipulihkan = await basis.ambilPartai("fallback");
   assert.equal(dipulihkan.pgn, pgn);
   assert.equal(dipulihkan.koleksiId, "chessCom:bob");
-  assert.equal(basis.bacaRevisiBasis(), awal + 1);
+  assert.equal(basis.bacaRevisiBasis(), awal + 2); // pemulihan juga membatalkan cache ringkasan
 });
 
 test("a committed deletion still notifies when fallback cleanup fails", async (t) => {

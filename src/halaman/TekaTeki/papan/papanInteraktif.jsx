@@ -1,3 +1,4 @@
+import { PieceSVG } from "../../../components/svg/index.js";
 /**
  * Papan catur interaktif teka-teki — diadopsi dari ChessClub
  * (`src/halaman/TekaTeki/PapanTekaTeki.jsx`), ditulis ulang untuk repo ini dan
@@ -16,8 +17,7 @@
  * Induk memiliki `terpilih`/`sasaran`; papan hanya melaporkan peristiwa.
  */
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import PieceSVG from "../../Analisa/komponen/svg/piece.jsx";
-import { urlBidak } from "../../Analisa/komponen/pengaturan/setBidak.js";
+import { urlBidak } from "../../../components/chess/index.js";
 import { boardThemes } from "../../../modul/sesi/preferensi.js";
 import { GESER_ISEPIC, durasiGeser, geseranDenganAsalEksplisit, petaBidak } from "./animasiBidak.js";
 import {

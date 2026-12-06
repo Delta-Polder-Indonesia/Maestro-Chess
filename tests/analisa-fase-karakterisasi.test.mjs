@@ -166,7 +166,7 @@ test("antiCheat per-game and aggregate summaries advance phase after recording e
 
 test("PlayersAccuracy and antiCheat preserve their respective forced-move phase scanning behaviors", () => {
   const muat = buatPemuatJsx({
-    "src/halaman/Analisa/komponen/svg/profile.jsx": { default: () => null },
+    "src/components/svg/ikon/profile.jsx": { default: () => null },
     "src/lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
     "src/modul/profil/index.js": { useKartuPemain: () => null },
     "src/halaman/Analisa/komponen/menu/analysis/summary/ratingBox.jsx": { default: ({ children }) => children },
@@ -215,7 +215,7 @@ test("RingkasanAntiCheat renders phase rows in DAFTAR_FASE order", () => {
     "src/lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
     "src/modul/analisis/multiPv.js": { MULTI_PV: 5 },
   }, { "chess.js": { Chess } });
-  const RingkasanAntiCheat = muat("src/halaman/Analisa/komponen/nav/ringkasanAntiCheat.jsx").default;
+  const RingkasanAntiCheat = muat("src/halaman/DeteksiEngine/komponen/ringkasanAntiCheat.jsx").default;
   const agregat = agregatSkorPemain([
     {
       id: "p1",

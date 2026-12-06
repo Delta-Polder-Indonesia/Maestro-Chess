@@ -10,6 +10,7 @@ import {
   STORE_KOLEKSI,
   memoriKoleksi,
   bukaDB,
+  bukaDBMutasi,
   simpanFallbackKeStorage,
   hapusFallbackKoleksi,
   indexedDBGagalDibuka,
@@ -46,7 +47,8 @@ async function pastikanKoleksiTerkunci(plat, user, operasi) {
     ? `${user} ${plat === "chessCom" ? "Chess.com" : plat === "lichessOrg" ? "Lichess.org" : plat}`
     : plat;
 
-  const db = await bukaDB({ terkunci: true });
+  const { db, siap } = await bukaDBMutasi();
+  if (!siap) return null;
   operasi.periksa();
   if (operasi.signal.aborted || akunSedangDihapus(plat, user)) return null;
   if (!db) {
@@ -67,34 +69,33 @@ async function pastikanKoleksiTerkunci(plat, user, operasi) {
   }
 
   return new Promise((resolve) => {
+    let tx;
     try {
-      const tx = db.transaction([STORE_KOLEKSI], "readwrite");
+      tx = db.transaction([STORE_KOLEKSI], "readwrite");
+      let hasil = null;
+      let dibuat = false;
+      let gagal = false;
+      const batalkan = () => {
+        gagal = true;
+        try { tx.abort(); } catch { resolve(null); }
+      };
+      tx.oncomplete = () => {
+        if (gagal || !hasil) { resolve(null); return; }
+        if (dibuat) naikkanRevisi();
+        resolve(hasil);
+      };
+      tx.onabort = () => resolve(null);
+      // Kesalahan request biasanya bergelembung ke transaksi; tunggu abort
+      // agar kunci akun tidak dilepas sebelum rollback selesai.
+      tx.onerror = () => { gagal = true; };
       const store = tx.objectStore(STORE_KOLEKSI);
       const reqGet = store.get(koleksiId);
       reqGet.onsuccess = () => {
-        const ada = reqGet.result;
-        if (ada) {
-          resolve(ada);
+        if (reqGet.result) {
+          hasil = reqGet.result;
           return;
         }
-        const baru = {
-          id: koleksiId,
-          platform: plat,
-          username: user,
-          label,
-          jumlahPartai: 0,
-          terakhirDisinkronkan: Date.now(),
-          dibuatPada: Date.now(),
-        };
-        store.put(baru);
-        tx.oncomplete = () => {
-          naikkanRevisi();
-          resolve(baru);
-        };
-        tx.onerror = () => resolve(baru);
-      };
-      reqGet.onerror = () => {
-        const baru = {
+        hasil = {
           id: koleksiId,
           platform: plat,
           username: user,
@@ -104,13 +105,16 @@ async function pastikanKoleksiTerkunci(plat, user, operasi) {
           dibuatPada: Date.now(),
         };
         try {
-          store.put(baru);
-          naikkanRevisi();
-        } catch { /* IndexedDB penuh/tutup — data tetap dikirim ke pemanggil */ }
-        resolve(baru);
+          store.put(hasil);
+          dibuat = true;
+        } catch {
+          batalkan();
+        }
       };
+      reqGet.onerror = batalkan;
     } catch {
-      resolve(null);
+      if (!tx) { resolve(null); return; }
+      try { tx.abort(); } catch { resolve(null); }
     }
   });
 }
@@ -125,19 +129,21 @@ export async function ambilSemuaKoleksi() {
     return Array.from(memoriKoleksi.values()).sort((a, b) => b.terakhirDisinkronkan - a.terakhirDisinkronkan);
   }
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     try {
       const tx = db.transaction([STORE_KOLEKSI], "readonly");
+      tx.onabort = () => reject(new Error("Gagal membaca koleksi"));
       const store = tx.objectStore(STORE_KOLEKSI);
       const req = store.getAll();
       req.onsuccess = () => {
-        const daftar = Array.isArray(req.result) ? req.result : [];
+        if (!Array.isArray(req.result)) { reject(new Error("Data koleksi tidak valid")); return; }
+        const daftar = req.result;
         daftar.sort((a, b) => (b.terakhirDisinkronkan || 0) - (a.terakhirDisinkronkan || 0));
         resolve(daftar);
       };
-      req.onerror = () => resolve([]);
-    } catch {
-      resolve([]);
+      req.onerror = () => reject(new Error("Gagal membaca koleksi"));
+    } catch (error) {
+      reject(error);
     }
   });
 }
@@ -145,10 +151,17 @@ export async function ambilSemuaKoleksi() {
 /**
  * Hapus seluruh partai dalam satu koleksi akun.
  */
-export async function hapusKoleksi(koleksiId, { terkunci = false, dbTerbuka } = {}) {
+export async function hapusKoleksi(koleksiId) {
   if (!koleksiId) return false;
-  if (!terkunci) return denganKunciAkun(() => hapusKoleksi(koleksiId, { terkunci: true }));
-  const db = dbTerbuka !== undefined ? dbTerbuka : await bukaDB({ terkunci: true });
+  return denganKunciAkun(() => hapusKoleksiTerkunci(koleksiId));
+}
+async function hapusKoleksiTerkunci(koleksiId) {
+  const { db, siap } = await bukaDBMutasi();
+  if (!siap) return false;
+  return hapusKoleksiDenganDB(koleksiId, db);
+}
+
+async function hapusKoleksiDenganDB(koleksiId, db) {
   if (!db) {
     // Bila IndexedDB ada tetapi gagal dibuka, mungkin masih ada partai di
     // sana; tidak aman mengaku semuanya terhapus hanya dari cadangan.
@@ -208,8 +221,10 @@ export async function hapusKoleksi(koleksiId, { terkunci = false, dbTerbuka } = 
 
 /**
  * Ekspor semua partai (atau hasil filter) menjadi satu berkas string PGN multi-game.
+ * Hasil kosong adalah string kosong; kegagalan baca menolak promise.
  */
 export async function eksporPgnKoleksi(opsi = {}) {
-  const { partai } = await ambilDaftarPartai({ ...opsi, limit: 0 });
+  const { partai, galat } = await ambilDaftarPartai({ ...opsi, limit: 0 });
+  if (galat) throw new Error("Gagal membaca partai untuk ekspor PGN");
   return partai.map((p) => p.pgn.trim()).filter(Boolean).join("\n\n");
 }

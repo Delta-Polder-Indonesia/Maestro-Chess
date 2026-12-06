@@ -1,3 +1,7 @@
+import { formatPlayerLabel } from "../src/halaman/Analisa/komponen/game/util/index.js";
+import { HIGHLIGHT_COLORS, PIECES_VALUES } from "../src/halaman/Analisa/komponen/game/data/index.js";
+import { muatCoronation } from "./bantuCoronation.mjs";
+import { adaptSquare, flipBoard, getCastleRookFromSquare, getCastleRookToSquare, getSquareId, isEven } from "../src/halaman/Analisa/komponen/game/util/index.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -33,6 +37,9 @@ function kompilasi(path, dependencies) {
   const factory = runInThisContext(`(function (require, module, exports) {\n${compiled}\n})`);
   const result = { exports: {} };
   factory((id) => {
+    if (id === "./komponen/index.js" && filename.pathname.endsWith("/game/board.jsx")) return muatCoronation(dependencies);
+    if (id === "./data/index.js" && filename.pathname.endsWith("/game/board.jsx")) return { HIGHLIGHT_COLORS, PIECES_VALUES };
+    if (id === "./util/index.js" && filename.pathname.endsWith("/game/board.jsx")) return { adaptSquare, flipBoard, getCastleRookFromSquare, getCastleRookToSquare, getSquareId, isEven };
     if (id in dependencies) return dependencies[id];
     if (id === "react" || id === "react/jsx-runtime" || id === "chess.js") return require(id);
     throw new Error(`Unexpected dependency: ${id}`);
@@ -125,12 +132,12 @@ test("the board ignores unrelated configuration, applies sound/theme, and caches
   const Board = kompilasi("../src/halaman/Analisa/komponen/game/board.jsx", {
     "../../mesin/engine.js": { deformatSquare: noop, formatSquare: noop },
     "../suaraPapan.js": { buatSuara: (nama) => ({ play: () => suara.push(nama) }) },
-    "../../../../lib/suara.js": { aturVolumePengguna: noop, aturKoleksiPengguna: noop },
+    "../../../../lib/suara.js": { aturSuaraAktif: noop, mainkanSuara: (nama) => suara.push(nama), suaraLangkah: () => "move-self", aturVolumePengguna: noop, aturKoleksiPengguna: noop },
     "../../../../modul/sesi/preferensi.js": { ...configContext, boardThemes },
     "../svg/piece.jsx": { default: Bidak },
-    "../svg/rating.jsx": { default: kosong },
-    "../svg/result.jsx": { default: kosong },
-    "../Gambar.jsx": { default: kosong },
+    "../../../../components/chess/index.js": { Arrow: () => null },
+    "../../../../components/svg/index.js": { PieceSVG: Bidak, RatingSVG: kosong, ResultSVG: kosong },
+    "../../../../components/ui/index.js": { Gambar: kosong },
     "../../../../lib/asets.js": { berkasPublik: (path) => path },
     "../../../TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
   }).default;
@@ -230,14 +237,12 @@ test("move navigation defers the side panel without overriding a later tab selec
     "./loading/loading.jsx": { default: kosong },
     "./loading/grafikMuat.jsx": { default: kosong },
     "./analysis/gameButtons.jsx": { default: kosong },
-    "../svg/star.jsx": { default: kosong },
-    "../svg/boardIcon.jsx": { default: kosong },
     "./analysis/summary/summary.jsx": { default: Summary },
     "./analysis/moves/moves.jsx": { default: Moves },
     "./analysis/moves/overallGameComment.jsx": { default: () => "" },
-    "../svg/profile.jsx": { default: kosong },
-    "../svg/files.jsx": { default: kosong },
-    "../navigasiTab.js": navigasiTab,
+    "../../../../components/svg/index.js": { Profile: kosong },
+    "./ikon/index.js": { BoardIcon: kosong, Files: kosong, Star: kosong },
+    "../../../../components/ui/navigasi/index.js": navigasiTab,
   }).default;
   const kendali = {};
   function Harness() {
@@ -312,10 +317,11 @@ test("the board observes its workspace from the first mount and resizes when the
   const kosong = () => null;
   const Board = ({ boardSize }) => React.createElement("div", { "data-uji": "ukuran-papan-test", "data-size": boardSize });
   const Game = kompilasi("../src/halaman/Analisa/komponen/game/game.jsx", {
+    "../../../../lib/suara.js": { aturSuaraAktif: noop, aturVolumePengguna: noop, aturKoleksiPengguna: noop },
     "./board.jsx": { default: Board },
-    "./clock.jsx": { default: kosong },
+    "./util/index.js": { formatPlayerLabel, getArrows: () => [], getCapturedPieces, getMoves: (game, i) => ({ move: game[i] }) },
+    "./komponen/index.js": { Clock: kosong, Evaluation: kosong },
     "./name.jsx": { default: kosong },
-    "./evaluation.jsx": { default: kosong },
     "../../../../modul/sesi/analisa.js": analyzeContext,
     "../../../../modul/analisis/evaluasi.js": { ratingTampilan: noop },
     "../../../../modul/sesi/galat.js": { ErrorsContext: React.createContext({ errors: [[], noop] }), pushPageWarning: noop },
@@ -327,8 +333,7 @@ test("the board observes its workspace from the first mount and resizes when the
     "../menu/analysis/gameButtons.jsx": { default: kosong },
     "../menu/analysis/tablebase.jsx": { default: kosong },
     "./getMoves.js": {
-      getMoves: (game, i) => ({ move: game[i] }), getArrows: () => [], getCapturedPieces,
-      getCustomResult: () => "", formatPlayerLabel: (player) => player.name,
+      getCustomResult: () => "",
     },
     "./useMuatPartai.js": { useMuatPartai: () => ({ controllerRef: {}, muatSeqRef: {}, openingsRef: {} }) },
     "./useAnalisisPapan.js": { useAnalisisPapan: () => ({ analyzeMove: noop, analyzingMoveRef: {} }) },
@@ -477,4 +482,43 @@ test("stable board analysis callback uses the latest depth when it changes", asy
   assert.deepEqual(dipakai, [8]);
   assert.equal(hasil.customLine.moves[0].san, "e4");
   await act(async () => { renderer.unmount(); });
+});
+
+test("papan Analisa memakai klasifikasi suara bersama dan hanya satu bunyi per posisi", async () => {
+  const { suaraLangkah } = await import("../src/lib/suara.js");
+  const suara = [];
+  const kosong = () => null;
+  const Board = kompilasi("../src/halaman/Analisa/komponen/game/board.jsx", {
+    "../../mesin/engine.js": { deformatSquare: noop, formatSquare: noop },
+    "../../../../lib/suara.js": { aturSuaraAktif: noop, aturVolumePengguna: noop, aturKoleksiPengguna: noop, mainkanSuara: (nama) => suara.push(nama), suaraLangkah },
+    "../../../../modul/sesi/preferensi.js": { ...configContext, boardThemes },
+    "../svg/piece.jsx": { default: kosong }, "../../../../components/chess/index.js": { Arrow: () => null }, "../../../../components/svg/index.js": { PieceSVG: kosong, RatingSVG: kosong, ResultSVG: kosong }, "../../../../components/ui/index.js": { Gambar: kosong },
+    "../../../../lib/asets.js": { berkasPublik: (path) => path },
+    "../../../TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
+  }).default;
+  const settings = { usedRatings: [configContext.defaultUsedRatings, noop], highlightByRating: [true, noop],
+    showArrows: [true, noop], arrowAfterMove: [true, noop], showLegalMoves: [true, noop],
+    animateMoves: [false, noop], boardSounds: [true, noop], boardTheme: [0, noop] };
+  const common = { boardSize: 320, white: true, forward: true, animation: false, t: (k) => k,
+    drag: { is: false, id: "" }, arrows: [], setDrag: noop, setMaterialAdvantage: noop,
+    setPlaying: noop, setAnimation: noop, cleanArrows: noop, pushArrow: noop, analyzeMove: noop };
+  async function periksa(game, input, harapan, akhir = false) {
+    const sebelum = game.fen();
+    const move = game.move(input);
+    const render = (props) => React.createElement(configContext.ConfigContext.Provider, { value: settings }, React.createElement(Board, { ...common, ...props }));
+    let renderer;
+    await act(async () => { renderer = TestRenderer.create(render({ fen: sebelum })); });
+    suara.length = 0;
+    await act(async () => { renderer.update(render({ fen: game.fen(), sanLangkah: move.san, capture: move.captured, castle: move.flags.includes("k") || move.flags.includes("q"), gameEnded: akhir })); });
+    assert.deepEqual(suara, [harapan], move.san);
+    await act(async () => renderer.unmount());
+  }
+  await periksa(new Chess(), "e4", "move-self");
+  await periksa(new Chess(), "e4", "move-self", true); // akhir PGN tanpa hasil bukan akhir partai
+  await periksa(new Chess("4k3/8/8/8/8/8/p7/R3K3 w Q - 0 1"), "Rxa2", "capture");
+  await periksa(new Chess("4k3/8/8/8/8/8/8/4K2R w K - 0 1"), "O-O", "castle");
+  await periksa(new Chess("8/P5k1/8/8/8/8/8/7K w - - 0 1"), "a8=Q", "promote");
+  await periksa(new Chess("4k3/4p3/8/8/8/8/4R3/4K3 w - - 0 1"), "Rxe7+", "move-check");
+  const mate = new Chess(); for (const move of ["f3", "e5", "g4"]) mate.move(move);
+  await periksa(mate, "Qh4#", "game-end", true);
 });

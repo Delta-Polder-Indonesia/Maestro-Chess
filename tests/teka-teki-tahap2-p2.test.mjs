@@ -106,8 +106,8 @@ function pasangLayarPenuh(tes, {
 
   const muat = buatPemuatJsx({
     "src/lib/i18n.jsx": { useI18n: () => ({ t: (k) => k, bahasa: "id" }) },
-    "src/halaman/Analisa/komponen/nav/PanelLayar.jsx": {
-      default: (p) => React.createElement("div", null, p.children),
+    "src/components/ui/index.js": {
+      PanelLayar: (p) => React.createElement("div", null, p.children),
     },
     "src/halaman/TekaTeki/papan/papanTekaTeki.jsx": {
       default: (p) => { papanProps = p; return React.createElement("div", { "data-papan": true, "data-ukuran": p.ukuran }); },
@@ -365,7 +365,8 @@ test("MC-TT-007: PapanTekaTeki mematuhi showLegalMoves, moveHighlight, animateMo
   const langkahTerkirim = [];
   const muat = buatPemuatJsx({
     "src/modul/sesi/preferensi.js": modulPreferensi,
-    "src/halaman/Analisa/komponen/svg/piece.jsx": { default: () => React.createElement("span") },
+    "src/components/svg/catur/piece.jsx": { default: () => React.createElement("span") },
+    "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
     "src/lib/i18n.jsx": { useI18n: () => ({ t: (k, o) => (o?.sq ? `${o.sq}` : k), bahasa: "id" }) },
     "src/lib/suara.js": { mainkanSuara: () => {}, suaraLangkah: () => "move-self", SUARA: { ilegal: "illegal" } },
   }, {

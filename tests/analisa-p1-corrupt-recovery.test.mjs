@@ -13,6 +13,7 @@ const migrasi = await import("../src/halaman/Analisa/database/migrasi.js");
 
 test("recovery cannot delete an unreadable snapshot that changed after the tab loaded", async () => {
   storage.setItem(kunci, "{broken");
-  assert.ok(await migrasi.bukaDB());
+  assert.equal(await migrasi.bukaDB(), null);
+  assert.equal(migrasi.statusPemulihan(), "tertunda");
   assert.equal(storage.getItem(kunci), "{broken");
 });

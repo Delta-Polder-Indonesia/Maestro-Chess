@@ -5,14 +5,12 @@ import { useI18n } from "../../../../lib/i18n.jsx";
 import Loading from "./loading/loading.jsx";
 import GrafikMuat from "./loading/grafikMuat.jsx";
 import GameButtons from "./analysis/gameButtons.jsx";
-import Star from "../svg/star.jsx";
-import BoardIcon from "../svg/boardIcon.jsx";
 import Summary from "./analysis/summary/summary.jsx";
 import Moves from "./analysis/moves/moves.jsx";
 import getOverallGameComment from "./analysis/moves/overallGameComment.jsx";
-import Profile from "../svg/profile.jsx";
-import Files from "../svg/files.jsx";
-import { tekanPanahTab } from "../navigasiTab.js";
+import { Profile } from "../../../../components/svg/index.js";
+import { BoardIcon, Files, Star } from "./ikon/index.js";
+import { tekanPanahTab } from "../../../../components/ui/navigasi/index.js";
 
 /*
  * Panel samping hanyalah "etalase data":

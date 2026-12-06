@@ -34,16 +34,13 @@ function kompilasi(path, dependencies) {
 test("summary table keeps its row semantics and exposes a native analysis button", async () => {
   const game = { id: "game-1", whiteName: "Alice", blackName: "Bob", timestamp: 1, plyCount: 2 };
   const calls = [];
-  const TabelRingkasan = kompilasi("../src/halaman/Analisa/komponen/nav/database/tabelRingkasan.jsx", {
-    "../../../basisData.js": { ambilDaftarPartai: async () => ({ partai: [game], total: 1 }) },
+  const TabelRingkasan = kompilasi("../src/halaman/Database/komponen/tabelRingkasan.jsx", {
+    "../../Analisa/basisData.js": { ambilDaftarPartai: async () => ({ partai: [game], total: 1 }) },
     "./formatDatabase.js": formatDatabase,
-    "../../svg/square-fill-plus.jsx": { default: kosong },
-    "../../svg/square-fill-minus.jsx": { default: kosong },
-    "../../svg/square-fill-equal.jsx": { default: kosong },
     "./ikonDatabase.jsx": { IkonSearch: kosong },
     "./tabelPartai.jsx": { MenuKolom: kosong, HeaderKolom: kosong },
-    "../../loading/DualRingSpinner.jsx": { default: kosong },
-    "../../svg/database.jsx": { default: kosong },
+    "../../../components/ui/index.js": { DualRingSpinner: kosong },
+    "../../../components/svg/index.js": { Database: kosong, SquareFillEqual: kosong, SquareFillMinus: kosong, SquareFillPlus: kosong },
   }).TabelRingkasan;
   let renderer;
   await act(async () => {
@@ -73,8 +70,8 @@ test("summary row numbers and analysis labels remain correct after pagination an
     blackName: "Bob", timestamp: i + 1, plyCount: 2,
   }));
   const queries = [];
-  const TabelRingkasan = kompilasi("../src/halaman/Analisa/komponen/nav/database/tabelRingkasan.jsx", {
-    "../../../basisData.js": { ambilDaftarPartai: async (opts) => {
+  const TabelRingkasan = kompilasi("../src/halaman/Database/komponen/tabelRingkasan.jsx", {
+    "../../Analisa/basisData.js": { ambilDaftarPartai: async (opts) => {
       queries.push(opts);
       const sorted = [...games].sort((a, b) => {
         const comparison = opts.urut === "putih" ? a.whiteName.localeCompare(b.whiteName) : a.timestamp - b.timestamp;
@@ -83,15 +80,12 @@ test("summary row numbers and analysis labels remain correct after pagination an
       return { partai: sorted.slice(opts.offset, opts.offset + opts.limit), total: sorted.length };
     } },
     "./formatDatabase.js": formatDatabase,
-    "../../svg/square-fill-plus.jsx": { default: kosong },
-    "../../svg/square-fill-minus.jsx": { default: kosong },
-    "../../svg/square-fill-equal.jsx": { default: kosong },
     "./ikonDatabase.jsx": { IkonSearch: kosong },
     "./tabelPartai.jsx": { MenuKolom: kosong, HeaderKolom: ({ kolom }) => React.createElement("button", {
       "data-sort": kolom.id, onClick: kolom.column.getToggleSortingHandler(),
     }, kolom.id) },
-    "../../loading/DualRingSpinner.jsx": { default: kosong },
-    "../../svg/database.jsx": { default: kosong },
+    "../../../components/ui/index.js": { DualRingSpinner: kosong },
+    "../../../components/svg/index.js": { Database: kosong, SquareFillEqual: kosong, SquareFillMinus: kosong, SquareFillPlus: kosong },
   }).TabelRingkasan;
   let renderer;
   await act(async () => {
@@ -125,11 +119,10 @@ test("summary row numbers and analysis labels remain correct after pagination an
 
 test("collection selection and export/delete are separate native controls", () => {
   const calls = [];
-  const KolomKoleksi = kompilasi("../src/halaman/Analisa/komponen/nav/database/kolomKoleksi.jsx", {
-    "../../../../../lib/i18n.jsx": { useI18n: () => ({ t }) },
-    "../../svg/database.jsx": { default: kosong },
-    "../../svg/trash.jsx": { default: kosong },
-    "../../svg/download.jsx": { default: kosong },
+  const KolomKoleksi = kompilasi("../src/halaman/Database/komponen/kolomKoleksi.jsx", {
+    "../../../lib/i18n.jsx": { useI18n: () => ({ t }) },
+    "../../../components/svg/index.js": { Database: kosong, Trash: kosong },
+    "./ikon/index.js": { Download: kosong },
     "./formatDatabase.js": formatDatabase,
     "./ikonDatabase.jsx": { IkonSearch: kosong },
   }).default;

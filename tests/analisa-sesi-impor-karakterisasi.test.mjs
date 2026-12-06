@@ -431,8 +431,8 @@ test("the real Loading component observes import progress and aborts the current
     "src/modul/pekerjaan/index.js": pekerjaan.ekspor,
     "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
     "src/modul/sesi/mesin.js": { useMesin: () => ({ status: "siap" }) },
-    "src/halaman/Analisa/komponen/svg/lens.jsx": { default: () => null },
-    "src/halaman/Analisa/komponen/loading/DualRingSpinner.jsx": { default: () => null },
+    "src/halaman/Analisa/komponen/menu/loading/ikon/index.js": { Lens: () => null },
+    "src/components/ui/index.js": { DualRingSpinner: () => null },
     "src/halaman/Analisa/komponen/menu/loading/loadingBar.jsx": {
       default: ({ progress, transitionTime }) => React.createElement("div", { "data-uji": "bar-progres-uji", progress, transitionTime }),
     },

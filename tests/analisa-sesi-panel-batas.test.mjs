@@ -240,8 +240,8 @@ test("all three mapped application consumers import the exact named API from the
   const entry = resolve(modul, "panel.js");
   const konsumen = [
     ["src/halaman/Analisa/komponen/areaKerja.jsx", namaPanel],
-    ["src/halaman/Analisa/komponen/nav/SelectDaftar.jsx", namaDropdown],
-    ["src/halaman/Analisa/komponen/nav/database/tabelPartai.jsx", namaDropdown],
+    ["src/components/ui/SelectDaftar.jsx", namaDropdown],
+    ["src/halaman/Database/komponen/tabelPartai.jsx", namaDropdown],
   ];
   for (const [file, names] of konsumen) {
     const path = resolve(akar, file);
@@ -271,7 +271,7 @@ test("no source imports the legacy panel paths, and external callers cannot bypa
   }
   assert.deepEqual(konsumen.sort(), [
     "src/halaman/Analisa/komponen/areaKerja.jsx",
-    "src/halaman/Analisa/komponen/nav/SelectDaftar.jsx",
-    "src/halaman/Analisa/komponen/nav/database/tabelPartai.jsx",
+    "src/components/ui/SelectDaftar.jsx",
+    "src/halaman/Database/komponen/tabelPartai.jsx",
   ].sort());
 });

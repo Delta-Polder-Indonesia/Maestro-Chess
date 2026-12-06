@@ -10,15 +10,45 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import React from "react";
+import * as chess from "chess.js";
+import * as implementasi from "../src/components/chess/setBidak.js";
 import TestRenderer from "react-test-renderer";
 import {
   DAFTAR_SET_BIDAK, SET_BAWAAN, BIDAK_PRATINJAU, idSetBidak, urlBidak,
-} from "../src/halaman/Analisa/komponen/pengaturan/setBidak.js";
+} from "../src/components/chess/setBidak.js";
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
+
+const muatBarrel = buatPemuatJsx({ "src/components/chess/setBidak.js": implementasi });
+const barrel = muatBarrel("src/components/chess/index.js");
+const adaptor = muatBarrel("src/halaman/Analisa/komponen/pengaturan/setBidak.js");
 
 const { act } = TestRenderer;
 const flush = () => new Promise((resolve) => setImmediate(resolve));
-const PilihRingkas = buatPemuatJsx()("src/halaman/Analisa/komponen/pengaturan/pilihRingkas.jsx").default;
+const PilihRingkas = buatPemuatJsx({ "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children }, "src/components/ui/SelectDaftar.jsx": { default: () => null } })("src/halaman/Analisa/komponen/pengaturan/pilihRingkas.jsx").default;
+
+test("implementasi, barrel dan adaptor mengekspor lima nilai yang identik", () => {
+  const nama = ["BIDAK_PRATINJAU", "DAFTAR_SET_BIDAK", "SET_BAWAAN", "idSetBidak", "urlBidak"].sort();
+  for (const modul of [implementasi, adaptor]) {
+    assert.deepEqual(Object.keys(modul).sort(), nama);
+    for (const kunci of nama) assert.strictEqual(modul[kunci], implementasi[kunci], kunci);
+  }
+  assert.deepEqual(Object.keys(barrel).sort(), [...nama, "Arrow"].sort());
+  for (const kunci of nama) assert.strictEqual(barrel[kunci], implementasi[kunci], kunci);
+});
+
+test("PieceSVG memakai URL set bersama dan mempertahankan fallback inline", () => {
+  const muat = buatPemuatJsx({
+    "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children }, "src/components/ui/SelectDaftar.jsx": { default: () => null },
+  }, { "chess.js": chess });
+  const Piece = muat("src/halaman/Analisa/komponen/svg/piece.jsx").default;
+  let renderer;
+  act(() => { renderer = TestRenderer.create(React.createElement(Piece, { piece: "q", color: "w", size: 32, set: "3d_wood" })); });
+  assert.equal(renderer.root.findByType("img").props.src, "/bidak/3d_wood/wq.png");
+  act(() => renderer.update(React.createElement(Piece, { piece: "q", color: "w", size: 32, set: "tidak-ada" })));
+  assert.equal(renderer.root.findAllByType("img").length, 0);
+  assert.equal(renderer.root.findAllByType("svg").length, 1);
+  act(() => renderer.unmount());
+});
 
 test("registri memuat set bawaan cburnett dan daftar lengkap ChessClub", () => {
   assert.equal(SET_BAWAAN, "cburnett");
@@ -150,10 +180,10 @@ test("Themes mempersist set bidak yang dipilih lewat konteks provider", async (t
   }
   const muat = buatPemuatJsx({
     "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
-    "src/halaman/Analisa/komponen/pengaturan/barisPengaturan.jsx": { default: Baris },
-    "src/halaman/Analisa/komponen/pengaturan/pilihRingkas.jsx": { default: Pilih },
+    "src/halaman/Pengaturan/komponen/index.js": { BarisPengaturan: Baris },
+    "src/components/ui/index.js": { PilihRingkas: Pilih },
   });
-  const Themes = muat("src/halaman/Analisa/komponen/pengaturan/themes.jsx").default;
+  const Themes = muat("src/halaman/Pengaturan/komponen/themes.jsx").default;
   const Provider = muat("src/halaman/Analisa/konteks/config.jsx").default;
   let renderer;
   await act(async () => { renderer = TestRenderer.create(React.createElement(Provider, null, React.createElement(Themes))); await flush(); });
