@@ -2534,7 +2534,7 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
       // jalur lompat-cepat yang menunggu luncuran balasan sebelum ganti soal.
       for (let i = 0; i < 2; i++) {
         await this.selesaiAnimasi();
-        await this.tick(animasiBidak.GESER_ISEPIC.durasi);
+        await this.tick(i === 0 ? 500 : animasiBidak.GESER_ISEPIC.durasi);
       }
       await this.selesaiAnimasi();
       await act(async () => { await janjiMain; });
@@ -2616,10 +2616,13 @@ test("animasi 2: balasan lawan meluncur terpisah setelah luncuran pemain selesai
   assert.equal(layar.papan().terkunci, true, "papan dikunci selama rangkaian berlangsung");
   assert.deepEqual(layar.papan().langkahAkhir, pemain, "sorotan mengikuti langkah yang sedang meluncur");
 
-  // Belum 300 ms → balasan belum boleh menyusul (jeda terikat durasi luncuran).
+  // Luncuran pemain selesai, lalu masih ada 200 ms untuk melihat posisinya.
   await layar.tick(animasiBidak.GESER_ISEPIC.durasi - 1);
   assert.equal(layar.mulai().length, 1, "balasan tidak menyusul sebelum luncuran pemain selesai");
   await layar.selesaiAnimasi();
+  await layar.tick(200);
+  assert.equal(layar.mulai().length, 1, "balasan dan suaranya belum dimulai sebelum 500 ms");
+  assert.equal(layar.papan().fen, fenPemain);
   await layar.tick(1);
 
   // Tahap 2: balasan lawan sebagai luncuran KEDUA.
@@ -2949,7 +2952,7 @@ test("animasi 13: jalur genap + lompat cepat menampilkan balasan terakhir sebelu
   assert.equal(layar.sesi().balasanBerjalan, true);
 
   await layar.selesaiAnimasi();
-  await layar.tick(animasiBidak.GESER_ISEPIC.durasi);
+  await layar.tick(500);
   assert.equal(layar.mulai().length, 2, "balasan terakhir tetap diluncurkan");
   assert.equal(layar.mulai()[1].petak, balasanAwal.to);
   assert.equal(layar.mulai()[1].kode, "k");
@@ -3082,6 +3085,40 @@ test("pewaktu 200 ms tidak dipasang di mode yang tidak menampilkan waktu", async
     assert.ok(keadaan.soal, `soal ${kunci} dimuat`);
     assert.equal(keadaan.waktu, 0, `waktu tidak berjalan di ${kunci}`);
     assert.equal(interval.size, 0, `tidak ada detak pewaktu di ${kunci}`);
+    sesi.unmount();
+  }
+});
+
+test("tangkapan dan balasan tangkapan memiliki jeda sebelum suara lawan", async (tes) => {
+  const jam = tes.mock.timers;
+  jam.enable({ apis: ["setTimeout"], now: 1_000_000 });
+  const matchMediaAsli = globalThis.matchMedia;
+  tes.after(() => { if (matchMediaAsli === undefined) delete globalThis.matchMedia; else globalThis.matchMedia = matchMediaAsli; });
+  const soal = modulTekaTeki.normalisasiSoal({
+    problemid: 301, fen: "r6k/p7/8/8/8/8/8/R6K w - - 0 1",
+    moves: "a1-a7;a8-a7;h1-g1", rating: 600, tema: "tactics",
+  }, "skakmat");
+  for (const { rating, reduced, jeda } of [
+    { rating: false, reduced: false, jeda: 500 },
+    { rating: false, reduced: true, jeda: 500 },
+    { rating: true, reduced: false, jeda: 580 },
+  ]) {
+    globalThis.matchMedia = () => ({ matches: reduced });
+    const suara = [];
+    const sesi = pasangHook(tes, { daftar: [soal], ratingMin: 600, lompatCepat: false, modeRating: rating,
+      onLangkahPemain: () => suara.push("pemain"), onLangkahOtomatis: () => suara.push("lawan") });
+    await sesi.mount();
+    let janji;
+    await act(async () => { janji = sesi.keluaran.current.mainkan(soal.langkah[0]); });
+    const fenPemain = modulTekaTeki.terapkanLangkah(soal.fen, soal.langkah[0]);
+    assert.deepEqual(suara, ["pemain"]);
+    await act(async () => { jam.tick(jeda - 1); });
+    assert.equal(sesi.keluaran.current.fen, fenPemain);
+    assert.deepEqual(suara, ["pemain"], "suara balasan belum diputar");
+    await act(async () => { jam.tick(1); await janji; });
+    assert.deepEqual(suara, ["pemain", "lawan"]);
+    assert.equal(sesi.keluaran.current.fen, modulTekaTeki.terapkanLangkah(fenPemain, soal.langkah[1]));
+    assert.equal(sesi.keluaran.current.langkahNyata.length, 2);
     sesi.unmount();
   }
 });

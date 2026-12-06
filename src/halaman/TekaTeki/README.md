@@ -170,7 +170,7 @@ Perilaku yang diadopsi dari `usePuzzle.ts`/`PuzzleRated.tsx`:
   dikembalikan (snap back). Riwayat tetap mencatat `failed`, tetapi tombol
   Next/Retry/Analyze **tidak** muncul: soal belum selesai dan pemain boleh
   mencoba lagi.
-- Langkah benar disorot hijau, balasan lawan mengikuti setelah 380 ms, dan
+- Langkah benar disorot hijau, balasan lawan mengikuti setelah 580 ms, dan
   soal selesai **tidak** berpindah otomatis — pemain memilih sendiri tombol
   Next/Retry/Analyze.
 - Hasil rating baru dicatat saat soal tuntas (`finish()`), bukan saat bidak
@@ -229,7 +229,9 @@ hook di fitur ini hanya mengatur state:
 
 1. **pemain jalan lebih dulu** pada FEN soal (`langkah[0]` milik pemain, pihak
    pemain = giliran FEN); tidak ada langkah pembuka yang dimainkan otomatis;
-2. langkah benar → balasan lawan otomatis (indeks ganjil); langkah terakhir →
+2. langkah benar → balasan lawan otomatis (indeks ganjil), setelah 500 ms
+   (580 ms pada Soal Rating) agar langkah dan suara tidak terlalu berdekatan;
+   durasi animasi bidak tidak berubah. Langkah terakhir →
    soal selesai. **Skakmat alternatif mengakhiri soal saat itu juga**: balasan
    jalur solusi awal tidak dikirim (ilegal pada posisi yang sudah mati) dan
    indeks maju satu langkah saja. Daftar langkah memakai jalur yang benar-benar
