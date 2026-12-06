@@ -497,6 +497,22 @@ test("akurasi live hanya menilai pasangan posisi berurutan yang tersedia dan mem
   assert.equal(gabungEvaluasi(cabang, {}, report.evaluasi)[2], null);
 });
 
+test("akurasi dan ACPL memakai selisih eval nyata untuk blunder kedua warna dan skakmat", () => {
+  const { ringkasAkurasiPapan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  let riwayat = tambahLangkah(posisiAwal(), 0, { from: "f2", to: "f3" }).riwayat;
+  riwayat = tambahLangkah(riwayat, 1, { from: "e7", to: "e5" }).riwayat;
+  riwayat = tambahLangkah(riwayat, 2, { from: "g2", to: "g4" }).riwayat;
+  const hasil = ringkasAkurasiPapan(riwayat, [{ cp: 20 }, { cp: 80 }, { cp: 200 }, { mate: 1 }]);
+  assert.deepEqual(hasil.langkah.map((l) => l.kerugian), [100, 280, 1200]);
+  assert.equal(hasil.putih.acpl, 650);
+  assert.equal(hasil.hitam.acpl, 280);
+  const peluang = (cp) => 100 / (1 + Math.exp(-0.00368208 * cp));
+  const akurasi = (a, b) => Math.min(100, Math.max(0, 103.1668 * Math.exp(-0.04354 * (peluang(a) - peluang(b))) - 3.1669 + 1));
+  const putih = [akurasi(20, -80), akurasi(200, -1000)];
+  assert.ok(Math.abs(hasil.putih.akurasi - 2 / (1 / putih[0] + 1 / putih[1])) < 1e-9);
+  assert.ok(Math.abs(hasil.hitam.akurasi - akurasi(80, -200)) < 1e-9);
+});
+
 test("kartu akurasi memperbarui dari analisa live tanpa membuat report dan berhenti berubah ketika engine mati", async (t) => {
   const asli = globalThis.document;
   globalThis.document = { addEventListener() {}, removeEventListener() {} };
@@ -526,6 +542,11 @@ test("kartu akurasi memperbarui dari analisa live tanpa membuat report dan berhe
   assert.equal(cari, jumlahCari);
   kartu = view.root.findByProps({ "data-uji": "kartu-akurasi" });
   const jumlah = kartu.findAllByType("span").filter((n) => n.children.join("").includes("langkahDinilai")).map((n) => n.children.join(""));
-  assert.ok(jumlah.every((text) => text.includes("· 1 ")));
+  assert.ok(jumlah.every((text) => text.includes("· — ") && text.startsWith("—")));
+  assert.equal(kartu.findAllByType("span").filter((n) => n.children.join("") === "—").length, 2);
+  mesin.status = "siap";
+  act(() => view.update(pohon()));
+  kartu = view.root.findByProps({ "data-uji": "kartu-akurasi" });
+  assert.ok(kartu.findAllByType("span").some((n) => n.children.join("").includes("· 1 ")));
   act(() => view.unmount());
 });

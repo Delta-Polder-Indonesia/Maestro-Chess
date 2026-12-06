@@ -58,7 +58,8 @@ report**. Hanya langkah dengan hasil evaluasi pada posisi sebelum dan sesudah
 ikut dihitung; jumlah langkah menunjukkan cakupan yang benar-benar tersedia.
 Hasil report melengkapi posisi yang belum dianalisis live, sementara skor live
 terbaru diprioritaskan seperti pada grafik. Mematikan engine menghentikan
-analisis baru, tetapi hasil yang sudah ada tetap terlihat seperti grafik CP/WDL.
+perhitungan kartu dan menampilkan tanda — untuk seluruh angkanya; skor yang
+sudah tersimpan dapat digunakan lagi ketika engine menyala.
 Berbeda dari En Croissant, nilai awal dan posisi yang terlewat tidak ditebak.
 
 Grafik CP/WDL diperbarui dari analisa live ketika engine menyala. Setiap titik

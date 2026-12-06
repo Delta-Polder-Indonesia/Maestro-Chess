@@ -59,7 +59,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine }) {
   }, [aktif, engineSiap, posisi.fen, kunciPengaturan]);
   const grafikLive = useMemo(() => susunGrafik(riwayat, riwayat.map((entri) => evaluasiLive[entri.fen])), [riwayat, evaluasiLive]);
   const evaluasiAkurasi = useMemo(() => gabungEvaluasi(riwayat, evaluasiLive, laporan.keadaan.data?.evaluasi), [riwayat, evaluasiLive, laporan.keadaan.data]);
-  const akurasiLive = useMemo(() => ringkasAkurasiPapan(riwayat, evaluasiAkurasi), [riwayat, evaluasiAkurasi]);
+  const akurasiLive = useMemo(() => engineSiap ? ringkasAkurasiPapan(riwayat, evaluasiAkurasi) : null, [engineSiap, riwayat, evaluasiAkurasi]);
   const riwayatTampil = useMemo(() => riwayat.map((entri, i) => ({
     ...entri, nag: pilihanNag[`${i}|${entri.fen}`] ?? (entri.nag || laporan.keadaan.data?.langkah?.[i - 1]?.nag || ""),
   })), [riwayat, laporan.keadaan.data, pilihanNag]);

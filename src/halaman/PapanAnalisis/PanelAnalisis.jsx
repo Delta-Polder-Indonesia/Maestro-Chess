@@ -633,27 +633,25 @@ export default function PanelAnalisis({
                         {label("laporanGalat")}
                       </p>
                     )}
-                    {(akurasiLive?.putih?.jumlah > 0 || akurasiLive?.hitam?.jumlah > 0) && (
-                      <div className="grid shrink-0 grid-cols-2 gap-2" data-uji="kartu-akurasi">
+                    <div className="grid shrink-0 grid-cols-2 gap-2" data-uji="kartu-akurasi">
                         {[
-                          ["putih", akurasiLive.putih],
-                          ["hitam", akurasiLive.hitam],
+                          ["putih", akurasiLive?.putih],
+                          ["hitam", akurasiLive?.hitam],
                         ].map(([kunci, sisi]) => (
                           <div key={kunci} className={`${kartu} flex flex-col gap-0.5 p-2.5`}>
                             <span className="text-[11px] font-bold uppercase tracking-wide text-foreground">
                               {label(kunci)}
                             </span>
                             <span className="text-lg font-bold leading-tight text-foreground">
-                              {Number.isFinite(sisi.akurasi) ? `${sisi.akurasi.toFixed(1)}%` : "—"}
+                              {Number.isFinite(sisi?.akurasi) ? `${sisi.akurasi.toFixed(1)}%` : "—"}
                             </span>
                             <span className="text-[11px] text-foregroundGrey">
-                              {Number.isFinite(sisi.acpl) ? `${sisi.acpl.toFixed(0)} ACPL` : "—"}
-                              {` · ${sisi.jumlah} ${label("langkahDinilai")}`}
+                              {Number.isFinite(sisi?.acpl) ? sisi.acpl.toFixed(0) : "—"} ACPL
+                              {` · ${Number.isFinite(sisi?.jumlah) ? sisi.jumlah : "—"} ${label("langkahDinilai")}`}
                             </span>
                           </div>
                         ))}
-                      </div>
-                    )}
+                    </div>
                     <div className={`${kartu} flex shrink-0 flex-col gap-2 p-2.5`}>
                       <div className="inline-flex w-fit rounded border border-border bg-backgroundBoxBox p-0.5">
                         {[
