@@ -1,41 +1,1190 @@
-import { useId, useState } from "react";
-import { ArrowDownUp, Camera, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Copy, Database, Eye, FileText, GripVertical, Info, List, Pin, Play, RefreshCw, Save, Search, Settings, Share2, SquarePen, Target, Terminal, X } from "lucide-react";
+import { Fragment, useContext, useId, useMemo, useRef, useState } from "react";
+import {
+  ArrowDownUp,
+  Camera,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Copy,
+  Database,
+  Eye,
+  FileText,
+  Info,
+  List,
+  Pin,
+  Play,
+  RefreshCw,
+  Save,
+  Search,
+  Settings,
+  Share2,
+  SquarePen,
+  Target,
+  Terminal,
+  X,
+} from "lucide-react";
 import { tekanPanahTab } from "../../components/ui/navigasi/index.js";
-import { pgnPadaPosisi } from "./posisi.js";
+import { DAFTAR_ENGINE, cariEngine } from "../../modul/analisis/mesin.js";
+import { KonteksMesin } from "../../modul/sesi/mesin.js";
+import { ConfigContext } from "../../modul/sesi/preferensi.js";
+import { pgnPadaPosisi, saringPgn } from "./posisi.js";
+import { gambarPapan, unduhKanvas, unduhTeks } from "./logika/tangkapanPapan.js";
+import { NAG_LANJUTAN, NAG_TAMBAHAN, NAG_UTAMA, beriPrefiks, hapusMarkah, hitungNag, sisipkanMarkah, toggleNag } from "./logika/anotasi.js";
+import GrafikLaporan from "./komponen/grafikLaporan.jsx";
 
-const tombol = "flex h-9 items-center justify-center rounded border border-border bg-backgroundBoxBox px-3 text-xs text-foreground hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50";
-const ikon = "grid h-8 w-8 shrink-0 place-items-center rounded text-foregroundGrey hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50";
-const input = "min-w-0 rounded border border-border bg-backgroundBoxBox px-3 py-2 text-xs text-foreground";
+const tombol =
+  "flex h-9 items-center justify-center rounded border border-border bg-backgroundBoxBox px-3 text-xs text-foreground transition-colors hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50";
+const ikon =
+  "grid h-8 w-8 shrink-0 place-items-center rounded text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50";
+const navTombol =
+  "grid place-items-center rounded border border-border bg-backgroundBox text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-backgroundBoxBoxHighlighted";
+const input =
+  "min-w-0 rounded border border-border bg-backgroundBoxBox px-3 py-2 text-xs text-foreground placeholder:text-foregroundGrey focus-visible:outline focus-visible:outline-1 focus-visible:outline-backgroundBoxBoxHighlighted";
+const kartu = "overflow-hidden rounded border border-border bg-backgroundBox";
+const stripTombol = (aktif) =>
+  `border-l-2 px-2 py-2.5 text-center text-xs font-medium transition-colors ${
+    aktif
+      ? "border-backgroundBoxBoxHighlighted bg-backgroundBoxBoxHover text-foreground"
+      : "border-transparent text-foregroundGrey hover:bg-backgroundBoxBoxHover hover:text-foreground"
+  }`;
 
-export default function PanelAnalisis({ label, riwayat, indeks, navigasi, balik }) {
+async function salinTeks(teks) {
+  try {
+    await globalThis.navigator?.clipboard?.writeText(teks);
+  } catch {
+    // Clipboard tidak wajib tersedia; tombol tetap aman ditekan.
+  }
+}
+
+function Notasi({ riwayat, indeks, navigasi, duaKolom, pohon, label }) {
+  if (riwayat.length === 1) {
+    return <p className="text-xs italic text-foregroundGrey">{label("petunjuk")}</p>;
+  }
+  const tombolLangkah = (gerak, i) => (
+    <button
+      key={i}
+      type="button"
+      onClick={() => navigasi(i + 1)}
+      aria-current={indeks === i + 1 ? "step" : undefined}
+      title={gerak.komentar || undefined}
+      className={`rounded px-1.5 py-0.5 text-left font-mono text-xs transition-colors ${
+        indeks === i + 1
+          ? "bg-backgroundBoxBoxHighlighted text-backgroundBoxDarker"
+          : "text-foreground hover:bg-backgroundBoxBoxHover"
+      }`}
+    >
+      <span>{gerak.san}</span>
+      {gerak.nag ? <span className="ml-0.5 text-backgroundBoxBoxHighlighted">{gerak.nag}</span> : null}
+    </button>
+  );
+  if (pohon) {
+    return (
+      <ol className="flex flex-col gap-0.5" data-uji="notasi-pohon">
+        {riwayat.slice(1).map((gerak, i) => (
+          <li key={i} className="flex items-center gap-2">
+            <span className="w-10 shrink-0 text-right text-xs text-foregroundGrey">
+              {Math.floor(i / 2) + 1}{i % 2 === 0 ? "." : "..."}
+            </span>
+            {tombolLangkah(gerak, i)}
+          </li>
+        ))}
+      </ol>
+    );
+  }
+  if (duaKolom) {
+    return (
+      <div className="grid grid-cols-[28px_1fr_1fr] items-center gap-x-1 gap-y-0.5" data-uji="notasi-dua-kolom">
+        {riwayat.slice(1).filter((_, i) => i % 2 === 0).map((gerak, baris) => (
+          <Fragment key={baris}>
+            <span className="text-xs text-foregroundGrey">{baris + 1}.</span>
+            {tombolLangkah(gerak, baris * 2)}
+            {riwayat[baris * 2 + 2] ? tombolLangkah(riwayat[baris * 2 + 2], baris * 2 + 1) : <span />}
+          </Fragment>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-x-1 gap-y-1 text-[12.5px]">
+      {riwayat.slice(1).map((gerak, i) => (
+        <Fragment key={i}>
+          {i % 2 === 0 && <span className="text-xs text-foregroundGrey">{Math.floor(i / 2) + 1}.</span>}
+          {tombolLangkah(gerak, i)}
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+function Strip({ items, nilai, pilih, label }) {
+  return (
+    <div className="flex w-[74px] shrink-0 flex-col border-l border-border bg-backgroundBox">
+      {items.map((item) => (
+        <button
+          key={item}
+          type="button"
+          onClick={() => pilih(item)}
+          aria-pressed={nilai === item}
+          className={stripTombol(nilai === item)}
+        >
+          {label(item)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export default function PanelAnalisis({
+  label,
+  riwayat,
+  indeks,
+  navigasi,
+  balik,
+  onKelolaEngine,
+  analisa = { baris: [], kedalaman: 0, menghitung: false, galat: "" },
+  multiPv = 3,
+  onMultiPv,
+  panahBerantai = false,
+  onPanahBerantai,
+  orientasi = "w",
+  panah = [],
+  tampilPanah = true,
+  onTampilPanah,
+  tampilkanBidak = true,
+  onTampilkanBidak,
+  laporan,
+  onUbahLangkah,
+}) {
   const [tab, setTab] = useState("analisis");
   const [sub, setSub] = useState("engine");
-  const [dbSub, setDbSub] = useState("Stats");
+  const [dbSub, setDbSub] = useState("statistik");
+  const [sumber, setSumber] = useState("lokal");
+  const [grafik, setGrafik] = useState("cp");
+  const [filterLog, setFilterLog] = useState("all");
+  const [nagTambahan, setNagTambahan] = useState(false);
+  const [pengaturanEngine, setPengaturanEngine] = useState(false);
+  const [daftarEngine, setDaftarEngine] = useState(false);
+  const [sematkan, setSematkan] = useState(false);
+  const [menuOpsi, setMenuOpsi] = useState(false);
+  const [duaKolom, setDuaKolom] = useState(false);
+  const [pohon, setPohon] = useState(false);
+  const [opsiPgn, setOpsiPgn] = useState({ komentar: true, glif: true, variasi: true, markupTambahan: true });
+  const [pesan, setPesan] = useState("");
+  const config = useContext(ConfigContext);
+  const temaPapan = config?.boardTheme?.[0] ?? 0;
+  const setBidak = config?.pieceSet?.[0] ?? "cburnett";
   const [editing, setEditing] = useState(false);
   const id = useId();
   const posisi = riwayat[indeks];
+  const bisaAnotasi = indeks > 0;
+  const nagAktif = posisi?.nag ?? "";
+  const statistikNag = useMemo(() => hitungNag(riwayat), [riwayat]);
+  const keadaanLaporan = laporan?.keadaan ?? null;
+  const dataLaporan = keadaanLaporan?.data ?? null;
+  const laporanJalan = keadaanLaporan?.status === "jalan";
+  const refKomentar = useRef(null);
   const [, giliran, rokade] = posisi.fen.split(" ");
+  // Konteks engine bisa saja tidak tersedia (mis. pratinjau/test tanpa
+  // <MesinProvider>); kontrol engine lalu tampil nonaktif, bukan melempar galat.
+  const mesin = useContext(KonteksMesin);
+  const statusEngine = mesin?.status ?? "mati";
+  const engineSiap = statusEngine === "siap";
+  const engineMemuat = statusEngine === "memuat";
+  const engineLabel = cariEngine(mesin?.idEngine).label;
+
+  function beriPesan(teks) {
+    setPesan(teks);
+    setTimeout(() => setPesan((kini) => (kini === teks ? "" : kini)), 2200);
+  }
+  function ubah(patch) {
+    if (!bisaAnotasi) return;
+    onUbahLangkah?.(patch);
+  }
+  function pulihkanSeleksi(mulai, akhir) {
+    const el = refKomentar.current;
+    if (!el) return;
+    const pulih = () => {
+      try {
+        el.focus();
+        el.setSelectionRange(mulai, akhir);
+      } catch {
+        // Textarea sudah dilepas dari dokumen; tidak ada seleksi untuk dipulihkan.
+      }
+    };
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(pulih);
+    else pulih();
+  }
+  function sisip(kiri, kanan = kiri, prefiks = false) {
+    if (!bisaAnotasi) return;
+    const el = refKomentar.current;
+    const teks = posisi?.komentar ?? "";
+    const awal = el?.selectionStart ?? teks.length;
+    const akhir = el?.selectionEnd ?? teks.length;
+    const hasil = prefiks
+      ? beriPrefiks(teks, awal, kiri)
+      : sisipkanMarkah(teks, awal, akhir, kiri, kanan);
+    onUbahLangkah?.({ komentar: hasil.teks });
+    pulihkanSeleksi(hasil.mulai, hasil.akhir);
+  }
+  function buangFormat() {
+    if (!bisaAnotasi) return;
+    const el = refKomentar.current;
+    const teks = posisi?.komentar ?? "";
+    const hasil = hapusMarkah(teks, el?.selectionStart ?? 0, el?.selectionEnd ?? teks.length);
+    onUbahLangkah?.({ komentar: hasil.teks });
+    pulihkanSeleksi(hasil.mulai, hasil.akhir);
+  }
+  async function ambilTangkapan() {
+    try {
+      const kanvas = await gambarPapan({
+        fen: posisi.fen,
+        orientasi,
+        tema: temaPapan,
+        setBidak,
+        panah: tampilPanah ? panah : [],
+      });
+      beriPesan(unduhKanvas(kanvas) ? label("tersimpan") : label("tangkapGagal"));
+    } catch {
+      beriPesan(label("tangkapGagal"));
+    }
+  }
+  function simpanPgn() {
+    const isi = saringPgn(pgnPadaPosisi(riwayat, indeks), opsiPgn);
+    unduhTeks(`${isi}\n`, "papan-analisis.pgn");
+    beriPesan(label("tersimpan"));
+  }
+  async function bagikan() {
+    await salinTeks(saringPgn(pgnPadaPosisi(riwayat, indeks), opsiPgn));
+    beriPesan(label("tersalin"));
+  }
+  async function salinJalur() {
+    const terbaik = analisa.baris[0];
+    await salinTeks(terbaik ? `${terbaik.skor} ${terbaik.teks}` : "");
+    beriPesan(label("tersalin"));
+  }
+
+  function jalankanEngine() {
+    if (!mesin || engineMemuat) return;
+    // Tombol ini adalah sakelar on/off engine: saat hidup (siap) menekannya
+    // membuang worker sepenuhnya agar WASM dan memorinya dibebaskan; saat
+    // mati/gagal menekannya memuat engine.
+    if (engineSiap) {
+      mesin.matikan();
+      return;
+    }
+    Promise.resolve(mesin.siapkan()).catch(() => {
+      // Status galat sudah ditangani provider; tombol tetap bisa dicoba lagi.
+    });
+  }
   const unavailable = label("belumTerhubung");
-  const tabs = [["analisis", Search], ["database", Database], ["anotasi", FileText], ["info", Info]];
+  const tabs = [
+    ["analisis", Search],
+    ["database", Database],
+    ["anotasi", FileText],
+    ["info", Info],
+  ];
   const disabled = { disabled: true, title: unavailable };
-  return <aside className="flex min-w-0 w-full flex-col gap-1.5 lg:min-h-0 lg:min-w-[340px] lg:flex-1" aria-label={label("panel")}>
-    <section className={`flex min-h-[300px] flex-col overflow-hidden rounded border border-border bg-backgroundBox ${editing ? "lg:flex-[3]" : "lg:flex-[2]"}`}>
-      <div role="tablist" aria-label={label("panel")} onKeyDown={tekanPanahTab} className="grid shrink-0 grid-cols-4 border-b border-border">
-        {tabs.map(([v, Icon]) => <button key={v} type="button" role="tab" id={`${id}-${v}`} aria-controls={`${id}-panel`} aria-selected={tab === v} tabIndex={tab === v ? 0 : -1} onClick={() => setTab(v)} className={`flex min-w-0 items-center justify-center gap-3 border-b-2 px-1 py-2.5 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-backgroundBoxBoxHighlighted ${tab === v ? "border-backgroundBoxBoxHighlighted text-foreground" : "border-transparent text-foregroundGrey hover:bg-backgroundBoxBoxHover"}`}><Icon size={14} /><span>{label(v)}</span></button>)}
-      </div>
-      <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${tab}`} tabIndex={0} className="min-h-0 flex-1 overflow-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-backgroundBoxBoxHighlighted">
-        {tab === "analisis" && <div className="flex h-full min-h-[260px]">
-          <div className="min-w-0 flex-1 overflow-y-auto p-3">
-            {sub === "engine" && <><div className="overflow-hidden rounded border border-border"><div className="flex h-14 items-center gap-3 border-b border-border px-3"><button className={ikon} {...disabled} aria-label={unavailable}><Play size={15}/></button><strong className="flex-1 text-sm">Stockfish</strong>{[Target, Pin, Settings, GripVertical].map((Icon, i) => <button key={i} className={ikon} {...disabled} aria-label={unavailable}><Icon size={14}/></button>)}</div><div className="grid min-h-[90px] place-items-center text-sm text-foregroundGrey">{label("engineIsi")}</div></div><div className="mt-4 flex gap-2"><button className={`${tombol} flex-1 gap-2`} {...disabled}><Settings size={14}/>{label("kelolaEngine")}</button><button className={tombol} {...disabled} aria-label={unavailable}>⌃<br/>⌄</button></div></>}
-            {sub === "report" && <><button className={`${tombol} w-full gap-2`} {...disabled}><Search size={14}/>{label("buatReport")}</button><div className="mt-2 h-52 rounded border border-border p-4"><div className="inline-flex rounded bg-backgroundBoxDarker p-1 text-xs"><span className="bg-backgroundBoxBox px-1">CP</span><span className="px-1 text-foregroundGrey">WDL</span></div><p className="mt-12 text-center text-xs text-foregroundGrey">{label("reportIsi")}</p></div><div className="mt-2 rounded border border-border py-2">{[["!!", "Brilliant"], ["!", "Good"], ["!?", "Interesting"], ["?!", "Dubious"], ["?", "Mistake"], ["??", "Blunder"]].map(([symbol, name]) => <div key={symbol} className="grid grid-cols-4 items-center py-2.5 text-center text-sm"><span>—</span><strong>{symbol}</strong><span>{name}</span><span>—</span></div>)}</div></>}
-            {sub === "log" && <><div className="flex flex-wrap items-center gap-2 border-b border-border pb-3"><button className={tombol} {...disabled} aria-label={unavailable}><RefreshCw size={14}/></button><button className={tombol} {...disabled} aria-label={unavailable}><FileText size={14}/></button><div className="flex rounded bg-backgroundBoxDarker text-xs"><span className="bg-backgroundBoxBox px-3 py-2">All</span><span className="px-3 py-2">GUI</span><span className="px-3 py-2">Engine</span></div><input className={`${input} flex-1`} placeholder="Filter logs..." {...disabled}/><select className={input} {...disabled} aria-label="Engine"><option>Stockfish</option></select></div><div className="flex h-48 flex-col items-center justify-center gap-3 text-foregroundGrey"><Terminal size={30}/><span className="text-xs">{label("logIsi")}</span></div></>}
-          </div><div className="flex w-[80px] shrink-0 flex-col border-l border-border">{["engine", "report", "log"].map(v => <button key={v} type="button" onClick={() => setSub(v)} aria-pressed={sub === v} className={`border-l-2 py-2.5 text-xs ${sub === v ? "border-backgroundBoxBoxHighlighted text-foreground" : "border-transparent text-foregroundGrey hover:bg-backgroundBoxBoxHover"}`}>{label(v)}</button>)}</div>
-        </div>}
-        {tab === "database" && <div className="flex h-full min-h-[260px]"><div className="min-w-0 flex-1 p-3"><div className="flex flex-wrap items-center gap-2 border-b border-border pb-3"><div className="flex bg-backgroundBoxDarker text-xs"><span className="bg-backgroundBoxBox px-2 py-2">Local</span><span className="px-2 py-2">Lichess All</span><span className="px-2 py-2">Lichess Masters</span></div><select className={`${input} flex-1`} {...disabled} aria-label="Database"><option>{label("pilihDatabase")}</option></select><span className="text-xs text-foregroundGrey">—</span></div><p className="pt-2 text-sm text-foregroundGrey">{label("databaseIsi")}</p></div><div className="flex w-[80px] shrink-0 flex-col border-l border-border">{["Stats", "Games", "Options"].map(v => <button key={v} type="button" onClick={() => setDbSub(v)} aria-pressed={dbSub === v} className={`border-l-2 py-2.5 text-xs ${dbSub === v ? "border-backgroundBoxBoxHighlighted text-foreground" : "border-transparent text-foregroundGrey"}`}>{v}</button>)}</div></div>}
-        {tab === "anotasi" && <div className="p-3"><div className="grid grid-cols-6 gap-3">{["!!", "!", "!?", "?!", "?", "??"].map(v => <button key={v} className={tombol} {...disabled}>{v}</button>)}</div><div className="flex items-center gap-2 py-1 text-foregroundGrey"><span className="h-px flex-1 bg-border"/><ChevronDown size={14}/><span className="h-px flex-1 bg-border"/></div><div className="rounded border border-border"><div className="flex flex-wrap gap-1 border-b border-border p-2">{["B", "I", "U", "S", "Tₓ", "H₁", "H₂", "H₃", "H₄", "❝", "…", "☰", "☷", "↗", "⌁", "Mᴅ"].map((v, i) => <button key={i} className="rounded border border-border bg-backgroundBoxBox px-1.5 py-1 text-xs text-foregroundGrey" {...disabled}>{v}</button>)}</div><textarea className="h-14 w-full resize-none bg-transparent p-3 text-sm" placeholder={label("tulisKomentar")} {...disabled}/></div><p className="mt-2 text-xs text-foregroundGrey">{label("anotasiIsi")}</p></div>}
-        {tab === "info" && <div className="space-y-3 p-3"><div className="grid grid-cols-3 text-xs text-foregroundGrey"><div>WHITE<br/><br/>Unknown<br/><br/>Unknown ELO</div><div className="text-center">Unknown Event<br/><br/>Unknown Site　????.??.??<br/><br/>*</div><div className="text-right">BLACK<br/><br/>Unknown<br/><br/>Unknown ELO</div></div><label htmlFor={`${id}-fen`} className="sr-only">FEN</label><div className="flex gap-1"><input id={`${id}-fen`} readOnly value={posisi.fen} className={`${input} flex-1`}/><button className={ikon} {...disabled} aria-label={unavailable}><Copy size={14}/></button></div><h3 className="text-sm font-semibold">PGN</h3><div className="flex flex-wrap gap-3 text-xs">{["Comments", "Glyphs", "Variations", "Extra Markups"].map(v => <label key={v} className="flex items-center gap-1"><input type="checkbox" defaultChecked {...disabled}/>{v}</label>)}</div><div className="relative"><button className={`${ikon} absolute right-2 top-2`} {...disabled} aria-label={unavailable}><Copy size={14}/></button><pre className="min-h-28 whitespace-pre-wrap break-words rounded border border-border bg-backgroundBoxBox p-3 pr-10 font-mono text-xs leading-5 select-text">{pgnPadaPosisi(riwayat, indeks) || label("belumLangkah")}</pre></div></div>}
-      </div>
-    </section>
-    {editing ? <section className="min-h-[260px] rounded border border-border bg-backgroundBox p-4 lg:flex-[3]"><div className="flex items-center justify-between"><strong className="text-sm">FEN</strong><button className={ikon} onClick={() => setEditing(false)} aria-label="Close"><X size={16}/></button></div><div className="mt-3 flex gap-4"><div className="min-w-0 flex-1"><input readOnly value={posisi.fen} aria-label="FEN" className={`${input} w-full`}/><div className="mt-3 flex gap-2"><button className={tombol} {...disabled}>Start</button><button className={tombol} {...disabled}>Empty</button><select className={`${input} flex-1`} {...disabled} aria-label="Turn"><option>{giliran === "w" ? "White to move" : "Black to move"}</option></select></div></div><div className="grid shrink-0 grid-cols-2 gap-x-4 gap-y-2 text-xs"><span>White</span><span>Black</span>{[["K", "O-O"], ["k", "O-O"], ["Q", "O-O-O"], ["q", "O-O-O"]].map(([v, text]) => <label key={v} className="flex items-center gap-2"><input type="checkbox" checked={rokade.includes(v)} readOnly {...disabled}/>{text}</label>)}</div></div><p className="mt-3 text-xs text-foregroundGrey">{unavailable}</p><div className="mt-3 grid max-w-md grid-cols-6 gap-1 border-t border-border pt-3">{["♙","♘","♗","♖","♕","♔","♟","♞","♝","♜","♛","♚"].map((v,i)=><button key={i} className={`${tombol} h-14 text-3xl`} {...disabled}>{v}</button>)}</div></section> : <><section className="flex min-h-[180px] overflow-hidden rounded border border-border bg-backgroundBox lg:min-h-0 lg:flex-1" aria-label={label("notasi")}><div className="flex w-12 shrink-0 flex-col items-center gap-1 border-r border-border py-2">{[[Camera, false], [Target, false], [SquarePen, true], [Save, false], [ArrowDownUp, "flip"]].map(([Icon, action], i) => <button key={i} className={ikon} {...(!action ? disabled : {})} onClick={action === true ? () => setEditing(true) : action === "flip" ? balik : undefined} aria-label={action === true ? label("editPosisi") : action === "flip" ? label("balik") : unavailable}><Icon size={16}/></button>)}</div><div className="flex min-w-0 flex-1 flex-col"><div className="flex h-12 shrink-0 items-center border-b border-border px-3"><span className="flex-1 text-xs">{label("posisiAwal")}</span>{[Eye, List, FileText, Share2].map((Icon,i)=><button key={i} className={ikon} {...disabled} aria-label={unavailable}><Icon size={14}/></button>)}</div><div className="min-h-0 flex-1 overflow-y-auto p-3"><div className="grid grid-cols-[2rem_1fr_1fr] gap-1 text-sm">{riwayat.slice(1).map((gerak, i) => <div key={i} className="contents">{i % 2 === 0 && <span className="px-1 py-1.5 text-xs text-foregroundGrey">{Math.floor(i / 2) + 1}.</span>}<button type="button" onClick={() => navigasi(i + 1)} aria-current={indeks === i + 1 ? "step" : undefined} className={`rounded px-2 py-1.5 text-left font-mono text-xs ${indeks === i + 1 ? "bg-backgroundBoxBoxHighlighted text-backgroundBoxDarker" : "text-foreground hover:bg-backgroundBoxBoxHover"}`}>{gerak.san}</button></div>)}</div></div></div></section><nav aria-label={label("navigasi")} className="grid grid-cols-4 gap-2">{[[ChevronsLeft, "awal", 0], [ChevronLeft, "sebelum", indeks - 1], [ChevronRight, "sesudah", indeks + 1], [ChevronsRight, "akhir", riwayat.length - 1]].map(([Icon, nama, ke]) => <button key={nama} type="button" aria-label={label(nama)} title={label(nama)} disabled={nama === "awal" || nama === "sebelum" ? indeks === 0 : indeks === riwayat.length - 1} onClick={() => navigasi(ke)} className={tombol}><Icon size={17}/></button>)}</nav></>}
-  </aside>;
+  const judulNotasi = label("posisiAwal");
+  return (
+    <aside
+      className="flex w-full min-w-0 flex-col gap-2.5 lg:min-h-0 lg:w-[520px] lg:flex-none xl:w-[560px]"
+      aria-label={label("panel")}
+    >
+      <section className={`flex min-h-[300px] flex-col lg:min-h-0 lg:flex-1 ${kartu}`}>
+        <div
+          role="tablist"
+          aria-label={label("panel")}
+          onKeyDown={tekanPanahTab}
+          className="grid shrink-0 grid-cols-4 border-b border-border"
+        >
+          {tabs.map(([v, Icon]) => (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              id={`${id}-${v}`}
+              aria-controls={`${id}-panel`}
+              aria-selected={tab === v}
+              tabIndex={tab === v ? 0 : -1}
+              onClick={() => setTab(v)}
+              className={`flex min-w-0 items-center justify-center gap-2 border-b-2 px-1 py-2 text-[12.5px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-backgroundBoxBoxHighlighted ${
+                tab === v
+                  ? "border-backgroundBoxBoxHighlighted text-foreground"
+                  : "border-transparent text-foregroundGrey hover:bg-backgroundBoxBoxHover hover:text-foreground"
+              }`}
+            >
+              <Icon size={14} />
+              <span className="truncate">{label(v)}</span>
+            </button>
+          ))}
+        </div>
+
+        <div
+          id={`${id}-panel`}
+          role="tabpanel"
+          aria-labelledby={`${id}-${tab}`}
+          tabIndex={0}
+          className="min-h-0 flex-1 overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-backgroundBoxBoxHighlighted"
+        >
+          {tab === "analisis" && (
+            <div className="flex h-full min-h-[260px]">
+              <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+                {sub === "engine" && (
+                  <>
+                    <div className={kartu}>
+                      <div className="relative flex items-center justify-between gap-2 border-b border-border px-3 py-2.5">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <button
+                            type="button"
+                            className={`${ikon} ${engineSiap ? "text-backgroundBoxBoxHighlighted" : ""}`}
+                            onClick={jalankanEngine}
+                            disabled={!mesin || engineMemuat}
+                            aria-label={engineSiap ? label("hentikanEngine") : label("mulaiEngine")}
+                            aria-pressed={engineSiap}
+                            data-status={statusEngine}
+                            title={
+                              !mesin
+                                ? label("belumTerhubung")
+                                : engineSiap
+                                  ? label("hentikanEngine")
+                                  : label("mulaiEngine")
+                            }
+                          >
+                            {engineMemuat ? (
+                              <RefreshCw size={15} className="animate-spin" />
+                            ) : (
+                              <Play size={15} className={engineSiap ? "fill-current" : ""} />
+                            )}
+                          </button>
+                          <strong className="truncate text-sm text-foreground">{engineLabel}</strong>
+                          <span
+                            className={`rounded px-1.5 py-0.5 font-mono text-[11px] font-bold ${
+                              engineSiap
+                                ? "bg-backgroundBoxBoxHighlighted text-backgroundBoxDarker"
+                                : "bg-foreground text-backgroundBoxDarker"
+                            }`}
+                          >
+                            {engineMemuat ? "…" : engineSiap ? "ON" : "—"}
+                          </span>
+                          <span className="truncate font-mono text-[11px] text-foregroundGrey">
+                            {engineMemuat
+                              ? label("engineMemuat")
+                              : engineSiap
+                                ? analisa.kedalaman > 0
+                                  ? `${label("engineSiap")} · d${analisa.kedalaman}`
+                                  : label("engineSiap")
+                                : label("engineMati")}
+                          </span>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-0.5 text-foregroundGrey">
+                          <button
+                            type="button"
+                            className={`${ikon} ${tampilPanah ? "text-backgroundBoxBoxHighlighted" : ""}`}
+                            onClick={() => onTampilPanah?.(!tampilPanah)}
+                            disabled={!analisa.baris.length}
+                            aria-pressed={tampilPanah}
+                            aria-label={label("tandaiLangkah")}
+                            title={label("tandaiLangkah")}
+                          >
+                            <Target size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className={`${ikon} ${sematkan ? "bg-backgroundBoxBoxHover text-foreground" : ""}`}
+                            onClick={() => setSematkan((v) => !v)}
+                            disabled={!analisa.baris.length}
+                            aria-pressed={sematkan}
+                            aria-label={label("sematkanEngine")}
+                            title={label("sematkanEngine")}
+                          >
+                            <Pin size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className={`${ikon} ${pengaturanEngine ? "bg-backgroundBoxBoxHover text-foreground" : ""}`}
+                            onClick={() => setPengaturanEngine((v) => !v)}
+                            aria-expanded={pengaturanEngine}
+                            aria-label={label("pengaturanEngine")}
+                            title={label("pengaturanEngine")}
+                          >
+                            <Settings size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className={ikon}
+                            onClick={() => setMenuOpsi((v) => !v)}
+                            aria-expanded={menuOpsi}
+                            aria-label={label("opsiLain")}
+                            title={label("opsiLain")}
+                          >
+                            <span className="text-base leading-none">⋮</span>
+                          </button>
+                        </div>
+                        {menuOpsi && (
+                          <div
+                            role="menu"
+                            aria-label={label("opsiLain")}
+                            className="absolute right-2 top-[42px] z-20 w-48 rounded border border-border bg-backgroundDropdown p-1 text-[12px] shadow-lg"
+                          >
+                            {[
+                              ["salinFen", async () => { await salinTeks(posisi.fen); beriPesan(label("tersalin")); }],
+                              ["salinJalur", salinJalur],
+                              ["salinPgn", async () => { await salinTeks(saringPgn(pgnPadaPosisi(riwayat, indeks), opsiPgn)); beriPesan(label("tersalin")); }],
+                            ].map(([kunci, aksi]) => (
+                              <button
+                                key={kunci}
+                                type="button"
+                                role="menuitem"
+                                disabled={kunci === "salinJalur" && !analisa.baris.length}
+                                onClick={async () => { setMenuOpsi(false); await aksi(); }}
+                                className="flex w-full items-center rounded px-2 py-1.5 text-left text-foreground transition-colors hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                {label(kunci)}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      {pengaturanEngine && (
+                        <div className="grid grid-cols-3 gap-2 border-b border-border bg-backgroundBox px-3 py-2 text-[11px]">
+                          <label className="flex min-w-0 flex-col gap-1 text-foregroundGrey">
+                            {label("baris")}
+                            <select
+                              className={`${input} w-full py-1`}
+                              value={multiPv}
+                              onChange={(e) => onMultiPv?.(Number(e.target.value))}
+                              disabled={!mesin}
+                              aria-label={label("baris")}
+                              title={!mesin ? unavailable : undefined}
+                            >
+                              {[1, 2, 3, 4, 5].map((n) => (
+                                <option key={n} value={n}>{`${n} Lines`}</option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className="flex min-w-0 flex-col gap-1 text-foregroundGrey">
+                            {label("utas")}
+                            <input type="number" readOnly value={mesin?.opsi?.threads ?? 1} className={`${input} w-full py-1`} aria-label={label("utas")} />
+                          </label>
+                          <label className="flex min-w-0 flex-col gap-1 text-foregroundGrey">
+                            {label("hash")}
+                            <input type="number" readOnly value={mesin?.opsi?.hash ?? 16} className={`${input} w-full py-1`} aria-label={label("hash")} />
+                          </label>
+                          <label
+                            className="col-span-3 flex items-start gap-2 text-foregroundGrey"
+                            title={label("panahBerantaiKet")}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={panahBerantai}
+                              onChange={(e) => onPanahBerantai?.(e.target.checked)}
+                              disabled={!mesin}
+                              className="mt-0.5 accent-backgroundBoxBoxHighlighted"
+                              aria-label={label("panahBerantai")}
+                            />
+                            <span className="min-w-0">
+                              <span className="block text-foreground">{label("panahBerantai")}</span>
+                              <span className="block text-[10.5px] leading-snug">{label("panahBerantaiKet")}</span>
+                            </span>
+                          </label>
+                        </div>
+                      )}
+                      {analisa.baris.length > 0 ? (
+                        <ul
+                          className="w-full space-y-1 px-3 py-2 text-left"
+                          aria-label={label("analisis")}
+                          data-uji="baris-analisis"
+                        >
+                          {analisa.baris.map((baris) => (
+                            <li key={baris.peringkat} className="flex items-start gap-2">
+                              <span
+                                className={`w-14 shrink-0 rounded border border-border px-1 py-0.5 text-center font-mono text-[11.5px] font-semibold ${
+                                  baris.peringkat === 1
+                                    ? "bg-backgroundBoxBoxHighlighted text-backgroundBoxDarker"
+                                    : "bg-backgroundBoxBox text-foreground"
+                                }`}
+                              >
+                                {baris.skor || "—"}
+                              </span>
+                              <span className="min-w-0 flex-1 break-words font-mono text-[11.5px] leading-snug text-foreground">
+                                {baris.teks}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <div
+                          className="grid min-h-[88px] place-items-center px-3 text-center text-[13px] text-foregroundGrey"
+                          title={analisa.galat || undefined}
+                        >
+                          {engineMemuat
+                            ? label("engineMemuat")
+                            : !engineSiap
+                              ? label("engineIsi")
+                              : analisa.menghitung
+                                ? label("menghitung")
+                                : analisa.galat
+                                  ? label("galatAnalisis")
+                                  : label("belumLangkah")}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        className={`${tombol} h-[34px] flex-1 gap-2`}
+                        onClick={onKelolaEngine}
+                        disabled={!onKelolaEngine}
+                        title={onKelolaEngine ? label("kelolaEngine") : unavailable}
+                      >
+                        <Settings size={14} />
+                        {label("kelolaEngine")}
+                      </button>
+                      <button
+                        type="button"
+                        className={`${tombol} h-[34px] w-[34px] shrink-0 px-0 ${
+                          daftarEngine ? "border-backgroundBoxBoxHighlighted text-foreground" : ""
+                        }`}
+                        onClick={() => setDaftarEngine((v) => !v)}
+                        aria-expanded={daftarEngine}
+                        aria-label={label("urutkanEngine")}
+                        title={label("urutkanEngine")}
+                      >
+                        <ArrowDownUp size={14} />
+                      </button>
+                    </div>
+                    {daftarEngine && (
+                      <div role="menu" aria-label={label("pilihEngine")} className={`${kartu} p-1`}>
+                        {DAFTAR_ENGINE.map((entri) => {
+                          const aktif = entri.id === (mesin?.idEngine ?? cariEngine().id);
+                          return (
+                            <button
+                              key={entri.id}
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={aktif}
+                              disabled={!mesin}
+                              onClick={() => {
+                                mesin?.gantiEngine(entri.id);
+                                setDaftarEngine(false);
+                              }}
+                              className={`flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-[12.5px] transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                                aktif
+                                  ? "bg-backgroundBoxBoxHover text-foreground"
+                                  : "text-foregroundGrey hover:bg-backgroundBoxBoxHover hover:text-foreground"
+                              }`}
+                            >
+                              <span className="truncate">{entri.label}</span>
+                              <span className="shrink-0 font-mono text-[11px] text-foregroundGrey">{entri.elo}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {sub === "report" && (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        className={`${tombol} h-[34px] min-w-0 flex-1 gap-2`}
+                        onClick={() => (laporanJalan ? laporan?.batal?.() : laporan?.jalankan?.())}
+                        disabled={!laporan || (!laporanJalan && (!engineSiap || riwayat.length < 2))}
+                        title={
+                          engineSiap
+                            ? riwayat.length < 2
+                              ? label("belumLangkah")
+                              : label("buatReport")
+                            : label("engineIsi")
+                        }
+                        aria-label={laporanJalan ? label("batalLaporan") : label("buatReport")}
+                        data-uji="buat-report"
+                      >
+                        {laporanJalan ? <X size={14} /> : <Search size={14} />}
+                        {laporanJalan ? label("batalLaporan") : label("buatReport")}
+                      </button>
+                      {laporanJalan && (
+                        <span role="status" className="shrink-0 font-mono text-[11px] text-foregroundGrey">
+                          {keadaanLaporan.selesai}/{keadaanLaporan.total}
+                        </span>
+                      )}
+                    </div>
+                    {laporanJalan && (
+                      <p className="text-[11.5px] text-foregroundGrey">{label("progresLaporan")}</p>
+                    )}
+                    {keadaanLaporan?.status === "gagal" && (
+                      <p role="alert" className="text-[11.5px] text-foregroundGrey">
+                        {label("laporanGalat")}
+                      </p>
+                    )}
+                    {dataLaporan && (
+                      <div className="grid shrink-0 grid-cols-2 gap-2" data-uji="kartu-akurasi">
+                        {[
+                          ["putih", dataLaporan.putih],
+                          ["hitam", dataLaporan.hitam],
+                        ].map(([kunci, sisi]) => (
+                          <div key={kunci} className={`${kartu} flex flex-col gap-0.5 p-2.5`}>
+                            <span className="text-[11px] font-bold uppercase tracking-wide text-foreground">
+                              {label(kunci)}
+                            </span>
+                            <span className="text-lg font-bold leading-tight text-foreground">
+                              {Number.isFinite(sisi.akurasi) ? `${sisi.akurasi.toFixed(1)}%` : "—"}
+                            </span>
+                            <span className="text-[11px] text-foregroundGrey">
+                              {Number.isFinite(sisi.acpl) ? `${sisi.acpl.toFixed(0)} ACPL` : "—"}
+                              {` · ${sisi.jumlah} ${label("langkahDinilai")}`}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <div className={`${kartu} flex shrink-0 flex-col gap-2 p-2.5`}>
+                      <div className="inline-flex w-fit rounded border border-border bg-backgroundBoxBox p-0.5">
+                        {[
+                          ["cp", "CP"],
+                          ["wdl", "WDL"],
+                        ].map(([v, teks]) => (
+                          <button
+                            key={v}
+                            type="button"
+                            onClick={() => setGrafik(v)}
+                            aria-pressed={grafik === v}
+                            className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                              grafik === v
+                                ? "bg-backgroundBoxDarker text-foreground"
+                                : "text-foregroundGrey hover:text-foreground"
+                            }`}
+                          >
+                            {teks}
+                          </button>
+                        ))}
+                      </div>
+                      <GrafikLaporan
+                        deret={dataLaporan?.deret ?? []}
+                        mode={grafik}
+                        aktif={indeks}
+                        onPilih={navigasi}
+                        label={dataLaporan ? label("grafikEvaluasi") : label("reportIsi")}
+                      />
+                      {dataLaporan && (
+                        <span className="text-[11px] text-foregroundGrey">{label("grafikPetunjuk")}</span>
+                      )}
+                    </div>
+                    <div className={`${kartu} flex shrink-0 flex-col gap-2 p-3 text-[12.5px]`} data-uji="statistik-nag">
+                      <div className="grid grid-cols-4 items-center text-center text-[10.5px] uppercase tracking-wide text-foregroundGrey">
+                        <span>{label("putih")}</span>
+                        <span>{label("simbol")}</span>
+                        <span className="text-left">{label("anotasi")}</span>
+                        <span>{label("hitam")}</span>
+                      </div>
+                      {NAG_UTAMA.map(([simbol, warna, kunci]) => (
+                        <div key={simbol} className="grid grid-cols-4 items-center text-center">
+                          <span className="font-medium text-foregroundGrey">{statistikNag.putih[simbol] || "—"}</span>
+                          <span className={`font-bold ${warna}`}>{simbol}</span>
+                          <span className="text-left text-foreground">{label(kunci)}</span>
+                          <span className="font-medium text-foregroundGrey">{statistikNag.hitam[simbol] || "—"}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {sub === "log" && (
+                  <>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="flex overflow-hidden rounded border border-border bg-backgroundBoxBox">
+                        <button
+                          type="button"
+                          className={`${ikon} h-[26px] w-7 rounded-none`}
+                          {...disabled}
+                          aria-label={label("segarkanLog")}
+                          title={label("segarkanLog")}
+                        >
+                          <RefreshCw size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className={`${ikon} h-[26px] w-7 rounded-none border-l border-border`}
+                          {...disabled}
+                          aria-label={label("salinLog")}
+                          title={label("salinLog")}
+                        >
+                          <Copy size={14} />
+                        </button>
+                      </div>
+                      <div className="flex rounded border border-border bg-backgroundBoxBox p-0.5 text-[11px]">
+                        {[
+                          ["all", label("semua")],
+                          ["gui", "GUI"],
+                          ["engine", label("engine")],
+                        ].map(([v, teks]) => (
+                          <button
+                            key={v}
+                            type="button"
+                            onClick={() => setFilterLog(v)}
+                            aria-pressed={filterLog === v}
+                            className={`rounded px-2 py-0.5 transition-colors ${
+                              filterLog === v
+                                ? "bg-backgroundBoxDarker text-foreground"
+                                : "text-foregroundGrey hover:text-foreground"
+                            }`}
+                          >
+                            {teks}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="relative min-w-[100px] flex-1">
+                        <Search
+                          size={12}
+                          className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-foregroundGrey"
+                        />
+                        <input
+                          readOnly
+                          className={`${input} h-[26px] w-full py-0 pl-6 pr-2 text-[11px]`}
+                          placeholder={label("filterLog")}
+                          aria-label={label("filterLog")}
+                        />
+                      </div>
+                      <select
+                        className={`${input} h-[26px] py-0 text-[11px]`}
+                        {...disabled}
+                        aria-label={label("pilihEngine")}
+                      >
+                        <option>Stockfish</option>
+                      </select>
+                    </div>
+                    <div className="flex min-h-[180px] flex-1 flex-col items-center justify-center gap-2 text-foregroundGrey">
+                      <div className="grid h-8 w-8 place-items-center rounded border border-border">
+                        <Terminal size={16} />
+                      </div>
+                      <span className="text-[12.5px]">{label("logIsi")}</span>
+                    </div>
+                  </>
+                )}
+              </div>
+              <Strip items={["engine", "report", "log"]} nilai={sub} pilih={setSub} label={label} />
+            </div>
+          )}
+
+          {tab === "database" && (
+            <div className="flex h-full min-h-[260px]">
+              <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex rounded border border-border bg-backgroundBox p-0.5 text-[11.5px]">
+                    {[
+                      ["lokal", "sumberLokal"],
+                      ["lichessAll", "lichessAll"],
+                      ["lichessMasters", "lichessMasters"],
+                    ].map(([v, kunci]) => (
+                      <button
+                        key={v}
+                        type="button"
+                        onClick={() => setSumber(v)}
+                        aria-pressed={sumber === v}
+                        className={`rounded px-2.5 py-1 transition-colors ${
+                          sumber === v
+                            ? "bg-backgroundBoxBox text-foreground"
+                            : "text-foregroundGrey hover:text-foreground"
+                        }`}
+                      >
+                        {label(kunci)}
+                      </button>
+                    ))}
+                  </div>
+                  <select
+                    className={`${input} h-[28px] py-0 text-[11.5px]`}
+                    {...disabled}
+                    aria-label={label("pilihDatabase")}
+                  >
+                    <option>{label("pilihDatabase")}</option>
+                  </select>
+                  <span className="text-xs text-foregroundGrey">— {label("pertandingan")}</span>
+                </div>
+                <div className="space-y-1 text-[12.5px] text-foreground">
+                  <p>{label("databaseIsi")}</p>
+                  <button type="button" className="text-backgroundBoxBoxHighlighted underline" {...disabled}>
+                    {label("pilihDatabase")}
+                  </button>
+                </div>
+              </div>
+              <Strip items={["statistik", "partai", "opsi"]} nilai={dbSub} pilih={setDbSub} label={label} />
+            </div>
+          )}
+
+          {tab === "anotasi" && (
+            <div className="flex h-full min-h-[260px] flex-col gap-2.5 overflow-y-auto p-3">
+              <div className="grid grid-cols-6 gap-1.5">
+                {NAG_UTAMA.map(([simbol, warna, kunci]) => {
+                  const aktif = nagAktif === simbol;
+                  return (
+                    <button
+                      key={simbol}
+                      type="button"
+                      onClick={() => ubah({ nag: toggleNag(nagAktif, simbol) })}
+                      disabled={!bisaAnotasi}
+                      aria-pressed={aktif}
+                      aria-label={label(kunci)}
+                      title={bisaAnotasi ? label(kunci) : label("belumLangkah")}
+                      className={`h-[28px] rounded border font-bold text-[12.5px] transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                        aktif
+                          ? "border-backgroundBoxBoxHighlighted bg-backgroundBoxBoxHighlighted text-backgroundBoxDarker"
+                          : `border-border bg-backgroundBoxBox hover:bg-backgroundBoxBoxHover ${warna}`
+                      }`}
+                    >
+                      {simbol}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setNagTambahan((v) => !v)}
+                  aria-expanded={nagTambahan}
+                  aria-label={label("nagTambahan")}
+                  title={label("nagTambahan")}
+                  className="rounded p-0.5 text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foreground"
+                >
+                  <ChevronDown size={14} className={nagTambahan ? "rotate-180 transition-transform" : "transition-transform"} />
+                </button>
+              </div>
+              {nagTambahan && (
+                <div className="flex flex-col gap-1.5" data-uji="nag-lanjutan">
+                  <div className="grid grid-cols-6 gap-1.5">
+                    {NAG_TAMBAHAN.map((simbol) => (
+                      <button
+                        key={simbol}
+                        type="button"
+                        onClick={() => ubah({ nag: toggleNag(nagAktif, simbol) })}
+                        disabled={!bisaAnotasi}
+                        aria-pressed={nagAktif === simbol}
+                        aria-label={`${label("anotasi")} ${simbol}`}
+                        title={bisaAnotasi ? `${label("anotasi")} ${simbol}` : label("belumLangkah")}
+                        className={`${tombol} h-[26px] px-0 text-[11.5px] ${
+                          nagAktif === simbol ? "border-backgroundBoxBoxHighlighted text-foreground" : ""
+                        }`}
+                      >
+                        {simbol}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-6 gap-1.5" role="group" aria-label={label("nagLanjutan")}>
+                    {NAG_LANJUTAN.map((simbol) => (
+                      <button
+                        key={simbol}
+                        type="button"
+                        onClick={() => ubah({ nag: toggleNag(nagAktif, simbol) })}
+                        disabled={!bisaAnotasi}
+                        aria-pressed={nagAktif === simbol}
+                        aria-label={`${label("nagLanjutan")} ${simbol}`}
+                        title={bisaAnotasi ? `${label("nagLanjutan")} ${simbol}` : label("belumLangkah")}
+                        className={`${tombol} h-[26px] px-0 text-[11.5px] ${
+                          nagAktif === simbol ? "border-backgroundBoxBoxHighlighted text-foreground" : ""
+                        }`}
+                      >
+                        {simbol}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div className={`${kartu} flex flex-1 flex-col`}>
+                <div className="flex flex-wrap items-center gap-1 border-b border-border p-1.5">
+                  <div className="flex overflow-hidden rounded border border-border">
+                    <button type="button" onClick={() => sisip("**")} disabled={!bisaAnotasi} className="grid h-6 w-6 place-items-center text-[11px] font-bold text-foreground hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50" aria-label={label("tebal")} title={label("tebal")}>B</button>
+                    <button type="button" onClick={() => sisip("*")} disabled={!bisaAnotasi} className="grid h-6 w-6 place-items-center border-l border-border text-[11px] italic text-foreground hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50" aria-label={label("miring")} title={label("miring")}>I</button>
+                    <button type="button" onClick={() => sisip("<u>", "</u>")} disabled={!bisaAnotasi} className="grid h-6 w-6 place-items-center border-l border-border text-[11px] text-foreground underline hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50" aria-label={label("garisBawah")} title={label("garisBawah")}>U</button>
+                    <button type="button" onClick={() => sisip("~~")} disabled={!bisaAnotasi} className="grid h-6 w-6 place-items-center border-l border-border text-[11px] text-foreground line-through hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50" aria-label={label("coret")} title={label("coret")}>S</button>
+                    <button type="button" onClick={buangFormat} disabled={!bisaAnotasi} className="grid h-6 w-6 place-items-center border-l border-border text-[11px] text-foreground hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50" aria-label={label("hapusFormat")} title={label("hapusFormat")}>Tx</button>
+                  </div>
+                  <div className="flex overflow-hidden rounded border border-border">
+                    {["H1", "H2", "H3", "H4"].map((h, i) => (
+                      <button key={h} type="button" onClick={() => sisip(`${"#".repeat(i + 1)} `, "", true)} disabled={!bisaAnotasi} className="grid h-6 w-6 place-items-center border-l border-border text-[10px] font-semibold text-foreground first:border-l-0 hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50" aria-label={h}>{h}</button>
+                    ))}
+                  </div>
+                  <div className="flex overflow-hidden rounded border border-border">
+                    <button type="button" onClick={() => sisip("> ", "", true)} disabled={!bisaAnotasi} className="grid h-6 w-6 place-items-center text-[12px] text-foreground hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50" aria-label={label("kutipan")} title={label("kutipan")}>❝</button>
+                    <button type="button" onClick={() => sisip("\n---\n")} disabled={!bisaAnotasi} className="grid h-6 w-6 place-items-center border-l border-border text-[12px] text-foreground hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50" aria-label={label("pemisah")} title={label("pemisah")}>—</button>
+                    <button type="button" onClick={() => sisip("- ", "", true)} disabled={!bisaAnotasi} className="grid h-6 w-6 place-items-center border-l border-border text-foreground hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50" aria-label={label("daftarPoin")} title={label("daftarPoin")}><List size={12} /></button>
+                    <button type="button" onClick={() => sisip("1. ", "", true)} disabled={!bisaAnotasi} className="grid h-6 w-6 place-items-center border-l border-border text-[10px] font-semibold text-foreground hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50" aria-label={label("daftarNomor")} title={label("daftarNomor")}>1.</button>
+                  </div>
+                  <div className="flex overflow-hidden rounded border border-border">
+                    <button type="button" onClick={() => sisip("[", "](https://)")} disabled={!bisaAnotasi} className="grid h-6 w-6 place-items-center text-foreground hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50" aria-label={label("tautan")} title={label("tautan")}><Share2 size={12} /></button>
+                    <button type="button" onClick={buangFormat} disabled={!bisaAnotasi} className="grid h-6 w-6 place-items-center border-l border-border text-foreground hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50" aria-label={label("lepasTautan")} title={label("lepasTautan")}><X size={12} /></button>
+                  </div>
+                </div>
+                <textarea
+                  ref={refKomentar}
+                  value={posisi?.komentar ?? ""}
+                  onChange={(e) => ubah({ komentar: e.target.value })}
+                  disabled={!bisaAnotasi}
+                  className="min-h-[140px] flex-1 resize-none bg-transparent p-3 text-[13px] text-foreground placeholder:text-foregroundGrey focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                  placeholder={bisaAnotasi ? label("tulisKomentar") : label("petunjuk")}
+                  aria-label={label("tulisKomentar")}
+                  data-uji="komentar-langkah"
+                />
+              </div>
+            </div>
+          )}
+
+          {tab === "info" && (
+            <div className="flex h-full min-h-[260px] flex-col gap-3 overflow-y-auto p-3">
+              <div className="grid grid-cols-3 gap-y-1 text-xs">
+                <div className="text-left">
+                  <div className="font-bold uppercase tracking-wide text-foreground">{label("putih")}</div>
+                  <div className="text-foregroundGrey">{label("tidakDiketahui")}</div>
+                  <div className="text-[11px] text-foregroundGrey">{label("tidakDiketahuiElo")}</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-foregroundGrey">{label("eventTidakDiketahui")}</div>
+                  <div className="text-[11px] text-foregroundGrey">{label("situsTidakDiketahui")} &nbsp; ????.??.??</div>
+                  <div className="mt-0.5 font-bold text-foreground">*</div>
+                </div>
+                <div className="text-right">
+                  <div className="font-bold uppercase tracking-wide text-foreground">{label("hitam")}</div>
+                  <div className="text-foregroundGrey">{label("tidakDiketahui")}</div>
+                  <div className="text-[11px] text-foregroundGrey">{label("tidakDiketahuiElo")}</div>
+                </div>
+              </div>
+
+              <div className="relative flex items-center">
+                <input
+                  id={`${id}-fen`}
+                  readOnly
+                  value={posisi.fen}
+                  aria-label="FEN"
+                  className={`${input} h-8 w-full py-0 pr-9 font-mono text-[11.5px]`}
+                />
+                <button
+                  type="button"
+                  className={`${ikon} absolute right-1 h-6 w-6`}
+                  onClick={() => salinTeks(posisi.fen)}
+                  aria-label={label("salinFen")}
+                  title={label("salinFen")}
+                >
+                  <Copy size={14} />
+                </button>
+              </div>
+
+              <div className="flex flex-1 flex-col gap-2">
+                <h3 className="text-[13px] font-bold text-foreground">PGN</h3>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                  {["komentar", "glif", "variasi", "markupTambahan"].map((kunci) => (
+                    <label key={kunci} className="flex items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={opsiPgn[kunci]}
+                        onChange={(e) => setOpsiPgn((kini) => ({ ...kini, [kunci]: e.target.checked }))}
+                        className="accent-backgroundBoxBoxHighlighted"
+                      />
+                      <span className="text-foreground">{label(kunci)}</span>
+                    </label>
+                  ))}
+                </div>
+                <div className="relative flex-1">
+                  <button
+                    type="button"
+                    className={`${ikon} absolute right-2 top-2 h-7 w-7`}
+                    onClick={() => salinTeks(pgnPadaPosisi(riwayat, indeks))}
+                    aria-label={label("salinPgn")}
+                    title={label("salinPgn")}
+                  >
+                    <Copy size={14} />
+                  </button>
+                  <pre className="min-h-[115px] whitespace-pre-wrap break-words rounded border border-border bg-backgroundBoxDarker p-2.5 pr-10 font-mono text-[11.5px] leading-relaxed text-foreground select-text">
+                    {saringPgn(pgnPadaPosisi(riwayat, indeks), opsiPgn) || label("belumLangkah")}
+                  </pre>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {editing ? (
+        <section className="shrink-0 rounded border border-border bg-backgroundBox p-3" aria-label={label("editPosisi")}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <strong className="text-[13px] font-bold tracking-wide text-foreground">FEN</strong>
+              <div className="relative flex items-center">
+                <input
+                  readOnly
+                  value={posisi.fen}
+                  aria-label="FEN"
+                  className={`${input} h-[30px] w-full py-0 pr-8 font-mono text-[11.5px]`}
+                />
+                <button
+                  type="button"
+                  className={`${ikon} absolute right-1 h-6 w-6`}
+                  onClick={() => salinTeks(posisi.fen)}
+                  aria-label={label("salinFen")}
+                  title={label("salinFen")}
+                >
+                  <Copy size={14} />
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <button type="button" className={`${tombol} h-[30px]`} {...disabled}>{label("mulai")}</button>
+                <button type="button" className={`${tombol} h-[30px]`} {...disabled}>{label("kosong")}</button>
+                <select className={`${input} h-[30px] flex-1 py-0`} {...disabled} aria-label={label("giliran")}>
+                  <option>{giliran === "w" ? label("giliranPutih") : label("giliranHitam")}</option>
+                </select>
+              </div>
+            </div>
+            <div className="flex shrink-0 flex-col items-end gap-1.5">
+              <button
+                type="button"
+                className={ikon}
+                onClick={() => setEditing(false)}
+                aria-label={label("tutupEditor")}
+                title={label("tutupEditor")}
+              >
+                <X size={16} />
+              </button>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
+                <span className="font-semibold text-foreground">{label("putih")}</span>
+                <span className="font-semibold text-foreground">{label("hitam")}</span>
+                {[
+                  ["K", "O-O"],
+                  ["k", "O-O"],
+                  ["Q", "O-O-O"],
+                  ["q", "O-O-O"],
+                ].map(([v, teks]) => (
+                  <label key={v} className="flex items-center gap-1.5">
+                    <input type="checkbox" checked={rokade.includes(v)} readOnly disabled className="accent-backgroundBoxBoxHighlighted" />
+                    <span>{teks}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="mt-3 rounded border border-border bg-backgroundBoxDarker p-1.5">
+            <div className="grid grid-cols-6 gap-1.5">
+              {["♙", "♘", "♗", "♖", "♕", "♔", "♟", "♞", "♝", "♜", "♛", "♚"].map((v) => (
+                <button key={v} type="button" className={`${tombol} h-[35px] px-0 text-2xl`} {...disabled}>
+                  {v}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="mt-2 text-[11px] text-foregroundGrey">{unavailable}</p>
+        </section>
+      ) : (
+        <>
+          <section
+            className="flex h-[176px] shrink-0 overflow-hidden rounded border border-border bg-backgroundBox"
+            aria-label={label("notasi")}
+          >
+            <div className="flex w-[38px] shrink-0 flex-col items-center justify-between border-r border-border py-2">
+              {[
+                [Camera, "ambilSnapshot", ambilTangkapan],
+                [Target, "tandaiLangkah", () => onTampilPanah?.(!tampilPanah)],
+                [SquarePen, "editPosisi", () => setEditing(true)],
+                [Save, "simpanPgn", simpanPgn],
+                [ArrowDownUp, "balik", balik],
+              ].map(([Icon, kunci, aksi]) => (
+                <button
+                  key={kunci}
+                  type="button"
+                  className={`${ikon} ${kunci === "tandaiLangkah" && tampilPanah ? "text-backgroundBoxBoxHighlighted" : ""}`}
+                  onClick={aksi}
+                  aria-label={label(kunci)}
+                  aria-pressed={kunci === "tandaiLangkah" ? tampilPanah : undefined}
+                  title={label(kunci)}
+                >
+                  <Icon size={16} />
+                </button>
+              ))}
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
+                <span className="min-w-0 truncate text-[12.5px] font-medium text-foreground">
+                  {pesan || judulNotasi}
+                </span>
+                <div className="flex shrink-0 items-center gap-1 text-foregroundGrey">
+                  <button
+                    type="button"
+                    className={`${ikon} ${!tampilkanBidak ? "bg-backgroundBoxBoxHover text-foreground" : ""}`}
+                    onClick={() => onTampilkanBidak?.(!tampilkanBidak)}
+                    aria-pressed={!tampilkanBidak}
+                    aria-label={label("tampilkanBidak")}
+                    title={label("tampilkanBidak")}
+                  >
+                    <Eye size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className={`${ikon} ${duaKolom ? "bg-backgroundBoxBoxHover text-foreground" : ""}`}
+                    onClick={() => { setDuaKolom((v) => !v); setPohon(false); }}
+                    aria-pressed={duaKolom}
+                    aria-label={label("daftarDuaKolom")}
+                    title={label("daftarDuaKolom")}
+                  >
+                    <List size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className={`${ikon} ${pohon ? "bg-backgroundBoxBoxHover text-foreground" : ""}`}
+                    onClick={() => { setPohon((v) => !v); setDuaKolom(false); }}
+                    aria-pressed={pohon}
+                    aria-label={label("tampilanPohon")}
+                    title={label("tampilanPohon")}
+                  >
+                    <FileText size={14} />
+                  </button>
+                  <button type="button" className={ikon} onClick={bagikan} aria-label={label("bagikan")} title={label("bagikan")}>
+                    <Share2 size={14} />
+                  </button>
+                </div>
+              </div>
+              {sematkan && analisa.baris.length > 0 && (
+                <div
+                  data-uji="engine-tersemat"
+                  className="flex shrink-0 items-center gap-2 border-b border-border bg-backgroundBoxDarker px-3 py-1.5 font-mono text-[11.5px]"
+                >
+                  <span className="shrink-0 rounded border border-border px-1 py-0.5 text-[11px] font-semibold text-foreground">
+                    {analisa.baris[0].skor || "—"}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-foreground">{analisa.baris[0].teks}</span>
+                  <span className="shrink-0 text-foregroundGrey">d{analisa.kedalaman || 0}</span>
+                </div>
+              )}
+              <div className="min-h-0 flex-1 overflow-y-auto p-2.5">
+                <Notasi riwayat={riwayat} indeks={indeks} navigasi={navigasi} duaKolom={duaKolom} pohon={pohon} label={label} />
+              </div>
+            </div>
+          </section>
+
+          <nav aria-label={label("navigasi")} className="grid h-8 shrink-0 grid-cols-4 gap-2">
+            {[
+              [ChevronsLeft, "awal", 0],
+              [ChevronLeft, "sebelum", indeks - 1],
+              [ChevronRight, "sesudah", indeks + 1],
+              [ChevronsRight, "akhir", riwayat.length - 1],
+            ].map(([Icon, nama, ke]) => (
+              <button
+                key={nama}
+                type="button"
+                aria-label={label(nama)}
+                title={label(nama)}
+                disabled={
+                  nama === "awal" || nama === "sebelum"
+                    ? indeks === 0
+                    : indeks === riwayat.length - 1
+                }
+                onClick={() => navigasi(ke)}
+                className={navTombol}
+              >
+                <Icon size={17} />
+              </button>
+            ))}
+          </nav>
+        </>
+      )}
+    </aside>
+  );
 }

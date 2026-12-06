@@ -664,7 +664,14 @@ function LapisanLayar({
                         onBukaPekerjaan={bukaRiwayat}
                       />
                     ) : null}
-                    {layar === TAMPILAN_ANALISA.PAPAN_ANALISIS ? <LayarPapanAnalisis aktif={aktif} /> : null}
+                    {layar === TAMPILAN_ANALISA.PAPAN_ANALISIS ? (
+                      <LayarPapanAnalisis
+                        aktif={aktif}
+                        onKelolaEngine={() => {
+                          if (masihAktif()) setTampilan(TAMPILAN_ANALISA.ENGINE);
+                        }}
+                      />
+                    ) : null}
                     {layar === TAMPILAN_ANALISA.AKUN ? (
                       <LayarAkun aktif={aktif} akunTab={akunTab} onAkunDihapus={hapusAkunTerpilih} />
                     ) : null}

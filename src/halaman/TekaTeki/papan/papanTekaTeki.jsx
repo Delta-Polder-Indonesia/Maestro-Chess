@@ -19,7 +19,7 @@ const KOORDINAT = { no: "tidak", edge: "tepi", all: "semua" };
 
 export default function PapanTekaTeki({
   fen, pihak, ukuran, onLangkah, petunjuk, kesalahan = null, sorotBenar = null,
-  langkahAkhir, langkahLuncur, terkunci,
+  langkahAkhir, langkahLuncur, terkunci, panahAnalisis = [], tampilkanBidak = true,
 }) {
   const config = useContext(ConfigContext);
   const boardTheme = config?.boardTheme?.[0] ?? 0;
@@ -184,6 +184,8 @@ export default function PapanTekaTeki({
         onTandaPanah={tandaPanah}
         onHapusTanda={hapusSemuaTanda}
         tanda={tanda}
+        panahAnalisis={panahAnalisis}
+        tampilkanBidak={tampilkanBidak}
       />
       {(promosi || promosiKeluar) && (
         <DialogPromosi

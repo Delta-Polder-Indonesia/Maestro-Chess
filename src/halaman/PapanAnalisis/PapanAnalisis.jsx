@@ -1,28 +1,50 @@
 "use client";
 
-import { useContext, useEffect, useRef, useState } from "react";
-import { ArrowDownUp, RotateCcw } from "lucide-react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../../lib/i18n.jsx";
 import { ConfigContext } from "../../modul/sesi/preferensi.js";
+import { KonteksMesin } from "../../modul/sesi/mesin.js";
 import { mainkanSuaraLangkah } from "../../lib/suara.js";
 import { PanelLayar } from "../../components/ui/index.js";
 import useUkuranPapan from "../../components/chess/useUkuranPapan.js";
 import PapanTekaTeki from "../TekaTeki/papan/papanTekaTeki.jsx";
-import { posisiAwal, tambahLangkah } from "./posisi.js";
+import { posisiAwal, tambahLangkah, ubahLangkah } from "./posisi.js";
+import { panahPv, useAnalisaPapan } from "./logika/analisaPapan.js";
+import { useLaporanPapan } from "./logika/laporan.js";
+// Bilah evaluasi yang sama dengan Report Analisa — dipakai ulang, bukan ditulis
+// ulang, supaya tampilan dan arti angkanya identik di kedua layar.
+import Evaluation from "../Analisa/komponen/game/evaluation.jsx";
 import PanelAnalisis from "./PanelAnalisis.jsx";
 
-const tombolIkon = "grid h-9 min-w-9 place-items-center rounded border border-border bg-backgroundBoxBox text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-backgroundBoxBoxHighlighted";
-
-export default function PapanAnalisis({ aktif = true }) {
+export default function PapanAnalisis({ aktif = true, onKelolaEngine }) {
   const { t } = useI18n();
   const config = useContext(ConfigContext);
+  const mesin = useContext(KonteksMesin);
+  const statusEngine = mesin?.status ?? "mati";
+  const engineSiap = statusEngine === "siap";
   const [riwayat, setRiwayat] = useState(posisiAwal);
   const [indeks, setIndeks] = useState(0);
   const [orientasi, setOrientasi] = useState("w");
+  const [multiPv, setMultiPv] = useState(3);
+  const [panahBerantai, setPanahBerantai] = useState(false);
+  const [tampilPanah, setTampilPanah] = useState(true);
+  const [tampilkanBidak, setTampilkanBidak] = useState(true);
   const refPapan = useRef(null);
   const ukuran = useUkuranPapan(refPapan, aktif, 0);
   const posisi = riwayat[indeks];
+  const giliran = posisi.fen.split(" ")[1] === "b" ? "b" : "w";
   const label = (key) => t(`analisa.papanAnalisis.${key}`);
+  // Analisa live dimiliki papan: bilah evaluasi dan panah memakai hasil yang
+  // sama dengan baris MultiPV di panel. Tanpa provider mesin hook ini inert.
+  const laporan = useLaporanPapan({ riwayat, mesin });
+  // Laporan memakai worker yang sama dengan analisa live, jadi analisa live
+  // dijeda selama laporan berjalan (sama seperti Report En Croissant).
+  const analisa = useAnalisaPapan({ fen: posisi.fen, aktif: engineSiap && laporan.keadaan.status !== "jalan", multiPv });
+  const terbaik = analisa.baris[0];
+  const panah = useMemo(
+    () => (terbaik && tampilPanah ? panahPv(terbaik.pv, panahBerantai) : []),
+    [terbaik, panahBerantai, tampilPanah],
+  );
 
   function jalan(langkah) {
     const hasil = tambahLangkah(riwayat, indeks, langkah);
@@ -30,6 +52,9 @@ export default function PapanAnalisis({ aktif = true }) {
     setRiwayat(hasil.riwayat);
     setIndeks(hasil.riwayat.length - 1);
     if (config?.boardSounds?.[0] ?? true) mainkanSuaraLangkah(hasil.hasil, hasil.game);
+  }
+  function ubahAnotasi(patch) {
+    setRiwayat((kini) => ubahLangkah(kini, indeks, patch));
   }
   function navigasi(ke) { setIndeks(Math.max(0, Math.min(riwayat.length - 1, ke))); }
   useEffect(() => {
@@ -45,20 +70,45 @@ export default function PapanAnalisis({ aktif = true }) {
 
   return <PanelLayar>
   <div className="flex min-h-0 w-full flex-1 flex-col gap-3 overflow-y-auto lg:flex-row lg:overflow-hidden" data-uji="papan-analisis">
-    <section aria-label={label("papan")} className="flex min-w-0 flex-col items-center gap-3 lg:min-h-0 lg:flex-1">
-      <div className="flex w-full items-center justify-between text-xs text-foregroundGrey">
-        <span className="font-medium text-foreground">{label("posisi")}</span>
-        <span>{label(orientasi === "w" ? "putihBawah" : "hitamBawah")}</span>
-      </div>
-      <div ref={refPapan} className="flex aspect-square w-full items-start justify-center lg:aspect-auto lg:min-h-0 lg:flex-1">
-        <PapanTekaTeki fen={posisi.fen} pihak={orientasi} ukuran={ukuran} onLangkah={jalan} langkahAkhir={indeks ? posisi : null} langkahLuncur={indeks ? posisi : null} terkunci={false} />
-      </div>
-      <div className="flex w-full justify-end gap-2">
-        <button type="button" className={tombolIkon} title={label("balik")} aria-label={label("balik")} onClick={() => setOrientasi((v) => v === "w" ? "b" : "w")}><ArrowDownUp size={16} /></button>
-        <button type="button" className={tombolIkon} title={label("reset")} aria-label={label("reset")} onClick={() => { setRiwayat(posisiAwal()); setIndeks(0); }}><RotateCcw size={16} /></button>
+    <section aria-label={label("papan")} className="flex min-w-0 flex-col items-center justify-center gap-3 lg:min-h-0 lg:flex-1">
+      <div
+        data-panel-sejajar="true"
+        className="group/papan flex aspect-square w-full items-stretch justify-center gap-2 lg:aspect-auto lg:h-full lg:max-h-[640px]"
+      >
+        {engineSiap && terbaik && (
+          <Evaluation
+            size={ukuran}
+            white={orientasi === "w"}
+            advantage={terbaik.evaluasi}
+            whiteMoving={giliran === "w"}
+          />
+        )}
+        <div ref={refPapan} className="flex min-w-0 flex-1 items-center justify-center">
+          <PapanTekaTeki fen={posisi.fen} pihak={orientasi} ukuran={ukuran} onLangkah={jalan} langkahAkhir={indeks ? posisi : null} langkahLuncur={indeks ? posisi : null} terkunci={false} panahAnalisis={panah} tampilkanBidak={tampilkanBidak} />
+        </div>
       </div>
     </section>
-    <PanelAnalisis label={label} riwayat={riwayat} indeks={indeks} navigasi={navigasi} balik={() => setOrientasi((v) => v === "w" ? "b" : "w")} />
+    <PanelAnalisis
+      label={label}
+      riwayat={riwayat}
+      indeks={indeks}
+      navigasi={navigasi}
+      balik={() => setOrientasi((v) => (v === "w" ? "b" : "w"))}
+      onKelolaEngine={onKelolaEngine}
+      analisa={analisa}
+      laporan={laporan}
+      onUbahLangkah={ubahAnotasi}
+      multiPv={multiPv}
+      onMultiPv={setMultiPv}
+      panahBerantai={panahBerantai}
+      onPanahBerantai={setPanahBerantai}
+      orientasi={orientasi}
+      panah={panah}
+      tampilPanah={tampilPanah}
+      onTampilPanah={setTampilPanah}
+      tampilkanBidak={tampilkanBidak}
+      onTampilkanBidak={setTampilkanBidak}
+    />
   </div>
   </PanelLayar>;
 }

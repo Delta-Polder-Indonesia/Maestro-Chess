@@ -203,6 +203,21 @@ export function MesinProvider({ children }) {
     mesinRef.current?.setop();
   }, []);
 
+  /**
+   * Matikan engine sepenuhnya: buang worker (bebaskan WASM + memori) dan
+   * kembalikan status ke "mati". Berbeda dari `setop` yang hanya membatalkan
+   * pencarian yang sedang berjalan dan membiarkan worker tetap hidup.
+   * Generasi dinaikkan agar `siapkan` yang masih menunggu startup lama tidak
+   * menimpa status "mati" ini dengan "gagal".
+   */
+  const matikan = useCallback(() => {
+    generasiRef.current += 1;
+    mesinRef.current?.hancurkan();
+    mesinRef.current = null;
+    setStatus("mati");
+    setGalat("");
+  }, []);
+
   // Identitas stabil: perubahan status worker tidak perlu membangun ulang
   // papan yang hanya memerlukan akses ke instance terkini.
   const ambilMesin = useCallback(() => mesinRef.current, []);
@@ -222,6 +237,8 @@ export function MesinProvider({ children }) {
     galat,
     siapkan: Siapkan,
     setop,
+    /** Matikan engine sepenuhnya (buang worker) untuk tombol on/off. */
+    matikan,
     /** Opsi UCI aktif (Hash MB, Threads, Skill Level & batas waktu). */
     opsi,
     /** Nilai awal opsi di atas, dipakai tombol Reset. */

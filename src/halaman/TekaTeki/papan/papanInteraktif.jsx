@@ -40,6 +40,7 @@ function BidakPapan({ kode, set }) {
 const Petak = memo(function Petak({
   sq, baris, kolom, bidak, bisaSeret, dipilih, jadiSasaran, jadiTangkap, jadiPetunjuk,
   jadiSalah, jadiSkak, jadiAkhir, sedangDiseret, warnaMark, warnaPapan, setBidak, tampilKoordinat,
+  tampilkanBidak = true,
   tabIndex = -1, onTekan, onKlik, onFokus, onTombol,
 }) {
   const { t } = useI18n();
@@ -76,7 +77,7 @@ const Petak = memo(function Petak({
       {tampilBaris && (
         <span className="pointer-events-none absolute top-0.5 left-1 text-[9px] md:text-[10px] font-bold leading-none" style={{ color: terang ? warnaPapan.teksTerang : warnaPapan.teksGelap }}>{sq[1]}</span>
       )}
-      {bidak && !sedangDiseret && (
+      {bidak && !sedangDiseret && tampilkanBidak && (
         <span data-bidak={bidak} className="relative z-10 flex h-[88%] w-[88%] items-center justify-center drop-shadow pointer-events-none">
           <BidakPapan kode={bidak} set={setBidak} />
         </span>
@@ -104,6 +105,8 @@ export default function PapanInteraktif({
   langkahAkhir = null,
   langkahLuncur = null,
   tanda = { panah: [], petak: {} },
+  panahAnalisis = [],
+  tampilkanBidak = true,
   terkunci = false,
   membeku = false,
   setBidak = "cburnett",
@@ -492,6 +495,12 @@ export default function PapanInteraktif({
     () => tanda.panah.map((p) => ({ ...p, points: titikKePoints(titikPanah(p.from, p.to, orientasi)) })),
     [tanda.panah, orientasi],
   );
+  // Panah jalur engine (Papan Analisis) digambar dengan token `--bestArrow`,
+  // bukan warna tanda pengguna, agar asal panahnya jelas.
+  const poligonAnalisis = useMemo(
+    () => (panahAnalisis || []).map((p) => ({ ...p, points: titikKePoints(titikPanah(p.from, p.to, orientasi)) })),
+    [panahAnalisis, orientasi],
+  );
 
   return (
     <div
@@ -530,6 +539,7 @@ export default function PapanInteraktif({
               warnaPapan={warnaPapan}
               setBidak={setBidak}
               tampilKoordinat={tampilKoordinat}
+              tampilkanBidak={tampilkanBidak}
               tabIndex={sq === petakFokusAktif ? 0 : -1}
               onTekan={onTekanPetak}
               onKlik={onKlikPetak}
@@ -547,6 +557,9 @@ export default function PapanInteraktif({
         {panahSementara && panahSementara.to !== panahSementara.from && (
           <polygon className="arrow" points={titikKePoints(titikPanah(panahSementara.from, panahSementara.to, orientasi))} fill={WARNA_PANAH[panahSementara.warna]} style={{ opacity: 0.5 }} />
         )}
+        {poligonAnalisis.map((p, i) => (
+          <polygon key={`analisis-${p.from}-${p.to}-${i}`} data-arrow-analisis={`${p.from}${p.to}`} className="arrow" points={p.points} fill="var(--bestArrow)" style={{ opacity: 0.85 }} />
+        ))}
         {petunjuk && petunjuk.from && petunjuk.to && petunjuk.from !== petunjuk.to && (
           <polygon className="arrow" points={titikKePoints(titikPanah(petunjuk.from, petunjuk.to, orientasi))} fill={WARNA_PANAH.hijau} style={{ opacity: 0.8 }} />
         )}
