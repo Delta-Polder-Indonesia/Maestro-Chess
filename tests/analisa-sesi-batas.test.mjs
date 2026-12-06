@@ -311,6 +311,7 @@ test("application consumers use the public facade, never legacy or private sessi
     "src/halaman/Analisa/komponen/nav/layarEngine.jsx -> src/modul/sesi/analisa.js",
     "src/halaman/Analisa/komponen/nav/layarEngine.jsx -> src/modul/sesi/mesin.js",
     "src/halaman/ImporPermainan/ImporPermainan.jsx -> src/modul/sesi/galat.js",
+    "src/halaman/PapanAnalisis/PapanAnalisis.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/Pengaturan/Pengaturan.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/Wawasan/Wawasan.jsx -> src/modul/sesi/analisa.js",
     "src/halaman/Analisa/komponen/nav/nav.jsx -> src/modul/sesi/analisa.js",

@@ -74,6 +74,7 @@ import { useUkuranArea } from "./useUkuranArea.js";
  * unused JavaScript" Lighthouse ±80 KiB).
  */
 const LayarPapan = lazy(() => import("./nav/layarPapan.jsx"));
+const LayarPapanAnalisis = lazy(() => import("../../PapanAnalisis/PapanAnalisis.jsx"));
 const LayarAkun = lazy(() => import("../../Akun/Akun.jsx"));
 const LayarDatabase = lazy(() => import("../../Database/Database.jsx"));
 const LayarEngine = lazy(() => import("./nav/layarEngine.jsx"));
@@ -103,6 +104,7 @@ const LAYAR_NAV_SAMPING = [
 function tampilkanBilahTab(tampilan) {
   return [
     TAMPILAN_ANALISA.PAPAN,
+    TAMPILAN_ANALISA.PAPAN_ANALISIS,
     TAMPILAN_ANALISA.BERMAIN,
     TAMPILAN_ANALISA.IMPOR,
     TAMPILAN_ANALISA.TEKA_TEKI,
@@ -642,6 +644,7 @@ function LapisanLayar({
                   <Suspense fallback={<div className="h-full min-h-0 w-full bg-backgroundBox" />}>
                     {layar === TAMPILAN_ANALISA.PAPAN ? (
                       <LayarPapan
+                        onPapanAnalisis={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PAPAN_ANALISIS); }}
                         onReport={() => { void bukaLaporanAktif(); }}
                         onImpor={keImpor}
                         onTekaTeki={(mode) => {
@@ -661,6 +664,7 @@ function LapisanLayar({
                         onBukaPekerjaan={bukaRiwayat}
                       />
                     ) : null}
+                    {layar === TAMPILAN_ANALISA.PAPAN_ANALISIS ? <LayarPapanAnalisis aktif={aktif} /> : null}
                     {layar === TAMPILAN_ANALISA.AKUN ? (
                       <LayarAkun aktif={aktif} akunTab={akunTab} onAkunDihapus={hapusAkunTerpilih} />
                     ) : null}

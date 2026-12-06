@@ -4,6 +4,16 @@
  */
 
 export const analisa = {
+    papanAnalisis: {
+      papan: "Analysis board", panel: "Analysis panel", posisi: "Board position", putihBawah: "White at bottom", hitamBawah: "Black at bottom",
+      balik: "Flip board", reset: "Reset to starting position", analisis: "Analysis", database: "Database", anotasi: "Annotate", info: "Info",
+      engine: "Engine", report: "Report", log: "Logs", belumTerhubung: "Not connected",
+      engineIsi: "Engine analysis is not yet available for this board.", reportIsi: "Reports are not yet available for this board.", logIsi: "Engine logs are not yet available for this board.",
+      databaseIsi: "The database explorer is not connected to this board yet.", anotasiIsi: "Annotations and comments are not yet available for this board.",
+      belumLangkah: "No moves yet.", notasi: "Move notation", petunjuk: "Move a piece to start exploring the position.",
+      navigasi: "Move navigation", awal: "First move", sebelum: "Previous move", sesudah: "Next move", akhir: "Last move",
+      sementara: "Position and moves are kept only during this page session; reloading clears them.",
+    },
     remah: "Breadcrumb",
     judul: "Analysis Report",
     tagline: "Break down every move of your games with a local Stockfish",

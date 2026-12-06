@@ -162,7 +162,7 @@ function Kartu({ kunci, ikon, judul, deskripsi, labelTombol, segera, onClick, t 
 
 /* ── Layar ──────────────────────────────────────────────────────────── */
 
-export default function LayarPapan({ onReport, onImpor, onTekaTeki, onDeteksiEngine, onWawasan, onBukaPekerjaan }) {
+export default function LayarPapan({ onPapanAnalisis, onReport, onImpor, onTekaTeki, onDeteksiEngine, onWawasan, onBukaPekerjaan }) {
   const { t } = useI18n();
 
   const kartu = [
@@ -180,7 +180,8 @@ export default function LayarPapan({ onReport, onImpor, onTekaTeki, onDeteksiEng
       judul: t("analisa.papan.kartu.analisa.judul"),
       deskripsi: t("analisa.papan.kartu.analisa.deskripsi"),
       labelTombol: t("analisa.papan.kartu.analisa.tombol"),
-      segera: true,
+      segera: !onPapanAnalisis,
+      onClick: onPapanAnalisis,
     },
     {
       kunci: "report",

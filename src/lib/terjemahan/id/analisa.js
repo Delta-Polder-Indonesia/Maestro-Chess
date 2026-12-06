@@ -4,6 +4,16 @@
  */
 
 export const analisa = {
+    papanAnalisis: {
+      papan: "Papan analisis", panel: "Panel analisis", posisi: "Posisi papan", putihBawah: "Putih di bawah", hitamBawah: "Hitam di bawah",
+      balik: "Balik papan", reset: "Kembali ke posisi awal", analisis: "Analisis", database: "Database", anotasi: "Anotasi", info: "Info",
+      engine: "Engine", report: "Report", log: "Log", belumTerhubung: "Belum terhubung",
+      engineIsi: "Analisis engine untuk papan ini belum tersedia.", reportIsi: "Report untuk papan ini belum tersedia.", logIsi: "Log engine belum tersedia di papan ini.",
+      databaseIsi: "Penjelajah database belum terhubung ke papan ini.", anotasiIsi: "Anotasi dan komentar belum tersedia di papan ini.",
+      belumLangkah: "Belum ada langkah.", notasi: "Notasi langkah", petunjuk: "Gerakkan bidak untuk mulai menganalisis posisi.",
+      navigasi: "Navigasi langkah", awal: "Langkah pertama", sebelum: "Langkah sebelumnya", sesudah: "Langkah berikutnya", akhir: "Langkah terakhir",
+      sementara: "Posisi dan langkah hanya tersimpan selama halaman ini aktif; memuat ulang akan menghapusnya.",
+    },
     remah: "Remah navigasi",
     judul: "Report Analisa",
     tagline: "Bedah setiap langkah permainan Anda dengan Stockfish lokal",
