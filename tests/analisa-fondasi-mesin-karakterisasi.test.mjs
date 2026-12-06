@@ -401,11 +401,13 @@ test("UCI statistik waktu dan nodes hanya muncul bila diminta dan mengikuti penc
   const worker = await mulaiSiap(mesin, workers);
   const berita = [];
   const cari = mesin.cari({ fen: "posisi", kedalaman: 5, statistikInfo: true, padaInfo: (info) => berita.push(info) });
-  worker.kirim("info depth 5 multipv 1 score cp 34 nodes 12500 time 123 pv e2e4");
+  worker.kirim("info depth 5 multipv 1 score cp 34 nodes 12500 time 123 nps 101626 wdl 500 300 200 pv e2e4");
   assert.equal(berita[0].nodes, 12500);
   assert.equal(berita[0].waktuMs, 123);
+  assert.equal(berita[0].nps, 101626);
+  assert.deepEqual(berita[0].wdl, [500, 300, 200]);
   worker.kirim("bestmove e2e4");
-  assert.deepEqual((await cari).info, { kedalaman: 5, cp: 34, mate: null, pv: ["e2e4"], adaBatas: false, waktuMs: 123, nodes: 12500 });
+  assert.deepEqual((await cari).info, { kedalaman: 5, cp: 34, mate: null, pv: ["e2e4"], adaBatas: false, waktuMs: 123, nodes: 12500, nps: 101626, wdl: [500, 300, 200] });
   const biasa = mesin.cari({ fen: "posisi", kedalaman: 5 });
   worker.kirim("info depth 5 score cp 34 nodes 12500 time 123 pv e2e4");
   worker.kirim("bestmove e2e4");

@@ -232,9 +232,10 @@ test("engine selections, class and WASM functions have exactly one source defini
   for (const nama of namaWasm) assert.deepEqual(definisi[nama], [wasmPath], nama);
 });
 
-test("all six mapped application callers import the expected names through the facade", () => {
+test("all seven mapped application callers import the expected names through the facade", () => {
   const callers = new Map([
     ["src/halaman/PapanAnalisis/PanelAnalisis.jsx", ["DAFTAR_ENGINE", "cariEngine"]],
+    ["src/halaman/PapanAnalisis/logika/laporan.js", ["EngineCatur", "cariEngine"]],
     ["src/halaman/Analisa/mesin/engine.js", ["EngineCatur", "cariEngine", "hashUntukEngine"]],
     ["src/halaman/Analisa/konteks/mesin.jsx", ["ENGINE_BAKU", "cariEngine", "hashUntukEngine", "wasmSupported"]],
     ["src/halaman/Analisa/komponen/pengaturan/mesin.jsx", ["cariEngine"]],

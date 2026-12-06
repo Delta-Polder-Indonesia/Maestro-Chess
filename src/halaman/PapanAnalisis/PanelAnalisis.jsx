@@ -153,7 +153,6 @@ export default function PanelAnalisis({
   onKelolaEngine,
   analisa = { baris: [], kedalaman: 0, menghitung: false, galat: "" },
   multiPv = 3,
-  onMultiPv,
   panahBerantai = false,
   onPanahBerantai,
   orientasi = "w",
@@ -163,6 +162,7 @@ export default function PanelAnalisis({
   tampilkanBidak = true,
   onTampilkanBidak,
   laporan,
+  grafikLive = [],
   onUbahLangkah,
 }) {
   const [tab, setTab] = useState("analisis");
@@ -344,46 +344,66 @@ export default function PanelAnalisis({
                 {sub === "engine" && (
                   <>
                     <div className={kartu}>
-                      <div className="relative flex items-center justify-between gap-2 border-b border-border px-3 py-2.5">
-                        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">
-                          <button
-                            type="button"
-                            className={`${ikon} ${engineSiap ? "text-backgroundBoxBoxHighlighted" : ""}`}
-                            onClick={jalankanEngine}
-                            disabled={!mesin || engineMemuat}
-                            aria-label={engineSiap ? label("hentikanEngine") : label("mulaiEngine")}
-                            aria-pressed={engineSiap}
-                            data-status={statusEngine}
-                            title={
-                              !mesin
-                                ? label("belumTerhubung")
-                                : engineSiap
-                                  ? label("hentikanEngine")
-                                  : label("mulaiEngine")
-                            }
-                          >
-                            {engineMemuat ? (
-                              <RefreshCw size={15} className="animate-spin" />
-                            ) : engineSiap ? (
-                              <IkonJeda size={24} className="text-foreground" />
-                            ) : (
-                              <Play size={15} />
-                            )}
-                          </button>
-                          <strong className="min-w-0 truncate text-sm text-foreground" title={engineLabel}>{engineLabel}</strong>
+                      <div className="relative flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5">
+                        <div className="flex min-w-[140px] max-w-full flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+                          <div className="flex min-w-0 max-w-full items-center gap-2">
+                            <button
+                              type="button"
+                              className={`${ikon} ${engineSiap ? "text-backgroundBoxBoxHighlighted" : ""}`}
+                              onClick={jalankanEngine}
+                              disabled={!mesin || engineMemuat}
+                              aria-label={engineSiap ? label("hentikanEngine") : label("mulaiEngine")}
+                              aria-pressed={engineSiap}
+                              data-status={statusEngine}
+                              title={
+                                !mesin
+                                  ? label("belumTerhubung")
+                                  : engineSiap
+                                    ? label("hentikanEngine")
+                                    : label("mulaiEngine")
+                              }
+                            >
+                              {engineMemuat ? (
+                                <RefreshCw size={15} className="animate-spin" />
+                              ) : engineSiap ? (
+                                <IkonJeda size={24} className="text-foreground" />
+                              ) : (
+                                <Play size={15} />
+                              )}
+                            </button>
+                            <div className="flex min-w-0 flex-col gap-0.5">
+                              <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                                <strong className="min-w-0 max-w-[98px] truncate text-sm font-semibold text-foreground" title={engineLabel}>{engineLabel}</strong>
+                                {Number.isFinite(statistik?.nps) && statistik.nps >= 0 && (
+                                  <span className="whitespace-nowrap text-[10px] font-medium text-foregroundGrey tabular-nums" title={`${statistik.nps} nodes/s`}>
+                                    {(statistik.nps / 1000).toFixed(1)} kn/s
+                                  </span>
+                                )}
+                              </div>
+                              {Number.isFinite(statistik?.waktuMs) && statistik.waktuMs >= 0 && (
+                                <span className="text-[10px] leading-tight text-foregroundGrey tabular-nums">{statistik.waktuMs} ms</span>
+                              )}
+                            </div>
+                          </div>
                           {statistik && (
-                            <div className="flex shrink-0 items-center gap-1 whitespace-nowrap font-mono text-[10px] tracking-tight text-foregroundGrey" aria-label="Engine statistics">
-                              {skor && <span>Eval {skor}</span>}
-                              {Number.isFinite(statistik.kedalaman) && statistik.kedalaman > 0 && <span>Depth {statistik.kedalaman}</span>}
-                              {Number.isFinite(statistik.waktuMs) && statistik.waktuMs >= 0 && <span>{statistik.waktuMs}ms</span>}
-                              {Number.isFinite(statistik.nodes) && statistik.nodes >= 0 && <span title={`Nodes ${statistik.nodes}`}>Nodes {ringkasNodes(statistik.nodes)}</span>}
+                            <div className="flex items-center gap-2 tabular-nums" aria-label="Engine statistics">
+                              {[
+                                ["EVAL", skor],
+                                ["DEPTH", Number.isFinite(statistik.kedalaman) && statistik.kedalaman > 0 ? statistik.kedalaman : null],
+                                ["NODES", Number.isFinite(statistik.nodes) && statistik.nodes >= 0 ? ringkasNodes(statistik.nodes) : null],
+                              ].map(([judul, nilai]) => (
+                                <div key={judul} className="flex min-w-0 flex-col items-center gap-0.5" title={judul === "NODES" && nilai !== null ? String(statistik.nodes) : undefined}>
+                                  <span className="text-[9px] font-bold uppercase leading-none tracking-wide text-foregroundGrey">{judul}</span>
+                                  <span className="text-xs font-semibold leading-tight text-foreground">{nilai || "—"}</span>
+                                </div>
+                              ))}
                             </div>
                           )}
                         </div>
                         <div className="flex shrink-0 items-center gap-0.5 text-foregroundGrey">
                           <button
                             type="button"
-                            className={`${ikon} ${tampilPanah ? "text-backgroundBoxBoxHighlighted" : ""}`}
+                            className={`${ikon} !h-7 !w-7 ${tampilPanah ? "text-backgroundBoxBoxHighlighted" : ""}`}
                             onClick={() => onTampilPanah?.(!tampilPanah)}
                             disabled={!analisa.baris.length}
                             aria-pressed={tampilPanah}
@@ -394,7 +414,7 @@ export default function PanelAnalisis({
                           </button>
                           <button
                             type="button"
-                            className={`${ikon} ${sematkan ? "bg-backgroundBoxBoxHover text-foreground" : ""}`}
+                            className={`${ikon} !h-7 !w-7 ${sematkan ? "bg-backgroundBoxBoxHover text-foreground" : ""}`}
                             onClick={() => setSematkan((v) => !v)}
                             disabled={!analisa.baris.length}
                             aria-pressed={sematkan}
@@ -405,7 +425,7 @@ export default function PanelAnalisis({
                           </button>
                           <button
                             type="button"
-                            className={`${ikon} ${pengaturanEngine ? "bg-backgroundBoxBoxHover text-foreground" : ""}`}
+                            className={`${ikon} !h-7 !w-7 ${pengaturanEngine ? "bg-backgroundBoxBoxHover text-foreground" : ""}`}
                             onClick={() => setPengaturanEngine((v) => !v)}
                             aria-expanded={pengaturanEngine}
                             aria-label={label("pengaturanEngine")}
@@ -415,7 +435,7 @@ export default function PanelAnalisis({
                           </button>
                           <button
                             type="button"
-                            className={ikon}
+                            className={`${ikon} !h-7 !w-7`}
                             onClick={() => setMenuOpsi((v) => !v)}
                             aria-expanded={menuOpsi}
                             aria-label={label("opsiLain")}
@@ -428,7 +448,7 @@ export default function PanelAnalisis({
                           <div
                             role="menu"
                             aria-label={label("opsiLain")}
-                            className="absolute right-2 top-[42px] z-20 w-48 rounded border border-border bg-backgroundDropdown p-1 text-[12px] shadow-lg"
+                            className="absolute right-2 top-full z-20 w-48 rounded border border-border bg-backgroundDropdown p-1 text-[12px] shadow-lg"
                           >
                             {[
                               ["salinFen", async () => { await salinTeks(posisi.fen); beriPesan(label("tersalin")); }],
@@ -453,18 +473,7 @@ export default function PanelAnalisis({
                         <div className="grid grid-cols-3 gap-2 border-b border-border bg-backgroundBox px-3 py-2 text-[11px]">
                           <label className="flex min-w-0 flex-col gap-1 text-foregroundGrey">
                             {label("baris")}
-                            <select
-                              className={`${input} w-full py-1`}
-                              value={multiPv}
-                              onChange={(e) => onMultiPv?.(Number(e.target.value))}
-                              disabled={!mesin}
-                              aria-label={label("baris")}
-                              title={!mesin ? unavailable : undefined}
-                            >
-                              {[1, 2, 3, 4, 5].map((n) => (
-                                <option key={n} value={n}>{`${n} Lines`}</option>
-                              ))}
-                            </select>
+                            <input type="number" readOnly value={multiPv} className={`${input} w-full py-1`} aria-label={label("baris")} />
                           </label>
                           <label className="flex min-w-0 flex-col gap-1 text-foregroundGrey">
                             {label("utas")}
@@ -666,13 +675,13 @@ export default function PanelAnalisis({
                         ))}
                       </div>
                       <GrafikLaporan
-                        deret={dataLaporan?.deret ?? []}
+                        deret={grafikLive.map((titik, i) => Number.isFinite(titik.cp) ? titik : dataLaporan?.deret?.[i] ?? titik)}
                         mode={grafik}
                         aktif={indeks}
                         onPilih={navigasi}
-                        label={dataLaporan ? label("grafikEvaluasi") : label("reportIsi")}
+                        label={label("grafikEvaluasi")}
                       />
-                      {dataLaporan && (
+                      {grafikLive.some((titik) => Number.isFinite(titik.cp)) && (
                         <span className="text-[11px] text-foregroundGrey">{label("grafikPetunjuk")}</span>
                       )}
                     </div>

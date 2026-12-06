@@ -12,7 +12,9 @@ terhubung ke konteks mesin bersama: tombol putar memuat/menghentikan engine,
 tombol urutkan membuka daftar engine untuk dipilih tanpa meninggalkan panel,
 dan tombol Kelola Engine membuka layar Engine untuk mengatur kedalaman. Panel
 Report dan Anotasi sudah aktif; Log dan Database masih nonaktif. Tab Engine kini menampilkan
-evaluasi MultiPV nyata dari posisi aktif (skor, PV SAN, kedalaman), bukan data contoh.
+evaluasi MultiPV nyata dari posisi aktif (skor dan PV SAN), bukan data contoh.
+Header menampilkan evaluasi, depth, nodes, waktu, serta kecepatan kn/s dari
+informasi UCI engine bila tersedia; angka tidak disimulasikan.
 
 Ukuran papan mengikuti wadah melalui hook bersama dengan Teka-Teki, termasuk
 batas tinggi dan lebar. Papan Analisis mengizinkan ukuran di bawah 320 piksel
@@ -29,14 +31,14 @@ Start/Empty, giliran, hak rokade, dan palet 12 bidak sebagai pratinjau. Data rep
 
 Analisa live berada di `logika/analisaPapan.js`: hook memakai worker engine
 bersama dari `MesinProvider` (tidak membuat worker kedua), membatasi pencarian
-sesuai opsi engine (`mode`/`movetime`/`nodes`, atau kedalaman tetap 16), lalu
+sesuai pengaturan Engine (`mode`, kedalaman, waktu atau nodes), lalu
 menormalkan skor ke sudut pandang Putih dan mengubah PV UCI menjadi SAN dengan
-chess.js. Panel menampilkan 1–5 baris MultiPV; baris terbaik disorot. Mengubah
+chess.js. Jumlah 1–5 baris MultiPV diatur di nav Engine, ditampilkan di panel,
+dan baris terbaik disorot. Mengubah
 posisi atau jumlah baris membatalkan pencarian lama sebelum yang baru dimulai,
-dan mematikan engine membersihkan hasil. Karena worker dipakai bersama, membuka
-Report di tab yang sama berarti analisa papan dan Report tidak berjalan
-bersamaan. Tombol sematkan engine sudah terhubung; Log dan Database tetap
-belum terhubung.
+dan mematikan engine membersihkan hasil posisi aktif. Report menggunakan worker
+terpisah agar analisa live tetap berjalan. Tombol sematkan engine sudah
+terhubung; Log dan Database tetap belum terhubung.
 
 Saat engine menyala, papan kiri menampilkan bilah evaluasi yang sama dengan
 Report Analisa — komponen `Evaluation` di
@@ -51,15 +53,24 @@ berubah.
 
 ## Tab Report
 
-Tombol **Buat report** menjalankan analisa berurutan atas seluruh jalur lewat
-worker engine yang sama (`logika/laporan.js`). Selama proses, analisa live dijeda
-supaya kedua pencarian tidak saling membatalkan; progres dan tombol Batal tampil
-di tempatnya. Hasilnya: akurasi + ACPL per warna dari fasad modul bersama
-`src/modul/analisis/akurasi.js` (harmonic mean dan rata-rata kerugian cp, rumus
-lichess/En Croissant), grafik evaluasi CP atau WDL yang bisa diklik untuk
-melompat ke langkah, serta hitungan NAG per warna dari anotasi pengguna.
-Laporan dibatalkan otomatis bila jalur langkah berubah, karena hasilnya terikat
-pada urutan FEN.
+Grafik CP/WDL diperbarui dari analisa live ketika engine menyala. Setiap titik
+menggunakan hasil engine untuk posisi yang pernah dianalisis; posisi tanpa hasil
+tetap kosong. WDL memakai angka UCI engine (bila tersedia), bukan perkiraan CP;
+posisi skakmat atau remis yang terdeteksi memakai hasil aturan catur. Klik titik untuk berpindah posisi.
+
+Tombol **Buat report** menganalisis seluruh jalur dengan worker terpisah
+(`logika/laporan.js`), sehingga analisa live tidak terhenti. Progres dan tombol
+Batal tampil selama proses. Report memakai engine, hash, utas, skill, Elo,
+dan batas pencarian dari pengaturan Engine. Report menggunakan sekurangnya dua
+kandidat untuk klasifikasi (atau jumlah MultiPV lebih besar bila dipilih).
+Evaluasi kandidat dan deteksi pengorbanan
+mendukung klasifikasi enam anotasi, menggunakan aturan bersama yang mengacu
+pada En Croissant. Tabel menghitung anotasi per warna; anotasi manual tetap
+berprioritas dan tidak ditimpa. Anotasi otomatis ditampilkan sementara dan ikut
+pada PGN yang diekspor, tetapi tidak mengubah anotasi manual. Laporan juga
+menampilkan akurasi dan ACPL per warna. Hasil report dibatalkan bila jalur
+berubah; analisa posisi lain baru terisi setelah dikunjungi atau report selesai.
+Klasifikasi adalah perkiraan engine, bukan penilaian pasti.
 
 ## Tab Anotasi
 

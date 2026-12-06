@@ -8,8 +8,7 @@
  * ditampilkan sebagai SAN, dan beberapa baris MultiPV ditampilkan sekaligus.
  *
  * Batas pencarian mengikuti opsi engine global (`mode`/`movetime`/`nodes`);
- * mode "kedalaman" memakai kedalaman tetap yang cukup ringan untuk perangkat
- * kecil. Pencarian dibatasi (bukan `go infinite`) supaya papan tetap responsif
+ * mode "kedalaman" memakai nilai dari pengaturan Engine. Pencarian dibatasi (bukan `go infinite`) supaya papan tetap responsif
  * dan hasilnya punya titik selesai yang jelas.
  *
  * Semua fungsi di bawah murni kecuali hook; tidak ada yang menyentuh layout.
@@ -20,10 +19,8 @@ import { KonteksMesin } from "../../../modul/sesi/mesin.js";
 
 /** Jumlah baris MultiPV bawaan (sama dengan tampilan awal panel). */
 export const GARIS_BAKU = 3;
-/** Kedalaman tetap untuk mode "kedalaman" pada analisa papan. */
-export const KEDALAMAN_BAKU = 16;
 
-const KEADAAN_AWAL = { baris: [], kedalaman: 0, statistik: null, menghitung: false, galat: "" };
+const KEADAAN_AWAL = { baris: [], kedalaman: 0, statistik: null, fenStatistik: null, menghitung: false, galat: "" };
 
 /** Giliran dari FEN: "w" atau "b". */
 function giliranDariFen(fen) {
@@ -32,14 +29,14 @@ function giliranDariFen(fen) {
 
 /**
  * Batas `go` dari opsi engine global. Mode "waktu"/"node" memakai nilai
- * pengguna; selain itu memakai kedalaman tetap.
+ * pengguna; selain itu memakai kedalaman yang dipilih di nav Engine.
  */
-export function batasPencarian({ mode, movetime, nodes } = {}) {
+export function batasPencarian({ mode, movetime, nodes, kedalaman } = {}) {
   // `kedalaman: null` eksplisit supaya `EngineCatur.cari` tidak memakai
   // kedalaman bawaannya saat batasnya waktu/node.
-  if (mode === "waktu") return { kedalaman: null, movetime: movetime ?? 4000 };
-  if (mode === "node") return { kedalaman: null, nodes: nodes ?? 250000 };
-  return { kedalaman: KEDALAMAN_BAKU };
+  if (mode === "waktu") return { kedalaman: null, movetime };
+  if (mode === "node") return { kedalaman: null, nodes };
+  return { kedalaman };
 }
 
 /**
@@ -179,7 +176,7 @@ function galatDiabaikan(galat) {
  * siap, sehingga mematikan engine menghentikan pencarian dan membersihkan
  * baris. Pencarian lama selalu dibatalkan sebelum yang baru dimulai.
  */
-export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU }) {
+export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU, kedalaman, kunciPengaturan }) {
   const mesin = useContext(KonteksMesin);
   // Nilai context dibuat ulang tiap render provider; simpan di ref supaya efek
   // tidak memicu pencarian berulang hanya karena induknya render ulang.
@@ -208,10 +205,10 @@ export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU }) {
       return undefined;
     }
 
-    setKeadaan((sebelum) => ({ ...sebelum, statistik: null, menghitung: true, galat: "" }));
+    setKeadaan((sebelum) => ({ ...sebelum, statistik: null, fenStatistik: null, menghitung: true, galat: "" }));
     let hidup = true;
     let mulai = false;
-    const batas = batasPencarian({ mode, movetime, nodes });
+    const batas = batasPencarian({ mode, movetime, nodes, kedalaman });
     // Jeda kecil meredam pencarian beruntun saat pengguna menekan panah cepat.
     const timer = setTimeout(() => {
       if (!hidup) return;
@@ -221,7 +218,7 @@ export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU }) {
           fen, multiPv, ...batas, statistikInfo: true,
           padaInfo: (info) => {
             if (!hidup || urutan.current !== nomor) return;
-            setKeadaan((sebelum) => ({ ...sebelum, statistik: info }));
+            setKeadaan((sebelum) => ({ ...sebelum, statistik: info, fenStatistik: fen, kunciPengaturan }));
           },
         })
         .then((hasil) => {
@@ -231,6 +228,8 @@ export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU }) {
             baris: susunBaris(fen, hasil?.daftarPv, hasil?.info),
             kedalaman: hasil?.info?.kedalaman ?? 0,
             statistik: hasil?.info ?? null,
+            fenStatistik: fen,
+            kunciPengaturan,
             menghitung: false,
             galat: "",
           });
@@ -242,6 +241,7 @@ export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU }) {
             baris: [],
             kedalaman: 0,
             statistik: null,
+            fenStatistik: null,
             menghitung: false,
             galat: galatDiabaikan(galat) ? "" : String(galat?.message ?? galat),
           });
@@ -255,7 +255,7 @@ export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU }) {
       // pekerjaan lain (mis. Report) yang memakai worker yang sama.
       if (mulai && urutan.current === nomor) engine.setop();
     };
-  }, [aktif, fen, multiPv, idEngine, status, mode, movetime, nodes]);
+  }, [aktif, fen, multiPv, idEngine, status, mode, movetime, nodes, kedalaman, kunciPengaturan]);
 
   return keadaan;
 }

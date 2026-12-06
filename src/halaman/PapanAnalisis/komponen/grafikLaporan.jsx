@@ -42,11 +42,11 @@ function KolomCp({ titik, aktif, onPilih, skala = 0.15 }) {
       }`}
     >
       <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-px bg-background opacity-40" />
-      <span
+      {Number.isFinite(titik.nilai) && <span
         aria-hidden="true"
         style={{ height: `${tinggi}%` }}
         className={`absolute inset-x-0 ${naik ? "bottom-1/2 bg-evaluationBarWhite" : "top-1/2 bg-evaluationBarBlack"}`}
-      />
+      />}
     </button>
   );
 }
@@ -73,7 +73,7 @@ function KolomWdl({ titik, aktif, onPilih }) {
 
 export default function GrafikLaporan({ deret = [], mode = "cp", aktif = 0, onPilih, label }) {
   const skala = Math.max(0.15, ...deret.map((titik) => (Number.isFinite(titik?.nilai) ? Math.abs(titik.nilai) : 0)));
-  if (!Array.isArray(deret) || deret.length === 0) {
+  if (!Array.isArray(deret) || !deret.some((titik) => Number.isFinite(titik?.cp))) {
     return (
       <div className="grid h-[85px] place-items-center rounded border border-dashed border-border px-3 text-center text-xs text-foregroundGrey">
         {label}

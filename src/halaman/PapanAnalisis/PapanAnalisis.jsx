@@ -1,16 +1,18 @@
 "use client";
 
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Chess } from "chess.js";
 import { useI18n } from "../../lib/i18n.jsx";
 import { ConfigContext } from "../../modul/sesi/preferensi.js";
 import { KonteksMesin } from "../../modul/sesi/mesin.js";
+import { useBoard } from "../../modul/sesi/papan.js";
 import { mainkanSuaraLangkah } from "../../lib/suara.js";
 import { PanelLayar } from "../../components/ui/index.js";
 import useUkuranPapan from "../../components/chess/useUkuranPapan.js";
 import PapanTekaTeki from "../TekaTeki/papan/papanTekaTeki.jsx";
 import { posisiAwal, tambahLangkah, ubahLangkah } from "./posisi.js";
 import { panahPv, useAnalisaPapan } from "./logika/analisaPapan.js";
-import { useLaporanPapan } from "./logika/laporan.js";
+import { susunGrafik, useLaporanPapan } from "./logika/laporan.js";
 // Bilah evaluasi yang sama dengan Report Analisa — dipakai ulang, bukan ditulis
 // ulang, supaya tampilan dan arti angkanya identik di kedua layar.
 import Evaluation from "../Analisa/komponen/game/evaluation.jsx";
@@ -25,7 +27,10 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine }) {
   const [riwayat, setRiwayat] = useState(posisiAwal);
   const [indeks, setIndeks] = useState(0);
   const [orientasi, setOrientasi] = useState("w");
-  const [multiPv, setMultiPv] = useState(3);
+  const [kedalaman] = useBoard().depth;
+  const multiPv = mesin?.opsi?.multiPv ?? 3;
+  const opsi = mesin?.opsi;
+  const kunciPengaturan = JSON.stringify([mesin?.idEngine, kedalaman, opsi?.mode, opsi?.movetime, opsi?.nodes, opsi?.hash, opsi?.threads, opsi?.skill, opsi?.limitStrength, opsi?.elo, multiPv]);
   const [panahBerantai, setPanahBerantai] = useState(false);
   const [tampilPanah, setTampilPanah] = useState(true);
   const [tampilkanBidak, setTampilkanBidak] = useState(true);
@@ -36,10 +41,26 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine }) {
   const label = (key) => t(`analisa.papanAnalisis.${key}`);
   // Analisa live dimiliki papan: bilah evaluasi dan panah memakai hasil yang
   // sama dengan baris MultiPV di panel. Tanpa provider mesin hook ini inert.
-  const laporan = useLaporanPapan({ riwayat, mesin, aktif });
-  // Laporan memakai worker yang sama dengan analisa live, jadi analisa live
-  // dijeda selama laporan berjalan (sama seperti Report En Croissant).
-  const analisa = useAnalisaPapan({ fen: posisi.fen, aktif: aktif && engineSiap && laporan.keadaan.status !== "jalan", multiPv });
+  const laporan = useLaporanPapan({ riwayat, mesin, aktif, kedalaman, kunciPengaturan });
+  const analisa = useAnalisaPapan({ fen: posisi.fen, aktif: aktif && engineSiap, multiPv, kedalaman, kunciPengaturan });
+  const [evaluasiLive, setEvaluasiLive] = useState({});
+  const [pilihanNag, setPilihanNag] = useState({});
+  useEffect(() => { setEvaluasiLive({}); }, [kunciPengaturan]);
+  useEffect(() => {
+    if (!engineSiap || !analisa.statistik || analisa.fenStatistik !== posisi.fen || analisa.kunciPengaturan !== kunciPengaturan) return;
+    setEvaluasiLive((sebelum) => ({ ...sebelum, [posisi.fen]: analisa.statistik }));
+  }, [engineSiap, analisa.statistik, analisa.fenStatistik, analisa.kunciPengaturan, kunciPengaturan, posisi.fen]);
+  useEffect(() => {
+    if (!engineSiap || !aktif) return;
+    const game = new Chess(posisi.fen);
+    const terminal = game.isCheckmate() ? { mate: 0, wdl: [0, 0, 1000] }
+      : game.isDraw() ? { cp: 0, wdl: [0, 1000, 0] } : null;
+    if (terminal) setEvaluasiLive((sebelum) => ({ ...sebelum, [posisi.fen]: terminal }));
+  }, [aktif, engineSiap, posisi.fen, kunciPengaturan]);
+  const grafikLive = useMemo(() => susunGrafik(riwayat, riwayat.map((entri) => evaluasiLive[entri.fen])), [riwayat, evaluasiLive]);
+  const riwayatTampil = useMemo(() => riwayat.map((entri, i) => ({
+    ...entri, nag: pilihanNag[`${i}|${entri.fen}`] ?? (entri.nag || laporan.keadaan.data?.langkah?.[i - 1]?.nag || ""),
+  })), [riwayat, laporan.keadaan.data, pilihanNag]);
   const terbaik = analisa.baris[0];
   const panah = useMemo(
     () => (terbaik && tampilPanah ? panahPv(terbaik.pv, panahBerantai) : []),
@@ -54,6 +75,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine }) {
     if (config?.boardSounds?.[0] ?? true) mainkanSuaraLangkah(hasil.hasil, hasil.game);
   }
   function ubahAnotasi(patch) {
+    if (Object.hasOwn(patch, "nag")) setPilihanNag((sebelum) => ({ ...sebelum, [`${indeks}|${posisi.fen}`]: patch.nag }));
     setRiwayat((kini) => ubahLangkah(kini, indeks, patch));
   }
   function navigasi(ke) { setIndeks(Math.max(0, Math.min(riwayat.length - 1, ke))); }
@@ -95,7 +117,8 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine }) {
     </section>
     <PanelAnalisis
       label={label}
-      riwayat={riwayat}
+      riwayat={riwayatTampil}
+      grafikLive={grafikLive}
       indeks={indeks}
       navigasi={navigasi}
       balik={() => setOrientasi((v) => (v === "w" ? "b" : "w"))}
@@ -104,7 +127,6 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine }) {
       laporan={laporan}
       onUbahLangkah={ubahAnotasi}
       multiPv={multiPv}
-      onMultiPv={setMultiPv}
       panahBerantai={panahBerantai}
       onPanahBerantai={setPanahBerantai}
       orientasi={orientasi}

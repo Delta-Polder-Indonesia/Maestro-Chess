@@ -2,7 +2,7 @@
  * Laporan akurasi Papan Analisis (adopsi ReportPanel En Croissant).
  *
  * Alur: setiap posisi pada jalur yang sedang terbuka dianalisis BERURUTAN oleh
- * worker engine yang sama dengan analisa live, lalu hasilnya dirangkum menjadi
+ * worker engine terpisah dari analisa live, lalu hasilnya dirangkum menjadi
  * akurasi + ACPL per warna dan satu deret grafik evaluasi.
  *
  * Konvensi skor mengikuti modul bersama `src/modul/analisis/akurasi.js`:
@@ -12,16 +12,19 @@
  * = lawan). Akurasi memakai harmonic mean, ACPL memakai rata-rata aritmetik —
  * angka yang sama dengan laporan lichess/En Croissant.
  *
- * Semua fungsi ekspor murni kecuali hook; hook hanya membaca engine lewat
- * konteks yang diberikan pemanggil, tidak membuat worker sendiri.
+ * Semua fungsi ekspor murni kecuali hook; worker laporan dibuat saat diminta
+ * dan ditutup saat selesai atau dibatalkan.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Chess } from "chess.js";
+import { EngineCatur, cariEngine } from "../../../modul/analisis/mesin.js";
+import { isSacrifice } from "../../../modul/analisis/penilaian.js";
 import {
   akurasiLangkah,
+  anotasiLangkah,
   cpBaku,
   kerugianLangkah,
   nilaiGrafikCp,
-  peluangMenang,
   rataHarmonik,
   rataRataAngka,
 } from "../../../modul/analisis/akurasi.js";
@@ -53,18 +56,22 @@ function evalMentah(info) {
   return null;
 }
 
-/**
- * Perkiraan WDL dari keunggulan cp (0–1 per komponen, dipakai grafik).
- * Bukan angka WDL engine; ini proyeksi kurva peluang menang yang sama dengan
- * akurasi, sehingga jumlah ketiganya selalu 1.
- */
-export function wdlDariCp(cp) {
-  if (!Number.isFinite(cp)) return null;
-  const peluang = Math.min(100, Math.max(0, peluangMenang(cp))) / 100;
-  const seri = 1 - Math.abs(2 * peluang - 1);
-  const putih = Math.max(0, peluang - seri / 2);
-  const hitam = Math.max(0, 1 - peluang - seri / 2);
-  return { putih, seri, hitam };
+/** WDL UCI permille berasal dari sudut pemain yang bergilir. */
+export function wdlEngine(wdl, giliran) {
+  if (!Array.isArray(wdl) || wdl.length !== 3 || wdl.some((n) => !Number.isFinite(n) || n < 0)) return null;
+  const total = wdl.reduce((a, b) => a + b, 0);
+  if (!total) return null;
+  const [menang, seri, kalah] = wdl.map((n) => n / total);
+  return giliran === "b" ? { putih: kalah, seri, hitam: menang } : { putih: menang, seri, hitam: kalah };
+}
+
+/** Grafik terisi hanya untuk posisi yang sudah memiliki evaluasi. */
+export function susunGrafik(riwayat, evaluasi = []) {
+  return (Array.isArray(riwayat) ? riwayat : []).map((entri, i) => {
+    const giliran = giliranDariFen(entri?.fen);
+    const cp = cpBaku(evalMentah(evaluasi[i]), giliran === "b");
+    return { indeks: i, san: entri?.san ?? null, cp, nilai: Number.isFinite(cp) ? nilaiGrafikCp(cp) : null, wdl: wdlEngine(evaluasi[i]?.wdl, giliran) };
+  });
 }
 
 /**
@@ -76,26 +83,12 @@ export function wdlDariCp(cp) {
  */
 export function susunLaporan(riwayat, evaluasi = []) {
   const daftar = Array.isArray(riwayat) ? riwayat : [];
-  const deret = [];
+  const deret = susunGrafik(daftar, evaluasi);
   const langkah = [];
   const akumulasi = {
     w: { akurasi: [], kerugian: [] },
     b: { akurasi: [], kerugian: [] },
   };
-
-  for (let i = 0; i < daftar.length; i += 1) {
-    const giliran = giliranDariFen(daftar[i]?.fen);
-    // cp dari sudut PUTIH untuk grafik; `cpBaku(…, true)` membalik bila hitam
-    // yang bergilir di posisi tersebut.
-    const cpPutih = cpBaku(evalMentah(evaluasi[i]), giliran === "b");
-    deret.push({
-      indeks: i,
-      san: daftar[i]?.san ?? null,
-      cp: cpPutih,
-      nilai: Number.isFinite(cpPutih) ? nilaiGrafikCp(cpPutih) : null,
-      wdl: wdlDariCp(cpPutih),
-    });
-  }
 
   for (let i = 1; i < daftar.length; i += 1) {
     // Sebelum langkah: pihak yang bergilir adalah pemain itu sendiri.
@@ -108,13 +101,24 @@ export function susunLaporan(riwayat, evaluasi = []) {
     const wadah = akumulasi[pemain] ?? akumulasi.w;
     if (Number.isFinite(akurasi)) wadah.akurasi.push(akurasi);
     if (Number.isFinite(kerugian)) wadah.kerugian.push(kerugian);
+    const kandidat = (evaluasi[i - 1]?.kandidat ?? []).map((pv) => ({ ...pv, uci: pv.pv?.[0] ?? "" }));
+    let sacrifice = false;
+    try {
+      if (Number.isFinite(sebelum) && Number.isFinite(sesudah) && kandidat.length > 1) {
+        const game = new Chess(daftar[i - 1].fen);
+        const gerak = game.move({ from: daftar[i].from, to: daftar[i].to, promotion: daftar[i].promotion });
+        if (gerak) sacrifice = isSacrifice(gerak);
+      }
+    } catch { /* Langkah tidak sah tidak dinilai sebagai pengorbanan. */ }
+    const duaLangkahLaluCp = i > 1 ? cpBaku(evalMentah(evaluasi[i - 2]), true) : null;
+    const nag = anotasiLangkah({ sebelumCp: sebelum, sesudahCp: sesudah, duaLangkahLaluCp, kandidat, uci: `${daftar[i].from ?? ""}${daftar[i].to ?? ""}${daftar[i].promotion ?? ""}`, sacrifice });
     langkah.push({
       indeks: i,
       san: daftar[i]?.san ?? null,
       pemain,
       akurasi,
       kerugian,
-      nag: daftar[i]?.nag ?? "",
+      nag,
     });
   }
 
@@ -129,10 +133,10 @@ export function susunLaporan(riwayat, evaluasi = []) {
 
 /**
  * Orkestrasi laporan untuk satu jalur. Dipanggil dari pemilik riwayat supaya
- * analisa live bisa dijeda selama laporan berjalan (keduanya memakai worker
- * yang sama) dan laporan dibatalkan begitu jalurnya berubah.
+ * analisa live tetap berjalan dengan worker berbeda dan laporan dibatalkan
+ * begitu jalurnya berubah.
  */
-export function useLaporanPapan({ riwayat, mesin, aktif = true }) {
+export function useLaporanPapan({ riwayat, mesin, aktif = true, buatEngine, kedalaman, kunciPengaturan }) {
   const [keadaan, setKeadaan] = useState(AWAL);
   const batalRef = useRef(true);
   const urutRef = useRef(0);
@@ -146,7 +150,7 @@ export function useLaporanPapan({ riwayat, mesin, aktif = true }) {
     const engine = engineRef.current;
     engineRef.current = null;
     try {
-      engine?.setop?.();
+      engine?.tamat?.();
     } catch {
       // Worker sudah berhenti; pembatalan tetap sah.
     }
@@ -155,14 +159,14 @@ export function useLaporanPapan({ riwayat, mesin, aktif = true }) {
   useEffect(() => {
     setKeadaan(AWAL);
     return hentikan;
-  }, [kunci, hentikan]);
+  }, [kunci, kunciPengaturan, hentikan]);
 
   useEffect(() => {
-    if (!aktif && engineRef.current) {
+    if ((!aktif || mesin?.status !== "siap") && engineRef.current) {
       hentikan();
       setKeadaan(AWAL);
     }
-  }, [aktif, hentikan]);
+  }, [aktif, mesin?.status, hentikan]);
 
   const batal = useCallback(() => {
     hentikan();
@@ -170,33 +174,34 @@ export function useLaporanPapan({ riwayat, mesin, aktif = true }) {
   }, [hentikan]);
 
   const jalankan = useCallback(async () => {
-    const engine = mesin?.ambilMesin?.()?.engine;
-    if (!aktif || !engine || !Array.isArray(riwayat) || riwayat.length < 2) return;
+    if (!aktif || mesin?.status !== "siap" || engineRef.current || !Array.isArray(riwayat) || riwayat.length < 2) return;
+    const opsi = mesin.opsi ?? {};
+    const konfigurasi = { url: cariEngine(mesin.idEngine).url, hash: opsi.hash, threads: opsi.threads, skill: opsi.skill, limitStrength: opsi.limitStrength, elo: opsi.elo };
+    const engine = buatEngine ? buatEngine(konfigurasi) : new EngineCatur(konfigurasi);
     const nomor = urutRef.current + 1;
     urutRef.current = nomor;
     batalRef.current = false;
     engineRef.current = engine;
     const total = riwayat.length;
-    const batas = batasPencarian(mesin?.opsi ?? {});
+    const batas = batasPencarian({ ...opsi, kedalaman });
+    // Klasifikasi anotasi memerlukan sedikitnya dua kandidat berbeda.
+    const multiPv = Math.max(2, opsi.multiPv ?? 3);
     setKeadaan({ status: "jalan", selesai: 0, total, data: null, galat: "" });
-    // Hentikan pencarian live lebih dulu, lalu beri satu tick supaya efek
-    // pembersihan analisa live (yang juga memanggil `setop`) selesai sebelum
-    // pencarian laporan pertama dimulai — kalau tidak, laporan bisa ikut
-    // dibatalkan oleh pembersihan itu.
-    try {
-      engine.setop?.();
-    } catch {
-      // Tidak ada pencarian aktif; aman dilanjutkan.
-    }
-    await new Promise((selesai) => setTimeout(selesai, 0));
-    if (batalRef.current || urutRef.current !== nomor) return;
     const evaluasi = [];
     try {
+      await engine.mulai();
       for (let i = 0; i < total; i += 1) {
         if (batalRef.current || urutRef.current !== nomor) return;
-        const hasil = await engine.cari({ fen: riwayat[i].fen, multiPv: 1, ...batas });
+        const game = new Chess(riwayat[i].fen);
+        let info;
+        if (game.isCheckmate()) info = { mate: 0 };
+        else if (game.isDraw()) info = { cp: 0 };
+        else {
+          const hasil = await engine.cari({ fen: riwayat[i].fen, multiPv, statistikInfo: true, ...batas });
+          info = { ...hasil?.info, kandidat: hasil?.daftarPv ?? [] };
+        }
         if (batalRef.current || urutRef.current !== nomor) return;
-        evaluasi.push(hasil?.info ?? {});
+        evaluasi.push(info);
         setKeadaan((kini) =>
           urutRef.current === nomor ? { ...kini, selesai: i + 1 } : kini,
         );
@@ -219,9 +224,9 @@ export function useLaporanPapan({ riwayat, mesin, aktif = true }) {
         galat: String(galat?.message ?? galat ?? ""),
       });
     } finally {
-      if (urutRef.current === nomor) engineRef.current = null;
+      if (urutRef.current === nomor) { engineRef.current = null; engine.tamat(); }
     }
-  }, [aktif, mesin, riwayat]);
+  }, [aktif, mesin, riwayat, buatEngine, kedalaman]);
 
   return { keadaan, jalankan, batal };
 }

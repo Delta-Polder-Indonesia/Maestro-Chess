@@ -213,10 +213,10 @@ test("laporan membatalkan pencarian saat tab tidak aktif dan tidak mengulang pem
   const riwayat = tambahLangkah(posisiAwal(), 0, { from: "e2", to: "e4" }).riwayat;
   let stop = 0; let mulai = 0;
   let resolusi;
-  const engine = { setop: () => { stop++; }, cari: () => { mulai++; return new Promise(r => { resolusi = r; }); } };
-  const mesin = { ambilMesin: () => ({ engine }), opsi: {} };
+  const engine = { mulai: async () => {}, tamat: () => { stop++; }, cari: () => { mulai++; return new Promise(r => { resolusi = r; }); } };
+  const mesin = { status: "siap", opsi: {} };
   let laporan;
-  function Harness({ aktif }) { laporan = useLaporanPapan({ riwayat, mesin, aktif }); return null; }
+  function Harness({ aktif }) { laporan = useLaporanPapan({ riwayat, mesin, aktif, buatEngine: () => engine }); return null; }
   let view;
   act(() => { view = TestRenderer.create(React.createElement(Harness, { aktif: true })); });
   await act(async () => { void laporan.jalankan(); await new Promise(r => setTimeout(r, 10)); });
@@ -235,10 +235,10 @@ test("laporan yang sudah selesai tidak menghentikan pencarian lain saat tab ditu
   const { useLaporanPapan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
   const riwayat = tambahLangkah(posisiAwal(), 0, { from: "e2", to: "e4" }).riwayat;
   let stop = 0;
-  const engine = { setop: () => { stop++; }, cari: async () => ({ info: { cp: 20 } }) };
-  const mesin = { ambilMesin: () => ({ engine }), opsi: {} };
+  const engine = { mulai: async () => {}, tamat: () => { stop++; }, cari: async () => ({ info: { cp: 20 } }) };
+  const mesin = { status: "siap", opsi: {} };
   let laporan;
-  function Harness({ aktif }) { laporan = useLaporanPapan({ riwayat, mesin, aktif }); return null; }
+  function Harness({ aktif }) { laporan = useLaporanPapan({ riwayat, mesin, aktif, buatEngine: () => engine }); return null; }
   let view;
   act(() => { view = TestRenderer.create(React.createElement(Harness, { aktif: true })); });
   await act(async () => { await laporan.jalankan(); });
@@ -321,14 +321,111 @@ test("baris engine menampilkan statistik nyata dan membersihkannya ketika mesin 
   mesin.status = "siap";
   act(() => view.update(pohon()));
   await act(async () => { await new Promise((r) => setTimeout(r, 200)); });
-  const info = { kedalaman: 12, cp: 34, mate: null, pv: ["e2e4"], waktuMs: 123, nodes: 12500 };
+  const info = { kedalaman: 12, cp: 34, mate: null, pv: ["e2e4"], waktuMs: 123, nodes: 12500, nps: 101626 };
   act(() => kirimInfo(info));
   const stats = view.root.findByProps({ "aria-label": "Engine statistics" });
-  assert.deepEqual(stats.findAllByType("span").map((s) => s.children.join("")), ["Eval +0.34", "Depth 12", "123ms", "Nodes 12.5k"]);
+  assert.deepEqual(stats.findAllByType("span").map((s) => s.children.join("")), ["EVAL", "+0.34", "DEPTH", "12", "NODES", "12.5k"]);
+  assert.ok(view.root.findAllByType("span").some((node) => node.children.join("") === "101.6 kn/s"));
+  assert.ok(view.root.findAllByType("span").some((node) => node.children.join("") === "123 ms"));
   await act(async () => { selesai({ info, daftarPv: null }); await Promise.resolve(); });
-  assert.equal(view.root.findByProps({ "aria-label": "Engine statistics" }).findAllByType("span").length, 4);
+  assert.equal(view.root.findByProps({ "aria-label": "Engine statistics" }).findAllByType("span").length, 6);
   mesin.status = "mati";
   act(() => view.update(pohon()));
   assert.equal(view.root.findAllByProps({ "aria-label": "Engine statistics" }).length, 0);
+  act(() => view.unmount());
+});
+
+test("grafik live hanya memuat posisi yang dianalisis dan WDL asli dinormalisasi sesuai giliran", () => {
+  const { susunGrafik } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  const awal = posisiAwal();
+  const riwayat = tambahLangkah(awal, 0, { from: "e2", to: "e4" }).riwayat;
+  const grafik = susunGrafik(riwayat, [{ cp: 50, wdl: [500, 300, 200] }, { cp: -20, wdl: [100, 400, 500] }]);
+  assert.deepEqual(grafik[0].wdl, { putih: 0.5, seri: 0.3, hitam: 0.2 });
+  assert.deepEqual(grafik[1].wdl, { putih: 0.5, seri: 0.4, hitam: 0.1 });
+  assert.equal(grafik[1].cp, 20);
+  const kosong = susunGrafik(riwayat, [undefined, { cp: 10 }]);
+  assert.equal(kosong[0].cp, null);
+  assert.equal(kosong[1].wdl, null);
+});
+
+test("report mengklasifikasi langkah tanpa menimpa anotasi pengguna", () => {
+  const { susunLaporan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  let riwayat = tambahLangkah(posisiAwal(), 0, { from: "e2", to: "e4" }).riwayat;
+  riwayat = tambahLangkah(riwayat, 1, { from: "e7", to: "e5" }).riwayat;
+  riwayat[1].nag = "!";
+  const hasil = susunLaporan(riwayat, [{ cp: 0 }, { cp: 500 }, { cp: 0 }]);
+  assert.equal(hasil.langkah[0].nag, "??");
+  assert.equal(hasil.langkah[0].pemain, "w");
+  assert.equal(riwayat[1].nag, "!");
+  assert.equal(hasil.langkah[1].pemain, "b");
+  assert.equal(susunLaporan(riwayat, [{}, {}, {}]).langkah[0].nag, "");
+});
+
+test("batas live mengikuti mode dan depth dari pengaturan pusat", () => {
+  const { batasPencarian } = muat("src/halaman/PapanAnalisis/logika/analisaPapan.js");
+  assert.deepEqual(batasPencarian({ mode: "kedalaman", kedalaman: 7, movetime: 60000, nodes: 100000 }), { kedalaman: 7 });
+  assert.deepEqual(batasPencarian({ mode: "waktu", kedalaman: 7, movetime: 8000 }), { kedalaman: null, movetime: 8000 });
+  assert.deepEqual(batasPencarian({ mode: "node", kedalaman: 7, nodes: 500000 }), { kedalaman: null, nodes: 500000 });
+});
+
+test("papan memakai depth dan MultiPV pusat, lalu memulai ulang ketika pengaturan berubah", async (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  const { BoardContext } = muat("src/modul/sesi/papan.js");
+  let perintah = [];
+  const engine = { setop() {}, cari: async (opsi) => { perintah.push(opsi); return { info: { cp: 10, kedalaman: opsi.kedalaman, pv: ["e2e4"] } }; } };
+  const mesin = { status: "siap", idEngine: "stockfish-18-lite", opsi: { mode: "kedalaman", multiPv: 4 }, ambilMesin: () => ({ engine }) };
+  const pohon = (depth) => React.createElement(BoardContext.Provider, { value: { depth: [depth, () => {}] } }, React.createElement(KonteksMesin.Provider, { value: { ...mesin } }, React.createElement(PapanAnalisis, { aktif: true })));
+  let view;
+  act(() => { view = TestRenderer.create(pohon(6)); });
+  await act(async () => { await new Promise((r) => setTimeout(r, 220)); });
+  assert.equal(perintah.at(-1).kedalaman, 6);
+  assert.equal(perintah.at(-1).multiPv, 4);
+  mesin.opsi = { mode: "node", nodes: 100000, multiPv: 2 };
+  act(() => view.update(pohon(12)));
+  await act(async () => { await new Promise((r) => setTimeout(r, 220)); });
+  assert.equal(perintah.at(-1).kedalaman, null);
+  assert.equal(perintah.at(-1).nodes, 100000);
+  assert.equal(perintah.at(-1).multiPv, 2);
+  act(() => view.unmount());
+});
+
+test("report menggunakan snapshot seluruh pengaturan engine pusat", async () => {
+  const { useLaporanPapan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  const riwayat = tambahLangkah(posisiAwal(), 0, { from: "e2", to: "e4" }).riwayat;
+  const cari = []; let konfigurasi;
+  const engine = { mulai: async () => {}, tamat() {}, cari: async (arg) => { cari.push(arg); return { info: { cp: 10 }, daftarPv: [] }; } };
+  const mesin = { status: "siap", idEngine: "stockfish-19-lite", opsi: { mode: "kedalaman", hash: 64, threads: 1, skill: 8, limitStrength: true, elo: 1800, multiPv: 4 } };
+  let laporan;
+  function Harness() { laporan = useLaporanPapan({ riwayat, mesin, kedalaman: 9, buatEngine: (cfg) => { konfigurasi = cfg; return engine; } }); return null; }
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(Harness)); });
+  await act(async () => { await laporan.jalankan(); });
+  assert.match(konfigurasi.url, /stockfish-19/);
+  assert.deepEqual({ ...konfigurasi, url: undefined }, { url: undefined, hash: 64, threads: 1, skill: 8, limitStrength: true, elo: 1800 });
+  assert.equal(cari.length, 2);
+  assert.equal(cari[0].kedalaman, 9);
+  assert.equal(cari[0].multiPv, 4);
+  act(() => view.unmount());
+});
+
+test("report dibatalkan jika pengaturan berubah dan tidak menerapkan hasil lama", async () => {
+  const { useLaporanPapan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  const riwayat = tambahLangkah(posisiAwal(), 0, { from: "e2", to: "e4" }).riwayat;
+  let lanjut; let dihentikan = 0;
+  const engine = { mulai: async () => {}, tamat() { dihentikan++; }, cari: () => new Promise((r) => { lanjut = r; }) };
+  const mesin = { status: "siap", opsi: { mode: "node", nodes: 50000, multiPv: 1 } };
+  let laporan;
+  function Harness({ kunci }) { laporan = useLaporanPapan({ riwayat, mesin, kedalaman: 8, kunciPengaturan: kunci, buatEngine: () => engine }); return null; }
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(Harness, { kunci: "awal" })); });
+  await act(async () => { void laporan.jalankan(); await Promise.resolve(); });
+  assert.equal(laporan.keadaan.status, "jalan");
+  act(() => view.update(React.createElement(Harness, { kunci: "baru" })));
+  assert.equal(dihentikan, 1);
+  await act(async () => { lanjut({ info: { cp: 100 } }); await Promise.resolve(); });
+  assert.equal(laporan.keadaan.status, "kosong");
   act(() => view.unmount());
 });

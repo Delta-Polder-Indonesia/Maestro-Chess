@@ -44,6 +44,7 @@ const IsiPengaturanMesin = memo(function IsiPengaturanMesin({ idEngine, status, 
   const waktuId = useId();
   const modeId = useId();
   const nodeId = useId();
+  const multiPvId = useId();
   const eloId = useId();
   const eloNilaiId = useId();
 
@@ -124,6 +125,7 @@ const IsiPengaturanMesin = memo(function IsiPengaturanMesin({ idEngine, status, 
       movetime: null,
       mode: "kedalaman",
       nodes: opsiBawaan?.nodes ?? 250000,
+      multiPv: opsiBawaan?.multiPv ?? 3,
       limitStrength: false,
       elo: opsiBawaan?.elo ?? RENTANG_ELO.bawaan,
     });
@@ -319,6 +321,18 @@ const IsiPengaturanMesin = memo(function IsiPengaturanMesin({ idEngine, status, 
               labelTurun={t("analisa.pengaturan.opsiBerikutnya")}
             />
           </div>
+        </div>
+        <div className="flex flex-col gap-2">
+          <label htmlFor={multiPvId} className="text-xs font-bold text-foregroundGrey">{t("analisa.papanAnalisis.baris")}</label>
+          <PilihRingkas
+            id={multiPvId}
+            ariaLabel={t("analisa.papanAnalisis.baris")}
+            nilai={String(opsi?.multiPv ?? 3)}
+            pilihan={[1, 2, 3, 4, 5].map((n) => ({ id: String(n), label: String(n) }))}
+            onChange={(id) => ubahOpsi?.({ multiPv: Number(id) })}
+            labelNaik={t("analisa.pengaturan.opsiSebelumnya")}
+            labelTurun={t("analisa.pengaturan.opsiBerikutnya")}
+          />
         </div>
         <div className="flex flex-col gap-2">
           <label htmlFor={eloId} className="text-xs font-bold text-foregroundGrey">{t("analisa.pengaturan.batasiElo")}</label>

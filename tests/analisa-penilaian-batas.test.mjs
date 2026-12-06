@@ -254,8 +254,9 @@ test("penilaian symbols have exactly one source definition in penilaianLangkah",
   }
 });
 
-test("only the three mapped application callers import penilaian symbols through the internal facade", () => {
+test("only the four mapped application callers import penilaian symbols through the internal facade", () => {
   const callers = new Map([
+    ["src/halaman/PapanAnalisis/logika/laporan.js", ["isSacrifice"]],
     ["src/modul/analisis/metrikAkurasi.js", ["invertColor"]],
     ["src/modul/analisis/dasarAntiCheat.js", ["invertColor"]],
     ["src/halaman/Analisa/mesin/engine.js", ["getMoveRating", "invertColor", "isForced", "isSacrifice"]],

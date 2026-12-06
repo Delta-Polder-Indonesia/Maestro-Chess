@@ -230,6 +230,8 @@ export class EngineCatur {
       if (this.statistikInfo) {
         info.waktuMs = angkaUci(baris, "time");
         info.nodes = angkaUci(baris, "nodes");
+        info.nps = angkaUci(baris, "nps");
+        info.wdl = wdl;
       }
 
       // Rekam semua peringkat saat pencarian MultiPV — entri peringkat sama
