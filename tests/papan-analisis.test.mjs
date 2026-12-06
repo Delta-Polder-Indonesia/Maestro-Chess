@@ -20,7 +20,10 @@ const muat = buatPemuatJsx({
   "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
   "src/modul/sesi/preferensi.js": { ConfigContext },
   "src/lib/suara.js": { mainkanSuaraLangkah: () => {} },
-}, { "lucide-react": Object.fromEntries(["ArrowDownUp", "Camera", "ChevronDown", "ChevronLeft", "ChevronRight", "ChevronsLeft", "ChevronsRight", "Copy", "Database", "Eye", "FileText", "GripVertical", "Info", "List", "Pin", "Play", "RefreshCw", "RotateCcw", "Save", "Search", "Settings", "Share2", "SquarePen", "Target", "Terminal", "X"].map((key) => [key, key === "Play" ? IkonPlay : key === "RefreshCw" ? IkonMemuat : () => null])) });
+}, { "recharts": {
+  Area: () => null, AreaChart: ({ children }) => React.createElement("div", null, children),
+  ResponsiveContainer: ({ children }) => React.createElement("div", null, children), XAxis: () => null, YAxis: () => null,
+}, "lucide-react": Object.fromEntries(["ArrowDownUp", "Camera", "ChevronDown", "ChevronLeft", "ChevronRight", "ChevronsLeft", "ChevronsRight", "Copy", "Database", "Eye", "FileText", "GripVertical", "Info", "List", "Pin", "Play", "RefreshCw", "RotateCcw", "Save", "Search", "Settings", "Share2", "SquarePen", "Target", "Terminal", "X"].map((key) => [key, key === "Play" ? IkonPlay : key === "RefreshCw" ? IkonMemuat : () => null])) });
 const PapanAnalisis = muat("src/halaman/PapanAnalisis/PapanAnalisis.jsx").default;
 const { susunBaris, panahPv } = muat("src/halaman/PapanAnalisis/logika/analisaPapan.js");
 
@@ -428,4 +431,42 @@ test("report dibatalkan jika pengaturan berubah dan tidak menerapkan hasil lama"
   await act(async () => { lanjut({ info: { cp: 100 } }); await Promise.resolve(); });
   assert.equal(laporan.keadaan.status, "kosong");
   act(() => view.unmount());
+});
+
+test("data grafik CP dan WDL mempertahankan celah serta skala tetap", () => {
+  const { dataGrafik } = muat("src/halaman/PapanAnalisis/komponen/grafikLaporan.jsx");
+  const deret = dataGrafik([
+    { indeks: 0, nilai: 0.25, wdl: { putih: 0.2, seri: 0.7, hitam: 0.1 } },
+    { indeks: 1, nilai: null, wdl: null },
+    { indeks: 2, nilai: -0.5, wdl: null },
+  ]);
+  assert.deepEqual(deret.map(({ positif, negatif }) => [positif, negatif]), [[0.25, 0], [null, null], [0, -0.5]]);
+  assert.deepEqual(deret.map(({ putih, seri, hitam }) => [putih, seri, hitam]), [[0.2, 0.7, 0.1], [null, null, null], [null, null, null]]);
+});
+
+test("grafik menyediakan navigasi dan WDL sebenarnya, termasuk posisi belum dianalisis", () => {
+  const Grafik = muat("src/halaman/PapanAnalisis/komponen/grafikLaporan.jsx").default;
+  const label = (s) => s;
+  const deret = [{ indeks: 0, san: null, nilai: null, cp: null, wdl: null }, { indeks: 1, san: "e4", nilai: 0.2, cp: 100, evalTeks: "+1.00", wdl: { putih: 0.4, seri: 0.5, hitam: 0.1 } }];
+  let dipilih; let view;
+  act(() => { view = TestRenderer.create(React.createElement(Grafik, { deret, mode: "wdl", aktif: 0, onPilih: (i) => { dipilih = i; }, label })); });
+  const tombol = view.root.findAllByType("button");
+  assert.equal(tombol.length, 2);
+  assert.match(tombol[0].props["aria-label"], /grafikBelumAnalisis/);
+  assert.match(tombol[1].props["aria-label"], /40.0%.*50.0%.*10.0%/);
+  act(() => tombol[1].props.onClick());
+  assert.equal(dipilih, 1);
+  act(() => view.update(React.createElement(Grafik, { deret: [{ ...deret[1], wdl: null }], mode: "wdl", label })));
+  assert.equal(view.root.findByProps({ role: "status" }).children.join(""), "grafikWdlKosong");
+  act(() => view.unmount());
+});
+
+test("grafik CP memakai eval mentah dan mate mencapai tepi", () => {
+  const { susunGrafik } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  const riwayat = tambahLangkah(posisiAwal(), 0, { from: "e2", to: "e4" }).riwayat;
+  const grafik = susunGrafik(riwayat, [{ cp: 2000 }, { mate: -3 }]);
+  assert.equal(grafik[0].cp, 2000);
+  assert.ok(grafik[0].nilai > 0.99);
+  assert.equal(grafik[1].nilai, 1);
+  assert.equal(grafik[1].evalTeks, "+M3");
 });

@@ -69,8 +69,14 @@ export function wdlEngine(wdl, giliran) {
 export function susunGrafik(riwayat, evaluasi = []) {
   return (Array.isArray(riwayat) ? riwayat : []).map((entri, i) => {
     const giliran = giliranDariFen(entri?.fen);
-    const cp = cpBaku(evalMentah(evaluasi[i]), giliran === "b");
-    return { indeks: i, san: entri?.san ?? null, cp, nilai: Number.isFinite(cp) ? nilaiGrafikCp(cp) : null, wdl: wdlEngine(evaluasi[i]?.wdl, giliran) };
+    const mentah = evalMentah(evaluasi[i]);
+    const tanda = giliran === "b" ? -1 : 1;
+    const mate = mentah?.[0] === "mate" ? Number(mentah[1]) : null;
+    const cp = mate !== null ? cpBaku(mentah, giliran === "b") : mentah ? Number(mentah[1]) * tanda : null;
+    const nilai = mate !== null ? (mate === 0 ? -1 : Math.sign(mate)) * tanda : Number.isFinite(cp) ? nilaiGrafikCp(cp) : null;
+    const evalTeks = mate !== null ? (mate === 0 ? "#" : `${mate * tanda > 0 ? "+" : "-"}M${Math.abs(mate)}`)
+      : Number.isFinite(cp) ? `${cp > 0 ? "+" : ""}${(cp / 100).toFixed(2)}` : null;
+    return { indeks: i, san: entri?.san ?? null, nag: entri?.nag ?? "", cp, nilai, evalTeks, wdl: wdlEngine(evaluasi[i]?.wdl, giliran) };
   });
 }
 

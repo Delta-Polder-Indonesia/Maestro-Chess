@@ -1,101 +1,100 @@
-/**
- * Grafik evaluasi laporan Papan Analisis.
- *
- * Digambar dengan kolom div (bukan SVG inline, sesuai standar visual repo) dan
- * hanya memakai token bilah evaluasi Report Analisa, sehingga warna putih/hitam
- * berarti sama di kedua layar.
- *
- * Mode "cp"  : kolom naik dari garis tengah saat Putih unggul, turun saat Hitam.
- * Mode "wdl" : tumpukan peluang Hitam (bawah) – Seri – Putih (atas).
- *
- * Setiap kolom adalah tombol: klik = lompat ke langkah itu.
- */
+/** Grafik CP dan WDL: area kontinu dengan titik yang tetap bisa dinavigasi. */
+import { useMemo, useState } from "react";
+import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import { NAG_UTAMA } from "../logika/anotasi.js";
 
-function skorTeks(titik) {
-  if (!Number.isFinite(titik?.cp)) return "—";
-  return `${titik.cp >= 0 ? "+" : ""}${(titik.cp / 100).toFixed(1)}`;
+function labelTitik(titik, mode, label) {
+  const nomor = Math.ceil(titik.indeks / 2);
+  const langkah = titik.san ? `${nomor}${titik.indeks % 2 ? "." : "..."} ${titik.san}${titik.nag || ""}` : label("posisiAwal");
+  if (mode === "wdl") {
+    if (!titik.wdl) return `${langkah} · ${label("grafikBelumAnalisis")}`;
+    const persen = (v) => `${(v * 100).toFixed(1)}%`;
+    return `${langkah} · ${label("putih")} ${persen(titik.wdl.putih)} · ${label("seri")} ${persen(titik.wdl.seri)} · ${label("hitam")} ${persen(titik.wdl.hitam)}`;
+  }
+  return `${langkah} · ${titik.evalTeks ?? label("grafikBelumAnalisis")}`;
 }
 
-function labelTitik(titik) {
-  const nomor = Math.floor(titik.indeks / 2) + (titik.indeks % 2 ? 1 : 0);
-  const sisi = titik.san
-    ? `${titik.indeks % 2 ? nomor + "." : nomor + "..."} ${titik.san}`
-    : String(titik.indeks);
-  return `${sisi} ${skorTeks(titik)}`;
-}
-
-function KolomCp({ titik, aktif, onPilih, skala = 0.15 }) {
-  const nilai = Number.isFinite(titik.nilai) ? titik.nilai : 0;
-  // Skala mengikuti evaluasi terbesar di laporan (minimal 0.15 = 75 cp) supaya
-  // partai yang tenang tidak tampil sebagai grafik kosong.
-  const tinggi = Math.min(50, Math.max(1.5, (Math.abs(nilai) / skala) * 50));
-  const naik = nilai >= 0;
-  return (
-    <button
-      type="button"
-      onClick={() => onPilih?.(titik.indeks)}
-      aria-label={labelTitik(titik)}
-      aria-current={aktif ? "step" : undefined}
-      title={labelTitik(titik)}
-      className={`relative h-full min-w-0 flex-1 rounded-sm focus-visible:outline focus-visible:outline-1 focus-visible:outline-backgroundBoxBoxHighlighted ${
-        aktif ? "outline outline-1 outline-backgroundBoxBoxHighlighted" : ""
-      }`}
-    >
-      <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-px bg-background opacity-40" />
-      {Number.isFinite(titik.nilai) && <span
-        aria-hidden="true"
-        style={{ height: `${tinggi}%` }}
-        className={`absolute inset-x-0 ${naik ? "bottom-1/2 bg-evaluationBarWhite" : "top-1/2 bg-evaluationBarBlack"}`}
-      />}
-    </button>
-  );
-}
-
-function KolomWdl({ titik, aktif, onPilih }) {
-  const wdl = titik.wdl ?? { putih: 0, seri: 0, hitam: 0 };
-  return (
-    <button
-      type="button"
-      onClick={() => onPilih?.(titik.indeks)}
-      aria-label={labelTitik(titik)}
-      aria-current={aktif ? "step" : undefined}
-      title={labelTitik(titik)}
-      className={`relative flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-sm focus-visible:outline focus-visible:outline-1 focus-visible:outline-backgroundBoxBoxHighlighted ${
-        aktif ? "outline outline-1 outline-backgroundBoxBoxHighlighted" : ""
-      }`}
-    >
-      <span aria-hidden="true" style={{ height: `${wdl.putih * 100}%` }} className="w-full bg-evaluationBarWhite" />
-      <span aria-hidden="true" style={{ height: `${wdl.seri * 100}%` }} className="w-full bg-foregroundGrey opacity-70" />
-      <span aria-hidden="true" style={{ height: `${wdl.hitam * 100}%` }} className="w-full bg-evaluationBarBlack" />
-    </button>
-  );
+/** Recharts tidak boleh mengisi celah hasil yang belum dianalisis dengan nol. */
+export function dataGrafik(deret) {
+  return (Array.isArray(deret) ? deret : []).map((titik) => ({
+    ...titik,
+    positif: Number.isFinite(titik.nilai) ? Math.max(0, titik.nilai) : null,
+    negatif: Number.isFinite(titik.nilai) ? Math.min(0, titik.nilai) : null,
+    putih: titik.wdl?.putih ?? null,
+    seri: titik.wdl?.seri ?? null,
+    hitam: titik.wdl?.hitam ?? null,
+  }));
 }
 
 export default function GrafikLaporan({ deret = [], mode = "cp", aktif = 0, onPilih, label }) {
-  const skala = Math.max(0.15, ...deret.map((titik) => (Number.isFinite(titik?.nilai) ? Math.abs(titik.nilai) : 0)));
-  if (!Array.isArray(deret) || !deret.some((titik) => Number.isFinite(titik?.cp))) {
-    return (
-      <div className="grid h-[85px] place-items-center rounded border border-dashed border-border px-3 text-center text-xs text-foregroundGrey">
-        {label}
-      </div>
-    );
+  const [sorot, setSorot] = useState(null);
+  const data = useMemo(() => dataGrafik(deret), [deret]);
+  const tersedia = data.some((titik) => mode === "wdl" ? titik.wdl !== null && titik.wdl !== undefined : Number.isFinite(titik.nilai));
+  const jumlah = data.length;
+  const x = (i) => jumlah > 1 ? i / (jumlah - 1) * 100 : 50;
+  const posisiX = (i) => i === 0 && jumlah > 1 ? "1px" : i === jumlah - 1 && jumlah > 1 ? "calc(100% - 1px)" : `${x(i)}%`;
+  const indeksAktif = data.findIndex((titik) => titik.indeks === aktif);
+  const titikSorot = data.find((titik) => titik.indeks === sorot);
+
+  if (!tersedia) {
+    return <div className="grid h-[150px] place-items-center px-3 text-center text-xs text-foregroundGrey" role="status">
+      {label(mode === "wdl" ? "grafikWdlKosong" : "grafikKosong")}
+    </div>;
   }
+
   return (
-    <div
-      role="group"
-      aria-label={label}
-      data-uji="grafik-laporan"
-      className={`flex h-[85px] items-stretch gap-px overflow-hidden rounded border border-border px-1 py-1 ${
-        mode === "wdl" ? "bg-backgroundBoxBox" : "bg-foregroundGrey"
-      }`}
-    >
-      {deret.map((titik) =>
-        mode === "wdl" ? (
-          <KolomWdl key={titik.indeks} titik={titik} aktif={aktif === titik.indeks} onPilih={onPilih} />
-        ) : (
-          <KolomCp key={titik.indeks} titik={titik} aktif={aktif === titik.indeks} onPilih={onPilih} skala={skala} />
-        ),
-      )}
+    <div role="group" aria-label={label("grafikEvaluasi")} data-uji="grafik-laporan" className="relative h-[150px] w-full overflow-hidden">
+      <div className="absolute inset-0" aria-hidden="true">
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={data} margin={{ top: 4, right: 1, bottom: 4, left: 1 }}>
+            <XAxis dataKey="indeks" hide padding={{ left: 0, right: 0 }} />
+            <YAxis hide domain={mode === "cp" ? [-1, 1] : [0, 1]} />
+            {mode === "cp" ? (
+              <>
+                <Area type="monotone" dataKey="positif" baseValue={0} stroke="var(--foregroundGrey)" strokeWidth={1} fill="var(--evaluationBarWhite)" fillOpacity={0.8} dot={jumlah === 1 ? { r: 3 } : false} isAnimationActive={false} connectNulls={false} />
+                <Area type="monotone" dataKey="negatif" baseValue={0} stroke="var(--foregroundGrey)" strokeWidth={1} fill="var(--evaluationBarBlack)" fillOpacity={0.8} dot={false} isAnimationActive={false} connectNulls={false} />
+              </>
+            ) : (
+              <>
+                <Area type="monotone" dataKey="putih" stackId="wdl" stroke="none" fill="var(--evaluationBarWhite)" fillOpacity={0.8} dot={false} isAnimationActive={false} connectNulls={false} />
+                <Area type="monotone" dataKey="seri" stackId="wdl" stroke="none" fill="var(--foregroundGrey)" fillOpacity={0.8} dot={false} isAnimationActive={false} connectNulls={false} />
+                <Area type="monotone" dataKey="hitam" stackId="wdl" stroke="none" fill="var(--evaluationBarBlack)" fillOpacity={0.8} dot={false} isAnimationActive={false} connectNulls={false} />
+              </>
+            )}
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+      {indeksAktif >= 0 && <span aria-hidden="true" className="pointer-events-none absolute bottom-1 top-1 w-px bg-backgroundBoxBoxHighlighted" style={{ left: posisiX(indeksAktif) }} />}
+      {data.map((titik, i) => {
+        const ada = (nilai) => mode === "wdl" ? Boolean(nilai?.wdl) : Number.isFinite(nilai?.nilai);
+        const terisolasi = ada(titik) && !ada(data[i - 1]) && !ada(data[i + 1]);
+        const warnaNag = NAG_UTAMA.find(([simbol]) => simbol === titik.nag)?.[1];
+        if (mode === "wdl" && terisolasi) {
+          return <div key={`titik-${titik.indeks}`} aria-hidden="true" className="pointer-events-none absolute bottom-1 top-1 flex w-1 -translate-x-1/2 flex-col" style={{ left: posisiX(i) }}>
+            <span className="bg-evaluationBarBlack opacity-80" style={{ height: `${titik.wdl.hitam * 100}%` }} />
+            <span className="bg-foregroundGrey opacity-80" style={{ height: `${titik.wdl.seri * 100}%` }} />
+            <span className="bg-evaluationBarWhite opacity-80" style={{ height: `${titik.wdl.putih * 100}%` }} />
+          </div>;
+        }
+        if (mode === "cp" && Number.isFinite(titik.nilai) && (terisolasi || warnaNag)) {
+          return <span key={`titik-${titik.indeks}`} aria-hidden="true" className={`pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-background ${warnaNag ? `${warnaNag} bg-current` : "bg-foregroundGrey"}`} style={{ left: posisiX(i), top: `calc(${(1 - titik.nilai) * 50}% + ${4 * titik.nilai}px)` }} />;
+        }
+        return null;
+      })}
+      {data.map((titik, i) => {
+        const kiri = jumlah === 1 ? 0 : i === 0 ? 0 : (x(i - 1) + x(i)) / 2;
+        const kanan = jumlah === 1 ? 100 : i === jumlah - 1 ? 100 : (x(i) + x(i + 1)) / 2;
+        return <button key={titik.indeks} type="button" onClick={() => onPilih?.(titik.indeks)}
+          onMouseEnter={() => setSorot(titik.indeks)} onMouseLeave={() => setSorot(null)}
+          onFocus={() => setSorot(titik.indeks)} onBlur={() => setSorot(null)}
+          aria-label={labelTitik(titik, mode, label)} aria-current={aktif === titik.indeks ? "step" : undefined}
+          title={labelTitik(titik, mode, label)}
+          className="absolute bottom-0 top-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-backgroundBoxBoxHighlighted"
+          style={{ left: `${kiri}%`, width: `${kanan - kiri}%` }} />;
+      })}
+      {titikSorot && <div aria-hidden="true" className="pointer-events-none absolute bottom-2 right-2 max-w-[90%] rounded border border-border bg-backgroundDropdown px-2 py-1 text-[11px] text-foreground shadow-lg">
+        {labelTitik(titikSorot, mode, label)}
+      </div>}
     </div>
   );
 }

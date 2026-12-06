@@ -56,7 +56,12 @@ berubah.
 Grafik CP/WDL diperbarui dari analisa live ketika engine menyala. Setiap titik
 menggunakan hasil engine untuk posisi yang pernah dianalisis; posisi tanpa hasil
 tetap kosong. WDL memakai angka UCI engine (bila tersedia), bukan perkiraan CP;
-posisi skakmat atau remis yang terdeteksi memakai hasil aturan catur. Klik titik untuk berpindah posisi.
+posisi skakmat atau remis yang terdeteksi memakai hasil aturan catur. Grafik
+menggunakan area kontinu berukuran 150 px: CP berskala tetap dan WDL terdiri
+atas area Putih/Seri/Hitam, dengan celah untuk posisi tanpa data. Garis vertikal
+menandai posisi aktif; klik atau fokus titik untuk melihat data dan berpindah
+posisi. Posisi awal tetap tersedia sebagai titik grafik live. Penanda fase
+permainan En Croissant belum diterapkan.
 
 Tombol **Buat report** menganalisis seluruh jalur dengan worker terpisah
 (`logika/laporan.js`), sehingga analisa live tidak terhenti. Progres dan tombol

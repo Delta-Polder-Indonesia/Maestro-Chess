@@ -675,11 +675,15 @@ export default function PanelAnalisis({
                         ))}
                       </div>
                       <GrafikLaporan
-                        deret={grafikLive.map((titik, i) => Number.isFinite(titik.cp) ? titik : dataLaporan?.deret?.[i] ?? titik)}
+                        deret={grafikLive.map((titik, i) => {
+                          const cadangan = dataLaporan?.deret?.[i];
+                          const dasar = Number.isFinite(titik.cp) ? titik : cadangan ?? titik;
+                          return { ...dasar, wdl: titik.wdl ?? cadangan?.wdl ?? null, nag: riwayat[i]?.nag ?? "" };
+                        })}
                         mode={grafik}
                         aktif={indeks}
                         onPilih={navigasi}
-                        label={label("grafikEvaluasi")}
+                        label={label}
                       />
                       {grafikLive.some((titik) => Number.isFinite(titik.cp)) && (
                         <span className="text-[11px] text-foregroundGrey">{label("grafikPetunjuk")}</span>
