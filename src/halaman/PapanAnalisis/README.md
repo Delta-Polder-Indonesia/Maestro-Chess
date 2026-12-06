@@ -53,6 +53,14 @@ berubah.
 
 ## Tab Report
 
+Kartu akurasi dan ACPL diperbarui dari evaluasi live tanpa menekan **Buat
+report**. Hanya langkah dengan hasil evaluasi pada posisi sebelum dan sesudah
+ikut dihitung; jumlah langkah menunjukkan cakupan yang benar-benar tersedia.
+Hasil report melengkapi posisi yang belum dianalisis live, sementara skor live
+terbaru diprioritaskan seperti pada grafik. Mematikan engine menghentikan
+analisis baru, tetapi hasil yang sudah ada tetap terlihat seperti grafik CP/WDL.
+Berbeda dari En Croissant, nilai awal dan posisi yang terlewat tidak ditebak.
+
 Grafik CP/WDL diperbarui dari analisa live ketika engine menyala. Setiap titik
 menggunakan hasil engine untuk posisi yang pernah dianalisis; posisi tanpa hasil
 tetap kosong. WDL memakai angka UCI engine (bila tersedia), bukan perkiraan CP;
@@ -73,7 +81,7 @@ mendukung klasifikasi enam anotasi, menggunakan aturan bersama yang mengacu
 pada En Croissant. Tabel menghitung anotasi per warna; anotasi manual tetap
 berprioritas dan tidak ditimpa. Anotasi otomatis ditampilkan sementara dan ikut
 pada PGN yang diekspor, tetapi tidak mengubah anotasi manual. Laporan juga
-menampilkan akurasi dan ACPL per warna. Hasil report dibatalkan bila jalur
+melengkapi perhitungan akurasi dan ACPL per warna. Hasil report dibatalkan bila jalur
 berubah; analisa posisi lain baru terisi setelah dikunjungi atau report selesai.
 Klasifikasi adalah perkiraan engine, bukan penilaian pasti.
 

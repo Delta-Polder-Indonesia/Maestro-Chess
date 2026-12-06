@@ -12,7 +12,7 @@ import useUkuranPapan from "../../components/chess/useUkuranPapan.js";
 import PapanTekaTeki from "../TekaTeki/papan/papanTekaTeki.jsx";
 import { posisiAwal, tambahLangkah, ubahLangkah } from "./posisi.js";
 import { panahPv, useAnalisaPapan } from "./logika/analisaPapan.js";
-import { susunGrafik, useLaporanPapan } from "./logika/laporan.js";
+import { gabungEvaluasi, ringkasAkurasiPapan, susunGrafik, useLaporanPapan } from "./logika/laporan.js";
 // Bilah evaluasi yang sama dengan Report Analisa — dipakai ulang, bukan ditulis
 // ulang, supaya tampilan dan arti angkanya identik di kedua layar.
 import Evaluation from "../Analisa/komponen/game/evaluation.jsx";
@@ -58,6 +58,8 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine }) {
     if (terminal) setEvaluasiLive((sebelum) => ({ ...sebelum, [posisi.fen]: terminal }));
   }, [aktif, engineSiap, posisi.fen, kunciPengaturan]);
   const grafikLive = useMemo(() => susunGrafik(riwayat, riwayat.map((entri) => evaluasiLive[entri.fen])), [riwayat, evaluasiLive]);
+  const evaluasiAkurasi = useMemo(() => gabungEvaluasi(riwayat, evaluasiLive, laporan.keadaan.data?.evaluasi), [riwayat, evaluasiLive, laporan.keadaan.data]);
+  const akurasiLive = useMemo(() => ringkasAkurasiPapan(riwayat, evaluasiAkurasi), [riwayat, evaluasiAkurasi]);
   const riwayatTampil = useMemo(() => riwayat.map((entri, i) => ({
     ...entri, nag: pilihanNag[`${i}|${entri.fen}`] ?? (entri.nag || laporan.keadaan.data?.langkah?.[i - 1]?.nag || ""),
   })), [riwayat, laporan.keadaan.data, pilihanNag]);
@@ -119,6 +121,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine }) {
       label={label}
       riwayat={riwayatTampil}
       grafikLive={grafikLive}
+      akurasiLive={akurasiLive}
       indeks={indeks}
       navigasi={navigasi}
       balik={() => setOrientasi((v) => (v === "w" ? "b" : "w"))}

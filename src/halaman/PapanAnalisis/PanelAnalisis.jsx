@@ -163,6 +163,7 @@ export default function PanelAnalisis({
   onTampilkanBidak,
   laporan,
   grafikLive = [],
+  akurasiLive,
   onUbahLangkah,
 }) {
   const [tab, setTab] = useState("analisis");
@@ -632,11 +633,11 @@ export default function PanelAnalisis({
                         {label("laporanGalat")}
                       </p>
                     )}
-                    {dataLaporan && (
+                    {(akurasiLive?.putih?.jumlah > 0 || akurasiLive?.hitam?.jumlah > 0) && (
                       <div className="grid shrink-0 grid-cols-2 gap-2" data-uji="kartu-akurasi">
                         {[
-                          ["putih", dataLaporan.putih],
-                          ["hitam", dataLaporan.hitam],
+                          ["putih", akurasiLive.putih],
+                          ["hitam", akurasiLive.hitam],
                         ].map(([kunci, sisi]) => (
                           <div key={kunci} className={`${kartu} flex flex-col gap-0.5 p-2.5`}>
                             <span className="text-[11px] font-bold uppercase tracking-wide text-foreground">

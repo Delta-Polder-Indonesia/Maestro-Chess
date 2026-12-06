@@ -81,32 +81,43 @@ export function susunGrafik(riwayat, evaluasi = []) {
 }
 
 /**
- * Rangkum satu jalur + eval per posisi menjadi laporan siap tampil.
- *
- * @param {Array} riwayat entri langkah (`fen`, `san`, `nag`, `komentar`).
- * @param {Array} evaluasi `info` engine untuk posisi 0..n-1 (pihak bergilir).
- * @returns {{deret: Array, langkah: Array, putih: object, hitam: object}}
+ * Statistik hanya menilai langkah dengan eval sebelum dan sesudah yang benar-benar
+ * ada. Posisi yang terlewat tidak boleh dibandingkan dengan langkah lain.
  */
-export function susunLaporan(riwayat, evaluasi = []) {
+export function ringkasAkurasiPapan(riwayat, evaluasi = []) {
   const daftar = Array.isArray(riwayat) ? riwayat : [];
-  const deret = susunGrafik(daftar, evaluasi);
-  const langkah = [];
-  const akumulasi = {
-    w: { akurasi: [], kerugian: [] },
-    b: { akurasi: [], kerugian: [] },
-  };
-
-  for (let i = 1; i < daftar.length; i += 1) {
-    // Sebelum langkah: pihak yang bergilir adalah pemain itu sendiri.
+  const akumulasi = { w: { akurasi: [], kerugian: [] }, b: { akurasi: [], kerugian: [] } };
+  const langkah = daftar.slice(1).map((entri, offset) => {
+    const i = offset + 1;
     const sebelum = cpBaku(evalMentah(evaluasi[i - 1]));
-    // Sesudah langkah: pihak yang bergilir adalah lawan → balik tandanya.
     const sesudah = cpBaku(evalMentah(evaluasi[i]), true);
     const akurasi = akurasiLangkah(sebelum, sesudah);
     const kerugian = kerugianLangkah(sebelum, sesudah);
     const pemain = giliranDariFen(daftar[i - 1]?.fen);
-    const wadah = akumulasi[pemain] ?? akumulasi.w;
-    if (Number.isFinite(akurasi)) wadah.akurasi.push(akurasi);
-    if (Number.isFinite(kerugian)) wadah.kerugian.push(kerugian);
+    if (Number.isFinite(akurasi)) akumulasi[pemain].akurasi.push(akurasi);
+    if (Number.isFinite(kerugian)) akumulasi[pemain].kerugian.push(kerugian);
+    return { indeks: i, san: entri?.san ?? null, pemain, akurasi, kerugian, sebelum, sesudah };
+  });
+  const ringkas = (wadah) => ({ akurasi: rataHarmonik(wadah.akurasi), acpl: rataRataAngka(wadah.kerugian), jumlah: wadah.akurasi.length });
+  return { langkah, putih: ringkas(akumulasi.w), hitam: ringkas(akumulasi.b) };
+}
+
+/** Pilih hasil live, atau hasil report bila live tidak mempunyai skor. */
+export function gabungEvaluasi(riwayat, evaluasiLive, evaluasiReport) {
+  return (Array.isArray(riwayat) ? riwayat : []).map((entri, i) => {
+    const live = evaluasiLive?.[entri.fen];
+    const laporan = evaluasiReport?.[i];
+    return evalMentah(live) ? live : laporan?.fen === entri.fen ? laporan : null;
+  });
+}
+
+/** Rangkum report dan klasifikasi tanpa menimpa anotasi pengguna. */
+export function susunLaporan(riwayat, evaluasi = []) {
+  const daftar = Array.isArray(riwayat) ? riwayat : [];
+  const deret = susunGrafik(daftar, evaluasi);
+  const ringkasan = ringkasAkurasiPapan(daftar, evaluasi);
+  const langkah = ringkasan.langkah.map(({ sebelum, sesudah, ...hasil }) => {
+    const i = hasil.indeks;
     const kandidat = (evaluasi[i - 1]?.kandidat ?? []).map((pv) => ({ ...pv, uci: pv.pv?.[0] ?? "" }));
     let sacrifice = false;
     try {
@@ -118,23 +129,11 @@ export function susunLaporan(riwayat, evaluasi = []) {
     } catch { /* Langkah tidak sah tidak dinilai sebagai pengorbanan. */ }
     const duaLangkahLaluCp = i > 1 ? cpBaku(evalMentah(evaluasi[i - 2]), true) : null;
     const nag = anotasiLangkah({ sebelumCp: sebelum, sesudahCp: sesudah, duaLangkahLaluCp, kandidat, uci: `${daftar[i].from ?? ""}${daftar[i].to ?? ""}${daftar[i].promotion ?? ""}`, sacrifice });
-    langkah.push({
-      indeks: i,
-      san: daftar[i]?.san ?? null,
-      pemain,
-      akurasi,
-      kerugian,
-      nag,
-    });
-  }
-
-  const ringkas = (wadah) => ({
-    akurasi: rataHarmonik(wadah.akurasi),
-    acpl: rataRataAngka(wadah.kerugian),
-    jumlah: wadah.akurasi.length,
+    return { ...hasil, nag };
   });
+  return { deret, langkah, putih: ringkasan.putih, hitam: ringkasan.hitam,
+    evaluasi: daftar.map((entri, i) => ({ ...evaluasi[i], fen: entri.fen })) };
 
-  return { deret, langkah, putih: ringkas(akumulasi.w), hitam: ringkas(akumulasi.b) };
 }
 
 /**
