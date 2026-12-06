@@ -38,19 +38,64 @@ export function ubahLangkah(riwayat, indeks, ubahan = {}) {
  * Saring PGN untuk ekspor sesuai opsi kotak centang tab Info (adopsi opsi PGN
  * en-croissant: komentar, glif, variasi, markup tambahan).
  */
+function buangVariasi(pgn) {
+  let hasil = "";
+  let kedalaman = 0;
+  let komentar = false;
+  let barisKomentar = false;
+  let header = false;
+  let kutip = false;
+  let lepas = false;
+  for (const karakter of pgn) {
+    if (komentar) {
+      if (!kedalaman) hasil += karakter;
+      if (karakter === "}") komentar = false;
+    } else if (barisKomentar) {
+      if (!kedalaman) hasil += karakter;
+      if (karakter === "\n" || karakter === "\r") barisKomentar = false;
+    } else if (header) {
+      if (!kedalaman) hasil += karakter;
+      if (karakter === '"' && !lepas) kutip = !kutip;
+      if (karakter === "]" && !kutip) header = false;
+      lepas = karakter === "\\" && !lepas;
+    } else if (karakter === "{") {
+      komentar = true;
+      if (!kedalaman) hasil += karakter;
+    } else if (karakter === ";") {
+      barisKomentar = true;
+      if (!kedalaman) hasil += karakter;
+    } else if (karakter === "[") {
+      header = true;
+      if (!kedalaman) hasil += karakter;
+    } else if (karakter === "(") {
+      if (kedalaman === 0) hasil += " ";
+      kedalaman += 1;
+    } else if (karakter === ")" && kedalaman) {
+      kedalaman -= 1;
+    } else if (!kedalaman) hasil += karakter;
+  }
+  return hasil;
+}
+
 export function saringPgn(pgn, { komentar = true, glif = true, variasi = true, markupTambahan = true } = {}) {
   let hasil = String(pgn ?? "");
-  if (!variasi) hasil = hasil.replace(/\([^()]*\)/g, " ");
-  if (!komentar) hasil = hasil.replace(/\{[^}]*\}/g, " ");
-  else if (!markupTambahan) hasil = hasil.replace(/\[%[^\]]*\]/g, " ");
-  // Glif NAG kini ditulis sebagai simbol (!, ?, !!, ??, !?, ?!) tepat setelah
-  // SAN, jadi filter harus membuangnya tanpa menyentuh teks di dalam komentar.
-  if (!glif) hasil = hasil.replace(/\{[^}]*\}|(!{1,2}|\?{1,2})/g, (cocok) => (cocok.startsWith("{") ? cocok : ""));
-  return hasil.replace(/\s{2,}/g, " ").trim();
+  if (!variasi) hasil = buangVariasi(hasil);
+  // Komentar dan tag header dipisahkan agar penyaringan tidak menyentuh teks pengguna.
+  hasil = hasil.replace(/\{[^}]*\}|\[[^\]]*\]|;[^\r\n]*|[^{}\[;]+|[{}\[;]/g, (bagian) => {
+    if (bagian.startsWith("{") || bagian.startsWith(";")) {
+      if (!komentar) return bagian.startsWith(";") ? "" : " ";
+      if (!glif) bagian = bagian.replace(/\[%maestro_nag [^\]]*\]/g, "");
+      if (!markupTambahan) bagian = bagian.replace(/\[%[^\]]*\]/g, "");
+      return bagian;
+    }
+    if (bagian.startsWith("[")) return bagian;
+    return glif ? bagian : bagian.replace(/\$\d+|[!?]+/g, "");
+  });
+  return hasil.trim();
 }
 
 /**
- * Movetext PGN dengan NAG menempel pada SAN dan komentar dalam kurung kurawal.
+ * Movetext PGN dengan simbol dasar pada SAN dan anotasi lain di komentar.
  * Nomor langkah dihitung dari awal jalur (papan selalu mulai dari posisi awal).
  */
 function movetextBeranotasi(riwayat, indeks) {
@@ -59,9 +104,13 @@ function movetextBeranotasi(riwayat, indeks) {
     const gerak = riwayat[i];
     if (!gerak?.san) continue;
     if (i % 2 === 1) bagian.push(`${Math.ceil(i / 2)}.`);
-    bagian.push(`${gerak.san}${gerak.nag ?? ""}`);
+    const nag = String(gerak.nag ?? "");
+    const dasar = /^(?:!|\?|!!|\?\?|!\?|\?!)$/.test(nag);
+    bagian.push(`${gerak.san}${dasar ? nag : ""}`);
     const komentar = String(gerak.komentar ?? "").replace(/[{}]/g, "").trim();
-    if (komentar) bagian.push(`{${komentar}}`);
+    // Simbol non-SAN disimpan sebagai markup komentar yang valid, bukan langkah ilegal.
+    const anotasi = !dasar && nag ? `[%maestro_nag ${nag.replace(/[\]{}]/g, "")}]` : "";
+    if (anotasi || komentar) bagian.push(`{${[anotasi, komentar].filter(Boolean).join(" ")}}`);
   }
   return bagian.join(" ");
 }

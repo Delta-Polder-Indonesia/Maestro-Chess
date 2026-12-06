@@ -13,7 +13,7 @@ const pathKonteks = "src/halaman/Analisa/konteks/mesinKonteks.js";
 const pathProvider = "src/halaman/Analisa/konteks/mesin.jsx";
 const pesanTanpaProvider = "useMesin() harus dipakai di dalam <MesinProvider>";
 const bidangProvider = [
-  "idEngine", "gantiEngine", "status", "galat", "siapkan", "setop", "opsi", "opsiBawaan", "ubahOpsi", "ambilMesin", "didukung",
+  "idEngine", "gantiEngine", "status", "galat", "siapkan", "setop", "matikan", "opsi", "opsiBawaan", "ubahOpsi", "ambilMesin", "didukung",
 ];
 
 function tunda() {
@@ -167,7 +167,7 @@ test("the original named provider and hook expose the same value with lazy engin
   assert.equal(app.nilai.didukung, true);
   assert.deepEqual(app.nilai.opsi, { hash: 32, threads: 1, skill: null, movetime: null, mode: "kedalaman", nodes: 250000, limitStrength: false, elo: 2000 });
   assert.deepEqual(app.nilai.opsiBawaan, { hash: 32, skill: null, movetime: null, mode: "kedalaman", nodes: 250000, limitStrength: false, elo: 2000 });
-  for (const nama of ["gantiEngine", "siapkan", "setop", "ubahOpsi", "ambilMesin"]) assert.equal(typeof app.nilai[nama], "function", nama);
+  for (const nama of ["gantiEngine", "siapkan", "setop", "matikan", "ubahOpsi", "ambilMesin"]) assert.equal(typeof app.nilai[nama], "function", nama);
   assert.equal(app.nilai.ambilMesin(), null);
   assert.equal(ling.mesinDibuat.length, 0);
   assert.equal(ling.operasi.some(([metode]) => metode !== "getItem"), false);
@@ -223,7 +223,7 @@ test("repeated preparation shares one engine instance and stable commands while 
   const ling = lingkungan(tes);
   const app = ling.mount();
   const awal = app.nilai;
-  const fungsi = Object.fromEntries(["gantiEngine", "siapkan", "setop", "ubahOpsi", "ambilMesin"].map((nama) => [nama, awal[nama]]));
+  const fungsi = Object.fromEntries(["gantiEngine", "siapkan", "setop", "matikan", "ubahOpsi", "ambilMesin"].map((nama) => [nama, awal[nama]]));
   let satu;
   let dua;
   act(() => { satu = awal.siapkan(); dua = awal.siapkan(); });

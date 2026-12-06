@@ -21,8 +21,8 @@ masih memakai perhitungan ukurannya sendiri dan belum dimigrasikan ke hook ini.
 
 Panel kanan mengikuti susunan visual referensi en-croissant: tab utama,
 subtab vertikal, panel notasi, navigasi dan tampilan editor FEN. Tombol kontak
-engine (putar, daftar engine, Kelola Engine) sudah aktif; tombol report, log,
-database, anotasi, dan penyusunan posisi belum terhubung. Kontrol yang belum
+engine (putar, daftar engine, Kelola Engine), Report, dan Anotasi sudah aktif;
+Log, Database, dan penyusunan posisi belum terhubung. Kontrol yang belum
 tersedia tetap ditampilkan di tempatnya dalam keadaan nonaktif agar siap
 dihubungkan pada pembaruan berikutnya. Editor posisi memperlihatkan FEN, tombol
 Start/Empty, giliran, hak rokade, dan palet 12 bidak sebagai pratinjau. Data report tidak diisi angka palsu.
@@ -70,4 +70,7 @@ ditulis di textarea, dan toolbar memformat pilihan sebagai markah Markdown
 (tebal, miring, garis bawah, coret, heading, kutipan, daftar, tautan) tanpa
 dependensi baru. NAG tampil di notasi, komentar tampil sebagai tooltip langkah,
 dan keduanya ikut tertulis di PGN pada Simpan/Bagikan/Salin PGN serta tab Info.
+Simbol yang bukan sufiks SAN disimpan sebagai markup komentar PGN
+`[%maestro_nag ...]`; aplikasi lain dapat membacanya sebagai komentar, bukan
+selalu sebagai NAG. Filter glif atau markup tambahan dapat membuang markup ini.
 

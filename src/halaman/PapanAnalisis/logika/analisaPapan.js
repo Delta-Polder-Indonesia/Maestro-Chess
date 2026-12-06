@@ -219,6 +219,7 @@ export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU }) {
       engine
         .cari({ fen, multiPv, ...batas })
         .then((hasil) => {
+          mulai = false;
           if (!hidup || urutan.current !== nomor) return;
           setKeadaan({
             baris: susunBaris(fen, hasil?.daftarPv, hasil?.info),
@@ -228,6 +229,7 @@ export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU }) {
           });
         })
         .catch((galat) => {
+          mulai = false;
           if (!hidup || urutan.current !== nomor) return;
           setKeadaan({
             baris: [],

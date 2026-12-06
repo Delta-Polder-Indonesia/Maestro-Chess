@@ -36,10 +36,10 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine }) {
   const label = (key) => t(`analisa.papanAnalisis.${key}`);
   // Analisa live dimiliki papan: bilah evaluasi dan panah memakai hasil yang
   // sama dengan baris MultiPV di panel. Tanpa provider mesin hook ini inert.
-  const laporan = useLaporanPapan({ riwayat, mesin });
+  const laporan = useLaporanPapan({ riwayat, mesin, aktif });
   // Laporan memakai worker yang sama dengan analisa live, jadi analisa live
   // dijeda selama laporan berjalan (sama seperti Report En Croissant).
-  const analisa = useAnalisaPapan({ fen: posisi.fen, aktif: engineSiap && laporan.keadaan.status !== "jalan", multiPv });
+  const analisa = useAnalisaPapan({ fen: posisi.fen, aktif: aktif && engineSiap && laporan.keadaan.status !== "jalan", multiPv });
   const terbaik = analisa.baris[0];
   const panah = useMemo(
     () => (terbaik && tampilPanah ? panahPv(terbaik.pv, panahBerantai) : []),

@@ -140,22 +140,34 @@ export function useLaporanPapan({ riwayat, mesin, aktif = true }) {
   // Kunci hanya FEN: menambah komentar/NAG tidak mengubah hasil analisis.
   const kunci = (Array.isArray(riwayat) ? riwayat : []).map((entri) => entri?.fen ?? "").join("|");
 
-  useEffect(() => {
+  const hentikan = useCallback(() => {
     batalRef.current = true;
     urutRef.current += 1;
-    setKeadaan(AWAL);
-  }, [kunci]);
-
-  const batal = useCallback(() => {
-    batalRef.current = true;
-    urutRef.current += 1;
+    const engine = engineRef.current;
+    engineRef.current = null;
     try {
-      engineRef.current?.setop?.();
+      engine?.setop?.();
     } catch {
       // Worker sudah berhenti; pembatalan tetap sah.
     }
-    setKeadaan(AWAL);
   }, []);
+
+  useEffect(() => {
+    setKeadaan(AWAL);
+    return hentikan;
+  }, [kunci, hentikan]);
+
+  useEffect(() => {
+    if (!aktif && engineRef.current) {
+      hentikan();
+      setKeadaan(AWAL);
+    }
+  }, [aktif, hentikan]);
+
+  const batal = useCallback(() => {
+    hentikan();
+    setKeadaan(AWAL);
+  }, [hentikan]);
 
   const jalankan = useCallback(async () => {
     const engine = mesin?.ambilMesin?.()?.engine;
@@ -207,13 +219,7 @@ export function useLaporanPapan({ riwayat, mesin, aktif = true }) {
         galat: String(galat?.message ?? galat ?? ""),
       });
     } finally {
-      if (urutRef.current === nomor) {
-        try {
-          engine.setop?.();
-        } catch {
-          // Worker sudah berhenti; tidak ada yang perlu dibersihkan.
-        }
-      }
+      if (urutRef.current === nomor) engineRef.current = null;
     }
   }, [aktif, mesin, riwayat]);
 

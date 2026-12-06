@@ -989,7 +989,7 @@ export default function PanelAnalisis({
                   <button
                     type="button"
                     className={`${ikon} absolute right-2 top-2 h-7 w-7`}
-                    onClick={() => salinTeks(pgnPadaPosisi(riwayat, indeks))}
+                    onClick={() => salinTeks(saringPgn(pgnPadaPosisi(riwayat, indeks), opsiPgn))}
                     aria-label={label("salinPgn")}
                     title={label("salinPgn")}
                   >

@@ -3,8 +3,8 @@
  *
  * Satu langkah menyimpan SATU NAG utama + teks komentar bebas. Daftar simbol
  * mengikuti En Croissant: enam penilaian dasar, delapan simbol keunggulan, dan
- * sebelas simbol tambahan. Semuanya disimpan sebagai string apa adanya supaya
- * bisa langsung menempel pada SAN saat PGN diekspor.
+ * sebelas simbol tambahan. Simbol disimpan apa adanya; serialisasi PGN
+ * menangani simbol non-SAN secara terpisah di dalam komentar.
  *
  * Helper penyuntingan di bawah bekerja pada rentang pilihan textarea biasa
  * (tanpa contenteditable/rich text): format ditulis sebagai markah Markdown
