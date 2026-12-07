@@ -32,7 +32,7 @@ test("implementasi, barrel dan adaptor mengekspor lima nilai yang identik", () =
     assert.deepEqual(Object.keys(modul).sort(), nama);
     for (const kunci of nama) assert.strictEqual(modul[kunci], implementasi[kunci], kunci);
   }
-  assert.deepEqual(Object.keys(barrel).sort(), [...nama, "Arrow"].sort());
+  assert.deepEqual(Object.keys(barrel).sort(), [...nama, "Arrow", "PapanVisual"].sort());
   for (const kunci of nama) assert.strictEqual(barrel[kunci], implementasi[kunci], kunci);
 });
 

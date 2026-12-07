@@ -19,6 +19,21 @@ export function gridKePetak(kolom, baris, orientasi) {
   return orientasi === "w" ? LAJUR[kolom] + (8 - baris) : LAJUR[7 - kolom] + (baris + 1);
 }
 
+/** Warna petak kiri atas selalu terang pada kedua orientasi. */
+export function petakTerang(kolom, baris) {
+  return (kolom + baris) % 2 === 0;
+}
+
+/** Urutan 64 petak dalam grid layar, masing-masing dengan koordinat layar. */
+export function daftarGridPapan(orientasi) {
+  if (!orientasiValid(orientasi)) return [];
+  return Array.from({ length: 64 }, (_, indeks) => {
+    const kolom = indeks % 8;
+    const baris = Math.floor(indeks / 8);
+    return { petak: gridKePetak(kolom, baris, orientasi), kolom, baris };
+  });
+}
+
 /**
  * Client coordinates ke petak berdasarkan DOMRect aktual. Sisi kiri/atas inklusif,
  * kanan/bawah eksklusif; tidak menjepit pointer di luar papan ke petak terdekat.

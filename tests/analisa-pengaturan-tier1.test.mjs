@@ -1,3 +1,5 @@
+import { PapanVisual } from "./bantuPapanVisual.mjs";
+import * as geometriBersama from "../src/modul/papan/index.js";
 import { HIGHLIGHT_COLORS, PIECES_VALUES } from "../src/halaman/Analisa/komponen/game/data/index.js";
 import { muatCoronation } from "./bantuCoronation.mjs";
 import { adaptSquare, flipBoard, getCastleRookFromSquare, getCastleRookToSquare, getSquareId, isEven } from "../src/halaman/Analisa/komponen/game/util/index.js";
@@ -116,7 +118,8 @@ const dependencies = {
   "../suaraPapan.js": { buatSuara: () => ({ play: noop }) },
   "../../../../modul/sesi/preferensi.js": { ...configContext, boardThemes },
   "../svg/piece.jsx": { default: () => React.createElement("span", { "data-piece": true }) },
-  "../../../../components/chess/index.js": { Arrow: () => null },
+  "../../../../components/chess/index.js": { Arrow: () => null, PapanVisual },
+    "../../../../modul/papan/index.js": geometriBersama,
   "../../../../components/svg/index.js": { PieceSVG: () => React.createElement("span", { "data-piece": true }), RatingSVG: () => null, ResultSVG: () => null },
   "../../../../components/ui/index.js": { Gambar: () => null },
   "../../../../lib/asets.js": { berkasPublik: (path) => path },

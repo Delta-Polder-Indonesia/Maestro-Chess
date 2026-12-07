@@ -7,7 +7,7 @@
  * geometri dapat diuji unit tanpa DOM/React.
  */
 
-import { gridKePetak, petakKeGrid } from "../../../modul/papan/index.js";
+import { daftarGridPapan, petakKeGrid } from "../../../modul/papan/index.js";
 
 export const FILE = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
@@ -55,7 +55,7 @@ export function warnaDariPeristiwa(e) {
 /** 64 petak dalam urutan tampilan grid 8x8: orientasi `"w"` = putih di bawah. */
 export function daftarPetak(orientasi) {
   const sisi = orientasi === "w" ? "w" : "b";
-  return Array.from({ length: 64 }, (_, i) => gridKePetak(i % 8, Math.floor(i / 8), sisi));
+  return daftarGridPapan(sisi).map(({ petak }) => petak);
 }
 
 export function pusatPetak(petak, orientasi) {

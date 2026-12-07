@@ -2,11 +2,12 @@
 import { Coronation } from "./komponen/index.js";
 import { HIGHLIGHT_COLORS, PIECES_VALUES } from "./data/index.js";
 import { deformatSquare, formatSquare } from "../../mesin/engine.js";
-import { adaptSquare, flipBoard, getCastleRookFromSquare, getCastleRookToSquare, getSquareId, isEven } from "./util/index.js";
+import { adaptSquare, flipBoard, getCastleRookFromSquare, getCastleRookToSquare, getSquareId } from "./util/index.js";
 import { memo, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Chess, KING, PAWN, QUEEN, WHITE } from "chess.js";
 import { ConfigContext, boardThemes } from "../../../../modul/sesi/preferensi.js";
-import { Arrow } from "../../../../components/chess/index.js";
+import { Arrow, PapanVisual } from "../../../../components/chess/index.js";
+import { daftarGridPapan, petakTerang } from "../../../../modul/papan/index.js";
 import { RatingSVG, ResultSVG, PieceSVG } from "../../../../components/svg/index.js";
 // Kecepatan luncuran bidak: SATU sumber untuk semua papan (lihat penjelasan
 // panjang di animasiBidak.js). Nilai isepic-chess-ui: 300 ms, kurva `ease`.
@@ -612,33 +613,17 @@ function Board(props) {
   const tujuanPromosi = promosiAktif ? deformatSquare(coronation.movement[1]) : null;
   const pionPromosi = asalPromosi ? chess.get(asalPromosi) : null;
   const adaptedCoronationSquare = promosiAktif ? adaptSquare(coronation.movement[0]) : null;
-  return <div ref={boardRef} role="group" aria-label={t("analisa.papanKeyboard.nama")} aria-describedby={idPetunjuk} onContextMenu={(e) => e.preventDefault()} onMouseDown={handleMouseDown} onMouseUp={handleMouseUp} onWheel={props.onWheel} className="grid w-fit h-fit relative select-none" style={{ gridTemplateColumns: `repeat(8, ${squareSize}px)`, pointerEvents: drag.is ? "none" : "unset" }}>
-            <span id={idPetunjuk} className="sr-only">{t("analisa.papanKeyboard.petunjuk")}</span>
-            {(() => {
+  return <PapanVisual ref={boardRef} role="group" aria-label={t("analisa.papanKeyboard.nama")} aria-describedby={idPetunjuk} onContextMenu={(e) => e.preventDefault()} onMouseDown={handleMouseDown} onMouseUp={handleMouseUp} onWheel={props.onWheel} className="grid w-fit h-fit relative select-none" style={{ gridTemplateColumns: `repeat(8, ${squareSize}px)`, pointerEvents: drag.is ? "none" : "unset" }}
+    sebelum={<span id={idPetunjuk} className="sr-only">{t("analisa.papanKeyboard.petunjuk")}</span>}
+    petak={(() => {
     const squares = [];
-    let rowNumber = white ? 0 : 7;
-    for (const row of board) {
-      let columnNumber = white ? 0 : 7;
-      for (const square2 of row) {
-        const squareId = getSquareId(columnNumber, rowNumber);
-        let bgColor, guideColor;
-        if (isEven(rowNumber)) {
-          if (isEven(columnNumber)) {
-            bgColor = boardColors[0];
-            guideColor = boardColors[1];
-          } else {
-            bgColor = boardColors[1];
-            guideColor = boardColors[0];
-          }
-        } else {
-          if (isEven(columnNumber)) {
-            bgColor = boardColors[1];
-            guideColor = boardColors[0];
-          } else {
-            bgColor = boardColors[0];
-            guideColor = boardColors[1];
-          }
-        }
+    for (const { petak: squareId, kolom, baris } of daftarGridPapan(white ? "w" : "b")) {
+        const rowNumber = white ? baris : 7 - baris;
+        const columnNumber = white ? kolom : 7 - kolom;
+        const square2 = board[baris][kolom];
+        const terang = petakTerang(kolom, baris);
+        const bgColor = boardColors[terang ? 0 : 1];
+        const guideColor = boardColors[terang ? 1 : 0];
         // Koordinat papan (adopsi En Croissant: no/edge/all). "edge" adalah
         // perilaku Maestro semula — file di baris terbawah, rank di kolom
         // terluar; "all" melabeli tiap petak; "no" menyembunyikan keduanya.
@@ -743,14 +728,10 @@ function Board(props) {
             newMaterialAdvantage -= PIECES_VALUES[square2.type];
           }
         }
-        if (white) columnNumber++;
-        else columnNumber--;
-      }
-      if (white) rowNumber++;
-      else rowNumber--;
     }
     return squares;
   })()}
+    sesudah={<>
             {(() => {
     if (!showArrows) return;
     if (highlightRating === "book" && arrowAfterMove || highlightRating === void 0) return;
@@ -779,7 +760,7 @@ function Board(props) {
     }
     return <Coronation white={white} tujuan={to} coroningWhite={pilihan.warna === WHITE} t={t} aktif={promosiAktif} clearCoronation={tutup} coronate={coronate} pieceSet={pieceSet} />;
   })()}
-        </div>;
+    </>} />;
 }
 const BoardMemo = memo(Board);
 

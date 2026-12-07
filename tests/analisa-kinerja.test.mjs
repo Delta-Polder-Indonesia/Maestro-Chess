@@ -1,3 +1,5 @@
+import { PapanVisual } from "./bantuPapanVisual.mjs";
+import * as geometriBersama from "../src/modul/papan/index.js";
 import { formatPlayerLabel } from "../src/halaman/Analisa/komponen/game/util/index.js";
 import { HIGHLIGHT_COLORS, PIECES_VALUES } from "../src/halaman/Analisa/komponen/game/data/index.js";
 import { muatCoronation } from "./bantuCoronation.mjs";
@@ -135,7 +137,8 @@ test("the board ignores unrelated configuration, applies sound/theme, and caches
     "../../../../lib/suara.js": { aturSuaraAktif: noop, mainkanSuara: (nama) => suara.push(nama), suaraLangkah: () => "move-self", aturVolumePengguna: noop, aturKoleksiPengguna: noop },
     "../../../../modul/sesi/preferensi.js": { ...configContext, boardThemes },
     "../svg/piece.jsx": { default: Bidak },
-    "../../../../components/chess/index.js": { Arrow: () => null },
+    "../../../../components/chess/index.js": { Arrow: () => null, PapanVisual },
+    "../../../../modul/papan/index.js": geometriBersama,
     "../../../../components/svg/index.js": { PieceSVG: Bidak, RatingSVG: kosong, ResultSVG: kosong },
     "../../../../components/ui/index.js": { Gambar: kosong },
     "../../../../lib/asets.js": { berkasPublik: (path) => path },
@@ -492,7 +495,8 @@ test("papan Analisa memakai klasifikasi suara bersama dan hanya satu bunyi per p
     "../../mesin/engine.js": { deformatSquare: noop, formatSquare: noop },
     "../../../../lib/suara.js": { aturSuaraAktif: noop, aturVolumePengguna: noop, aturKoleksiPengguna: noop, mainkanSuara: (nama) => suara.push(nama), suaraLangkah },
     "../../../../modul/sesi/preferensi.js": { ...configContext, boardThemes },
-    "../svg/piece.jsx": { default: kosong }, "../../../../components/chess/index.js": { Arrow: () => null }, "../../../../components/svg/index.js": { PieceSVG: kosong, RatingSVG: kosong, ResultSVG: kosong }, "../../../../components/ui/index.js": { Gambar: kosong },
+    "../svg/piece.jsx": { default: kosong }, "../../../../components/chess/index.js": { Arrow: () => null, PapanVisual },
+    "../../../../modul/papan/index.js": geometriBersama, "../../../../components/svg/index.js": { PieceSVG: kosong, RatingSVG: kosong, ResultSVG: kosong }, "../../../../components/ui/index.js": { Gambar: kosong },
     "../../../../lib/asets.js": { berkasPublik: (path) => path },
     "../../../TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
   }).default;

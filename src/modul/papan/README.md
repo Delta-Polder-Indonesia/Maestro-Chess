@@ -1,6 +1,6 @@
-# Fondasi papan bersama — Tahap 1
+# Fondasi papan bersama
 
-Fasad `index.js` saat ini hanya mengekspor geometri murni. Ini **belum** merupakan controller atau renderer papan terpadu. `chess.js@1.1.0` tetap sumber legalitas; geometri tidak memeriksa apakah langkah legal.
+Fasad `index.js` mengekspor geometri murni; `src/components/chess/PapanVisual.jsx` menyediakan kerangka grid visual bersama. Ini **belum** merupakan renderer lengkap atau controller papan terpadu: markup petak, sorotan, bidak dan panah masih dikelola adapter masing-masing. `chess.js@1.1.0` tetap sumber legalitas; geometri tidak memeriksa apakah langkah legal.
 
 ## Geometri yang tersedia
 
@@ -8,7 +8,13 @@ Fasad `index.js` saat ini hanya mengekspor geometri murni. Ini **belum** merupak
 - `gridKePetak(kolom, baris, orientasi)` adalah inversnya dan mengembalikan `null` untuk bilangan non-integer/di luar papan atau orientasi invalid.
 - `titikKePetak(x, y, rect, orientasi)` menerima koordinat client dan `{left, top, width, height}` dalam satuan CSS pixel. Kiri/atas inklusif, kanan/bawah eksklusif; pointer di luar, ukuran tidak positif dan nilai non-finite menghasilkan `null`. Rect dapat tidak persegi. Pembacaan DOM/resize tetap tanggung jawab pemanggil.
 
+- `daftarGridPapan(orientasi)` menyediakan 64 entri `{petak, kolom, baris}` dalam urutan layar; orientasi invalid menghasilkan array kosong. `petakTerang(kolom, baris)` menentukan pola terang/gelap layar.
+
 `TekaTeki/papan/geometriPapan.js` adalah adapter API lama untuk urutan dan pusat petak. Ia mempertahankan perilaku orientasi lama (semua nilai selain `w` diperlakukan sebagai hitam); API baru hanya menerima `w` atau `b`. Jalur input Report, hit-test dan animasi belum dimigrasi.
+
+## Kerangka visual sementara
+
+`PapanVisual` merender sebuah `div` dengan slot `sebelum`, daftar elemen `petak`, lalu `sesudah`, meneruskan ref dan atribut DOM. Teka-Teki/Papan Analisis/Editor menggunakannya pada grid di dalam akar pointer; Report Analisa menggunakannya sebagai akar grid, dengan petunjuk sebelum dan panah/dialog sesudah. Adapter tetap bertanggung jawab atas ukuran, tema, petak, fokus, bidak dan animasi. Komponen tidak mengatur z-index atau menyatukan gaya: Teka-Teki menumpuk sorotan langkah terakhir → petunjuk → salah → skak → seleksi → tanda, lalu koordinat/bidak dan target; panahnya berada pada lapisan luar. Report mempertahankan sorotan, bidak, ikon dan panah serta prioritas z-index lama. Urutan DOM slot saja tidak mengalahkan aturan stacking CSS. Penyatuan lapisan dan visual petak lintas adapter, termasuk pemetaan perbedaan yang disengaja, masih diperlukan sebelum Tahap 2 dinyatakan selesai.
 
 ## Kontrak integrasi yang dituju (belum diimplementasikan)
 

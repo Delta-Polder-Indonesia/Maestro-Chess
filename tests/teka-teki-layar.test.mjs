@@ -1,3 +1,5 @@
+import * as geometriBersama from "../src/modul/papan/index.js";
+import { PapanVisual } from "./bantuPapanVisual.mjs";
 // Kontrak layar Teka-teki (tahap 2): alur sesi lewat hook, grup pengaturan di
 // katalog "satu pintu", pemasangan layar/nav, dan paritas kamus fitur.
 // Perilaku diadopsi dari puzzle En Croissant (GPL-3.0) sebagai aturan main;
@@ -79,6 +81,7 @@ function kompilasi(path, dependencies = {}) {
     "./rating/riwayatRating.js": riwayatRatingKosong,
     "./sesiTersimpan.js": sesiTersimpanTiruan,
     "./geometriPapan.js": geometriPapan,
+    "../../../modul/papan/index.js": geometriBersama,
     "../../../components/svg/index.js": svgPusat,
     ...dependencies,
   };
@@ -621,7 +624,7 @@ function pasangPapanInteraktif(tes, { fen = new Chess().fen(), ...props } = {}) 
   const panggilan = { panah: [], petak: [], hapus: 0, selesaiSeret: [], batal: 0, klik: [] };
   const Komponen = kompilasi("../src/halaman/TekaTeki/papan/papanInteraktif.jsx", {
     "../../../components/svg/index.js": { ...svgPusat, PieceSVG: () => React.createElement("span") },
-    "../../../components/chess/index.js": { urlBidak: () => "" },
+    "../../../components/chess/index.js": { urlBidak: () => "", PapanVisual },
     "../../../modul/sesi/preferensi.js": { boardThemes: [{ white: "#ebecd0", black: "#779556" }] },
     "./animasiBidak.js": animasiBidak,
     "../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
@@ -905,6 +908,23 @@ test("cancelling an arrow leaves no permanent mark and no temporary arrow", (tes
   papan.gerak(lagi.x + 1, lagi.y + 1);
   papan.lepas(lagi.x + 1, lagi.y + 1);
   assert.deepEqual(papan.panggilan.panah, [{ from: "g1", to: "f3", warna: "biru" }]);
+});
+
+test("lapisan sorot papan mempertahankan prioritas dan bidak pada kedua orientasi", (tes) => {
+  for (const orientasi of ["w", "b"]) {
+    const papan = pasangPapanInteraktif(tes, {
+      orientasi, terpilih: "e2", petakSkak: "e2", langkahAkhir: { from: "e2", to: "e4" },
+      petunjuk: { from: "e2", to: "e4" }, kesalahan: { from: "e2", to: "e4" },
+      tanda: { petak: { e2: "hijau" }, panah: [] },
+    });
+    const kotak = papan.renderer.root.findByProps({ "data-petak": "e2" });
+    const children = kotak.findAll((n) => n.type === "span" && n.parent === kotak);
+    assert.deepEqual(children.slice(0, 6).map((n) => n.props.style?.backgroundColor), [
+      "rgba(205, 210, 106, 0.5)", "rgba(0, 150, 80, 0.5)", "rgba(216, 60, 60, 0.55)",
+      "rgba(216, 60, 60, 0.65)", "rgba(255, 255, 0, 0.45)", "rgba(0, 150, 80, 0.5)",
+    ]);
+    assert.equal(children.find((n) => n.props["data-bidak"])?.props["data-bidak"], "P");
+  }
 });
 
 test("permanent arrows render with their stored colour, and left click clears all marks", (tes) => {
@@ -2336,7 +2356,7 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
   const ConfigContext = React.createContext(null);
   const PapanAsli = kompilasi("../src/halaman/TekaTeki/papan/papanInteraktif.jsx", {
     "../../../components/svg/index.js": { ...svgPusat, PieceSVG: () => React.createElement("span") },
-    "../../../components/chess/index.js": setBidakBersama,
+    "../../../components/chess/index.js": { ...setBidakBersama, PapanVisual },
     "../../../modul/sesi/preferensi.js": { boardThemes: [{ white: "#ebecd0", black: "#779556" }] },
     "./animasiBidak.js": animasiBidak,
     "../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },

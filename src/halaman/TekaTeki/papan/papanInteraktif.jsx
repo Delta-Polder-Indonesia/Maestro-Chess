@@ -17,8 +17,9 @@ import { PieceSVG } from "../../../components/svg/index.js";
  * Induk memiliki `terpilih`/`sasaran`; papan hanya melaporkan peristiwa.
  */
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { urlBidak } from "../../../components/chess/index.js";
+import { PapanVisual, urlBidak } from "../../../components/chess/index.js";
 import { boardThemes } from "../../../modul/sesi/preferensi.js";
+import { petakTerang } from "../../../modul/papan/index.js";
 import { GESER_ISEPIC, durasiGeser, geseranDenganAsalEksplisit, petaBidak } from "./animasiBidak.js";
 import {
   daftarPetak,
@@ -44,7 +45,7 @@ const Petak = memo(function Petak({
   tabIndex = -1, onTekan, onKlik, onFokus, onTombol,
 }) {
   const { t } = useI18n();
-  const terang = (baris + kolom) % 2 === 0;
+  const terang = petakTerang(kolom, baris);
   const tampilLajur = tampilKoordinat === "tepi" && baris === 7 || tampilKoordinat === "semua";
   const tampilBaris = tampilKoordinat === "tepi" && kolom === 0 || tampilKoordinat === "semua";
   return (
@@ -516,8 +517,7 @@ export default function PapanInteraktif({
       onContextMenu={(e) => { e.preventDefault(); if (seretRef.current) batalkanSeretInternal(); }}
       className={`relative w-full aspect-square select-none overflow-hidden rounded ring-1 ring-black/10 ${seret ? "cursor-grabbing" : ""}`}
     >
-      <div className="grid grid-cols-8 grid-rows-8 w-full h-full">
-        {petak.map((sq, i) => {
+      <PapanVisual className="grid grid-cols-8 grid-rows-8 w-full h-full" petak={petak.map((sq, i) => {
           const baris = Math.floor(i / 8);
           const kolom = i % 8;
           const bidak = petaTampilan[sq] || "";
@@ -550,8 +550,7 @@ export default function PapanInteraktif({
               onTombol={onTombolPetak}
             />
           );
-        })}
-      </div>
+        })} />
 
       <svg className="arrows pointer-events-none absolute inset-0 z-30 h-full w-full" viewBox="0 0 100 100" aria-hidden="true">
         {poligonPanah.map((p, i) => (
