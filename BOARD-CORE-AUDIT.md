@@ -59,3 +59,20 @@ Setiap tahap selanjutnya harus melaporkan API/tanggung jawab, file, tes/lint/typ
 ## Verifikasi Tahap 0
 
 Pada working tree gabungan di atas: `npm test` **1457/1457 lulus**; `npm run lint`, `npm run typecheck`, `npm run build`, `npm run test:build`, `npm run test:vercel` dan `git diff --check` lulus. Build menghasilkan static export; output build bukan deliverable audit. Tidak ada pengujian browser baru untuk audit ini: visual, sentuh nyata, keyboard, audio dan lintas consumer tetap wajib sebelum penerimaan akhir. Tidak ada refactor atau perubahan perilaku papan pada Tahap 0.
+
+## Tahap 6 — audit dan pembersihan
+
+Bagian di atas adalah baseline Tahap 0, bukan daftar impor saat ini. Pencarian `rg` di `src`, `tests`, dan `scripts` untuk nama adapter, ekspor fasad, consumer serta impor silang menunjukkan:
+
+| Elemen | Bukti sebelum pembersihan dan keputusan |
+|---|---|
+| `animasiBidak.js` | `useSesiTekaTeki.js` dan `papanTekaTeki.jsx` memakai re-export gerak; dialihkan langsung ke core. Tes `teka-teki-tahap2-p2` dan `papan-geometri-bersama` masih mengimpor adapter, maka file dan kontrak kompatibilitas dipertahankan. |
+| `geometriPapan.js` | `papanInteraktif.jsx` memakai daftar petak, warna dan kontras; tes memakai ekspor geometri kompatibilitas. Konstanta `FILE` tidak memiliki referensi selain definisi (pencarian `\bFILE\b`); hanya konstanta itu dihapus. |
+| `dialogPromosi.jsx`, `useUkuranPapan.js` fitur | Dipakai masing-masing oleh `papanTekaTeki.jsx` dan `TekaTeki.jsx`; tetap dipertahankan. Wrapper promosi menyediakan i18n. |
+| `getSquareId.js`, `isEven.js` Report | Tidak ditemukan consumer produksi selain ekspor barrel, tetapi tes langsung dan mock barrel masih bergantung padanya; kontrak input lama juga diuji. Dipertahankan, bukan dianggap aman dihapus. |
+| Impor silang | Papan Analisis masih memakai `PapanTekaTeki` dan `evaluation.jsx` Analisa; adapter papan masih dibutuhkan untuk integrasi dan perilaku berbeda. Tidak dipindahkan hanya demi menghilangkan impor silang. |
+| Mock usang | Beberapa tes Report masih memetakan path animasi Teka-Teki walaupun Report memakai core; dihapus. Mock path animasi pada tes sesi/wrapper dipindahkan ke dependensi core yang sudah tersedia pada harness. |
+
+Core dan komponen visual diperiksa melalui fasad, pemanggil, tes dan pencarian nama ekspor. Perbedaan overlay, input, playback, editor dan kebijakan sesi tetap milik fitur. Tidak ada penghapusan file adapter; tes batas dependensi ditambahkan untuk mencegah ketergantungan core ke fitur/suara serta kembalinya impor adapter animasi pada dua consumer yang dimigrasi.
+
+Verifikasi Tahap 6 pada working tree gabungan (termasuk perubahan Maia dan akurasi yang belum dikomit): `npm test` **1485/1485**, lint, typecheck, build, `test:build` (88 file), `test:vercel` dan `git diff --check` lulus. Chromium headless terhadap static export: drag e2–e4 pada Analisis dan Report, solusi Teka-Teki, serta editor desktop 1366 dan mobile viewport 390 (draft invalid, giliran, rokade, FEN en passant dan pemindahan) lulus tanpa pageerror. Ini bukan uji perangkat sentuh fisik, pembandingan visual menyeluruh, suara aktual, aksesibilitas keyboard lengkap, penyimpanan nyata atau lintas tab; langkah khusus/promosi dan pembatalan gesture juga belum diuji browser dalam tahap ini. Tidak ditemukan regresi dalam cakupan yang diuji.

@@ -42,7 +42,6 @@ const dependencies = {
   "../../../../components/svg/index.js": { PieceSVG: (p) => React.createElement("span", { "data-piece": true, "data-jenis": p.piece, "data-warna": p.color }), RatingSVG: () => null, ResultSVG: () => null },
   "../../../../components/ui/index.js": { Gambar: () => null },
   "../../../../lib/asets.js": { berkasPublik: (path) => path },
-  "../../../TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
   "../../../../lib/suara.js": { aturSuaraAktif: noop, mainkanSuara: noop, suaraLangkah: () => "move-self", aturVolumePengguna: noop, aturKoleksiPengguna: noop },
 };
 dependencies["./komponen/index.js"] = muatCoronation(dependencies);

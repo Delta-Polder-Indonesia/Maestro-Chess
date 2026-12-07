@@ -12,7 +12,6 @@ const muat = buatPemuatJsx({
   "src/modul/sesi/preferensi.js": { ConfigContext: React.createContext(null), boardThemes: [] },
   "src/components/svg/index.js": { PieceSVG: kosong, RatingSVG: kosong, ResultSVG: kosong },
   "src/components/ui/index.js": { Gambar: kosong },
-  "src/halaman/TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300 } },
   "src/lib/suara.js": { aturVolumePengguna: kosong, aturKoleksiPengguna: kosong, aturSuaraAktif: kosong, mainkanSuara: kosong, suaraLangkah: kosong },
 }, { "chess.js": chess });
 const implementasi = muat("src/components/chess/Arrow.jsx");

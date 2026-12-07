@@ -142,7 +142,6 @@ test("the board ignores unrelated configuration, applies sound/theme, and caches
     "../../../../components/svg/index.js": { PieceSVG: Bidak, RatingSVG: kosong, ResultSVG: kosong },
     "../../../../components/ui/index.js": { Gambar: kosong },
     "../../../../lib/asets.js": { berkasPublik: (path) => path },
-    "../../../TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
   }).default;
   const kendali = {};
   const chess = new Chess();
@@ -498,7 +497,6 @@ test("papan Analisa memakai klasifikasi suara bersama dan hanya satu bunyi per p
     "../svg/piece.jsx": { default: kosong }, "../../../../components/chess/index.js": { Arrow: () => null, PapanVisual },
     "../../../../modul/papan/index.js": geometriBersama, "../../../../components/svg/index.js": { PieceSVG: kosong, RatingSVG: kosong, ResultSVG: kosong }, "../../../../components/ui/index.js": { Gambar: kosong },
     "../../../../lib/asets.js": { berkasPublik: (path) => path },
-    "../../../TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
   }).default;
   const settings = { usedRatings: [configContext.defaultUsedRatings, noop], highlightByRating: [true, noop],
     showArrows: [true, noop], arrowAfterMove: [true, noop], showLegalMoves: [true, noop],

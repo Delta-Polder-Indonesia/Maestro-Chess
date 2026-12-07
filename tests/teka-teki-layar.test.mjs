@@ -115,7 +115,6 @@ const SOAL_PANJANG = modulTekaTeki.normalisasiSoal({
 function pasangHook(tes, { daftar = DAFTAR_UJI, ...opsi } = {}) {
   const hook = kompilasi("../src/halaman/TekaTeki/logika/useSesiTekaTeki.js", {
     "../../../modul/tekaTeki/index.js": { ...modulTekaTeki, muatSoal: async () => daftar },
-    "../papan/animasiBidak.js": animasiBidak,
     "../kilat/modeKilat.js": {
       JUMLAH_PUKULAN: 3,
       buatAwalRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
@@ -457,7 +456,6 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
       ...modulTekaTeki,
       muatSoal: muat ?? muatBawaan,
     },
-    "../papan/animasiBidak.js": animasiBidak,
     "../kilat/modeKilat.js": {
       JUMLAH_PUKULAN: 3,
       buatAwalRush: () => ({ strikes: 0, skor: 0, selesai: false, terbaik: 0 }),
@@ -626,7 +624,6 @@ function pasangPapanInteraktif(tes, { fen = new Chess().fen(), ...props } = {}) 
     "../../../components/svg/index.js": { ...svgPusat, PieceSVG: () => React.createElement("span") },
     "../../../components/chess/index.js": { urlBidak: () => "", PapanVisual },
     "../../../modul/sesi/preferensi.js": { boardThemes: [{ white: "#ebecd0", black: "#779556" }] },
-    "./animasiBidak.js": animasiBidak,
     "../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
   }).default;
   const { petaTitik } = documentPapanPalsu();
@@ -1925,7 +1922,6 @@ function pasangPapan(tes, { fen, terkunci = false, suaraAktif = true } = {}) {
     "../../Analisa/mesin/engine.js": { formatSquare: (x) => x },
     "./papanInteraktif.jsx": { default: PapanStub },
     "./dialogPromosi.jsx": { default: DialogStub },
-    "./animasiBidak.js": animasiBidak,
     "../logika/tandaBantu.js": tandaBantu,
   }).default;
   const nilai = { boardTheme: [0], pieceSet: ["cburnett"], coordinates: ["edge"], boardSounds: [suaraAktif] };
@@ -2378,7 +2374,6 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
     "../../../components/svg/index.js": { ...svgPusat, PieceSVG: () => React.createElement("span") },
     "../../../components/chess/index.js": { ...setBidakBersama, PapanVisual },
     "../../../modul/sesi/preferensi.js": { boardThemes: [{ white: "#ebecd0", black: "#779556" }] },
-    "./animasiBidak.js": animasiBidak,
     "../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
   }).default;
   const PapanSpy = (props) => { papanProps = props; return React.createElement(PapanAsli, props); };
@@ -2395,7 +2390,6 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
     "../../Analisa/mesin/engine.js": { formatSquare: (x) => x },
     "./papanInteraktif.jsx": { default: PapanSpy },
     "./dialogPromosi.jsx": { default: DialogStub },
-    "./animasiBidak.js": animasiBidak,
     "../logika/tandaBantu.js": tandaBantu,
   }).default;
   // Pembungkus asli dipakai apa adanya; `onLangkah` hanya dibungkus untuk
@@ -2406,7 +2400,6 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
   });
   const hook = kompilasi("../src/halaman/TekaTeki/logika/useSesiTekaTeki.js", {
     "../../../modul/tekaTeki/index.js": { ...modulTekaTeki, muatSoal: muat ?? (async () => daftar) },
-    "../papan/animasiBidak.js": animasiBidak,
     // Tes animasi tidak menguji pemulihan sesi; tiruan ini mencegah pemulihan
     // dari penyimpanan nyata antar tes.
     "./sesiTersimpan.js": sesiTersimpanTiruan,

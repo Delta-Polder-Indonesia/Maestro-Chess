@@ -9,8 +9,6 @@
 
 import { daftarGridPapan } from "../../../modul/papan/index.js";
 
-export const FILE = ["a", "b", "c", "d", "e", "f", "g", "h"];
-
 /** Kontras koordinat: warna lawan dipakai bila lolos AA (4.5:1), selain itu hitam/putih penuh. */
 export function luminansiRelatif(hex) {
   const kanal = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);

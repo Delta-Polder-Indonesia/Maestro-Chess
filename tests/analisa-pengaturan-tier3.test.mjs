@@ -463,7 +463,6 @@ test("board syncs the sound collection and forwards onWheel to the board root", 
     "../../../../components/svg/index.js": { PieceSVG: kosong, RatingSVG: kosong, ResultSVG: kosong },
     "../../../../components/ui/index.js": { Gambar: kosong },
     "../../../../lib/asets.js": { berkasPublik: (p) => p },
-    "../../../TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
     "../../../../lib/suara.js": { aturSuaraAktif: noop, mainkanSuara: noop, suaraLangkah: () => "move-self", aturVolumePengguna: (v) => panggilan.volume.push(v), aturKoleksiPengguna: (k) => panggilan.koleksi.push(k) },
   }).default;
   const onWheel = noop;

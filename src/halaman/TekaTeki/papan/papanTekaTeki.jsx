@@ -10,11 +10,10 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { ConfigContext } from "../../../modul/sesi/preferensi.js";
-import { buatIntentLangkah, aksiPilihan, periksaIntentLangkah } from "../../../modul/papan/index.js";
+import { buatIntentLangkah, aksiPilihan, periksaIntentLangkah, petaBidak } from "../../../modul/papan/index.js";
 import { mainkanSuara, SUARA } from "../../../lib/suara.js";
 import PapanInteraktif from "./papanInteraktif.jsx";
 import DialogPromosi from "./dialogPromosi.jsx";
-import { petaBidak } from "./animasiBidak.js";
 import { useTandaBantu } from "../logika/tandaBantu.js";
 
 const KOORDINAT = { no: "tidak", edge: "tepi", all: "semua" };

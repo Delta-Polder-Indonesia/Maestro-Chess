@@ -19,7 +19,7 @@ import {
   STATUS_SOAL,
   terapkanLangkah,
 } from "../../../modul/tekaTeki/index.js";
-import * as modulAnimasiBidak from "../papan/animasiBidak.js";
+import * as modulAnimasiBidak from "../../../modul/papan/index.js";
 import { DURASI_BAWAAN } from "../kilat/modeKilat.js";
 import {
   bacaSesiTersimpan,

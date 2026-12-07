@@ -49,3 +49,7 @@ Kontrak target ini adalah batas tanggung jawab untuk tahap berikutnya, bukan kla
 - Papan Analisis memakai adapter yang sama. Editor meneruskan operasi draft terpisah dari intent langkah, dapat memuat draft invalid dan memakai geometri core untuk koordinat FEN; validasi, giliran, rokade dan en passant tetap di editor.
 
 Adapter tersebut masih diperlukan: Report dan Teka-Teki tidak identik dalam DOM, overlay, jalur input, animasi atau kebijakan suara. Tidak ada klaim bahwa seluruh perilaku sudah dipindahkan atau bahwa visual kedua adapter identik.
+
+## Pembersihan dan batas dependensi
+
+Sesi dan wrapper Teka-Teki mengambil fungsi gerak dari fasad core; `animasiBidak.js` hanya re-export kompatibilitas yang masih diuji. `geometriPapan.js` masih dipakai untuk warna, kontras dan daftar petak; wrapper promosi dan hook ukuran Teka-Teki masih punya pemanggil produksi. Papan Analisis masih menggunakan wrapper papan Teka-Teki: ini dependensi nyata, bukan implementasi bisnis yang dipindahkan ke core. Utilitas Report `getSquareId` dan `isEven` tidak ditemukan consumer produksi, tetapi masih memiliki tes kontrak/ekspor sehingga belum dihapus. `tests/papan-batas-dependensi.test.mjs` menjaga arah dependensi core dan jalur gerak sesi/wrapper.
