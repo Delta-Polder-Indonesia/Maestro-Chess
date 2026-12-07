@@ -7,11 +7,10 @@ import { memo, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, u
 import { Chess, KING, PAWN, QUEEN, WHITE } from "chess.js";
 import { ConfigContext, boardThemes } from "../../../../modul/sesi/preferensi.js";
 import { Arrow, PapanVisual } from "../../../../components/chess/index.js";
-import { daftarGridPapan, petakTerang, titikKePetak, petakKeyboard, buatControllerInteraksi, aksiPilihan, buatIntentLangkah } from "../../../../modul/papan/index.js";
+import { daftarGridPapan, petakTerang, titikKePetak, petakKeyboard, buatControllerInteraksi, buatControllerAnimasi, periksaIntentLangkah, aksiPilihan, buatIntentLangkah, GESER_ISEPIC } from "../../../../modul/papan/index.js";
 import { RatingSVG, ResultSVG, PieceSVG } from "../../../../components/svg/index.js";
 // Kecepatan luncuran bidak: SATU sumber untuk semua papan (lihat penjelasan
 // panjang di animasiBidak.js). Nilai isepic-chess-ui: 300 ms, kurva `ease`.
-import { GESER_ISEPIC } from "../../../TekaTeki/papan/animasiBidak.js";
 import { aturVolumePengguna, aturKoleksiPengguna, aturSuaraAktif, mainkanSuara, suaraLangkah } from "../../../../lib/suara.js";
 // Kecepatan animasi bidak (adopsi En Croissant: fast/normal/slow). "normal"
 // memakai durasi isepic-chess-ui semula; sakelar animateMoves tetap menjadi
@@ -253,7 +252,9 @@ function Board(props) {
   const controllerRef = useRef(null);
   if (!controllerRef.current) controllerRef.current = buatControllerInteraksi();
   const controllerInteraksi = controllerRef.current;
-  const animasiLangkahRef = useRef(new WeakMap());
+  const animasiLangkahRef = useRef(null);
+  if (!animasiLangkahRef.current) animasiLangkahRef.current = buatControllerAnimasi({ saatGagal: (error) => console.error("Gagal menganimasikan langkah:", error) });
+  useEffect(() => () => animasiLangkahRef.current.batalSemua(), []);
   // Kunci transisi yang SUDAH dianimasikan (lihat efek animasi) — menjaga
   // satu langkah tidak meluncur dua kali walau efek berjalan ulang.
   const kunciAnimasiRef = useRef(null);
@@ -263,6 +264,12 @@ function Board(props) {
   const { drag, bestMoveSan, setDrag, pushArrow, cleanArrows, setMaterialAdvantage, setPlaying, analyzingMove, arrows, previousStaticEvals, kandidat, sacrifice, boardSize, bestMove, previousBestMove, moveRating: moveRating2, forward, white, animation, gameEnded, capture, nextCapture, castle, nextCastle, setAnimation, result: result2, analyzeMove } = props;
   const fen = props.fen;
   const nextFen = props.nextFen;
+  const posisiAnimasiRef = useRef({ fen, white });
+  useLayoutEffect(() => {
+    const lama = posisiAnimasiRef.current;
+    posisiAnimasiRef.current = { fen, white };
+    if (lama.fen !== fen || lama.white !== white) animasiLangkahRef.current.batalSemua();
+  }, [fen, white]);
   useEffect(() => {
     setCoronation((lama) => lama.choosing && lama.fen !== fen ? { choosing: false, movement: [] } : lama);
     setCoronationKeluar((lama) => lama && lama.fen !== fen ? null : lama);
@@ -380,6 +387,7 @@ function Board(props) {
       // Animasi tidak aktif — transisi berikutnya (mis. kembali ke langkah ini
       // lewat navigasi) harus beranimasi lagi, jadi penanda dibersihkan.
       kunciAnimasiRef.current = null;
+      animasiLangkahRef.current.batalSemua();
       return;
     }
     /* Satu transisi (posisi + arah + langkah) hanya boleh dianimasikan SEKALI.
@@ -469,7 +477,7 @@ function Board(props) {
     // Pointer capture bypasses the legal-move overlay used by the mouse.
     // Validate against the CURRENT position before moving or promoting.
     if (props.pratinjau || coronation.choosing || chess.get(from)?.color !== chess.turn() ||
-        !chess.moves({ square: from, verbose: true }).some((langkah) => langkah.to === to)) return false;
+        periksaIntentLangkah(chess, { from, to }).jenis === "ilegal") return false;
     return jalankanLangkah(from, to, false);
   }
   function cleanDrag(target) {
@@ -518,40 +526,14 @@ function Board(props) {
       x: (toElementPosition.left - fromElementPosition.left) * (white2 ? 1 : -1),
       y: (toElementPosition.bottom - fromElementPosition.bottom) * (white2 ? 1 : -1)
     };
-    // Navigasi cepat antar-langkah: animasi lama yang belum selesai dibatalkan
-    // dulu. Penyelesaiannya hanya boleh mereset gaya bila animasinya MASIH yang
-    // aktif untuk elemen ini — `.catch(resetElements)` animasi lama terpanggil
-    // sebagai microtask SETELAH animasi baru memasang zIndex/willChange, dan
-    // tanpa penjagaan itu ia merobohkan gaya animasi baru (bidak meluncur di
-    // bawah bidak lain, tersisa lapisan "bayangan").
-    animasiLangkahRef.current.get(element)?.cancel();
-    element.style.zIndex = String(zIndex);
-    element.style.willChange = "transform";
-    const animation2 = element.animate(
+    animasiLangkahRef.current.mulai(element,
       [
         { transform: `translate(${forward2 ? -distance.x : 0}px, ${forward2 ? distance.y : 0}px)` },
         { transform: `translate(${!forward2 ? distance.x : 0}px, ${!forward2 ? -distance.y : 0}px)` }
       ],
-      {
-        duration: DURASI_KECEPATAN[animationSpeed] ?? GESER_ISEPIC.durasi,
-        easing: GESER_ISEPIC.kurva,
-        direction: forward2 ? "normal" : "reverse",
-      }
+      { duration: DURASI_KECEPATAN[animationSpeed] ?? GESER_ISEPIC.durasi, easing: GESER_ISEPIC.kurva, direction: forward2 ? "normal" : "reverse" },
+      { zIndex }
     );
-    animasiLangkahRef.current.set(element, animation2);
-    const resetElements = () => {
-      if (!element) return;
-      if (animasiLangkahRef.current.get(element) !== animation2) return;
-      animasiLangkahRef.current.delete(element);
-      element.style.zIndex = "";
-      element.style.willChange = "";
-    };
-    animation2.finished.then(resetElements).catch((error) => {
-      // Pembatalan animasi lama saat berpindah langkah adalah hal normal.
-      if (error?.name !== "AbortError") console.error("Gagal menganimasikan langkah:", error);
-      resetElements();
-    });
-    animation2.oncancel = resetElements;
   }
   // Langkah sah hanya berubah saat kotak yang diseret atau posisinya berubah.
   const legalMoves = useMemo(() => {

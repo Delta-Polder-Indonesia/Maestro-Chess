@@ -2216,7 +2216,7 @@ test("the feature keeps its own shelf: entry, components, logic, and a README", 
   assert.ok(interaktif.includes("controller.gerak") && baca("../src/modul/papan/interaksi.js").includes('ambang = 5'), "slop 5px memakai controller bersama");
   assert.ok(interaktif.includes("batalkanSeretInternal"), "klik kanan membatalkan seret");
   assert.ok(interaktif.includes('import { PieceSVG } from "../../../components/svg/index.js"'), "bidak memakai ulang PieceSVG Maestro");
-  assert.ok(interaktif.includes("./animasiBidak.js"), "luncuran memakai ulang animasiBidak Maestro");
+  assert.ok(interaktif.includes("buatControllerAnimasi") && interaktif.includes("geseranDenganAsalEksplisit"), "luncuran memakai modul papan bersama");
   // Aturan main tetap di modul bersama, bukan ditulis ulang di hook.
   const hook = baca("../src/halaman/TekaTeki/logika/useSesiTekaTeki.js");
   assert.ok(hook.includes('../../../modul/tekaTeki/index.js'));

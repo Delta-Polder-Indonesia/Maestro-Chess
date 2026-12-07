@@ -14,6 +14,7 @@
  */
 import { useCallback, useEffect, useRef } from "react";
 import { Chess } from "chess.js";
+import { buatTransisiLangkah } from "../../../../modul/papan/index.js";
 import { formatSquare, getCastle, invertColor, parseMove } from "../../mesin/engine.js";
 import { STATUS_EVALUASI } from "../../../../modul/analisis/evaluasi.js";
 import { cariNamaPembukaan } from "../../../../modul/analisis/buku.js";
@@ -70,8 +71,7 @@ export function useAnalisisPapan({
     // analisis berjalan — TIDAK PERNAH ditambah. Menambahkannya di sini akan
     // membuang muatan yang sedang berjalan dan memacetkannya pada "memuat".
     const nomorMuat = muatSeqRef.current;
-    const chess = new Chess(previousFen);
-    const unanalyzedMoveObj = chess.move(movement);
+    const { hasil: unanalyzedMoveObj } = buatTransisiLangkah(previousFen, movement);
     const unanalyzedMove = {
       fen: unanalyzedMoveObj.after,
       movement: [formatSquare(movement.from), formatSquare(movement.to)],

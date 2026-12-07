@@ -10,7 +10,7 @@ Fasad `index.js` mengekspor geometri murni; `src/components/chess/PapanVisual.js
 
 - `daftarGridPapan(orientasi)` menyediakan 64 entri `{petak, kolom, baris}` dalam urutan layar; orientasi invalid menghasilkan array kosong. `petakTerang(kolom, baris)` menentukan pola terang/gelap layar; `pusatPetak` mengembalikan pusat dalam viewBox dan mempertahankan fallback adapter lama.
 
-`TekaTeki/papan/geometriPapan.js` adalah adapter API lama untuk urutan dan pusat petak. Ia mempertahankan perilaku orientasi lama (semua nilai selain `w` diperlakukan sebagai hitam); API baru hanya menerima `w` atau `b`. Hit-test Report juga memakai `titikKePetak`; animasi tetap berada di adapter.
+`TekaTeki/papan/geometriPapan.js` adalah adapter API lama untuk urutan dan pusat petak. Ia mempertahankan perilaku orientasi lama (semua nilai selain `w` diperlakukan sebagai hitam); API baru hanya menerima `w` atau `b`. Hit-test Report juga memakai `titikKePetak`.
 
 ## Visual dan adapter
 
@@ -25,6 +25,12 @@ Geometri panah poligon dipusatkan di `src/modul/papan/panah.js`, tersedia melalu
 `interaksi.js` menyediakan state gesture murni `mulaiSeretPapan`, `perbaruiSeretPapan`, `akhiriSeretPapan` dan `batalkanSeretPapan`. Mode `jarak` memakai ambang default >5 CSS pixel; mode `petak` mencatat perpindahan petak untuk mempertahankan perilaku Report. Perpindahan tetap tercatat setelah kembali ke asal. `pointerSeretCocok` memeriksa identitas pointer; `tangkapPointer` dan `lepasPointer` menangani capture yang tidak tersedia atau sudah dilepas. `petakKeyboard` menggunakan geometri dan orientasi; `buatIntentLangkah` membuat `{from, to, promotion?}` tanpa memeriksa legalitas.
 
 `buatControllerInteraksi()` mengelola satu gesture aktif, `mulai`/`gerak`/`lepas`/`batal`, pointer capture, listener yang didaftarkan melalui `pasangListeners` dan pembersihannya, serta flag klik kompatibilitas (`tundaKlik`, `ambilKlik`, `resetKlik`). Pointer lain tidak dapat menggerakkan, melepas atau membatalkan gesture. `aksiPilihan` mengklasifikasi seleksi, tujuan dan pembatalan menurut kemampuan yang diberikan adapter. Adapter mempertahankan perbedaan jalur DOM: Report mengirim mouse dan pointer melalui listener dokumen; Teka-Teki/Editor meneruskan pointer dari akar dan mengatur pencegatan klik dokumen. Penentuan waktu penekanan klik serta kebijakan seleksi spesifik tetap di adapter. Pergantian FEN/orientasi membatalkan drag aktif; aturan editor, legalitas, promosi, solusi dan suara tetap di fitur. API ini tidak mengubah jenis event editor.
+
+## Gerakan dan animasi
+
+`buatTransisiLangkah(fen, intent)` membuat posisi baru lewat `chess.js`, mengembalikan `{game, hasil, fen}`, dan meneruskan error langkah atau FEN invalid ke adapter. `periksaIntentLangkah(game, intent)` memeriksa daftar legal chess.js tanpa mengubah posisi dan mengklasifikasikan `legal`, `ilegal`, atau `promosi`. Pemilik riwayat, keputusan solusi, editor dan audio tetap pada fitur; modul ini tidak memutar suara. Report, penilai Teka-Teki dan riwayat Papan Analisis memakai transisi bersama.
+
+`gerak.js` menyediakan deteksi visual perubahan FEN, asal eksplisit, durasi dan geometri luncuran; ini adalah heuristik presentasi, bukan validator legalitas. `TekaTeki/papan/animasiBidak.js` tetap menjadi ekspor kompatibilitas untuk consumer lama. `buatControllerAnimasi()` mengelola WAAPI, penggantian dan pembatalan per elemen, pembersihan gaya/ghost dan seluruh animasi papan. Adapter masih memilih elemen, keyframe, kecepatan, status promosi dan kebijakan navigasi. Perubahan posisi cepat, flip, nonaktif dan unmount membatalkan animasi lama. Suara tetap dipicu sekali oleh pemilik event masing-masing, bukan controller animasi.
 
 ## Kontrak integrasi yang dituju (belum diimplementasikan)
 

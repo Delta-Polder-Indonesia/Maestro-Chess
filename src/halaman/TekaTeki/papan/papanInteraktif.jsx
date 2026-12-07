@@ -19,8 +19,7 @@ import { PieceSVG } from "../../../components/svg/index.js";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PapanVisual, urlBidak } from "../../../components/chess/index.js";
 import { boardThemes } from "../../../modul/sesi/preferensi.js";
-import { petakTerang, buatControllerInteraksi, petakKeyboard, tangkapPointer } from "../../../modul/papan/index.js";
-import { GESER_ISEPIC, durasiGeser, geseranDenganAsalEksplisit, petaBidak } from "./animasiBidak.js";
+import { petakTerang, buatControllerInteraksi, buatControllerAnimasi, petakKeyboard, tangkapPointer, GESER_ISEPIC, durasiGeser, geseranDenganAsalEksplisit, petaBidak } from "../../../modul/papan/index.js";
 import {
   daftarPetak,
   WARNA_PANAH,
@@ -158,7 +157,7 @@ export default function PapanInteraktif({
   const fenSebelumRef = useRef(fen);
   const orientasiSebelumRef = useRef(orientasi);
   const lewatiGeserRef = useRef(null);
-  const animasiJalanRef = useRef(new Map());
+  const animasiJalanRef = useRef(null);
   const kananRef = useRef(null);
   const [panahSementara, setPanahSementara] = useState(null);
 
@@ -254,27 +253,14 @@ export default function PapanInteraktif({
     if (!wadah) return;
     for (const el of wadah.querySelectorAll("[data-bantu-pilih], [data-bantu-sasaran]")) el.style.visibility = sembunyi ? "hidden" : "";
   }, []);
+  if (!animasiJalanRef.current) animasiJalanRef.current = buatControllerAnimasi({ saatKosong: () => sembunyikanBantuPilih(false) });
   const animasikanBidak = useCallback((el, dx, dy, ghostEl = null) => {
-    if (typeof el?.animate !== "function") { ghostEl?.remove?.(); return false; }
-    animasiJalanRef.current.get(el)?.cancel?.();
-    el.style.zIndex = "20";
-    el.style.willChange = "transform";
     const durasi = typeof durasiGeser === "function" ? durasiGeser() : GESER_ISEPIC.durasi;
-    const gerak = el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0px, 0px)" }], { duration: durasi, easing: GESER_ISEPIC.kurva });
-    animasiJalanRef.current.set(el, gerak);
-    const bersih = () => {
-      ghostEl?.remove?.();
-      if (animasiJalanRef.current.get(el) !== gerak) return;
-      animasiJalanRef.current.delete(el);
-      el.style.zIndex = "";
-      el.style.willChange = "";
-      if (animasiJalanRef.current.size === 0) sembunyikanBantuPilih(false);
-    };
-    gerak.oncancel = bersih;
-    if (gerak.finished?.then) gerak.finished.then(bersih).catch(bersih);
-    else bersih();
-    return true;
-  }, [sembunyikanBantuPilih]);
+    return animasiJalanRef.current.mulai(el,
+      [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0px, 0px)" }],
+      { duration: durasi, easing: GESER_ISEPIC.kurva },
+      { zIndex: 20, bersihTambahan: () => ghostEl?.remove?.() });
+  }, []);
   const buatGhostTertangkap = useCallback((petakTujuanEl, kode) => {
     const sumber = urlBidak(setBidak, kode);
     if (!sumber || typeof document === "undefined") return null;
@@ -292,8 +278,7 @@ export default function PapanInteraktif({
     return span;
   }, [setBidak]);
   const hentikanSemuaAnimasi = useCallback(() => {
-    for (const gerak of [...animasiJalanRef.current.values()]) gerak.cancel?.();
-    animasiJalanRef.current.clear();
+    animasiJalanRef.current.batalSemua();
     sembunyikanBantuPilih(false);
   }, [sembunyikanBantuPilih]);
 
@@ -302,6 +287,7 @@ export default function PapanInteraktif({
     const orientasiLama = orientasiSebelumRef.current;
     fenSebelumRef.current = fen;
     orientasiSebelumRef.current = orientasi;
+    if (!animasi || fenLama !== fen) hentikanSemuaAnimasi();
     if (!animasi) return;
     if (orientasiLama !== orientasi) { hentikanSemuaAnimasi(); return; }
     const wadah = akar.current;

@@ -1,4 +1,5 @@
 import { Chess } from "chess.js";
+import { buatTransisiLangkah } from "../../modul/papan/index.js";
 
 /**
  * Satu jalur posisi sementara; langkah dari tengah mengganti kelanjutan.
@@ -24,8 +25,7 @@ export function tambahLangkah(riwayat, indeks, langkah) {
   const saatIni = riwayat[indeks];
   if (!saatIni) return null;
   try {
-    const game = new Chess(saatIni.fen);
-    const hasil = game.move(langkah);
+    const { game, hasil } = buatTransisiLangkah(saatIni.fen, langkah);
     if (!hasil) return null;
     return {
       riwayat: [...riwayat.slice(0, indeks + 1), { fen: game.fen(), san: hasil.san, from: hasil.from, to: hasil.to, promotion: hasil.promotion, nag: "", komentar: "" }],

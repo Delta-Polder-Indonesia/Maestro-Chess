@@ -10,7 +10,7 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { ConfigContext } from "../../../modul/sesi/preferensi.js";
-import { buatIntentLangkah, aksiPilihan } from "../../../modul/papan/index.js";
+import { buatIntentLangkah, aksiPilihan, periksaIntentLangkah } from "../../../modul/papan/index.js";
 import { mainkanSuara, SUARA } from "../../../lib/suara.js";
 import PapanInteraktif from "./papanInteraktif.jsx";
 import DialogPromosi from "./dialogPromosi.jsx";
@@ -73,15 +73,15 @@ export default function PapanTekaTeki({
     let game;
     try { game = new Chess(fen); } catch { return; }
     const bidak = game.get(from);
-    const legal = game.moves({ square: from, verbose: true }).some((m) => m.to === to);
-    if (!legal) {
+    const hasilIntent = periksaIntentLangkah(game, { from, to });
+    if (hasilIntent.jenis === "ilegal") {
       // Langkah ilegal menurut aturan catur: ditolak tanpa mengubah posisi
       // logis maupun visual. Ini berbeda dari langkah legal-tetapi-salah
       // pada solusi, yang dinilai dan diberi umpan balik oleh sesi.
       if (suaraPapan) mainkanSuara(SUARA.ilegal);
       return;
     }
-    const butuhPromosi = bidak?.type === "p" && (to[1] === "8" || to[1] === "1");
+    const butuhPromosi = hasilIntent.jenis === "promosi";
     if (butuhPromosi && !promo) {
       if (promosiOtomatis) {
         setTerpilih(null);

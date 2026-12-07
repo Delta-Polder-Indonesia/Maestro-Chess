@@ -11,7 +11,7 @@
  *
  * Hanya bergantung chess.js dan bentuk baku soal; tanpa DOM/React.
  */
-import { Chess } from "chess.js";
+import { buatTransisiLangkah } from "../papan/index.js";
 import { uciLangkah } from "./soal.js";
 
 /**
@@ -43,8 +43,7 @@ export function nilaiLangkah({ fen, langkahSoal, indeks, pemain }) {
   if (!pemain || !Array.isArray(langkahSoal) || !langkahSoal.length) return kosong;
   let papan;
   try {
-    papan = new Chess(fen);
-    papan.move({ from: pemain.from, to: pemain.to, promotion: pemain.promotion });
+    papan = buatTransisiLangkah(fen, { from: pemain.from, to: pemain.to, promotion: pemain.promotion }).game;
   } catch {
     return kosong; // langkah tidak sah: papan tidak berubah, bukan "salah"
   }
@@ -105,9 +104,7 @@ export function langkahDiharapkan(langkahSoal, indeks) {
 export function terapkanLangkah(fen, langkah) {
   if (!langkah) return fen;
   try {
-    const papan = new Chess(fen);
-    papan.move({ from: langkah.from, to: langkah.to, promotion: langkah.promotion });
-    return papan.fen();
+    return buatTransisiLangkah(fen, { from: langkah.from, to: langkah.to, promotion: langkah.promotion }).fen;
   } catch {
     return fen;
   }

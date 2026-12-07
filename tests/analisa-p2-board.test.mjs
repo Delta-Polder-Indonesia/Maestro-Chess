@@ -90,8 +90,9 @@ function mount(t, { fen = new Chess().fen(), white = true, boardProps = {} } = {
   act(() => { renderer = TestRenderer.create(React.createElement(Harness), { createNodeMock: (node) => {
     if (node.props["data-dontcleandrag"]) {
       const el = { style: {}, animate: (frames, options) => {
-        animasi.push({ frames, options, zIndex: el.style.zIndex });
-        return { finished: new Promise(() => {}), cancel: noop };
+        const entri = { frames, options, zIndex: el.style.zIndex, dibatalkan: false };
+        animasi.push(entri);
+        return { finished: new Promise(() => {}), cancel: () => { entri.dibatalkan = true; } };
       } };
       return el;
     }
@@ -114,7 +115,8 @@ function mount(t, { fen = new Chess().fen(), white = true, boardProps = {} } = {
     act(() => piece.props.onPointerDown(event));
   };
   const ubahFen = (baru) => { fen = baru; act(() => renderer.update(React.createElement(Harness))); };
-  return { renderer, square, key, pointer, emit, calls, focused, animasi, ubahFen, get state() { return state; } };
+  const ubahWhite = (baru) => { white = baru; act(() => renderer.update(React.createElement(Harness))); };
+  return { renderer, square, key, pointer, emit, calls, focused, animasi, ubahFen, ubahWhite, get state() { return state; } };
 }
 
 
@@ -158,6 +160,18 @@ test("castling rook animation uses the same coordinates forward and backward", (
       act(() => app.renderer.unmount());
     }
   }
+});
+
+test("flip dan perubahan posisi Report membatalkan animasi aktif tanpa mengubah posisi", (t) => {
+  const fen = "4k3/8/8/8/8/8/8/5RK1 b - - 0 1";
+  const move = [formatSquare("e1"), formatSquare("g1")];
+  const app = mount(t, { fen, boardProps: { animation: true, castle: "k", move } });
+  assert.ok(app.animasi.length);
+  app.ubahWhite(false);
+  assert.ok(app.animasi.every((a) => a.dibatalkan), "semua animasi dibatalkan ketika flip");
+  assert.equal(app.square("g1").findAllByProps({ "data-jenis": "k", "data-warna": "w" }).length, 1);
+  assert.equal(app.square("f1").findAllByProps({ "data-jenis": "r", "data-warna": "w" }).length, 1);
+  act(() => app.renderer.unmount());
 });
 
 test("board renders all 64 square identities in both orientations", (t) => {
