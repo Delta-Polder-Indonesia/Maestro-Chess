@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import RailAtribusi from "./RailAtribusi";
 import "../../styles/attributions.css";
 
 export const metadata: Metadata = {
@@ -27,7 +28,7 @@ export default function Attributions() {
         Lewati ke isi
       </a>
 
-      <div className="atribusi-rail" aria-hidden="true"><span className="atribusi-rail-logo">✳</span><span>01 / ATRIBUSI</span><span>02 / SUMBER</span><span>03 / MEREK</span><span>MC / 2026</span></div>
+      <RailAtribusi />
       <div className="atribusi-lembar">
         <nav aria-label="Jejak navigasi" className="atribusi-breadcrumb">
           <ol className="flex flex-wrap items-center gap-3 text-sm">
@@ -41,7 +42,7 @@ export default function Attributions() {
           <header className="atribusi-hero">
             <div className="atribusi-hero-copy">
               <p className="atribusi-kicker"><span aria-hidden="true">■</span> MAESTRO CHESS / LEMBAR KREDIT / 2026</p>
-              <h1 className="judul-halaman-atas">Atribusi & lisensi</h1>
+              <h1 className="judul-halaman-atas"><span>Atribusi <span className="judul-aksen">&</span>{" "}</span><span>lisensi<span className="judul-aksen" aria-hidden="true">.</span></span></h1>
               <p className="teks-artikel">
                 Terima kasih kepada pembuat perangkat lunak dan aset yang digunakan dalam aplikasi analisa mandiri ini.
                 Setiap komponen tetap mengikuti lisensinya masing-masing.
@@ -93,17 +94,18 @@ export default function Attributions() {
                 <ul className="space-y-1">
                   <li><Local href="licenses/flag-icons-MIT.txt">Lisensi bendera</Local></li>
                   <li><Local href="licenses/geist-OFL-1.1.txt">Lisensi huruf Geist</Local></li>
-                  <li><Local href="licenses/montserrat-OFL-1.1.txt">Lisensi huruf Montserrat</Local></li>
+                  <li><Local href="licenses/archivo-OFL-1.1.txt">Lisensi huruf Archivo</Local></li>
+                  <li><Local href="licenses/ibm-plex-mono-OFL-1.1.txt">Lisensi huruf IBM Plex Mono</Local></li>
                 </ul>
               }>
-                <p className="kartu-paragraf">Bendera dari <External href="https://github.com/lipis/flag-icons">flag-icons</External> (MIT, © 2013 Panayiotis Lipiridis). Huruf Geist Variable oleh <External href="https://github.com/vercel/geist-font">The Geist Project Authors</External> (SIL OFL 1.1). Montserrat Variable dalam paket proyek oleh <External href="https://github.com/JulietaUla/Montserrat">The Montserrat Project Authors</External> (© 2011, SIL OFL 1.1).</p>
+                <p className="kartu-paragraf">Bendera dari <External href="https://github.com/lipis/flag-icons">flag-icons</External> (MIT, © 2013 Panayiotis Lipiridis). Huruf Geist Variable oleh <External href="https://github.com/vercel/geist-font">The Geist Project Authors</External> (SIL OFL 1.1). Archivo oleh <External href="https://github.com/Omnibus-Type/Archivo">The Archivo Project Authors</External> (© 2020, SIL OFL 1.1). IBM Plex Mono oleh <External href="https://github.com/IBM/plex">IBM Corp.</External> (© 2017, SIL OFL 1.1).</p>
               </AttributionCard>
 
               <AttributionCard id="bidak" number="04" title="Bidak catur" resources={
                 <p className="kartu-paragraf"><External href="https://creativecommons.org/licenses/by-sa/3.0/">Lisensi CC BY-SA 3.0</External></p>
               }>
                 <p className="kartu-paragraf">Desain bidak oleh <External href="https://en.wikipedia.org/wiki/User:Cburnett">Cburnett</External>, diadaptasi sebagai komponen SVG.</p>
-                <p className="kartu-paragraf">Set bidak tambahan (Alpha, California, Cardinal, Chessnut, Merida, Maestro, dan lainnya) disalin dari repositori ChessClub milik pemilik yang bersumber dari koleksi aset lichess-org/lila. Lisensi tiap set berbeda (CC BY-SA, Apache 2.0, atau CC BY-NC-SA untuk beberapa set); rincian penulis dan lisensi ada di public/bidak/CREDITS.md.</p>
+                <p className="kartu-paragraf">Set bidak tambahan (Alpha, California, Cardinal, Chessnut, Merida, Maestro, dan lainnya) disalin dari repositori ChessClub milik pemilik yang bersumber dari koleksi aset lichess-org/lila. Lisensi tiap set berbeda, termasuk CC BY-SA, Apache 2.0, GPLv2+ dan CC BY-NC-SA; sebagian aset bermerek dapat bersifat hak milik. Rincian penulis dan lisensi ada di public/bidak/CREDITS.md.</p>
               </AttributionCard>
 
               <AttributionCard id="suara" number="05" title="Suara papan" resources={
@@ -208,7 +210,8 @@ export default function Attributions() {
             <p>© 2026 Delta-Polder-Indonesia. Setiap komponen tetap mengikuti lisensinya masing-masing.</p>
             <div className="flex flex-wrap gap-x-6 gap-y-2">
               <Local href="licenses/geist-OFL-1.1.txt">Lisensi Geist</Local>
-              <Local href="licenses/montserrat-OFL-1.1.txt">Lisensi Montserrat</Local>
+              <Local href="licenses/archivo-OFL-1.1.txt">Lisensi Archivo</Local>
+              <Local href="licenses/ibm-plex-mono-OFL-1.1.txt">Lisensi IBM Plex Mono</Local>
               <a href="#konten-atribusi" className={linkStyle}>Kembali ke atas</a>
             </div>
           </div>
@@ -231,11 +234,13 @@ function AttributionCard({ id, number, title, children, resources, featured = fa
   return (
     <article id={id} aria-labelledby={titleId} className="atribusi-item scroll-mt-8">
       <span aria-hidden="true" className="landing-nomor">{number}</span>
-      <div className="atribusi-item-body">
-        <Heading id={titleId} className="kartu-judul">{title}</Heading>
-        <div className="atribusi-item-copy">{children}</div>
+      <div className="atribusi-item-content">
+        <div className="atribusi-item-body">
+          <Heading id={titleId} className="kartu-judul">{title}</Heading>
+          <div className="atribusi-item-copy">{children}</div>
+        </div>
+        <div className="atribusi-resources"><span aria-hidden="true">DOKUMEN / TAUTAN</span>{resources}</div>
       </div>
-      <div className="atribusi-resources"><span aria-hidden="true">DOKUMEN / TAUTAN</span>{resources}</div>
     </article>
   );
 }

@@ -109,9 +109,7 @@ export default {
     screens: {
       navTop: `${navTop}px`,
       sm: "640px",
-      attributionsOneColumn: "700px",
       md: "768px",
-      attributionsTwoColumns: "1000px",
       lg: "1024px",
       vertical: `${maxVertical}px`,
       xl: "1280px",
