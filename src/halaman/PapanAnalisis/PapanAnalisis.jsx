@@ -78,7 +78,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   const evaluasiAkurasi = useMemo(() => gabungEvaluasi(riwayat, evaluasiStabil, laporan.keadaan.data?.evaluasi), [riwayat, evaluasiStabil, laporan.keadaan.data]);
   const akurasiLive = useMemo(() => engineSiap ? ringkasAkurasiPapan(riwayat, evaluasiAkurasi) : null, [engineSiap, riwayat, evaluasiAkurasi]);
   const riwayatTampil = useMemo(() => riwayat.map((entri, i) => ({
-    ...entri, nag: pilihanNag[`${i}|${entri.fen}`] ?? (entri.nag || laporan.keadaan.data?.langkah?.[i - 1]?.nag || ""),
+    ...entri, penilaianReport: laporan.keadaan.data?.penilaian?.[i - 1] ?? null, nag: pilihanNag[`${i}|${entri.fen}`] ?? (entri.nag || laporan.keadaan.data?.langkah?.[i - 1]?.nag || ""),
   })), [riwayat, laporan.keadaan.data, pilihanNag]);
   const terbaik = analisa.baris[0];
   const panah = useMemo(
@@ -158,6 +158,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
     </section>
     <PanelAnalisis
       label={label}
+      labelPenilaian={(key) => t(`analisa.penilaian.${key}`)}
       onBukaPartaiDatabase={onBukaPartaiDatabase}
       onLangkahDatabase={(san) => {
         if (editor) return;

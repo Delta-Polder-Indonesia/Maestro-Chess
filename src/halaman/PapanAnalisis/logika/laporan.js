@@ -30,6 +30,8 @@ import {
   rataRataAngka,
 } from "../../../modul/analisis/akurasi.js";
 import { batasPencarian } from "./analisaPapan.js";
+import { cariNamaPembukaan } from "../../../modul/analisis/buku.js";
+import { nilaiJalurReport } from "./penilaianReport.js";
 
 /** Keadaan awal/akhir laporan; `data` null berarti belum ada hasil. */
 const AWAL = Object.freeze({ status: "kosong", selesai: 0, total: 0, data: null, galat: "" });
@@ -218,7 +220,7 @@ export function useLaporanPapan({ riwayat, mesin, aktif = true, buatEngine, keda
         else if (game.isDraw()) info = { cp: 0 };
         else {
           const hasil = await engine.cari({ fen: riwayat[i].fen, multiPv, statistikInfo: true, ...batas });
-          info = { ...hasil?.info, kandidat: hasil?.daftarPv ?? [] };
+          info = { ...hasil?.info, bestUci: hasil?.uci, kandidat: hasil?.daftarPv ?? [] };
         }
         if (batalRef.current || urutRef.current !== nomor) return;
         evaluasi.push(info);
@@ -227,11 +229,15 @@ export function useLaporanPapan({ riwayat, mesin, aktif = true, buatEngine, keda
         );
       }
       if (batalRef.current || urutRef.current !== nomor) return;
+      const openings = typeof window === "undefined" ? undefined : await cariNamaPembukaan();
+      if (batalRef.current || urutRef.current !== nomor) return;
+      const penilaian = await nilaiJalurReport(riwayat, evaluasi, openings);
+      if (batalRef.current || urutRef.current !== nomor) return;
       setKeadaan({
         status: "selesai",
         selesai: total,
         total,
-        data: susunLaporan(riwayat, evaluasi),
+        data: { ...susunLaporan(riwayat, evaluasi), penilaian },
         galat: "",
       });
     } catch (galat) {

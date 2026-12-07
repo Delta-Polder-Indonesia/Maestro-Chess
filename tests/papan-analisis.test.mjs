@@ -655,6 +655,8 @@ test("panah bertumpuk membuka daftar engine bertema dropdown dan pilihan tetap m
   act(() => trigger.props.onClick());
   const menu = view.root.findByProps({ role: "menu", "aria-label": "analisa.papanAnalisis.pilihEngine" });
   assert.match(menu.props.className, /bg-backgroundDropdown/);
+  assert.match(menu.props.className, /max-h-40/);
+  assert.match(menu.props.className, /overflow-y-auto/);
   const item = menu.findAllByProps({ role: "menuitemradio" });
   assert.equal(item.length, 6);
   assert.equal(item.find((x) => x.props["aria-checked"]).findAllByType("span")[0].children[0], "Stockfish 18 Lite");
@@ -761,4 +763,55 @@ test("urutan skor Stockfish 18 Lite depth 12 dirangkum per warna tanpa memaksa m
   const sebelum = ringkasAkurasiPapan(r.slice(0, 5), nilai.slice(0, 5));
   assert.ok(hasil.hitam.akurasi > sebelum.hitam.akurasi);
   assert.ok(hasil.hitam.acpl < sebelum.hitam.acpl);
+});
+
+
+test("giliran editor memakai PilihRingkas bersama dan menghapus en passant", (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false })); });
+  act(() => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.editPosisi" }).props.onClick());
+  const fen = "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1";
+  act(() => view.root.findByProps({ "aria-label": "FEN" }).props.onChange({ target: { value: fen } }));
+  const pilih = view.root.findByType(PilihRingkas);
+  assert.equal(pilih.props.ariaLabel, "analisa.papanAnalisis.giliran");
+  const trigger = () => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.giliran", "aria-haspopup": "listbox" });
+  assert.equal(view.root.findAllByType("select").length, 0);
+  act(() => trigger().props.onClick());
+  assert.equal(trigger().props["aria-expanded"], true);
+  const hitam = view.root.findAllByProps({ role: "option" }).find((n) => n.children.some((child) => child.type === "span" && child.children.includes("analisa.papanAnalisis.giliranHitam")));
+  act(() => hitam.props.onClick());
+  assert.equal(trigger().props["aria-expanded"], false);
+  assert.match(view.root.findByProps({ "aria-label": "FEN" }).props.value, / b - - 0 1$/);
+  act(() => view.unmount());
+});
+
+test("Buat report menganalisis seluruh 32 langkah dan menghasilkan kualitas setiap langkah", async () => {
+  const { useLaporanPapan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  let riwayat = posisiAwal();
+  for (let i = 0; i < 32; i++) {
+    const game = new Chess(riwayat.at(-1).fen);
+    const daftar = game.moves({ verbose: true });
+    const gerak = daftar[(i * 7 + 3) % daftar.length];
+    riwayat = tambahLangkah(riwayat, riwayat.length - 1, gerak).riwayat;
+  }
+  const dicari = [];
+  const engine = { mulai: async () => {}, tamat() {}, cari: async ({ fen }) => {
+    dicari.push(fen);
+    const kandidat = new Chess(fen).moves({ verbose: true }).slice(0, 2).map((m, i) => ({ pv: [`${m.from}${m.to}${m.promotion ?? ""}`], cp: 40 - i * 50, peringkat: i + 1 }));
+    return { uci: kandidat[0]?.pv[0], info: { cp: 20 }, daftarPv: kandidat };
+  } };
+  const mesin = { status: "siap", opsi: {} };
+  let laporan;
+  function Harness() { laporan = useLaporanPapan({ riwayat, mesin, buatEngine: () => engine }); return null; }
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(Harness)); });
+  await act(async () => { await laporan.jalankan(); });
+  assert.equal(laporan.keadaan.status, "selesai");
+  assert.equal(dicari.length, 33);
+  assert.equal(laporan.keadaan.data.penilaian.length, 32);
+  assert.ok(laporan.keadaan.data.penilaian.every((e) => e.moveRating));
+  act(() => view.unmount());
 });

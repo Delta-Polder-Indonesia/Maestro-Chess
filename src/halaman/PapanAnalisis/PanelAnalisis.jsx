@@ -32,9 +32,10 @@ import { DAFTAR_ENGINE, cariEngine } from "../../modul/analisis/mesin.js";
 import { KonteksMesin } from "../../modul/sesi/mesin.js";
 import { ConfigContext } from "../../modul/sesi/preferensi.js";
 import { skorPutih } from "./logika/analisaPapan.js";
+import { KATEGORI_REPORT, kategoriReport, hitungPenilaianReport } from "./logika/penilaianReport.js";
 import { pgnPadaPosisi, saringPgn } from "./posisi.js";
 import { gambarPapan, unduhKanvas, unduhTeks } from "./logika/tangkapanPapan.js";
-import { NAG_LANJUTAN, NAG_TAMBAHAN, NAG_UTAMA, beriPrefiks, hapusMarkah, hitungNag, sisipkanMarkah, toggleNag } from "./logika/anotasi.js";
+import { NAG_LANJUTAN, NAG_TAMBAHAN, NAG_UTAMA, beriPrefiks, hapusMarkah, sisipkanMarkah, toggleNag } from "./logika/anotasi.js";
 import GrafikLaporan from "./komponen/grafikLaporan.jsx";
 import { useDatabaseLokal } from "./database/useDatabaseLokal.js";
 
@@ -68,7 +69,7 @@ async function salinTeks(teks) {
   }
 }
 
-function Notasi({ riwayat, indeks, navigasi, duaKolom, pohon, label }) {
+function Notasi({ riwayat, indeks, navigasi, duaKolom, pohon, label, labelPenilaian }) {
   if (riwayat.length === 1) {
     return <p className="text-xs italic text-foregroundGrey">{label("petunjuk")}</p>;
   }
@@ -87,6 +88,7 @@ function Notasi({ riwayat, indeks, navigasi, duaKolom, pohon, label }) {
     >
       <span>{gerak.san}</span>
       {gerak.nag ? <span className="ml-0.5 text-backgroundBoxBoxHighlighted">{gerak.nag}</span> : null}
+      {kategoriReport(gerak.penilaianReport) && <span className="ml-1 text-foregroundGrey">({labelPenilaian(kategoriReport(gerak.penilaianReport))})</span>}
     </button>
   );
   const langkah = riwayat.slice(1).map((gerak, i) => {
@@ -155,6 +157,7 @@ function Strip({ items, nilai, pilih, label }) {
 
 export default function PanelAnalisis({
   label,
+  labelPenilaian,
   riwayat,
   indeks,
   navigasi,
@@ -202,7 +205,7 @@ export default function PanelAnalisis({
   const database = useDatabaseLokal({ aktif: sumber === "lokal" && databaseDipilih === "grandmaster", fen: posisi.fen, onBuka: onBukaPartaiDatabase });
   const bisaAnotasi = indeks > 0;
   const nagAktif = posisi?.nag ?? "";
-  const statistikNag = useMemo(() => hitungNag(riwayat), [riwayat]);
+  const statistikReport = useMemo(() => hitungPenilaianReport(laporan?.keadaan?.data?.penilaian), [laporan?.keadaan?.data?.penilaian]);
   const keadaanLaporan = laporan?.keadaan ?? null;
   const dataLaporan = keadaanLaporan?.data ?? null;
   const laporanJalan = keadaanLaporan?.status === "jalan";
@@ -604,7 +607,7 @@ export default function PanelAnalisis({
                       </button>
                     </div>
                     {daftarEngine && (
-                      <div role="menu" aria-label={label("pilihEngine")} className="overflow-hidden rounded-[6px] border border-border bg-backgroundDropdown py-1 shadow-lg">
+                      <div role="menu" aria-label={label("pilihEngine")} className="max-h-40 shrink-0 overflow-y-auto rounded-[6px] border border-border bg-backgroundDropdown py-1 shadow-lg">
                         {DAFTAR_ENGINE.map((entri) => {
                           const aktif = entri.id === (mesin?.idEngine ?? cariEngine().id);
                           return (
@@ -723,18 +726,15 @@ export default function PanelAnalisis({
                       )}
                     </div>
                     <div className={`${kartu} flex shrink-0 flex-col gap-2 p-3 text-[12.5px]`} data-uji="statistik-nag">
-                      <div className="grid grid-cols-4 items-center text-center text-[10.5px] uppercase tracking-wide text-foregroundGrey">
-                        <span>{label("putih")}</span>
-                        <span>{label("simbol")}</span>
-                        <span className="text-left">{label("anotasi")}</span>
-                        <span>{label("hitam")}</span>
+                      {dataLaporan && <p className="text-foregroundGrey">{dataLaporan.penilaian?.filter((entri) => kategoriReport(entri)).length ?? 0}/{riwayat.length - 1} {label("langkahDinilai")}</p>}
+                      <div className="grid grid-cols-3 items-center text-center text-[10.5px] uppercase tracking-wide text-foregroundGrey">
+                        <span>{label("putih")}</span><span>{label("anotasi")}</span><span>{label("hitam")}</span>
                       </div>
-                      {NAG_UTAMA.map(([simbol, warna, kunci]) => (
-                        <div key={simbol} className="grid grid-cols-4 items-center text-center">
-                          <span className="font-medium text-foregroundGrey">{statistikNag.putih[simbol] || "—"}</span>
-                          <span className={`font-bold ${warna}`}>{simbol}</span>
-                          <span className="text-left text-foreground">{label(kunci)}</span>
-                          <span className="font-medium text-foregroundGrey">{statistikNag.hitam[simbol] || "—"}</span>
+                      {KATEGORI_REPORT.map((kategori) => (
+                        <div key={kategori} className="grid grid-cols-3 items-center text-center" data-kategori={kategori}>
+                          <span className="font-medium text-foregroundGrey">{dataLaporan ? statistikReport.w[kategori] ?? 0 : "—"}</span>
+                          <span className="text-foreground">{labelPenilaian(kategori)}</span>
+                          <span className="font-medium text-foregroundGrey">{dataLaporan ? statistikReport.b[kategori] ?? 0 : "—"}</span>
                         </div>
                       ))}
                     </div>
@@ -1103,10 +1103,13 @@ export default function PanelAnalisis({
               <div className="flex items-center gap-2">
                 <button type="button" className={`${tombol} h-[30px]`} onClick={() => onResetEditor(false)}>{label("mulai")}</button>
                 <button type="button" className={`${tombol} h-[30px]`} onClick={() => onResetEditor(true)}>{label("kosong")}</button>
-                <select className={`${input} h-[30px] flex-1 py-0`} value={editor.draft.giliran} onChange={(e) => onDraftEditor({ ...editor.draft, giliran: e.target.value, ep: "-" })} aria-label={label("giliran")}>
-                  <option value="w">{label("giliranPutih")}</option>
-                  <option value="b">{label("giliranHitam")}</option>
-                </select>
+                <PilihRingkas
+                  ariaLabel={label("giliran")}
+                  lebar="min-w-0 flex-1"
+                  nilai={editor.draft.giliran}
+                  pilihan={[{ id: "w", label: label("giliranPutih") }, { id: "b", label: label("giliranHitam") }]}
+                  onChange={(giliran) => onDraftEditor({ ...editor.draft, giliran, ep: "-" })}
+                />
               </div>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1.5">
@@ -1232,7 +1235,7 @@ export default function PanelAnalisis({
                 </div>
               )}
               <div className="min-h-0 flex-1 overflow-y-auto p-2.5">
-                <Notasi riwayat={riwayat} indeks={indeks} navigasi={navigasi} duaKolom={duaKolom} pohon={pohon} label={label} />
+                <Notasi riwayat={riwayat} indeks={indeks} navigasi={navigasi} duaKolom={duaKolom} pohon={pohon} label={label} labelPenilaian={labelPenilaian} />
               </div>
             </div>
           </section>

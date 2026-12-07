@@ -107,8 +107,8 @@ dan batas pencarian dari pengaturan Engine. Report menggunakan sekurangnya dua
 kandidat untuk klasifikasi (atau jumlah MultiPV lebih besar bila dipilih).
 Evaluasi kandidat dan deteksi pengorbanan
 mendukung klasifikasi enam anotasi, menggunakan aturan bersama yang mengacu
-pada En Croissant. Tabel menghitung anotasi per warna; anotasi manual tetap
-berprioritas dan tidak ditimpa. Anotasi otomatis ditampilkan sementara dan ikut
+pada En Croissant. Anotasi manual tetap berprioritas dan tidak ditimpa;
+tabel report menghitung kualitas engine, bukan NAG manual. Anotasi otomatis ditampilkan sementara dan ikut
 pada PGN yang diekspor, tetapi tidak mengubah anotasi manual. Laporan juga
 melengkapi perhitungan akurasi dan ACPL per warna. Hasil report dibatalkan bila jalur
 berubah; analisa posisi lain baru terisi setelah dikunjungi atau report selesai.
@@ -170,3 +170,13 @@ permainan jaringan, dan tidak memutar suara. Klaim berdasarkan langkah yang
 baru akan diumumkan (sebelum langkah dimainkan) belum didukung. Deteksi materi
 mengikuti `isInsufficientMaterial()` chess.js, bukan pembuktian umum seluruh
 posisi mati menurut aturan FIDE.
+
+Ringkasan kualitas langkah report memakai `parseMove` Report Analisa pada
+seluruh jalur, termasuk posisi akar sebagai pembanding dan buku pembukaan yang
+sama bila tersedia. Tiap langkah yang berhasil dinilai diberi kategori di
+notasi; tabel menghitung kategori engine per warna, terpisah dari NAG manual.
+Kategori paksa dihitung tersendiri dan kritis masuk hitungan terbaik seperti
+Report Analisa. Angka `dinilai/total` menunjukkan bila skor engine tidak cukup
+untuk menilai semua langkah. Hasil mengikuti engine dan batas pencarian yang
+dipilih; ini tidak menjamin hasil identik jika konfigurasi atau hasil engine
+berbeda. Mengubah jalur atau pengaturan membatalkan hasil lama.
