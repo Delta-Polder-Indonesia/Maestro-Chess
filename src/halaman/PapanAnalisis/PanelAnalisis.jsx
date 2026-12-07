@@ -26,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { IkonJeda, PieceSVG } from "../../components/svg/index.js";
+import { PilihRingkas } from "../../components/ui/index.js";
 import { tekanPanahTab } from "../../components/ui/navigasi/index.js";
 import { DAFTAR_ENGINE, cariEngine } from "../../modul/analisis/mesin.js";
 import { KonteksMesin } from "../../modul/sesi/mesin.js";
@@ -570,19 +571,19 @@ export default function PanelAnalisis({
                       </button>
                       <button
                         type="button"
-                        className={`${tombol} h-[34px] w-[34px] shrink-0 px-0 ${
-                          daftarEngine ? "border-backgroundBoxBoxHighlighted text-foreground" : ""
-                        }`}
+                        className="m-px flex h-[32px] w-6 shrink-0 flex-col overflow-hidden rounded-[3px] border border-border bg-backgroundBoxBox text-foregroundGrey transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-backgroundBoxBoxHighlighted [@media(pointer:coarse)]:h-14 [@media(pointer:coarse)]:w-9"
                         onClick={() => setDaftarEngine((v) => !v)}
+                        aria-haspopup="menu"
                         aria-expanded={daftarEngine}
-                        aria-label={label("urutkanEngine")}
-                        title={label("urutkanEngine")}
+                        aria-label={label("pilihEngine")}
+                        title={label("pilihEngine")}
                       >
-                        <ArrowDownUp size={14} />
+                        <span className="flex flex-1 items-center justify-center border-b border-border hover:bg-backgroundBoxBoxHover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="size-3 [@media(pointer:coarse)]:size-4" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg></span>
+                        <span className="flex flex-1 items-center justify-center hover:bg-backgroundBoxBoxHover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="size-3 [@media(pointer:coarse)]:size-4" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></span>
                       </button>
                     </div>
                     {daftarEngine && (
-                      <div role="menu" aria-label={label("pilihEngine")} className={`${kartu} p-1`}>
+                      <div role="menu" aria-label={label("pilihEngine")} className="overflow-hidden rounded-[6px] border border-border bg-backgroundDropdown py-1 shadow-lg">
                         {DAFTAR_ENGINE.map((entri) => {
                           const aktif = entri.id === (mesin?.idEngine ?? cariEngine().id);
                           return (
@@ -596,10 +597,8 @@ export default function PanelAnalisis({
                                 mesin?.gantiEngine(entri.id);
                                 setDaftarEngine(false);
                               }}
-                              className={`flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-[12.5px] transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                                aktif
-                                  ? "bg-backgroundBoxBoxHover text-foreground"
-                                  : "text-foregroundGrey hover:bg-backgroundBoxBoxHover hover:text-foreground"
+                              className={`flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left text-[13px] transition-colors hover:bg-backgroundDropdownHover disabled:cursor-not-allowed disabled:opacity-50 ${
+                                aktif ? "bg-backgroundDropdownHover font-semibold text-foreground" : "text-foregroundGrey"
                               }`}
                             >
                               <span className="truncate">{entri.label}</span>
@@ -823,14 +822,15 @@ export default function PanelAnalisis({
                       </button>
                     ))}
                   </div>
-                  <select
-                    className={`${input} h-[28px] py-0 text-[11.5px]`}
-                    disabled={sumber !== "lokal"} value={databaseDipilih} onChange={(e) => setDatabaseDipilih(e.target.value)}
-                    aria-label={label("pilihDatabase")}
-                  >
-                    <option value="">{label("pilihDatabase")}</option>
-                    <option value="grandmaster">Grandmaster</option>
-                  </select>
+                  <fieldset key={sumber} disabled={sumber !== "lokal"} className="min-w-0 disabled:opacity-50">
+                    <PilihRingkas
+                      ariaLabel={label("pilihDatabase")}
+                      lebar="w-[160px]"
+                      nilai={databaseDipilih}
+                      pilihan={[{ id: "", label: label("pilihDatabase") }, { id: "grandmaster", label: "Grandmaster" }]}
+                      onChange={setDatabaseDipilih}
+                    />
+                  </fieldset>
                   <span className="text-xs text-foregroundGrey">{database.data && sumber === "lokal" ? database.data.ids.length.toLocaleString() : "—"} {label("pertandingan")}</span>
                 </div>
                 {sumber !== "lokal" || !databaseDipilih ? (

@@ -13,15 +13,17 @@ const IkonJeda = () => null;
 const PieceSVG = () => null;
 const IkonPlay = () => null;
 const IkonMemuat = () => null;
+const PilihRingkas = buatPemuatJsx()("src/components/ui/pilihRingkas.jsx").default;
+let databaseAktif = false;
 const ConfigContext = React.createContext({ boardSounds: [false] });
 const muat = buatPemuatJsx({
   "src/halaman/TekaTeki/papan/papanTekaTeki.jsx": { default: Board },
   "src/components/svg/index.js": { IkonJeda, PieceSVG },
-  "src/components/ui/index.js": { PanelLayar: ({ children }) => React.createElement("section", null, children) },
+  "src/components/ui/index.js": { PilihRingkas, PanelLayar: ({ children }) => React.createElement("section", null, children) },
   "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
   "src/modul/sesi/preferensi.js": { ConfigContext },
   "src/lib/suara.js": { mainkanSuaraLangkah: () => {} },
-  "src/halaman/PapanAnalisis/database/useDatabaseLokal.js": { useDatabaseLokal: () => ({ status: "kosong" }) },
+  "src/halaman/PapanAnalisis/database/useDatabaseLokal.js": { useDatabaseLokal: ({ aktif }) => { databaseAktif = aktif; return { status: "kosong" }; } },
 }, { "recharts": {
   Area: () => null, AreaChart: ({ children }) => React.createElement("div", null, children),
   ResponsiveContainer: ({ children }) => React.createElement("div", null, children), XAxis: () => null, YAxis: () => null,
@@ -601,4 +603,62 @@ test("PGN anotasi mempertahankan giliran dan nomor FEN akar kustom", async () =>
   const pgn = pgnPadaPosisi(ubahLangkah(riwayat, 1, { nag: "!", komentar: "uji" }), 1);
   assert.match(pgn, /37\.\.\. Kd8!/);
   assert.doesNotThrow(() => new Chess().loadPgn(pgn));
+});
+
+
+test("pemilih database memakai PilihRingkas bersama dan hanya aktif untuk sumber lokal", (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false })); });
+  const tab = view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.database")));
+  act(() => tab.props.onClick());
+  assert.equal(view.root.findAllByType(PilihRingkas).length, 1);
+  const trigger = () => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.pilihDatabase", "aria-haspopup": "listbox" });
+  assert.equal(databaseAktif, false);
+  act(() => trigger().props.onClick());
+  assert.equal(trigger().props["aria-expanded"], true);
+  const pilihan = view.root.findAllByProps({ role: "option" });
+  assert.equal(pilihan.length, 2);
+  act(() => pilihan.find((node) => node.findAllByType("span").some((span) => span.children.includes("Grandmaster"))).props.onClick());
+  assert.equal(databaseAktif, true);
+  assert.equal(trigger().props["aria-expanded"], false);
+  assert.equal(trigger().findByType("span").children[0], "Grandmaster");
+  act(() => trigger().props.onClick());
+  const lichess = view.root.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.lichessAll"));
+  act(() => lichess.props.onClick());
+  assert.equal(databaseAktif, false);
+  assert.equal(view.root.findByType("fieldset").props.disabled, true);
+  assert.equal(trigger().props["aria-expanded"], false);
+  const lokal = view.root.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.sumberLokal"));
+  act(() => lokal.props.onClick());
+  assert.equal(view.root.findByType("fieldset").props.disabled, false);
+  assert.equal(trigger().findByType("span").children[0], "Grandmaster");
+  assert.equal(databaseAktif, true);
+  act(() => view.unmount());
+});
+
+test("panah bertumpuk membuka daftar engine bertema dropdown dan pilihan tetap mengganti engine", (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  const pilihan = [];
+  const mesin = { status: "mati", idEngine: "stockfish-18-lite", opsi: {}, gantiEngine: (id) => pilihan.push(id) };
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: false }))); });
+  const trigger = view.root.findByProps({ "aria-label": "analisa.papanAnalisis.pilihEngine", "aria-haspopup": "menu" });
+  assert.equal(trigger.props["aria-expanded"], false);
+  assert.equal(trigger.findAllByType("svg").length, 2);
+  act(() => trigger.props.onClick());
+  const menu = view.root.findByProps({ role: "menu", "aria-label": "analisa.papanAnalisis.pilihEngine" });
+  assert.match(menu.props.className, /bg-backgroundDropdown/);
+  const item = menu.findAllByProps({ role: "menuitemradio" });
+  assert.equal(item.length, 6);
+  assert.equal(item.find((x) => x.props["aria-checked"]).findAllByType("span")[0].children[0], "Stockfish 18 Lite");
+  act(() => item[0].props.onClick());
+  assert.deepEqual(pilihan, ["stockfish-16"]);
+  assert.equal(trigger.props["aria-expanded"], false);
+  act(() => view.unmount());
 });
