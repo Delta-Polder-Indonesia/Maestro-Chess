@@ -1,6 +1,6 @@
 # Fondasi papan bersama
 
-Fasad `index.js` mengekspor geometri murni; `src/components/chess/PapanVisual.jsx` menyediakan kerangka grid visual bersama. Ini **belum** merupakan renderer lengkap atau controller papan terpadu: markup petak, sorotan, bidak dan panah masih dikelola adapter masing-masing. `chess.js@1.1.0` tetap sumber legalitas; geometri tidak memeriksa apakah langkah legal.
+Fasad `index.js` mengekspor geometri murni; `src/components/chess/PapanVisual.jsx` menyediakan kerangka dan primitive visual papan. Ini bukan controller papan terpadu: `chess.js@1.1.0` tetap sumber legalitas; geometri tidak memeriksa apakah langkah legal.
 
 ## Geometri yang tersedia
 
@@ -12,9 +12,11 @@ Fasad `index.js` mengekspor geometri murni; `src/components/chess/PapanVisual.js
 
 `TekaTeki/papan/geometriPapan.js` adalah adapter API lama untuk urutan dan pusat petak. Ia mempertahankan perilaku orientasi lama (semua nilai selain `w` diperlakukan sebagai hitam); API baru hanya menerima `w` atau `b`. Jalur input Report, hit-test dan animasi belum dimigrasi.
 
-## Kerangka visual sementara
+## Visual dan adapter
 
-`PapanVisual` merender sebuah `div` dengan slot `sebelum`, daftar elemen `petak`, lalu `sesudah`, meneruskan ref dan atribut DOM. Teka-Teki/Papan Analisis/Editor menggunakannya pada grid di dalam akar pointer; Report Analisa menggunakannya sebagai akar grid, dengan petunjuk sebelum dan panah/dialog sesudah. Adapter tetap bertanggung jawab atas ukuran, tema, petak, fokus, bidak dan animasi. Komponen tidak mengatur z-index atau menyatukan gaya: Teka-Teki menumpuk sorotan langkah terakhir → petunjuk → salah → skak → seleksi → tanda, lalu koordinat/bidak dan target; panahnya berada pada lapisan luar. Report mempertahankan sorotan, bidak, ikon dan panah serta prioritas z-index lama. Urutan DOM slot saja tidak mengalahkan aturan stacking CSS. Penyatuan lapisan dan visual petak lintas adapter, termasuk pemetaan perbedaan yang disengaja, masih diperlukan sebelum Tahap 2 dinyatakan selesai.
+`PapanVisual` merender `div` dengan slot `sebelum`, daftar `petak`, lalu `sesudah`, meneruskan ref dan atribut DOM. Primitive `petak(jenis, atribut, ...lapisan)` dan `sorot(jenis, atribut)` membuat node langsung tanpa wrapper; `sorotan` mengurutkan lapisan berdasarkan nilai prioritas unik, dari rendah ke tinggi; `bidak({komponen, ...atribut})` memakai normalisasi `propertiBidak` yang sama dengan `ChessPiece`; `panah(jenis, atribut, komponen?)` merender polygon atau `Arrow`. Callback, pemilihan slot dan z-index tetap disediakan adapter agar target fokus, hit-test dan animasi tidak berubah. `setBidak`, `PieceSVG`, `Arrow` dan hook ukuran yang sudah ada tetap digunakan.
+
+Teka-Teki/Papan Analisis/Editor memakai grid dalam akar pointer; Report memakai grid sebagai akar. Prioritas yang dipertahankan: Teka-Teki menumpuk langkah terakhir → petunjuk → salah → skak → seleksi → tanda, lalu koordinat/bidak dan target; panah berada di luar grid. Report mempertahankan seleksi/pilihan promosi, prioritas highlight rating, ikon, bidak dan panah dengan z-index asal. Urutan DOM slot saja tidak mengalahkan stacking CSS. Perbedaan gaya, geometri panah dan pemilihan lapisan masih dimiliki adapter; primitive bersama tidak mengubahnya atau menjamin keseragaman pixel antar fitur.
 
 ## Kontrak integrasi yang dituju (belum diimplementasikan)
 

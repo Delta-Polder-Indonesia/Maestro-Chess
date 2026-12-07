@@ -34,8 +34,7 @@ import { useI18n } from "../../../lib/i18n.jsx";
 
 /** Adapter bidak: karakter FEN → PieceSVG Maestro (tipe + warna, ukuran responsif). */
 function BidakPapan({ kode, set }) {
-  const putih = kode === kode.toUpperCase();
-  return <PieceSVG piece={kode.toLowerCase()} color={putih ? "w" : "b"} size="100%" set={set} className="h-full w-full" />;
+  return PapanVisual.bidak({ piece: kode, set, size: "100%", className: "h-full w-full", adaptif: false, komponen: PieceSVG });
 }
 
 const Petak = memo(function Petak({
@@ -48,30 +47,28 @@ const Petak = memo(function Petak({
   const terang = petakTerang(kolom, baris);
   const tampilLajur = tampilKoordinat === "tepi" && baris === 7 || tampilKoordinat === "semua";
   const tampilBaris = tampilKoordinat === "tepi" && kolom === 0 || tampilKoordinat === "semua";
-  return (
-    <button
-      type="button"
-      tabIndex={tabIndex}
-      data-petak={sq}
-      aria-pressed={dipilih || undefined}
-      aria-label={t(bidak ? "tekaTeki.ariaPetakBidak" : "tekaTeki.ariaPetakKosong", {
-        sq,
-        bidak: bidak ? t(`tekaTeki.namaBidak.${bidak.toLowerCase()}`) : "",
-        warna: bidak ? t(bidak === bidak.toUpperCase() ? "tekaTeki.warnaPutih" : "tekaTeki.warnaHitam") : "",
-      })}
-      onPointerDown={(e) => onTekan(e, sq)}
-      onClick={() => onKlik(sq)}
-      onFocus={() => onFokus?.(sq)}
-      onKeyDown={(e) => onTombol?.(e, sq)}
-      style={{ backgroundColor: terang ? warnaPapan.terang : warnaPapan.gelap, touchAction: bisaSeret ? "none" : undefined }}
-      className={`relative flex items-center justify-center border-0 p-0 outline-none focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 ${bisaSeret ? "cursor-grab" : ""}`}
-    >
-      {jadiAkhir && <span className="pointer-events-none absolute inset-0" style={{ backgroundColor: "rgba(205, 210, 106, 0.5)" }} aria-hidden="true" />}
-      {jadiPetunjuk && <span className="pointer-events-none absolute inset-0" style={{ backgroundColor: "rgba(0, 150, 80, 0.5)" }} aria-hidden="true" />}
-      {jadiSalah && <span className="pointer-events-none absolute inset-0" style={{ backgroundColor: "rgba(216, 60, 60, 0.55)" }} aria-hidden="true" />}
-      {jadiSkak && <span data-skak="1" className="pointer-events-none absolute inset-0" style={{ backgroundColor: "rgba(216, 60, 60, 0.65)" }} aria-hidden="true" />}
-      {dipilih && <span data-bantu-pilih="1" className="pointer-events-none absolute inset-0" style={{ backgroundColor: "rgba(255, 255, 0, 0.45)" }} aria-hidden="true" />}
-      {warnaMark && <span data-tanda-petak={warnaMark} className="pointer-events-none absolute inset-0" style={{ backgroundColor: WARNA_PETAK[warnaMark] }} aria-hidden="true" />}
+  return PapanVisual.petak("button", {
+    type: "button", tabIndex, "data-petak": sq,
+    "aria-pressed": dipilih || undefined,
+    "aria-label": t(bidak ? "tekaTeki.ariaPetakBidak" : "tekaTeki.ariaPetakKosong", {
+      sq,
+      bidak: bidak ? t(`tekaTeki.namaBidak.${bidak.toLowerCase()}`) : "",
+      warna: bidak ? t(bidak === bidak.toUpperCase() ? "tekaTeki.warnaPutih" : "tekaTeki.warnaHitam") : "",
+    }),
+    onPointerDown: (e) => onTekan(e, sq), onClick: () => onKlik(sq),
+    onFocus: () => onFokus?.(sq), onKeyDown: (e) => onTombol?.(e, sq),
+    style: { backgroundColor: terang ? warnaPapan.terang : warnaPapan.gelap, touchAction: bisaSeret ? "none" : undefined },
+    className: `relative flex items-center justify-center border-0 p-0 outline-none focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 ${bisaSeret ? "cursor-grab" : ""}`,
+  },
+    <>
+      {PapanVisual.sorotan([
+        jadiAkhir && { jenis: "span", prioritas: 10, atribut: { className: "pointer-events-none absolute inset-0", style: { backgroundColor: "rgba(205, 210, 106, 0.5)" }, "aria-hidden": "true" } },
+        jadiPetunjuk && { jenis: "span", prioritas: 20, atribut: { className: "pointer-events-none absolute inset-0", style: { backgroundColor: "rgba(0, 150, 80, 0.5)" }, "aria-hidden": "true" } },
+        jadiSalah && { jenis: "span", prioritas: 30, atribut: { className: "pointer-events-none absolute inset-0", style: { backgroundColor: "rgba(216, 60, 60, 0.55)" }, "aria-hidden": "true" } },
+        jadiSkak && { jenis: "span", prioritas: 40, atribut: { "data-skak": "1", className: "pointer-events-none absolute inset-0", style: { backgroundColor: "rgba(216, 60, 60, 0.65)" }, "aria-hidden": "true" } },
+        dipilih && { jenis: "span", prioritas: 50, atribut: { "data-bantu-pilih": "1", className: "pointer-events-none absolute inset-0", style: { backgroundColor: "rgba(255, 255, 0, 0.45)" }, "aria-hidden": "true" } },
+        warnaMark && { jenis: "span", prioritas: 60, atribut: { "data-tanda-petak": warnaMark, className: "pointer-events-none absolute inset-0", style: { backgroundColor: WARNA_PETAK[warnaMark] }, "aria-hidden": "true" } },
+      ])}
       {tampilLajur && (
         <span className="pointer-events-none absolute bottom-0.5 right-1 text-[9px] md:text-[10px] font-bold leading-none" style={{ color: terang ? warnaPapan.teksTerang : warnaPapan.teksGelap }}>{sq[0]}</span>
       )}
@@ -89,7 +86,7 @@ const Petak = memo(function Petak({
       {jadiSasaran && (bidak || jadiTangkap) && (
         <span data-bantu-sasaran="1" data-tangkap={jadiTangkap ? "1" : undefined} className="pointer-events-none absolute inset-[3%] z-10 rounded-full border-4 border-black/30" aria-hidden="true" />
       )}
-    </button>
+    </>
   );
 });
 
@@ -554,16 +551,16 @@ export default function PapanInteraktif({
 
       <svg className="arrows pointer-events-none absolute inset-0 z-30 h-full w-full" viewBox="0 0 100 100" aria-hidden="true">
         {poligonPanah.map((p, i) => (
-          <polygon key={`${p.from}-${p.to}-${i}`} data-arrow={`${p.from}${p.to}`} className="arrow" points={p.points} fill={WARNA_PANAH[p.warna]} style={{ opacity: 0.8 }} />
+          PapanVisual.panah("polygon", { key: `${p.from}-${p.to}-${i}`, "data-arrow": `${p.from}${p.to}`, className: "arrow", points: p.points, fill: WARNA_PANAH[p.warna], style: { opacity: 0.8 } })
         ))}
         {panahSementara && panahSementara.to !== panahSementara.from && (
-          <polygon className="arrow" points={titikKePoints(titikPanah(panahSementara.from, panahSementara.to, orientasi))} fill={WARNA_PANAH[panahSementara.warna]} style={{ opacity: 0.5 }} />
+          PapanVisual.panah("polygon", { className: "arrow", points: titikKePoints(titikPanah(panahSementara.from, panahSementara.to, orientasi)), fill: WARNA_PANAH[panahSementara.warna], style: { opacity: 0.5 } })
         )}
         {poligonAnalisis.map((p, i) => (
-          <polygon key={`analisis-${p.from}-${p.to}-${i}`} data-arrow-analisis={`${p.from}${p.to}`} className="arrow" points={p.points} fill="var(--bestArrow)" style={{ opacity: 0.85 }} />
+          PapanVisual.panah("polygon", { key: `analisis-${p.from}-${p.to}-${i}`, "data-arrow-analisis": `${p.from}${p.to}`, className: "arrow", points: p.points, fill: "var(--bestArrow)", style: { opacity: 0.85 } })
         ))}
         {petunjuk && petunjuk.from && petunjuk.to && petunjuk.from !== petunjuk.to && (
-          <polygon className="arrow" points={titikKePoints(titikPanah(petunjuk.from, petunjuk.to, orientasi))} fill={WARNA_PANAH.hijau} style={{ opacity: 0.8 }} />
+          PapanVisual.panah("polygon", { className: "arrow", points: titikKePoints(titikPanah(petunjuk.from, petunjuk.to, orientasi)), fill: WARNA_PANAH.hijau, style: { opacity: 0.8 } })
         )}
       </svg>
 

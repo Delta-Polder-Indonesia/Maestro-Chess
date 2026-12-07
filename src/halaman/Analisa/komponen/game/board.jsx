@@ -239,7 +239,7 @@ function Piece(props) {
     className="w-full relative h-full z-[20] cursor-grab"
     style={{ top: movement.y || "", left: movement.x || "", zIndex: drag.is && drag.id === id ? 100 : "", touchAction: bolehSeret ? "none" : "auto" }}
   >
-            <PieceSVG className="*:pointer-events-none" dataset={{ "dontcleandrag": true }} piece={pieceSymbol} color={pieceColor} size={squareSize} set={pieceSet} />
+            {PapanVisual.bidak({ className: "*:pointer-events-none", dataset: { "dontcleandrag": true }, piece: pieceSymbol, color: pieceColor, size: squareSize, set: pieceSet, adaptif: false, komponen: PieceSVG })}
         </div>;
 }
 function Board(props) {
@@ -650,12 +650,12 @@ function Board(props) {
         if (moveHighlight) move.forEach((square3, i) => {
           const highlightedSquare = adaptSquare(square3);
           if (highlightedSquare.col === columnNumber && highlightedSquare.row === rowNumber) {
-            highlighted = <div style={{ backgroundColor: highlightColor }} className={`absolute z-[10] top-0 left-0 w-full h-full opacity-50 ${rounded}`} />;
+            highlighted = PapanVisual.sorot("div", { style: { backgroundColor: highlightColor }, className: `absolute z-[10] top-0 left-0 w-full h-full opacity-50 ${rounded}` });
             if (i === 1) highlightedIcon = highlightRating && i === 1 ? <RatingSVG className="absolute top-0 right-0 z-[80] pointer-events-none" style={{ transform: `translateX(${iconTranslateX}%) translateY(${iconTranslateY}%)` }} size={iconSize} rating={highlightRating} /> : "";
           }
         });
         if (squareId === drag.id && !highlighted || coronation.choosing && adaptedCoronationSquare?.col === columnNumber && adaptedCoronationSquare?.row === rowNumber) {
-          highlighted = <div style={{ backgroundColor: boardThemes[boardTheme].highlight }} className={`absolute top-0 left-0 w-full h-full opacity-50 ${rounded}`} />;
+          highlighted = PapanVisual.sorot("div", { style: { backgroundColor: boardThemes[boardTheme].highlight }, className: `absolute top-0 left-0 w-full h-full opacity-50 ${rounded}` });
         }
         let resultIcon;
         if (gameEnded) {
@@ -720,7 +720,14 @@ function Board(props) {
         // label, including the two guides sharing a corner square.
         const koordinatTepi = [squareNumGuide ? squareId[1] : "", squareLetterGuide ? squareId[0] : ""].filter(Boolean).join("");
         const labelKotak = [koordinatTepi, squareId, isiKotak, drag.id === squareId ? t("analisa.papanKeyboard.terpilih") : "", legalMoves.includes(squareId) ? t("analisa.papanKeyboard.tujuan") : ""].filter(Boolean).join(", ");
-        squares.push(<div data-square={squareId} key={squareId} role="button" aria-label={labelKotak} aria-disabled={props.pratinjau || undefined} tabIndex={!props.pratinjau && kotakFokus === squareId ? 0 : -1} onFocus={() => setKotakFokus(squareId)} onKeyDown={(e) => tekanKotak(e, squareId)} onClick={(e) => { if (e.detail === 0 && e.target === e.currentTarget) aktifkanKotak(squareId); }} style={{ height: squareSize + "px", width: squareSize + "px", fontSize: guideSize, backgroundColor: bgColor }} className={`font-bold relative focus-visible:z-[80] focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-700 ${rounded}`}>{squareNumGuide}{squareLetterGuide}{piece}{highlighted}{resultIcon ? null : highlightedIcon}{resultIcon}{hoverDragSquare}{legalMove}</div>);
+        squares.push(PapanVisual.petak("div", {
+          "data-square": squareId, key: squareId, role: "button", "aria-label": labelKotak,
+          "aria-disabled": props.pratinjau || undefined, tabIndex: !props.pratinjau && kotakFokus === squareId ? 0 : -1,
+          onFocus: () => setKotakFokus(squareId), onKeyDown: (e) => tekanKotak(e, squareId),
+          onClick: (e) => { if (e.detail === 0 && e.target === e.currentTarget) aktifkanKotak(squareId); },
+          style: { height: squareSize + "px", width: squareSize + "px", fontSize: guideSize, backgroundColor: bgColor },
+          className: `font-bold relative focus-visible:z-[80] focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-700 ${rounded}`,
+        }, squareNumGuide, squareLetterGuide, piece, highlighted, resultIcon ? null : highlightedIcon, resultIcon, hoverDragSquare, legalMove));
         if (square2) {
           if (square2?.color === WHITE) {
             newMaterialAdvantage += PIECES_VALUES[square2.type];
@@ -739,11 +746,11 @@ function Board(props) {
     const adaptedMove = move2?.map((square2) => {
       return adaptSquare(square2);
     });
-    return adaptedMove ? <Arrow move={adaptedMove} squareSize={squareSize} class="fill-bestArrow stroke-bestArrow" white={white} /> : "";
+    return adaptedMove ? PapanVisual.panah("arrow", { move: adaptedMove, squareSize, class: "fill-bestArrow stroke-bestArrow", white }, Arrow) : "";
   })()}
             {arrows.map((move2, i) => {
     const singleSquare = JSON.stringify(move2[0]) === JSON.stringify(move2[1]);
-    return <Arrow key={i} move={singleSquare ? [move2[0]] : move2} squareSize={squareSize} class={singleSquare ? "bg-badArrow" : "fill-normalArrow stroke-normalArrow"} white={white} />;
+    return PapanVisual.panah("arrow", { key: i, move: singleSquare ? [move2[0]] : move2, squareSize, class: singleSquare ? "bg-badArrow" : "fill-normalArrow stroke-normalArrow", white }, Arrow);
   })}
             {(() => {
     const pilihan = promosiAktif ? coronation : coronationKeluar;

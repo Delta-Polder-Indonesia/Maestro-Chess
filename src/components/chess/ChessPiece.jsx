@@ -1,8 +1,8 @@
 import { PieceSVG } from "../svg/index.js";
+import { propertiBidak } from "./propertiBidak.js";
 
 /** Bidak tertangkap memakai set yang sama dengan papan (bawaan Cburnett CC-BY-SA). */
 export function ChessPiece({ piece, className = "w-full h-full", set }) {
-  if (!piece) return null;
-  const color = piece === piece.toUpperCase() ? "w" : "b";
-  return <PieceSVG piece={piece.toLowerCase()} color={color} size={45} set={set} className={`${className} [&>svg]:h-full [&>svg]:w-full [&>img]:h-full [&>img]:w-full`} />;
+  const atribut = propertiBidak({ piece, className, set });
+  return atribut ? <PieceSVG {...atribut} /> : null;
 }

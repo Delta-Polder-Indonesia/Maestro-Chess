@@ -32,3 +32,34 @@ test("kerangka visual merender 64 petak, meneruskan atribut dan menjaga urutan s
   }
   view.unmount();
 });
+
+test("primitive visual mempertahankan node, urutan sorot, atribut bidak dan panah", () => {
+  function SVG(props) { return React.createElement("i", { "data-piece": props.piece, "data-color": props.color, "data-size": props.size, "data-set": props.set, className: props.className }); }
+  function ArrowStub(props) { return React.createElement("b", { "data-arrow": props.move, className: props.class }); }
+  const node = PapanVisual.petak("button", { "data-petak": "e4" },
+    PapanVisual.sorot("span", { "data-sorot": "akhir" }),
+    PapanVisual.sorot("span", { "data-sorot": "pilih" }),
+    PapanVisual.bidak({ piece: "N", size: "100%", set: "merida", className: "asli", adaptif: false, komponen: SVG }),
+    PapanVisual.panah("polygon", { "data-panah": "teka", points: "0,0 1,1" }),
+    PapanVisual.panah("arrow", { move: "e2e4", class: "report" }, ArrowStub));
+  const view = TestRenderer.create(node); const result = view.toJSON();
+  assert.equal(result.type, "button"); assert.equal(result.props["data-petak"], "e4");
+  assert.deepEqual(result.children.map((c) => c.type), ["span", "span", "i", "polygon", "b"]);
+  assert.deepEqual(result.children.slice(0, 2).map((c) => c.props["data-sorot"]), ["akhir", "pilih"]);
+  assert.deepEqual(result.children[2].props, { "data-piece": "n", "data-color": "w", "data-size": "100%", "data-set": "merida", className: "asli" });
+  assert.equal(result.children[3].props.points, "0,0 1,1"); assert.equal(result.children[4].props["data-arrow"], "e2e4");
+  view.update(PapanVisual.bidak({ piece: "q", color: "b", size: 40, set: "cburnett", adaptif: false, komponen: SVG }));
+  assert.equal(view.toJSON().props["data-color"], "b"); view.unmount();
+});
+
+test("prioritas sorotan eksplisit konsisten tanpa wrapper tambahan", () => {
+  const lapisan = PapanVisual.sorotan([
+    { jenis: "span", prioritas: 60, atribut: { "data-sorot": "tanda" } },
+    null,
+    { jenis: "span", prioritas: 10, atribut: { "data-sorot": "akhir" } },
+    { jenis: "span", prioritas: 50, atribut: { "data-sorot": "pilih" } },
+  ]);
+  const view = TestRenderer.create(PapanVisual.petak("div", {}, lapisan));
+  assert.deepEqual(view.toJSON().children.map((node) => node.props["data-sorot"]), ["akhir", "pilih", "tanda"]);
+  view.unmount();
+});
