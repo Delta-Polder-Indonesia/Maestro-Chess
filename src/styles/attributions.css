@@ -1,0 +1,80 @@
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/inter/latin-700.css";
+@import "@fontsource/inter/latin-800.css";
+
+/* Lembar atribusi, terinspirasi tata letak teknis landing Inspect Copy. */
+.atribusi {
+  --color-heading: #14130f;
+  --color-body: #46433a;
+  --color-muted: #6a6558;
+  --color-akselen: #d8380f;
+  --garis: #c9c1b0;
+  color: var(--color-body);
+  font-family: Inter, sans-serif;
+  background-color: #efeae0;
+  background-image: linear-gradient(90deg, rgba(20,19,15,.05) 1px, transparent 1px), linear-gradient(rgba(20,19,15,.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.atribusi * { box-sizing: border-box; }
+.atribusi-lembar { max-width: 1600px; margin: auto; }
+.atribusi-rail { display: none; }
+.atribusi-breadcrumb { padding: 20px 24px; border-bottom: 1px solid var(--garis); font-family: ui-monospace, monospace; text-transform: uppercase; letter-spacing: .1em; }
+.atribusi-hero { display: grid; }
+.atribusi-hero-copy { padding: 56px 24px 46px; }
+.atribusi-kicker, .atribusi-label { font: 600 10px/1.5 ui-monospace, monospace; letter-spacing: .16em; color: var(--color-akselen); }
+.atribusi-kicker span { margin-right: 8px; }
+.atribusi .judul-halaman-atas { max-width: 10ch; margin-top: 26px; font-size: clamp(3.5rem, 8.8vw, 8.5rem); line-height: .86; letter-spacing: -.055em; font-weight: 800; text-transform: uppercase; color: var(--color-heading); overflow-wrap: anywhere; }
+.atribusi .teks-artikel { max-width: 54ch; margin-top: 32px; padding-left: 16px; border-left: 2px solid var(--color-akselen); line-height: 1.7; font-size: 15px; }
+.atribusi-nav { margin-top: 30px; }
+.atribusi-nav ul { display: flex; flex-wrap: wrap; gap: 8px; }
+.atribusi-nav a { display: inline-block; padding: 12px 14px; border: 1px solid var(--color-heading); color: var(--color-heading); font: 600 10px/1.4 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .08em; text-decoration: none; }
+.atribusi-nav a:hover { color: #efeae0; background: var(--color-heading); }
+.atribusi-hero-image { position: relative; min-height: 300px; background: #d5ccbb center/cover no-repeat; border-top: 1px solid var(--garis); }
+.atribusi-hero-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.atribusi-hero-image span { position: absolute; left: 24px; bottom: 24px; padding: 9px 11px; color: #efeae0; background: #14130f; font: 10px ui-monospace, monospace; letter-spacing: .12em; }
+.atribusi-strip { display: flex; flex-wrap: wrap; border-block: 1px solid var(--garis); background: rgba(230,224,211,.7); }
+.atribusi-strip span { padding: 13px 20px; border-right: 1px solid var(--garis); font: 10px ui-monospace, monospace; letter-spacing: .12em; }
+.atribusi-strip span::first-letter { color: var(--color-akselen); }
+.atribusi-section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 20px; padding: 24px; border-block: 1px solid var(--garis); background: rgba(230,224,211,.5); position: relative; }
+.atribusi-section-head::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 7px; background: repeating-linear-gradient(90deg, var(--garis) 0 1px, transparent 1px 14px); }
+.atribusi-section-head span { font: 600 10px ui-monospace, monospace; letter-spacing: .12em; color: var(--color-akselen); }
+.atribusi-section-head span:last-child { margin-left: auto; color: var(--color-muted); }
+.atribusi .judul-halaman-artikel { color: var(--color-heading); font-size: clamp(23px, 3vw, 35px); line-height: 1.1; font-weight: 800; letter-spacing: -.03em; text-transform: uppercase; }
+.atribusi-item { display: grid; gap: 20px; padding: 32px 24px; border-bottom: 1px solid var(--garis); }
+.atribusi .landing-nomor { color: transparent; -webkit-text-stroke: 1.5px var(--color-akselen); font-weight: 800; font-size: 56px; line-height: .85; letter-spacing: -.06em; }
+.atribusi .kartu-judul { color: var(--color-heading); font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: -.02em; }
+.atribusi-item-copy { max-width: 70ch; margin-top: 12px; }
+.atribusi .kartu-paragraf { font-size: 15px; line-height: 1.7; }
+.atribusi .kartu-paragraf + .kartu-paragraf { margin-top: 12px; }
+.atribusi-resources { align-self: start; padding: 14px; border: 1px solid var(--garis); background: #e6e0d3; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.atribusi-resources > span { display: block; margin-bottom: 10px; font: 10px ui-monospace, monospace; color: var(--color-muted); letter-spacing: .12em; }
+.atribusi-resources::after { content: ""; display: block; height: 7px; margin-top: 12px; background: repeating-linear-gradient(90deg, var(--garis) 0 1px, transparent 1px 14px); }
+.atribusi .landing-tautan { color: var(--color-heading); text-decoration: underline; text-decoration-color: #a49a87; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.atribusi .landing-tautan:hover { color: var(--color-akselen); }
+.atribusi :focus-visible { outline: 2px solid var(--color-akselen); outline-offset: 3px; }
+.atribusi .landing-muted { color: var(--color-muted); }
+.atribusi .landing-garis { border-color: var(--garis); }
+.atribusi .landing-subjudul { color: var(--color-heading); font-weight: 800; font-size: 20px; text-transform: uppercase; }
+.atribusi .kartu-inner { padding: 28px 24px; }
+.atribusi-sumber .kartu-wrapper { border-bottom: 1px solid var(--garis); }
+.atribusi-sumber p, .atribusi-merek p { line-height: 1.7; }
+.atribusi code { overflow-wrap: anywhere; }
+.atribusi-merek { padding: 36px 24px; border-bottom: 1px solid var(--garis); }
+.atribusi-footer { padding: 40px 24px 60px; }
+.atribusi-footer > section { border: 1px solid var(--garis); background: #e6e0d3; }
+.atribusi-footer summary { color: var(--color-heading); }
+@media (min-width: 768px) {
+  .atribusi-item { grid-template-columns: 92px minmax(0, 1fr) 220px; gap: 32px; }
+  .atribusi-hero { grid-template-columns: 7fr 5fr; }
+  .atribusi-hero-image { min-height: 560px; border-top: 0; border-left: 1px solid var(--garis); }
+  .atribusi-hero-copy { padding: 70px 40px; }
+  .atribusi-item, .atribusi-section-head, .atribusi-merek { padding-left: 40px; padding-right: 40px; }
+  .atribusi-breadcrumb, .atribusi-footer { padding-left: 40px; padding-right: 40px; }
+}
+@media (min-width: 1024px) {
+  .atribusi-lembar { margin-left: 56px; }
+  .atribusi-rail { position: fixed; z-index: 2; left: 0; top: 0; bottom: 0; display: flex; width: 56px; flex-direction: column; align-items: center; justify-content: space-around; border-right: 1px solid var(--garis); background: rgba(230,224,211,.95); font: 10px ui-monospace, monospace; letter-spacing: .12em; color: var(--color-muted); }
+  .atribusi-rail span:not(:first-child) { writing-mode: vertical-rl; }
+  .atribusi-rail-logo { color: var(--color-akselen); font-size: 24px; }
+}

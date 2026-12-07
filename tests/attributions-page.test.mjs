@@ -18,19 +18,19 @@ const Link = ({ children, ...props }) => React.createElement("a", props, childre
 
 function renderPage(basePath = "") {
   const pageModule = { exports: {} };
-  let landingStylesheetLoaded = false;
+  let attributionStylesheetLoaded = false;
   factory((id) => {
     if (id === "next/link") return { default: Link };
-    if (id === "../../styles/landing.css") {
+    if (id === "../../styles/attributions.css") {
       // Node does not load CSS; still fail if the imported stylesheet is missing.
       readFileSync(new URL(id, filename));
-      landingStylesheetLoaded = true;
+      attributionStylesheetLoaded = true;
       return {};
     }
     if (id === "react/jsx-runtime") return nodeRequire(id);
     throw new Error(`Unexpected attribution dependency: ${id}`);
   }, pageModule, pageModule.exports, { env: { NEXT_PUBLIC_BASE_PATH: basePath } });
-  assert.ok(landingStylesheetLoaded, "the attribution page must import its landing stylesheet");
+  assert.ok(attributionStylesheetLoaded, "the attribution page must import its attribution stylesheet");
   return {
     renderer: TestRenderer.create(React.createElement(pageModule.exports.default)),
     metadata: pageModule.exports.metadata,
@@ -66,6 +66,7 @@ const localPaths = [
 ];
 const externalUrls = [
   "https://github.com/Delta-Polder-Indonesia/ChessClub",
+  "https://github.com/Delta-Polder-Indonesia/Ekstensi-CSS-Viewer---periksa-salin-CSS",
   "https://github.com/Delta-Polder-Indonesia/Maestro-Chess",
   "https://github.com/wdeloo/Brilliant-Chess",
   "https://github.com/SheyBoiCarti/ChessGameReviewer",
@@ -122,6 +123,9 @@ test("attributions are an article with a clear heading hierarchy and seven label
 test("the breadcrumb is the only link back to the application", () => {
   for (const basePath of ["", "/Maestro-Chess"]) {
     const { renderer } = renderPage(basePath);
+    const image = renderer.root.findByType("img");
+    assert.equal(image.props.src, `${basePath}/images/atribusi-editorial.jpg`);
+    assert.equal(image.props.alt, "");
     const links = renderer.root.findAllByType("a");
     const homeLinks = links.filter((link) => link.props.href === "/");
     assert.deepEqual(homeLinks.map(text), ["Beranda"]);
