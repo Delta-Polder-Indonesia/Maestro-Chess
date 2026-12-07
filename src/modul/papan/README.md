@@ -41,3 +41,11 @@ Geometri panah poligon dipusatkan di `src/modul/papan/panah.js`, tersedia melalu
 - Suara harus berasal dari satu pemilik event per aksi setelah hasil diketahui; consumer tetap mengendalikan kebijakan bunyi otomatis, mute dan konsekuensi soal. Bentuk event dan mekanisme deduplikasi belum difinalkan dan belum mengubah pemicu saat ini.
 
 Kontrak target ini adalah batas tanggung jawab untuk tahap berikutnya, bukan klaim dukungan runtime. Sebelum implementasi API intent/event, karakterisasi setiap adapter dan pilih representasi berdasarkan consumer aktual; jangan memindahkan aturan sesi atau menggandakan playback.
+
+## Integrasi consumer
+
+- Report Analisa memakai `PapanVisual`, controller interaksi/animasi dan transisi langkah bersama. Navigasi, variasi, evaluasi engine, anotasi dan suara Report tetap di fitur; pemrosesan engine membangun snapshot chess.js melalui transisi yang sama.
+- Teka-Teki memakai adapter `PapanTekaTeki`/`PapanInteraktif`, lalu `penilai` membandingkan langkah legal dengan solusi. Suara pemain, balasan dan langkah ilegal tetap dimiliki sesi; penyiapan posisi suara memakai transisi bersama tanpa memutar suara di core.
+- Papan Analisis memakai adapter yang sama. Editor meneruskan operasi draft terpisah dari intent langkah, dapat memuat draft invalid dan memakai geometri core untuk koordinat FEN; validasi, giliran, rokade dan en passant tetap di editor.
+
+Adapter tersebut masih diperlukan: Report dan Teka-Teki tidak identik dalam DOM, overlay, jalur input, animasi atau kebijakan suara. Tidak ada klaim bahwa seluruh perilaku sudah dipindahkan atau bahwa visual kedua adapter identik.

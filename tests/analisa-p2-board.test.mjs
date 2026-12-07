@@ -227,6 +227,24 @@ test("board squares expose one keyboard stop, navigate with orientation, and per
   act(() => reversed.renderer.unmount());
 });
 
+test("intent Report dapat diterapkan core sekali dan flip tidak mengubah snapshot", (t) => {
+  const fen = new Chess().fen();
+  const app = mount(t, { fen });
+  app.key("e2", "Enter"); app.key("e4", "Enter");
+  assert.equal(app.calls.length, 1);
+  const [snapshot, intent] = app.calls[0];
+  assert.equal(snapshot, fen);
+  const hasil = geometriBersama.buatTransisiLangkah(snapshot, intent);
+  assert.equal(hasil.hasil.san, "e4");
+  app.ubahFen(hasil.fen);
+  app.ubahWhite(false);
+  assert.equal(app.calls.length, 1, "flip tidak mengirim intent baru");
+  assert.equal(app.square("e4").findAllByProps({ "data-jenis": "p", "data-warna": "w" }).length, 1);
+  assert.equal(app.square("e2").findAllByProps({ "data-jenis": "p", "data-warna": "w" }).length, 0);
+  assert.equal(hasil.game.fen(), hasil.fen);
+  act(() => app.renderer.unmount());
+});
+
 test("assistive-technology clicks activate squares without duplicating normal pointer gestures", (t) => {
   const app = mount(t);
   const click = (id, detail) => {

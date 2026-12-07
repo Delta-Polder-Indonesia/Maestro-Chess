@@ -13,7 +13,6 @@
  * selamanya — itu sebabnya pembersihannya ada di `finally`.
  */
 import { useCallback, useEffect, useRef } from "react";
-import { Chess } from "chess.js";
 import { buatTransisiLangkah } from "../../../../modul/papan/index.js";
 import { formatSquare, getCastle, invertColor, parseMove } from "../../mesin/engine.js";
 import { STATUS_EVALUASI } from "../../../../modul/analisis/evaluasi.js";
@@ -137,8 +136,7 @@ export function useAnalisisPapan({
       if (signal.aborted) {
         dibatalkan = true;
       } else if (mesin) {
-        const chess2 = new Chess(previousFen);
-        const move4 = chess2.move(movement);
+        const { game: chess2, hasil: move4 } = buatTransisiLangkah(previousFen, movement);
         const batas = batasMode(mode, depth, movetime, nodes);
         move3 = await parseMove(
           mesin,

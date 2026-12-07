@@ -1,4 +1,5 @@
 import { Chess, validateFen } from "chess.js";
+import { gridKePetak } from "../../../modul/papan/index.js";
 
 export const FEN_KOSONG = "8/8/8/8/8/8/8/8 w - - 0 1";
 const FILES = "abcdefgh";
@@ -16,7 +17,7 @@ export function bacaDraft(fen) {
     let x = 0;
     for (const c of baris[y]) {
       if (/[1-8]/.test(c)) x += Number(c);
-      else if (/[prnbqkPRNBQK]/.test(c) && x < 8) petak[`${FILES[x++]}${8-y}`] = c;
+      else if (/[prnbqkPRNBQK]/.test(c) && x < 8) petak[gridKePetak(x++, y, "w")] = c;
       else return null;
     }
     if (x !== 8) return null;

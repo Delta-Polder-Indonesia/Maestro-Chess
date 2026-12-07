@@ -3233,3 +3233,20 @@ test("langkah skak yang salah terhadap solusi dikirim sebagai kesalahan, bukan s
   assert.deepEqual(events, [[fen, langkah, false]]);
   sesi.unmount();
 });
+
+
+test("suara sesi memakai transisi core tanpa menggandakan hasil legal, salah, atau ilegal", () => {
+  const suara = [];
+  const modul = kompilasi("../src/halaman/TekaTeki/logika/suaraOtomatis.js", {
+    "../../../lib/suara.js": { mainkanSuara: (nama) => suara.push(nama), suaraLangkah: (langkah, game, opsi) => `${langkah.san}:${game.turn()}:${opsi.lawan}`, SUARA: { ilegal: "illegal" } },
+  });
+  const fen = new Chess().fen();
+  modul.bunyikanLangkahPemain(fen, { from: "e2", to: "e4" }, true);
+  assert.deepEqual(suara, ["e4:b:false"]);
+  modul.bunyikanLangkahPemain(fen, { from: "d2", to: "d4" }, false);
+  assert.deepEqual(suara, ["e4:b:false", "illegal"]);
+  modul.bunyikanLangkahOtomatis(fen, { from: "e2", to: "e5" });
+  assert.equal(suara.length, 2, "transisi ilegal tidak memutar bunyi langkah");
+  modul.bunyikanLangkahOtomatis(fen, { from: "d2", to: "d4" });
+  assert.deepEqual(suara, ["e4:b:false", "illegal", "d4:b:true"]);
+});
