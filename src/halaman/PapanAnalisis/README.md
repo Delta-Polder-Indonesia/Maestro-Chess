@@ -69,14 +69,26 @@ mengikuti giliran dan nomor pada FEN akar. Posisi editor hanya sementara.
 
 ## Tab Report
 
-Kartu akurasi dan ACPL diperbarui dari evaluasi live tanpa menekan **Buat
-report**. Hanya langkah dengan hasil evaluasi pada posisi sebelum dan sesudah
-ikut dihitung; jumlah langkah menunjukkan cakupan yang benar-benar tersedia.
-Hasil report melengkapi posisi yang belum dianalisis live, sementara skor live
-terbaru diprioritaskan seperti pada grafik. Mematikan engine menghentikan
-perhitungan kartu dan menampilkan tanda — untuk seluruh angkanya; skor yang
-sudah tersimpan dapat digunakan lagi ketika engine menyala.
-Berbeda dari En Croissant, nilai awal dan posisi yang terlewat tidak ditebak.
+Kartu akurasi dan ACPL diperbarui tanpa menekan **Buat report**. Skor posisi
+awal memakai hasil engine bila tersedia, atau +15 cp dari sudut Putih bila
+belum tersedia (termasuk FEN awal dengan Hitam melangkah). Seperti En Croissant,
+setiap posisi sesudah langkah yang memiliki skor dibandingkan dengan skor
+terakhir yang tersedia; posisi tanpa skor tidak dihitung. Jika ada celah,
+selisihnya dapat mencakup beberapa ply, tetapi diatribusikan ke langkah dengan
+skor berikutnya: itu perkiraan, bukan penilaian langkah terisolasi. Jumlah
+langkah yang dinilai menunjukkan cakupan, bukan jumlah pasangan tanpa celah.
+
+Untuk kartu, hanya skor final pencarian live yang disimpan, satu kali per FEN
+dan konfigurasi engine; info sementara dan batas upper/lowerbound tidak dipakai.
+Skor stabil dipertahankan saat navigasi ulang, sedangkan grafik tetap mengikuti
+info live. Perubahan konfigurasi engine atau posisi akar menghapus cache skor.
+Hasil report yang selesai melengkapi posisi tanpa skor stabil, dan dapat mengubah
+statistik; skor stabil live tetap berprioritas. Mematikan engine menampilkan —,
+dan menghidupkannya kembali memakai skor yang masih tersimpan. Mate 0 berarti
+pihak yang bergilir sudah skakmat (±1000 cp), tidak disamakan dengan 0 cp;
+ini berbeda dari normalisasi mate 0 pada versi referensi En Croissant yang
+memakai `Math.sign(0)`. Akurasi adalah rata-rata harmonik dan ACPL rata-rata
+aritmetik: keduanya dapat membaik ketika langkah bagus ditambahkan.
 
 Grafik CP/WDL diperbarui dari analisa live ketika engine menyala. Setiap titik
 menggunakan hasil engine untuk posisi yang pernah dianalisis; posisi tanpa hasil
@@ -137,3 +149,24 @@ baru memuat jalur utama dan posisi awal PGN, bukan variasi, komentar, header,
 atau anotasi; tab tersebut dan indeks tidak dipulihkan setelah reload. Sumber
 Lichess dan opsi filter belum diimplementasikan. Asal dan lisensi dataset
 Grandmaster yang tersedia di repositori belum diverifikasi.
+
+## Rambu peraturan dan klaim draw
+
+Rambu menggunakan posisi dan jalur hingga indeks aktif, dibangun kembali dengan
+chess.js. Skakmat menyebut pemenang dan pihak kalah; skak ditampilkan terpisah.
+Stalemate, materi tidak cukup, pengulangan lima kali dan 75 langkah tanpa gerak
+pion/tangkapan ditandai draw otomatis (skakmat didahulukan). Pengulangan tiga
+kali dan 50 langkah pada posisi saat ini adalah hak klaim, bukan draw otomatis,
+meskipun `chess.js.isDraw()` mencakup keduanya. Lima kali dihitung dari posisi
+FEN yang dinormalisasi chess.js, termasuk giliran, hak rokade dan en passant
+legal; jam setengah langkah diambil dari FEN. Impor FEN/editor tidak memiliki
+riwayat sebelum akar, sehingga tidak dapat membuktikan pengulangan sebelumnya.
+
+Tombol **Klaim draw** mencatat klaim lokal pada posisi aktif dan membuang
+kelanjutan setelahnya; ekspor PGN pada posisi tersebut memakai hasil 1/2-1/2.
+Navigasi tetap tersedia dan langkah baru dari posisi yang diklaim menghapus
+klaim untuk mengeksplorasi cabang. Aksi ini bukan tawaran kepada lawan atau
+permainan jaringan, dan tidak memutar suara. Klaim berdasarkan langkah yang
+baru akan diumumkan (sebelum langkah dimainkan) belum didukung. Deteksi materi
+mengikuti `isInsufficientMaterial()` chess.js, bukan pembuktian umum seluruh
+posisi mati menurut aturan FIDE.

@@ -11,6 +11,7 @@ import { PanelLayar } from "../../components/ui/index.js";
 import useUkuranPapan from "../../components/chess/useUkuranPapan.js";
 import PapanTekaTeki from "../TekaTeki/papan/papanTekaTeki.jsx";
 import { posisiAwal, riwayatDariPgn, tambahLangkah, ubahLangkah } from "./posisi.js";
+import { statusPeraturan, klaimDraw } from "./logika/peraturan.js";
 import { bacaDraft, fenDraft, fenValid, ubahPetak, FEN_KOSONG } from "./logika/editorPosisi.js";
 import { panahPv, useAnalisaPapan } from "./logika/analisaPapan.js";
 import { gabungEvaluasi, ringkasAkurasiPapan, susunGrafik, useLaporanPapan } from "./logika/laporan.js";
@@ -42,6 +43,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   const refPapan = useRef(null);
   const ukuran = useUkuranPapan(refPapan, aktif, 0);
   const posisi = riwayat[indeks];
+  const peraturan = useMemo(() => statusPeraturan(riwayat, indeks), [riwayat, indeks]);
   const giliran = posisi.fen.split(" ")[1] === "b" ? "b" : "w";
   const label = (key) => t(`analisa.papanAnalisis.${key}`);
   // Analisa live dimiliki papan: bilah evaluasi dan panah memakai hasil yang
@@ -49,21 +51,31 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   const laporan = useLaporanPapan({ riwayat, mesin, aktif: aktif && !editor, kedalaman, kunciPengaturan });
   const analisa = useAnalisaPapan({ fen: posisi.fen, aktif: aktif && engineSiap && !editor, multiPv, kedalaman, kunciPengaturan });
   const [evaluasiLive, setEvaluasiLive] = useState({});
+  const [evaluasiStabil, setEvaluasiStabil] = useState({});
   const [pilihanNag, setPilihanNag] = useState({});
-  useEffect(() => { setEvaluasiLive({}); }, [kunciPengaturan]);
+  useEffect(() => { setEvaluasiLive({}); setEvaluasiStabil({}); }, [kunciPengaturan]);
   useEffect(() => {
     if (!engineSiap || !analisa.statistik || analisa.fenStatistik !== posisi.fen || analisa.kunciPengaturan !== kunciPengaturan) return;
     setEvaluasiLive((sebelum) => ({ ...sebelum, [posisi.fen]: analisa.statistik }));
   }, [engineSiap, analisa.statistik, analisa.fenStatistik, analisa.kunciPengaturan, kunciPengaturan, posisi.fen]);
   useEffect(() => {
+    const skor = analisa.statistik;
+    if (!engineSiap || analisa.menghitung || !skor || skor.adaBatas || analisa.fenStatistik !== posisi.fen || analisa.kunciPengaturan !== kunciPengaturan) return;
+    if (!Number.isFinite(skor.cp) && !Number.isFinite(skor.mate)) return;
+    setEvaluasiStabil((sebelum) => sebelum[posisi.fen] ? sebelum : { ...sebelum, [posisi.fen]: skor });
+  }, [engineSiap, analisa.menghitung, analisa.statistik, analisa.fenStatistik, analisa.kunciPengaturan, kunciPengaturan, posisi.fen]);
+  useEffect(() => {
     if (!engineSiap || !aktif || editor) return;
     const game = new Chess(posisi.fen);
     const terminal = game.isCheckmate() ? { mate: 0, wdl: [0, 0, 1000] }
       : game.isDraw() ? { cp: 0, wdl: [0, 1000, 0] } : null;
-    if (terminal) setEvaluasiLive((sebelum) => ({ ...sebelum, [posisi.fen]: terminal }));
+    if (terminal) {
+      setEvaluasiLive((sebelum) => ({ ...sebelum, [posisi.fen]: terminal }));
+      setEvaluasiStabil((sebelum) => sebelum[posisi.fen] ? sebelum : { ...sebelum, [posisi.fen]: terminal });
+    }
   }, [aktif, engineSiap, posisi.fen, kunciPengaturan, editor]);
   const grafikLive = useMemo(() => susunGrafik(riwayat, riwayat.map((entri) => evaluasiLive[entri.fen])), [riwayat, evaluasiLive]);
-  const evaluasiAkurasi = useMemo(() => gabungEvaluasi(riwayat, evaluasiLive, laporan.keadaan.data?.evaluasi), [riwayat, evaluasiLive, laporan.keadaan.data]);
+  const evaluasiAkurasi = useMemo(() => gabungEvaluasi(riwayat, evaluasiStabil, laporan.keadaan.data?.evaluasi), [riwayat, evaluasiStabil, laporan.keadaan.data]);
   const akurasiLive = useMemo(() => engineSiap ? ringkasAkurasiPapan(riwayat, evaluasiAkurasi) : null, [engineSiap, riwayat, evaluasiAkurasi]);
   const riwayatTampil = useMemo(() => riwayat.map((entri, i) => ({
     ...entri, nag: pilihanNag[`${i}|${entri.fen}`] ?? (entri.nag || laporan.keadaan.data?.langkah?.[i - 1]?.nag || ""),
@@ -90,6 +102,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
       setRiwayat([{ fen, san: null, from: null, to: null, nag: "", komentar: "" }]);
       setIndeks(0);
       setEvaluasiLive({});
+      setEvaluasiStabil({});
       setPilihanNag({});
     }
     setEditor(null);
@@ -161,6 +174,8 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
         const petak = document.elementFromPoint(x, y)?.closest?.("[data-petak]");
         if (petak && refPapan.current?.contains(petak)) aturDraft(ubahPetak(editor.draft, null, petak.dataset.petak, bidak));
       }}
+      peraturan={peraturan}
+      onKlaimDraw={() => setRiwayat((kini) => klaimDraw(kini, indeks))}
       riwayat={riwayatTampil}
       grafikLive={grafikLive}
       akurasiLive={akurasiLive}

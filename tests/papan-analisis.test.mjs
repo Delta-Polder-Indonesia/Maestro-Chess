@@ -475,7 +475,7 @@ test("grafik CP memakai eval mentah dan mate mencapai tepi", () => {
   assert.equal(grafik[1].evalTeks, "+M3");
 });
 
-test("akurasi live hanya menilai pasangan posisi berurutan yang tersedia dan memakai perspektif pemain", () => {
+test("akurasi live memakai skor terakhir yang tersedia dan perspektif pemain", () => {
   const { ringkasAkurasiPapan, gabungEvaluasi, susunLaporan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
   let riwayat = tambahLangkah(posisiAwal(), 0, { from: "e2", to: "e4" }).riwayat;
   riwayat = tambahLangkah(riwayat, 1, { from: "e7", to: "e5" }).riwayat;
@@ -489,8 +489,9 @@ test("akurasi live hanya menilai pasangan posisi berurutan yang tersedia dan mem
   assert.equal(hasil.langkah[2].kerugian, 20);
   const celah = ringkasAkurasiPapan(riwayat, [evaluasi[0], null, evaluasi[2], evaluasi[3]]);
   assert.equal(celah.putih.jumlah, 1);
-  assert.equal(celah.hitam.jumlah, 0);
-  assert.equal(celah.hitam.akurasi, null);
+  assert.equal(celah.hitam.jumlah, 1);
+  assert.equal(celah.langkah[0].akurasi, null);
+  assert.equal(celah.langkah[1].kerugian, 50);
   const report = susunLaporan(riwayat, evaluasi);
   assert.deepEqual(report.putih, hasil.putih);
   assert.deepEqual(report.hitam, hasil.hitam);
@@ -661,4 +662,103 @@ test("panah bertumpuk membuka daftar engine bertema dropdown dan pilihan tetap m
   assert.deepEqual(pilihan, ["stockfish-16"]);
   assert.equal(trigger.props["aria-expanded"], false);
   act(() => view.unmount());
+});
+
+test("fallback +15 cp Putih, celah ganjil/genap, dan FEN dengan giliran Hitam", () => {
+  const { ringkasAkurasiPapan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  let r = posisiAwal();
+  for (const [from, to] of [["e2", "e4"], ["e7", "e5"], ["g1", "f3"], ["b8", "c6"]]) r = tambahLangkah(r, r.length - 1, { from, to }).riwayat;
+  const primo = ringkasAkurasiPapan(r, [null, { cp: -5 }, null, null, null]);
+  assert.equal(primo.langkah[0].sebelum, 15);
+  assert.equal(primo.langkah[0].sesudah, 5);
+  assert.equal(primo.putih.acpl, 10);
+  assert.equal(primo.hitam.akurasi, null);
+  const gap = ringkasAkurasiPapan(r, [{ cp: 20 }, null, { cp: 50 }, null, { cp: -10 }]);
+  assert.equal(gap.langkah[1].sebelum, -20);
+  assert.equal(gap.langkah[1].sesudah, -50);
+  assert.equal(gap.langkah[1].kerugian, 30);
+  assert.equal(gap.langkah[3].sebelum, -50);
+  assert.equal(gap.langkah[3].sesudah, 10);
+  assert.equal(gap.langkah[3].kerugian, 0);
+  assert.equal(gap.hitam.jumlah, 2);
+  const pari = ringkasAkurasiPapan(r, [{ cp: 20 }, null, null, { cp: -5 }, null]);
+  assert.equal(pari.langkah[2].sebelum, 20);
+  assert.equal(pari.langkah[2].sesudah, 5);
+  assert.equal(pari.putih.acpl, 15);
+  const rootHitam = new Chess(); rootHitam.move("e4");
+  let rh = [{ fen: rootHitam.fen(), san: null }];
+  rh = tambahLangkah(rh, 0, { from: "e7", to: "e5" }).riwayat;
+  const hitam = ringkasAkurasiPapan(rh, [null, { cp: 25 }]);
+  assert.equal(hitam.langkah[0].sebelum, -15);
+  assert.equal(hitam.langkah[0].sesudah, -25);
+  assert.equal(hitam.hitam.acpl, 10);
+});
+
+test("mate 0 berarti pemain bergilir kalah, untuk skakmat oleh kedua warna", () => {
+  const { ringkasAkurasiPapan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  let putih = [{ fen: "7k/5Q2/6K1/8/8/8/8/8 w - - 0 1", san: null }];
+  putih = tambahLangkah(putih, 0, { from: "f7", to: "g7" }).riwayat;
+  assert.equal(new Chess(putih[1].fen).isCheckmate(), true);
+  const p = ringkasAkurasiPapan(putih, [{ mate: 1 }, { mate: 0 }]);
+  assert.equal(p.langkah[0].sesudah, 1000);
+  assert.equal(p.putih.acpl, 0);
+  let hitam = posisiAwal();
+  for (const [from, to] of [["f2", "f3"], ["e7", "e5"], ["g2", "g4"], ["d8", "h4"]]) hitam = tambahLangkah(hitam, hitam.length - 1, { from, to }).riwayat;
+  assert.equal(new Chess(hitam[4].fen).isCheckmate(), true);
+  const h = ringkasAkurasiPapan(hitam, [null, null, null, { mate: 1 }, { mate: 0 }]);
+  assert.equal(h.langkah[3].sesudah, 1000);
+  assert.equal(h.hitam.acpl, 0);
+});
+
+test("kartu mengabaikan info sementara dan mempertahankan skor final saat navigasi", async (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  const permintaan = [];
+  const engine = { setop() {}, cari: ({ fen, padaInfo }) => new Promise((resolve) => permintaan.push({ fen, padaInfo, resolve })) };
+  const mesin = { status: "siap", idEngine: "stockfish-18-lite", opsi: { mode: "kedalaman", multiPv: 1 }, ambilMesin: () => ({ engine }) };
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true }))); });
+  const tunggu = async () => act(async () => { await new Promise((r) => setTimeout(r, 220)); });
+  await tunggu();
+  const score = (cp) => ({ cp, kedalaman: 8, pv: ["e2e4"] });
+  act(() => permintaan[0].padaInfo(score(250)));
+  await act(async () => permintaan[0].resolve({ info: score(30) }));
+  act(() => view.root.findByType(Board).props.onLangkah({ from: "e2", to: "e4" }));
+  await tunggu();
+  act(() => view.root.findAllByType("button").find((n) => n.children.includes("analisa.papanAnalisis.report")).props.onClick());
+  const kartu = () => view.root.findByProps({ "data-uji": "kartu-akurasi" }).findAllByType("span").map((n) => n.children.join(""));
+  const sebelum = kartu();
+  act(() => permintaan[1].padaInfo(score(-500)));
+  assert.deepEqual(kartu(), sebelum);
+  await act(async () => permintaan[1].resolve({ info: score(-10) }));
+  const final = kartu();
+  assert.notDeepEqual(final, sebelum);
+  assert.ok(final.some((x) => x.startsWith("20.0 ACPL")));
+  act(() => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.awal" }).props.onClick());
+  await tunggu();
+  act(() => permintaan[2].padaInfo(score(900)));
+  assert.deepEqual(kartu(), final);
+  await act(async () => permintaan[2].resolve({ info: score(900) }));
+  assert.deepEqual(kartu(), final);
+  act(() => view.unmount());
+});
+
+test("urutan skor Stockfish 18 Lite depth 12 dirangkum per warna tanpa memaksa monoton", () => {
+  // Rekaman satu uji Chromium: 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6;
+  // skor UCI dari sudut pihak bergilir, MultiPV 1. Hasil engine dapat bervariasi.
+  const { ringkasAkurasiPapan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  let r = posisiAwal();
+  for (const [from, to] of [["e2", "e4"], ["e7", "e5"], ["g1", "f3"], ["b8", "c6"], ["f1", "c4"], ["g8", "f6"]]) r = tambahLangkah(r, r.length - 1, { from, to }).riwayat;
+  const nilai = [37, -41, 35, -37, 46, -15, 12].map((cp) => ({ cp }));
+  const hasil = ringkasAkurasiPapan(r, nilai);
+  assert.deepEqual(hasil.langkah.map((l) => l.kerugian), [0, 0, 0, 9, 31, 0]);
+  assert.ok(Math.abs(hasil.putih.akurasi - 96.03726086654744) < 1e-9);
+  assert.ok(Math.abs(hasil.hitam.akurasi - 99.10623494071311) < 1e-9);
+  assert.ok(Math.abs(hasil.putih.acpl - 10.333333333333334) < 1e-9);
+  assert.equal(hasil.hitam.acpl, 3);
+  const sebelum = ringkasAkurasiPapan(r.slice(0, 5), nilai.slice(0, 5));
+  assert.ok(hasil.hitam.akurasi > sebelum.hitam.akurasi);
+  assert.ok(hasil.hitam.acpl < sebelum.hitam.acpl);
 });

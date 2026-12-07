@@ -193,3 +193,14 @@ https://github.com/lichess-org/lila/blob/master/public/lifat/nnue/nn-61e7af4bb97
 Chess.com and Lichess names and logos are trademarks of their respective
 owners. Their inclusion identifies supported public services and does not
 imply endorsement.
+
+Maia 3 preparation
+------------------
+The Maia worker and integration modules are adapted from ChessClub, MIT,
+reference revision 7871f2415ab60c78765f358bc6d44df003456883. The simplified
+ONNX model is copied from the same revision. ONNX Runtime Web 1.18.0 is MIT,
+Copyright (c) Microsoft Corporation. License notices and model provenance
+limitations are documented in public/engine/maia3/README.md. The exact
+license and distribution rights for the specific ONNX weights remain to be
+verified; the upstream maia-chess and maia3 repositories have different
+code licenses, which must not be assumed to establish the model license.

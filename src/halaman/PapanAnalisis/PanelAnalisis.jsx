@@ -159,6 +159,7 @@ export default function PanelAnalisis({
   indeks,
   navigasi,
   balik,
+  peraturan, onKlaimDraw,
   onKelolaEngine,
   analisa = { baris: [], kedalaman: 0, menghitung: false, galat: "" },
   multiPv = 3,
@@ -318,6 +319,26 @@ export default function PanelAnalisis({
       className="flex w-full min-w-0 flex-col gap-2.5 lg:min-h-0 lg:w-[560px] lg:flex-none xl:w-[600px]"
       aria-label={label("panel")}
     >
+      {!editor && peraturan && (
+        <div className="rounded border border-border bg-backgroundBox px-3 py-2 text-xs text-foreground" data-uji="peraturan-papan" role="status">
+          {peraturan.skakmat ? <p>{label(peraturan.giliran === "w" ? "matPutihKalah" : "matHitamKalah")}</p> : (
+            <>
+              {peraturan.skak && <p>{label(peraturan.giliran === "w" ? "skakPutih" : "skakHitam")}</p>}
+              {peraturan.stalemate && <p>{label("drawStalemate")}</p>}
+              {peraturan.materi && <p>{label("drawMateri")}</p>}
+              {peraturan.limaKali && <p>{label("drawLimaKali")}</p>}
+              {peraturan.tujuhPuluhLima && <p>{label("drawTujuhPuluhLima")}</p>}
+              {peraturan.lain && <p>{label("drawLain")}</p>}
+              {peraturan.diklaim && <p>{label("drawDiklaim")}</p>}
+              {peraturan.bisaKlaim && <p>{label(peraturan.giliran === "w" ? "hakKlaimPutih" : "hakKlaimHitam")}</p>}
+              {!peraturan.otomatis && !peraturan.diklaim && peraturan.tigaKali && <p>{label("klaimTigaKali")}</p>}
+              {!peraturan.otomatis && !peraturan.diklaim && peraturan.limaPuluh && <p>{label("klaimLimaPuluh")}</p>}
+              {peraturan.bisaKlaim && <button type="button" className={`${tombol} mt-1`} onClick={onKlaimDraw}>{label("mintaDraw")}</button>}
+              {!peraturan.skak && !peraturan.otomatis && !peraturan.diklaim && !peraturan.bisaKlaim && <p>{label("permainanBerlanjut")}</p>}
+            </>
+          )}
+        </div>
+      )}
       <section className={`flex min-h-[300px] flex-col lg:min-h-0 lg:flex-1 ${kartu}`}>
         <div
           role="tablist"
@@ -659,7 +680,7 @@ export default function PanelAnalisis({
                               {Number.isFinite(sisi?.akurasi) ? `${sisi.akurasi.toFixed(1)}%` : "—"}
                             </span>
                             <span className="text-[11px] text-foregroundGrey">
-                              {Number.isFinite(sisi?.acpl) ? sisi.acpl.toFixed(0) : "—"} ACPL
+                              {Number.isFinite(sisi?.acpl) ? sisi.acpl.toFixed(1) : "—"} ACPL
                               {` · ${Number.isFinite(sisi?.jumlah) ? sisi.jumlah : "—"} ${label("langkahDinilai")}`}
                             </span>
                           </div>

@@ -28,7 +28,7 @@ export function tambahLangkah(riwayat, indeks, langkah) {
     const { game, hasil } = buatTransisiLangkah(saatIni.fen, langkah);
     if (!hasil) return null;
     return {
-      riwayat: [...riwayat.slice(0, indeks + 1), { fen: game.fen(), san: hasil.san, from: hasil.from, to: hasil.to, promotion: hasil.promotion, nag: "", komentar: "" }],
+      riwayat: [...riwayat.slice(0, indeks), saatIni.klaimDraw ? { ...saatIni, klaimDraw: false } : saatIni, { fen: game.fen(), san: hasil.san, from: hasil.from, to: hasil.to, promotion: hasil.promotion, nag: "", komentar: "" }],
       hasil,
       game,
     };
@@ -131,6 +131,7 @@ export function pgnPadaPosisi(riwayat, indeks) {
   try {
     const game = new Chess(riwayat[0].fen);
     for (const langkah of riwayat.slice(1, indeks + 1)) game.move({ from: langkah.from, to: langkah.to, promotion: langkah.promotion });
+    if (riwayat[indeks]?.klaimDraw) game.setHeader("Result", "1/2-1/2");
     const adaAnotasi = riwayat.slice(1, indeks + 1).some((gerak) => gerak?.nag || gerak?.komentar);
     // Tanpa anotasi, keluaran chess.js dipakai apa adanya (header + hasil).
     if (!adaAnotasi) return game.pgn();

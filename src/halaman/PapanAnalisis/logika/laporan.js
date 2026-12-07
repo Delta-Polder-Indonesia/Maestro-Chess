@@ -20,6 +20,7 @@ import { Chess } from "chess.js";
 import { EngineCatur, cariEngine } from "../../../modul/analisis/mesin.js";
 import { isSacrifice } from "../../../modul/analisis/penilaian.js";
 import {
+  CP_AWAL,
   akurasiLangkah,
   anotasiLangkah,
   cpBaku,
@@ -84,21 +85,28 @@ export function susunGrafik(riwayat, evaluasi = []) {
 }
 
 /**
- * Statistik hanya menilai langkah dengan eval sebelum dan sesudah yang benar-benar
- * ada. Posisi yang terlewat tidak boleh dibandingkan dengan langkah lain.
+ * Seperti getGameStats En Croissant, mulai dari skor akar atau +15 cp Putih,
+ * lalu bandingkan setiap skor yang tersedia dengan skor terakhir yang tersedia.
+ * Bila ada celah, hasilnya perkiraan lintas beberapa ply, bukan penilaian murni
+ * langkah terakhir. Normalisasi ke Putih dulu agar paritas celah tidak keliru.
  */
 export function ringkasAkurasiPapan(riwayat, evaluasi = []) {
   const daftar = Array.isArray(riwayat) ? riwayat : [];
   const akumulasi = { w: { akurasi: [], kerugian: [] }, b: { akurasi: [], kerugian: [] } };
+  const root = cpBaku(evalMentah(evaluasi[0]), giliranDariFen(daftar[0]?.fen) === "b");
+  let skorPutihSebelum = root ?? CP_AWAL;
   const langkah = daftar.slice(1).map((entri, offset) => {
     const i = offset + 1;
-    const sebelum = cpBaku(evalMentah(evaluasi[i - 1]));
-    const sesudah = cpBaku(evalMentah(evaluasi[i]), true);
+    const pemain = giliranDariFen(daftar[i - 1]?.fen);
+    const tanda = pemain === "b" ? -1 : 1;
+    const skorPutih = cpBaku(evalMentah(evaluasi[i]), giliranDariFen(entri?.fen) === "b");
+    const sebelum = skorPutihSebelum * tanda;
+    const sesudah = skorPutih === null ? null : skorPutih * tanda;
     const akurasi = akurasiLangkah(sebelum, sesudah);
     const kerugian = kerugianLangkah(sebelum, sesudah);
-    const pemain = giliranDariFen(daftar[i - 1]?.fen);
     if (Number.isFinite(akurasi)) akumulasi[pemain].akurasi.push(akurasi);
     if (Number.isFinite(kerugian)) akumulasi[pemain].kerugian.push(kerugian);
+    if (skorPutih !== null) skorPutihSebelum = skorPutih;
     return { indeks: i, san: entri?.san ?? null, pemain, akurasi, kerugian, sebelum, sesudah };
   });
   const ringkas = (wadah) => ({ akurasi: rataHarmonik(wadah.akurasi), acpl: rataRataAngka(wadah.kerugian), jumlah: wadah.akurasi.length });
@@ -121,6 +129,10 @@ export function susunLaporan(riwayat, evaluasi = []) {
   const ringkasan = ringkasAkurasiPapan(daftar, evaluasi);
   const langkah = ringkasan.langkah.map(({ sebelum, sesudah, ...hasil }) => {
     const i = hasil.indeks;
+    // Anotasi tetap membutuhkan pasangan posisi bersebelahan, bukan skor
+    // fallback atau skor yang melompati celah dalam statistik agregat.
+    sebelum = cpBaku(evalMentah(evaluasi[i - 1]));
+    sesudah = cpBaku(evalMentah(evaluasi[i]), true);
     const kandidat = (evaluasi[i - 1]?.kandidat ?? []).map((pv) => ({ ...pv, uci: pv.pv?.[0] ?? "" }));
     let sacrifice = false;
     try {
