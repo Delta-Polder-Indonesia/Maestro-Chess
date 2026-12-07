@@ -7,6 +7,8 @@
  * geometri dapat diuji unit tanpa DOM/React.
  */
 
+import { gridKePetak, petakKeGrid } from "../../../modul/papan/index.js";
+
 export const FILE = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
 /** Kontras koordinat: warna lawan dipakai bila lolos AA (4.5:1), selain itu hitam/putih penuh. */
@@ -52,16 +54,14 @@ export function warnaDariPeristiwa(e) {
 
 /** 64 petak dalam urutan tampilan grid 8x8: orientasi `"w"` = putih di bawah. */
 export function daftarPetak(orientasi) {
-  const petak = [];
-  const baris = orientasi === "w" ? ["8", "7", "6", "5", "4", "3", "2", "1"] : ["1", "2", "3", "4", "5", "6", "7", "8"];
-  for (const b of baris) {
-    const lajur = orientasi === "w" ? FILE : [...FILE].reverse();
-    for (const l of lajur) petak.push(l + b);
-  }
-  return petak;
+  const sisi = orientasi === "w" ? "w" : "b";
+  return Array.from({ length: 64 }, (_, i) => gridKePetak(i % 8, Math.floor(i / 8), sisi));
 }
 
 export function pusatPetak(petak, orientasi) {
+  const grid = petakKeGrid(petak, orientasi === "w" ? "w" : "b");
+  if (grid) return { x: (grid.kolom + 0.5) * 12.5, y: (grid.baris + 0.5) * 12.5 };
+  // Pertahankan perilaku lama untuk input non-petak pada adapter lama.
   const kolom = FILE.indexOf(petak[0]);
   const baris = Number(petak[1]);
   const kolomLayar = orientasi === "w" ? kolom : 7 - kolom;

@@ -1,0 +1,32 @@
+/** Geometri papan murni. Kolom dan baris layar dimulai dari kiri atas (0..7). */
+const LAJUR = "abcdefgh";
+
+function orientasiValid(orientasi) {
+  return orientasi === "w" || orientasi === "b";
+}
+
+/** Petak aljabar ke koordinat layar, atau null bila input tidak valid. */
+export function petakKeGrid(petak, orientasi) {
+  if (typeof petak !== "string" || !/^[a-h][1-8]$/.test(petak) || !orientasiValid(orientasi)) return null;
+  const file = LAJUR.indexOf(petak[0]);
+  const rank = Number(petak[1]);
+  return orientasi === "w" ? { kolom: file, baris: 8 - rank } : { kolom: 7 - file, baris: rank - 1 };
+}
+
+/** Koordinat layar ke petak aljabar, atau null di luar grid. */
+export function gridKePetak(kolom, baris, orientasi) {
+  if (!orientasiValid(orientasi) || !Number.isInteger(kolom) || !Number.isInteger(baris) || kolom < 0 || kolom > 7 || baris < 0 || baris > 7) return null;
+  return orientasi === "w" ? LAJUR[kolom] + (8 - baris) : LAJUR[7 - kolom] + (baris + 1);
+}
+
+/**
+ * Client coordinates ke petak berdasarkan DOMRect aktual. Sisi kiri/atas inklusif,
+ * kanan/bawah eksklusif; tidak menjepit pointer di luar papan ke petak terdekat.
+ */
+export function titikKePetak(x, y, rect, orientasi) {
+  if (!orientasiValid(orientasi) || !rect || ![x, y, rect.left, rect.top, rect.width, rect.height].every(Number.isFinite) || rect.width <= 0 || rect.height <= 0) return null;
+  const dx = x - rect.left;
+  const dy = y - rect.top;
+  if (dx < 0 || dy < 0 || dx >= rect.width || dy >= rect.height) return null;
+  return gridKePetak(Math.floor(dx / rect.width * 8), Math.floor(dy / rect.height * 8), orientasi);
+}
