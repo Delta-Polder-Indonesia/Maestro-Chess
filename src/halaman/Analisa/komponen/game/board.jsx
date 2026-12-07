@@ -644,19 +644,14 @@ function Board(props) {
         const iconTranslateX = (white ? columnNumber === 7 : columnNumber === 0) ? -5 : 35;
         const iconTranslateY = (white ? rowNumber === 0 : rowNumber === 7) ? 5 : -35;
         const iconSize = squareSize / 2.4;
-        let highlighted, highlightedIcon;
-        // Sorot langkah terakhir bisa dimatikan (adopsi En Croissant). Sorotan
-        // pilihan seret/promosi di bawah tetap berjalan independen.
-        if (moveHighlight) move.forEach((square3, i) => {
-          const highlightedSquare = adaptSquare(square3);
-          if (highlightedSquare.col === columnNumber && highlightedSquare.row === rowNumber) {
-            highlighted = PapanVisual.sorot("div", { style: { backgroundColor: highlightColor }, className: `absolute z-[10] top-0 left-0 w-full h-full opacity-50 ${rounded}` });
-            if (i === 1) highlightedIcon = highlightRating && i === 1 ? <RatingSVG className="absolute top-0 right-0 z-[80] pointer-events-none" style={{ transform: `translateX(${iconTranslateX}%) translateY(${iconTranslateY}%)` }} size={iconSize} rating={highlightRating} /> : "";
-          }
+        const sorot = PapanVisual.sorotReport({
+          langkah: move, tampil: moveHighlight, adaptasi: adaptSquare, kolom: columnNumber, baris: rowNumber,
+          dipilih: squareId === drag.id,
+          promosi: coronation.choosing && adaptedCoronationSquare?.col === columnNumber && adaptedCoronationSquare?.row === rowNumber,
+          warnaLangkah: highlightColor, warnaPilihan: boardThemes[boardTheme].highlight, rounded,
         });
-        if (squareId === drag.id && !highlighted || coronation.choosing && adaptedCoronationSquare?.col === columnNumber && adaptedCoronationSquare?.row === rowNumber) {
-          highlighted = PapanVisual.sorot("div", { style: { backgroundColor: boardThemes[boardTheme].highlight }, className: `absolute top-0 left-0 w-full h-full opacity-50 ${rounded}` });
-        }
+        const highlighted = sorot.elemen;
+        const highlightedIcon = sorot.tujuan ? (highlightRating ? <RatingSVG className="absolute top-0 right-0 z-[80] pointer-events-none" style={{ transform: `translateX(${iconTranslateX}%) translateY(${iconTranslateY}%)` }} size={iconSize} rating={highlightRating} /> : "") : undefined;
         let resultIcon;
         if (gameEnded) {
           if (square2?.type === KING) {
@@ -739,19 +734,10 @@ function Board(props) {
     return squares;
   })()}
     sesudah={<>
-            {(() => {
-    if (!showArrows) return;
-    if (highlightRating === "book" && arrowAfterMove || highlightRating === void 0) return;
-    const move2 = arrowAfterMove ? previousBestMove : bestMove;
-    const adaptedMove = move2?.map((square2) => {
-      return adaptSquare(square2);
-    });
-    return adaptedMove ? PapanVisual.panah("arrow", { move: adaptedMove, squareSize, class: "fill-bestArrow stroke-bestArrow", white }, Arrow) : "";
-  })()}
-            {arrows.map((move2, i) => {
-    const singleSquare = JSON.stringify(move2[0]) === JSON.stringify(move2[1]);
-    return PapanVisual.panah("arrow", { key: i, move: singleSquare ? [move2[0]] : move2, squareSize, class: singleSquare ? "bg-badArrow" : "fill-normalArrow stroke-normalArrow", white }, Arrow);
-  })}
+            {PapanVisual.panahReport({
+              tampil: showArrows, rating: highlightRating, sesudah: arrowAfterMove, terbaik: bestMove,
+              terbaikSebelum: previousBestMove, panah: arrows, adaptasi: adaptSquare, squareSize, white, komponen: Arrow,
+            })}
             {(() => {
     const pilihan = promosiAktif ? coronation : coronationKeluar;
     if (!pilihan) return;

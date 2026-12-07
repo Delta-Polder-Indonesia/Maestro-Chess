@@ -23,8 +23,6 @@ import { petakTerang } from "../../../modul/papan/index.js";
 import { GESER_ISEPIC, durasiGeser, geseranDenganAsalEksplisit, petaBidak } from "./animasiBidak.js";
 import {
   daftarPetak,
-  titikKePoints,
-  titikPanah,
   WARNA_PANAH,
   WARNA_PETAK,
   warnaDariPeristiwa,
@@ -61,14 +59,7 @@ const Petak = memo(function Petak({
     className: `relative flex items-center justify-center border-0 p-0 outline-none focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 ${bisaSeret ? "cursor-grab" : ""}`,
   },
     <>
-      {PapanVisual.sorotan([
-        jadiAkhir && { jenis: "span", prioritas: 10, atribut: { className: "pointer-events-none absolute inset-0", style: { backgroundColor: "rgba(205, 210, 106, 0.5)" }, "aria-hidden": "true" } },
-        jadiPetunjuk && { jenis: "span", prioritas: 20, atribut: { className: "pointer-events-none absolute inset-0", style: { backgroundColor: "rgba(0, 150, 80, 0.5)" }, "aria-hidden": "true" } },
-        jadiSalah && { jenis: "span", prioritas: 30, atribut: { className: "pointer-events-none absolute inset-0", style: { backgroundColor: "rgba(216, 60, 60, 0.55)" }, "aria-hidden": "true" } },
-        jadiSkak && { jenis: "span", prioritas: 40, atribut: { "data-skak": "1", className: "pointer-events-none absolute inset-0", style: { backgroundColor: "rgba(216, 60, 60, 0.65)" }, "aria-hidden": "true" } },
-        dipilih && { jenis: "span", prioritas: 50, atribut: { "data-bantu-pilih": "1", className: "pointer-events-none absolute inset-0", style: { backgroundColor: "rgba(255, 255, 0, 0.45)" }, "aria-hidden": "true" } },
-        warnaMark && { jenis: "span", prioritas: 60, atribut: { "data-tanda-petak": warnaMark, className: "pointer-events-none absolute inset-0", style: { backgroundColor: WARNA_PETAK[warnaMark] }, "aria-hidden": "true" } },
-      ])}
+      {PapanVisual.sorotTekaTeki({ akhir: jadiAkhir, petunjuk: jadiPetunjuk, salah: jadiSalah, skak: jadiSkak, dipilih, warnaMark, warnaPetak: WARNA_PETAK })}
       {tampilLajur && (
         <span className="pointer-events-none absolute bottom-0.5 right-1 text-[9px] md:text-[10px] font-bold leading-none" style={{ color: terang ? warnaPapan.teksTerang : warnaPapan.teksGelap }}>{sq[0]}</span>
       )}
@@ -492,16 +483,9 @@ export default function PapanInteraktif({
     };
   }, [tema]);
 
-  const poligonPanah = useMemo(
-    () => tanda.panah.map((p) => ({ ...p, points: titikKePoints(titikPanah(p.from, p.to, orientasi)) })),
-    [tanda.panah, orientasi],
-  );
-  // Panah jalur engine (Papan Analisis) digambar dengan token `--bestArrow`,
-  // bukan warna tanda pengguna, agar asal panahnya jelas.
-  const poligonAnalisis = useMemo(
-    () => (panahAnalisis || []).map((p) => ({ ...p, points: titikKePoints(titikPanah(p.from, p.to, orientasi)) })),
-    [panahAnalisis, orientasi],
-  );
+  const lapisanPanah = useMemo(() => PapanVisual.panahTekaTeki({
+    panah: tanda.panah, sementara: panahSementara, analisis: panahAnalisis || [], petunjuk, orientasi, warna: WARNA_PANAH,
+  }), [tanda.panah, panahSementara, panahAnalisis, petunjuk, orientasi]);
 
   return (
     <div
@@ -549,20 +533,7 @@ export default function PapanInteraktif({
           );
         })} />
 
-      <svg className="arrows pointer-events-none absolute inset-0 z-30 h-full w-full" viewBox="0 0 100 100" aria-hidden="true">
-        {poligonPanah.map((p, i) => (
-          PapanVisual.panah("polygon", { key: `${p.from}-${p.to}-${i}`, "data-arrow": `${p.from}${p.to}`, className: "arrow", points: p.points, fill: WARNA_PANAH[p.warna], style: { opacity: 0.8 } })
-        ))}
-        {panahSementara && panahSementara.to !== panahSementara.from && (
-          PapanVisual.panah("polygon", { className: "arrow", points: titikKePoints(titikPanah(panahSementara.from, panahSementara.to, orientasi)), fill: WARNA_PANAH[panahSementara.warna], style: { opacity: 0.5 } })
-        )}
-        {poligonAnalisis.map((p, i) => (
-          PapanVisual.panah("polygon", { key: `analisis-${p.from}-${p.to}-${i}`, "data-arrow-analisis": `${p.from}${p.to}`, className: "arrow", points: p.points, fill: "var(--bestArrow)", style: { opacity: 0.85 } })
-        ))}
-        {petunjuk && petunjuk.from && petunjuk.to && petunjuk.from !== petunjuk.to && (
-          PapanVisual.panah("polygon", { className: "arrow", points: titikKePoints(titikPanah(petunjuk.from, petunjuk.to, orientasi)), fill: WARNA_PANAH.hijau, style: { opacity: 0.8 } })
-        )}
-      </svg>
+      {lapisanPanah}
 
       {seret && peta[seret.from] && (
         <div ref={hantuRef} className="pointer-events-none absolute left-0 top-0 z-[70] will-change-transform" style={{ width: "12.5%", height: "12.5%" }} aria-hidden="true">

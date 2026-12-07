@@ -63,3 +63,39 @@ test("prioritas sorotan eksplisit konsisten tanpa wrapper tambahan", () => {
   assert.deepEqual(view.toJSON().children.map((node) => node.props["data-sorot"]), ["akhir", "pilih", "tanda"]);
   view.unmount();
 });
+
+test("prioritas report: promosi menimpa langkah, seleksi hanya jika tanpa langkah", () => {
+  const dasar = { langkah: [{ col: 4, row: 6 }, { col: 4, row: 4 }], tampil: true, adaptasi: (p) => p, kolom: 4, baris: 4, warnaLangkah: "red", warnaPilihan: "gold", rounded: "" };
+  for (const [dipilih, promosi, warna, tujuan] of [[false, false, "red", true], [true, false, "red", true], [false, true, "gold", true], [true, true, "gold", true]]) {
+    const hasil = PapanVisual.sorotReport({ ...dasar, dipilih, promosi });
+    assert.equal(hasil.elemen.props.style.backgroundColor, warna);
+    assert.equal(hasil.tujuan, tujuan);
+  }
+  const nonaktif = PapanVisual.sorotReport({ ...dasar, tampil: false, dipilih: true, promosi: false });
+  assert.equal(nonaktif.elemen.props.style.backgroundColor, "gold");
+  assert.equal(nonaktif.tujuan, false);
+});
+
+test("lapisan panah puzzle dan report mempertahankan urutan dan kebijakan", () => {
+  const warna = { hijau: "green", merah: "red", biru: "blue" };
+  const view = TestRenderer.create(PapanVisual.panahTekaTeki({
+    panah: [{ from: "e2", to: "e4", warna: "merah" }], sementara: { from: "b1", to: "c3", warna: "biru" },
+    analisis: [{ from: "g1", to: "f3" }], petunjuk: { from: "a2", to: "a4" }, orientasi: "w", warna,
+  }));
+  let nodes = view.toJSON().children;
+  assert.deepEqual(nodes.map((n) => n.props.fill), ["red", "blue", "var(--bestArrow)", "green"]);
+  assert.equal(nodes[0].props["data-arrow"], "e2e4");
+  const pointsPutih = nodes[0].props.points;
+  view.update(PapanVisual.panahTekaTeki({ panah: [{ from: "e2", to: "e4", warna: "merah" }], sementara: null, analisis: [], petunjuk: null, orientasi: "b", warna }));
+  assert.notEqual(view.toJSON().children[0].props.points, pointsPutih);
+  function Panah(props) { return React.createElement("span", { "data-class": props.class, "data-count": props.move.length }); }
+  const args = { tampil: true, rating: "book", sesudah: true, terbaikSebelum: [{ col: 0, row: 0 }, { col: 0, row: 1 }], panah: [[{ col: 2, row: 2 }, { col: 2, row: 2 }]], adaptasi: (v) => v, squareSize: 40, white: true, komponen: Panah };
+  view.update(PapanVisual.panahReport(args)); nodes = view.toJSON();
+  assert.equal(nodes.props["data-class"], "bg-badArrow");
+  assert.equal(nodes.props["data-count"], 1);
+  view.update(PapanVisual.panahReport({ ...args, rating: "best" })); nodes = view.toJSON();
+  assert.deepEqual(nodes.map((n) => n.props["data-class"]), ["fill-bestArrow stroke-bestArrow", "bg-badArrow"]);
+  view.update(PapanVisual.panahReport({ ...args, tampil: false }));
+  assert.equal(view.toJSON().props["data-class"], "bg-badArrow");
+  view.unmount();
+});

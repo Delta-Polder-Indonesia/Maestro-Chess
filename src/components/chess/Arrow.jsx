@@ -1,6 +1,8 @@
 /* Port dari Brilliant-Chess (MIT, © 2025 Delo) — jangan sunting massal tanpa cek README. */
+import { createElement } from "react";
+import { gerakKuda, titikPanah, titikKePoints } from "../../modul/papan/index.js";
 function isKnightMove(from, to) {
-  return Math.abs(from.col - to.col) === 2 && Math.abs(from.row - to.row) === 1 || Math.abs(from.col - to.col) === 1 && Math.abs(from.row - to.row) === 2;
+  return gerakKuda(from.col - to.col, from.row - to.row);
 }
 function Arrow(props) {
   const { move, squareSize, white } = props;
@@ -99,4 +101,7 @@ function Arrow(props) {
             <polygon strokeWidth={0} points={`0,${arrowHeadHeight} ${lineCenter},0 ${width},${arrowHeadHeight}`} />
         </svg>;
 }
+// Varian poligon mempertahankan bentuk viewBox lama tanpa wrapper SVG baru.
+Arrow.points = (from, to, orientasi) => titikKePoints(titikPanah(from, to, orientasi));
+Arrow.poligon = (atribut) => createElement("polygon", atribut);
 export { Arrow };

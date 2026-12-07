@@ -204,8 +204,7 @@ test("MC-TT-010: seluruh ikon UI Teka-Teki terpusat di src/components/svg/index.
     );
   }
 
-  // Di seluruh src/halaman/TekaTeki/** hanya papanInteraktif.jsx yang boleh punya
-  // kanvas vektor <svg className="arrows ..."> untuk menggambar koordinat panah.
+  // Kanvas panah sekarang di komponen papan bersama; tidak ada SVG liar di fitur.
   const denganSvg = [];
   for (const berkas of kumpulkanBerkas(join(akarRepo, "src/halaman/TekaTeki"))) {
     const isi = readFileSync(berkas, "utf8");
@@ -213,7 +212,7 @@ test("MC-TT-010: seluruh ikon UI Teka-Teki terpusat di src/components/svg/index.
   }
   assert.deepEqual(
     denganSvg,
-    ["src/halaman/TekaTeki/papan/papanInteraktif.jsx"],
+    [],
     "seluruh ikon UI di src/halaman/TekaTeki wajib melalui komponen SVG terpusat",
   );
 });

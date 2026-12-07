@@ -48,3 +48,16 @@ test("geometri menolak input invalid alih-alih menjepit", () => {
   for (const rect of [null, { left: 0, top: 0, width: 0, height: 1 }, { left: 0, top: 0, width: 1, height: Infinity }]) assert.equal(titikKePetak(0, 0, rect, "w"), null);
   assert.equal(titikKePetak(NaN, 0, { left: 0, top: 0, width: 8, height: 8 }, "w"), null);
 });
+
+test("adapter geometri panah memakai implementasi bersama pada kedua orientasi", async () => {
+  const bersama = await import("../src/modul/papan/index.js");
+  const lama = await import("../src/halaman/TekaTeki/papan/geometriPapan.js");
+  for (const nama of ["pusatPetak", "langkahKotak", "titikPanah", "titikPanahLurus", "titikPanahKuda", "titikKePoints"]) assert.strictEqual(lama[nama], bersama[nama]);
+  for (const sisi of ["w", "b"]) for (const [from, to] of [["a1", "h8"], ["e2", "e4"], ["b1", "c3"], ["g8", "f6"]]) {
+    const points = bersama.titikPanah(from, to, sisi);
+    assert.equal(points.length, bersama.gerakKuda(...Object.values(bersama.langkahKotak(from, to))) ? 9 : 7);
+    const tujuan = bersama.pusatPetak(to, sisi);
+    const ujung = bersama.gerakKuda(...Object.values(bersama.langkahKotak(from, to))) ? points[4] : points[3];
+    assert.ok(Math.abs(ujung.x - tujuan.x) < 1e-9 && Math.abs(ujung.y - tujuan.y) < 1e-9);
+  }
+});

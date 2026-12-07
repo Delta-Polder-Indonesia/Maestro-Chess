@@ -13,6 +13,16 @@ export function petakKeGrid(petak, orientasi) {
   return orientasi === "w" ? { kolom: file, baris: 8 - rank } : { kolom: 7 - file, baris: rank - 1 };
 }
 
+/** Pusat petak dalam viewBox 0..100, termasuk fallback orientasi adapter lama. */
+export function pusatPetak(petak, orientasi) {
+  const grid = petakKeGrid(petak, orientasi === "w" ? "w" : "b");
+  if (grid) return { x: (grid.kolom + 0.5) * 12.5, y: (grid.baris + 0.5) * 12.5 };
+  const kolom = LAJUR.indexOf(petak[0]);
+  const baris = Number(petak[1]);
+  const kolomLayar = orientasi === "w" ? kolom : 7 - kolom;
+  return { x: (kolomLayar + 0.5) * 12.5, y: (orientasi === "w" ? 8 - baris + 0.5 : baris - 0.5) * 12.5 };
+}
+
 /** Koordinat layar ke petak aljabar, atau null di luar grid. */
 export function gridKePetak(kolom, baris, orientasi) {
   if (!orientasiValid(orientasi) || !Number.isInteger(kolom) || !Number.isInteger(baris) || kolom < 0 || kolom > 7 || baris < 0 || baris > 7) return null;
