@@ -240,6 +240,9 @@ test("touch drag, illegal release, pointer cancellation, and unmount clean up li
   app.emit("pointercancel", { pointerId: 1 });
   assert.equal(app.state.id, "");
   app.pointer("e2", 180, 260);
+  app.emit("lostpointercapture", { pointerId: 1 });
+  assert.equal(app.state.id, "", "hilang capture juga membatalkan gesture");
+  app.pointer("e2", 180, 260);
   app.emit("pointermove", { pointerId: 1, clientX: 180, clientY: 180 });
   up(180, 180);
   assert.deepEqual(app.calls[0][1], { from: "e2", to: "e4" });
@@ -247,6 +250,34 @@ test("touch drag, illegal release, pointer cancellation, and unmount clean up li
   act(() => app.renderer.unmount());
   app.emit("pointerup", { pointerId: 1, clientX: 180, clientY: 180 });
   assert.equal(app.calls.length, 1, "listeners are removed when a dragged piece unmounts");
+});
+
+test("gesture Report mengabaikan pointer kedua lintas bidak dan cancel pointer lain", (t) => {
+  const app = mount(t);
+  app.pointer("e2", 180, 260, 1);
+  app.pointer("d2", 140, 260, 2);
+  app.emit("pointercancel", { pointerId: 2 });
+  app.emit("pointerup", { pointerId: 2, clientX: 140, clientY: 180 });
+  assert.equal(app.state.id, "e2");
+  assert.equal(app.state.is, true);
+  assert.equal(app.calls.length, 0);
+  app.emit("pointermove", { pointerId: 1, clientX: 180, clientY: 180 });
+  app.emit("pointerup", { pointerId: 1, clientX: 180, clientY: 180 });
+  assert.deepEqual(app.calls[0][1], { from: "e2", to: "e4" });
+  assert.equal(app.calls.length, 1);
+  act(() => app.renderer.unmount());
+});
+
+test("perubahan FEN ketika pointer aktif membersihkan gesture dan menolak pelepasan basi", (t) => {
+  const app = mount(t);
+  app.pointer("e2", 180, 260);
+  assert.equal(app.state.is, true);
+  app.ubahFen(new Chess().fen().replace(" 0 1", " 1 1"));
+  assert.equal(app.state.id, "");
+  assert.equal(app.state.is, false);
+  app.emit("pointerup", { pointerId: 1, clientX: 180, clientY: 180 });
+  assert.equal(app.calls.length, 0);
+  act(() => app.renderer.unmount());
 });
 
 test("keyboard promotion offers named buttons and Escape returns focus", async (t) => {

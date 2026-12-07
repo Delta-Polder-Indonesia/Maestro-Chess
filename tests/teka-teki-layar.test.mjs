@@ -684,6 +684,26 @@ function pasangPapanInteraktif(tes, { fen = new Chess().fen(), ...props } = {}) 
   };
 }
 
+test("gesture mengabaikan pointer lain dan membatalkan drag saat posisi berubah", (tes) => {
+  const papan = pasangPapanInteraktif(tes);
+  const titik = papan.tekan("e2", { button: 0, pointerType: "touch" });
+  const akar = () => papan.renderer.root.findAll((n) => typeof n.props?.onPointerMove === "function")[0];
+  act(() => akar().props.onPointerUp({ button: 0, pointerId: 2, pointerType: "touch", clientX: titik.x, clientY: titik.y }));
+  act(() => akar().props.onPointerCancel({ pointerId: 2 }));
+  assert.equal(papan.panggilan.selesaiSeret.length, 0);
+  assert.equal(papan.panggilan.batal, 0);
+  papan.lepas(titik.x, titik.y, 0, "touch");
+  assert.equal(papan.panggilan.selesaiSeret.length, 1);
+
+  papan.tekan("e2", { button: 0, pointerType: "touch" });
+  const komponen = papan.renderer.root;
+  const game = new Chess(); game.move("e4");
+  act(() => papan.renderer.update(React.createElement(komponen.type, { ...komponen.props, fen: game.fen() })));
+  assert.equal(papan.panggilan.batal, 1);
+  papan.lepas(titik.x, titik.y, 0, "touch");
+  assert.equal(papan.panggilan.selesaiSeret.length, 1, "pelepasan setelah FEN baru tidak mengirim gestur lama");
+});
+
 test("touch tap on a piece does not replay the synthetic click; next destination still clicks", (tes) => {
   const papan = pasangPapanInteraktif(tes);
   const titik = papan.tekan("e2", { button: 0, pointerType: "touch" });
@@ -2192,8 +2212,8 @@ test("the feature keeps its own shelf: entry, components, logic, and a README", 
   const interaktif = baca("../src/halaman/TekaTeki/papan/papanInteraktif.jsx");
   assert.ok(interaktif.includes("select-none"), "papan non-seleksi teks");
   assert.ok(interaktif.includes('e.pointerType !== "touch"') && interaktif.includes("e.preventDefault()"), "preventDefault seret non-sentuh");
-  assert.ok(interaktif.includes("setPointerCapture"), "pointer capture pada akar papan");
-  assert.ok(interaktif.includes("jarak > 5"), "slop 5px membedakan klik dari seret");
+  assert.ok(interaktif.includes("tangkapPointer"), "pointer capture melalui controller bersama");
+  assert.ok(interaktif.includes("controller.gerak") && baca("../src/modul/papan/interaksi.js").includes('ambang = 5'), "slop 5px memakai controller bersama");
   assert.ok(interaktif.includes("batalkanSeretInternal"), "klik kanan membatalkan seret");
   assert.ok(interaktif.includes('import { PieceSVG } from "../../../components/svg/index.js"'), "bidak memakai ulang PieceSVG Maestro");
   assert.ok(interaktif.includes("./animasiBidak.js"), "luncuran memakai ulang animasiBidak Maestro");

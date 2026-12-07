@@ -10,6 +10,7 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { ConfigContext } from "../../../modul/sesi/preferensi.js";
+import { buatIntentLangkah, aksiPilihan } from "../../../modul/papan/index.js";
 import { mainkanSuara, SUARA } from "../../../lib/suara.js";
 import PapanInteraktif from "./papanInteraktif.jsx";
 import DialogPromosi from "./dialogPromosi.jsx";
@@ -84,7 +85,7 @@ export default function PapanTekaTeki({
     if (butuhPromosi && !promo) {
       if (promosiOtomatis) {
         setTerpilih(null);
-        onLangkah({ from, to, promotion: "q" });
+        onLangkah(buatIntentLangkah(from, to, "q"));
         return;
       }
       const permintaan = { from, to, warna: bidak.color, fen };
@@ -94,7 +95,7 @@ export default function PapanTekaTeki({
       return;
     }
     setTerpilih(null);
-    onLangkah(promo ? { from, to, promotion: promo } : { from, to });
+    onLangkah(buatIntentLangkah(from, to, promo));
   }
 
   function pilihPetak(sq) {
@@ -116,8 +117,9 @@ export default function PapanTekaTeki({
       return;
     }
     if (terkunci || !fen || promosiRef.current) return;
-    if (terpilih && sasaran.includes(sq)) { cobaLangkah(terpilih, sq); return; }
-    if (terpilih === sq) { setTerpilih(null); return; }
+    const aksi = aksiPilihan({ terpilih, petak: sq, tujuan: sasaran.includes(sq) });
+    if (aksi === "tujuan") { cobaLangkah(terpilih, sq); return; }
+    if (aksi === "batal") { setTerpilih(null); return; }
     if (terpilih) {
       try {
         const game = new Chess(fen);

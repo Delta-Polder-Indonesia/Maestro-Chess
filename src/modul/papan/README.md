@@ -1,6 +1,6 @@
 # Fondasi papan bersama
 
-Fasad `index.js` mengekspor geometri murni; `src/components/chess/PapanVisual.jsx` menyediakan kerangka dan primitive visual papan. Ini bukan controller papan terpadu: `chess.js@1.1.0` tetap sumber legalitas; geometri tidak memeriksa apakah langkah legal.
+Fasad `index.js` mengekspor geometri murni; `src/components/chess/PapanVisual.jsx` menyediakan kerangka dan primitive visual papan. `chess.js@1.1.0` tetap sumber legalitas; geometri dan controller tidak memeriksa apakah langkah legal.
 
 ## Geometri yang tersedia
 
@@ -10,7 +10,7 @@ Fasad `index.js` mengekspor geometri murni; `src/components/chess/PapanVisual.js
 
 - `daftarGridPapan(orientasi)` menyediakan 64 entri `{petak, kolom, baris}` dalam urutan layar; orientasi invalid menghasilkan array kosong. `petakTerang(kolom, baris)` menentukan pola terang/gelap layar; `pusatPetak` mengembalikan pusat dalam viewBox dan mempertahankan fallback adapter lama.
 
-`TekaTeki/papan/geometriPapan.js` adalah adapter API lama untuk urutan dan pusat petak. Ia mempertahankan perilaku orientasi lama (semua nilai selain `w` diperlakukan sebagai hitam); API baru hanya menerima `w` atau `b`. Jalur input Report, hit-test dan animasi belum dimigrasi.
+`TekaTeki/papan/geometriPapan.js` adalah adapter API lama untuk urutan dan pusat petak. Ia mempertahankan perilaku orientasi lama (semua nilai selain `w` diperlakukan sebagai hitam); API baru hanya menerima `w` atau `b`. Hit-test Report juga memakai `titikKePetak`; animasi tetap berada di adapter.
 
 ## Visual dan adapter
 
@@ -19,6 +19,12 @@ Fasad `index.js` mengekspor geometri murni; `src/components/chess/PapanVisual.js
 Teka-Teki/Papan Analisis/Editor memakai grid dalam akar pointer; Report memakai grid sebagai akar. `sorotTekaTeki`, `sorotReport`, `panahTekaTeki` dan `panahReport` di `PapanVisual` memilih dan mengurutkan lapisan berdasarkan state yang diberikan adapter, tanpa mengambil alih state atau gesture. Prioritas Teka-Teki: langkah terakhir → petunjuk → salah → skak → seleksi → tanda, lalu koordinat/bidak dan target; panah berada di luar grid. Report: promosi mengalahkan sorot langkah terakhir, sementara seleksi hanya digunakan jika langkah terakhir tidak disorot; ikon, bidak dan panah mempertahankan z-index asal. Urutan DOM slot saja tidak mengalahkan stacking CSS.
 
 Geometri panah poligon dipusatkan di `src/modul/papan/panah.js`, tersedia melalui fasad modul dan ekspor kompatibilitas `TekaTeki/papan/geometriPapan.js`. `Arrow` memakai klasifikasi gerak kuda yang sama dan menawarkan `points`/`poligon` untuk jalur poligon. Kedua **varian visual** tetap berbeda: Report memakai `Arrow` berbasis piksel/garis, Teka-Teki memakai poligon viewBox; mengganti rumus satu dengan lainnya akan mengubah bentuk/ukuran dan tidak dilakukan tanpa keputusan visual. Adapter masih menyediakan ukuran, tema, slot, label, state dan callback; ini bukan penggabungan controller atau jaminan pixel identik antar fitur.
+
+## Interaksi bersama
+
+`interaksi.js` menyediakan state gesture murni `mulaiSeretPapan`, `perbaruiSeretPapan`, `akhiriSeretPapan` dan `batalkanSeretPapan`. Mode `jarak` memakai ambang default >5 CSS pixel; mode `petak` mencatat perpindahan petak untuk mempertahankan perilaku Report. Perpindahan tetap tercatat setelah kembali ke asal. `pointerSeretCocok` memeriksa identitas pointer; `tangkapPointer` dan `lepasPointer` menangani capture yang tidak tersedia atau sudah dilepas. `petakKeyboard` menggunakan geometri dan orientasi; `buatIntentLangkah` membuat `{from, to, promotion?}` tanpa memeriksa legalitas.
+
+`buatControllerInteraksi()` mengelola satu gesture aktif, `mulai`/`gerak`/`lepas`/`batal`, pointer capture, listener yang didaftarkan melalui `pasangListeners` dan pembersihannya, serta flag klik kompatibilitas (`tundaKlik`, `ambilKlik`, `resetKlik`). Pointer lain tidak dapat menggerakkan, melepas atau membatalkan gesture. `aksiPilihan` mengklasifikasi seleksi, tujuan dan pembatalan menurut kemampuan yang diberikan adapter. Adapter mempertahankan perbedaan jalur DOM: Report mengirim mouse dan pointer melalui listener dokumen; Teka-Teki/Editor meneruskan pointer dari akar dan mengatur pencegatan klik dokumen. Penentuan waktu penekanan klik serta kebijakan seleksi spesifik tetap di adapter. Pergantian FEN/orientasi membatalkan drag aktif; aturan editor, legalitas, promosi, solusi dan suara tetap di fitur. API ini tidak mengubah jenis event editor.
 
 ## Kontrak integrasi yang dituju (belum diimplementasikan)
 
