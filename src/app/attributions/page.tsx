@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import RailAtribusi from "./RailAtribusi";
 import "../../styles/attributions.css";
 
@@ -33,7 +34,7 @@ export default function Attributions() {
           <header className="atribusi-hero">
             <div className="atribusi-hero-copy">
               <p className="atribusi-kicker"><span aria-hidden="true">■</span> MAESTRO CHESS / LEMBAR KREDIT / 2026</p>
-              <h1 className="judul-halaman-atas"><span>Atribusi</span><span className="judul-aksen">&</span><span>lisensi<span className="judul-aksen" aria-hidden="true">.</span></span></h1>
+              <h1 className="judul-halaman-atas"><span>Atribusi</span>{" "}<span className="judul-aksen">&</span>{" "}<span>lisensi<span className="judul-aksen" aria-hidden="true">.</span></span></h1>
               <p className="teks-artikel">
                 Terima kasih kepada pembuat perangkat lunak dan aset yang digunakan dalam aplikasi analisa mandiri ini.
                 Setiap komponen tetap mengikuti lisensinya masing-masing.
@@ -137,8 +138,10 @@ export default function Attributions() {
           <section
             aria-labelledby="judul-pembaruan"
             className="atribusi-pembaruan kartu-wrapper relative overflow-hidden"
-            style={{ backgroundImage: `url(${file("images/atribusi-editorial.jpg")})` }}
           >
+            {/* Decorative background; an element keeps style-src-attr 'none' intact. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={file("images/atribusi-editorial.jpg")} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(20,19,15,0.72)_0%,rgba(20,19,15,0.28)_46%,rgba(20,19,15,0)_82%)]" />
             <div className="kartu-inner relative">
               <div className="relative w-full max-w-sm">
@@ -196,6 +199,7 @@ export default function Attributions() {
             </div>
             <nav aria-label="Tautan footer" className="grid gap-6 sm:grid-cols-3">
               <FooterGroup judul="Proyek">
+                <li><Link href="/" className={linkStyle}>Beranda</Link></li>
                 <li><a href="#konten-atribusi" className={linkStyle}>Ringkasan halaman</a></li>
                 <li><a href="#daftar-atribusi" className={linkStyle}>Komponen & aset</a></li>
                 <li><External href="https://github.com/Delta-Polder-Indonesia/Maestro-Chess">Kode sumber</External></li>

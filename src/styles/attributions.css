@@ -74,7 +74,7 @@
 .atribusi-merek { padding: 36px 24px; border-bottom: 1px solid var(--garis); }
 .atribusi-footer { padding: 40px 24px 60px; }
 .atribusi-footer > section { border: 1px solid var(--garis); background: #e6e0d3; }
-.atribusi-pembaruan { margin: 0; border: 0; background-color: #14130f; background-size: cover; background-position: center; }
+.atribusi-pembaruan { margin: 0; border: 0; background-color: #14130f; }
 .atribusi-footer summary { color: var(--color-heading); }
 .atribusi-pembaruan-label { color: #f0c020; }
 .atribusi-pembaruan .landing-subjudul { color: #efeae0; }
