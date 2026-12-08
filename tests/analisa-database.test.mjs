@@ -103,3 +103,16 @@ test("normalization respects explicit metadata and PGN results without treating 
   assert.equal(partai[0].result, "white");
   await hapusKoleksi(koleksiId);
 });
+
+test("impor multi-PGN melaporkan blok rusak dan blok tanpa langkah", async () => {
+  const valid = '[Event "Valid"]\n\n1. e4 e5 *';
+  const invalid = '[Event "Broken"]\n\n1. e4 illegal *';
+  const kosong = '[Event "Empty"]\n\n*';
+  const hasil = await imporPgnKeBasisData([valid, invalid, kosong].join("\n\n"));
+  assert.equal(hasil.diproses, 1);
+  assert.equal(hasil.dilewati, 2);
+  const semuaGagal = await imporPgnKeBasisData(invalid);
+  assert.equal(semuaGagal.diproses, 0);
+  assert.equal(semuaGagal.dilewati, 1);
+  await hapusKoleksi("impor:impor");
+});

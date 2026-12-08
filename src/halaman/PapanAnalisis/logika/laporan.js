@@ -32,6 +32,7 @@ import {
 import { batasPencarian } from "./analisaPapan.js";
 import { cariNamaPembukaan } from "../../../modul/analisis/buku.js";
 import { nilaiJalurReport } from "./penilaianReport.js";
+import { evaluasiTerminalJalur } from "./peraturan.js";
 
 /** Keadaan awal/akhir laporan; `data` null berarti belum ada hasil. */
 const AWAL = Object.freeze({ status: "kosong", selesai: 0, total: 0, data: null, galat: "" });
@@ -163,8 +164,8 @@ export function useLaporanPapan({ riwayat, mesin, aktif = true, buatEngine, keda
   const batalRef = useRef(true);
   const urutRef = useRef(0);
   const engineRef = useRef(null);
-  // Kunci hanya FEN: menambah komentar/NAG tidak mengubah hasil analisis.
-  const kunci = (Array.isArray(riwayat) ? riwayat : []).map((entri) => entri?.fen ?? "").join("|");
+  // Klaim memengaruhi hasil terminal; komentar/NAG tidak mengubah analisis.
+  const kunci = (Array.isArray(riwayat) ? riwayat : []).map((entri) => `${entri?.fen ?? ""}:${Boolean(entri?.klaimDraw)}`).join("|");
 
   const hentikan = useCallback(() => {
     batalRef.current = true;
@@ -210,15 +211,13 @@ export function useLaporanPapan({ riwayat, mesin, aktif = true, buatEngine, keda
     const multiPv = Math.max(2, opsi.multiPv ?? 3);
     setKeadaan({ status: "jalan", selesai: 0, total, data: null, galat: "" });
     const evaluasi = [];
+    const terminal = evaluasiTerminalJalur(riwayat);
     try {
       await engine.mulai();
       for (let i = 0; i < total; i += 1) {
         if (batalRef.current || urutRef.current !== nomor) return;
-        const game = new Chess(riwayat[i].fen);
-        let info;
-        if (game.isCheckmate()) info = { mate: 0 };
-        else if (game.isDraw()) info = { cp: 0 };
-        else {
+        let info = terminal[i];
+        if (!info) {
           const hasil = await engine.cari({ fen: riwayat[i].fen, multiPv, statistikInfo: true, ...batas });
           info = { ...hasil?.info, bestUci: hasil?.uci, kandidat: hasil?.daftarPv ?? [] };
         }

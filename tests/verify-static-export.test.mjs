@@ -89,7 +89,6 @@ test("static export validation rejects undefined asset prefixes", () => {
       "engine/stockfish-18-lite-single.js",
       "engine/stockfish-18-lite-single.wasm",
       "engine/stockfish-18.0.8-lite-single.js",
-      "engine/stockfish-18.0.8-lite-single.wasm",
       "engine/stockfish-19-lite-single.js",
       "engine/stockfish-19-lite-single.wasm",
       "engine/source/COPYING.txt",

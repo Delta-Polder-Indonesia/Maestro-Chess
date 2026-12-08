@@ -212,6 +212,7 @@ export const analisa = {
         sedang: "Loading games…",
         progresPartai: "{n} games…",
         sukses: "Loaded {n} games from {situs}; {tersimpan} saved permanently.",
+        pindaiTerbatas: "The scan limit for recent games was reached; older matching games may be missing. Narrow the date range.",
         arsipParsial: "Download incomplete: {gagal} of {total} archives failed ({bulan}). Try fetching again to complete it.",
         gagal: "Load failed: {pesan}",
         cooldown: "Too many requests, try again in 1 minute.",
@@ -386,6 +387,8 @@ export const analisa = {
       periodeSemua: "All",
     },
     impor: {
+      parsialJudul: "Incomplete PGN import",
+      parsial: "{n} games could not be read and were skipped; {diproses} valid games were processed. Check the source file.",
       judul: "Import game",
       pgn: "Paste PGN",
       fen: "Paste FEN",

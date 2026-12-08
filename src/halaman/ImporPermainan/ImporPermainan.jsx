@@ -153,6 +153,7 @@ export default function LayarImpor({ onTutup, onImpor, onSebelumImpor, drafId, o
           try { hasil = await imporPgnKeBasisData(data.string); } catch { /* laporkan di bawah */ }
           const pesan = pesanPenyimpananPartai(t, Math.max(1, hasil?.diproses || 0), hasil);
           if (pesan) pushPageWarning(setErrors, t("analisa.basisData.simpanGagalJudul"), pesan, { persisten: true });
+          if (hasil?.dilewati) pushPageWarning(setErrors, t("analisa.impor.parsialJudul"), t("analisa.impor.parsial", { n: hasil.dilewati, diproses: hasil.diproses }), { persisten: true });
         })();
       }
       const idBaru = buatIdDrafImpor();

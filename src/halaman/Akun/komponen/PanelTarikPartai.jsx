@@ -125,13 +125,14 @@ export default function PanelTarikPartai({ akun, abortRef, onSelesai, disabled =
         const jumlah = hasil.partai.length;
         const peringatan = pesanPenyimpananPartai(t, jumlah, hasil.penyimpanan);
         const arsipParsial = pesanArsipGagal(t, hasil);
+        const pindaiTerbatas = hasil.pemindaianTerbatas ? t("analisa.akun.tarik.pindaiTerbatas") : "";
         const namaSitus = t(`analisa.format.${akunAktif.platform}`);
         const ringkasan = peringatan || t("analisa.akun.tarik.sukses", {
           n: jumlah, situs: namaSitus, tersimpan: hasil.penyimpanan.tersimpan,
         });
         setPesan({
-          jenis: peringatan || arsipParsial ? "gagal" : "sukses",
-          teks: [arsipParsial, ringkasan].filter(Boolean).join(" "),
+          jenis: peringatan || arsipParsial || pindaiTerbatas ? "gagal" : "sukses",
+          teks: [arsipParsial, pindaiTerbatas, ringkasan].filter(Boolean).join(" "),
         });
 
         onSelesai?.(jumlah);

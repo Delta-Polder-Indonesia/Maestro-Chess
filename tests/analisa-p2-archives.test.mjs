@@ -137,6 +137,9 @@ for (const [language, dictionary] of [["id", indonesia], ["en", english]]) {
     await click();
     assert.match(message(), /2025-02/);
     assert.match(message(), language === "id" ? /Penyimpanan gagal/ : /Saving failed/);
+    download = { partai: [], penyimpanan: { tersimpan: 0, sementara: 0, media: "tidak-ada" }, pemindaianTerbatas: true };
+    await click();
+    assert.match(message(), language === "id" ? /Batas pemindaian/ : /scan limit/);
     download = Object.assign(new Error("all failed"), { arsipGagal: [{ tahun: "2025", bulan: "01" }], totalArsip: 1 });
     await click();
     assert.match(message(), /2025-01/);

@@ -399,6 +399,34 @@ function Board(props) {
      * petak asal lalu meluncur lagi ("bidak jalan 2x", tersisa artefak lapisan
      * `willChange`). Kunci transisi menjamin render ulang apa pun tidak pernah
      * memulai luncuran kedua untuk langkah yang sama. */
+    function animateMove(element, move2, zIndex, forward2, white2, squareSize2) {
+      if (move2.length === 0) return;
+      // Web Animations API selalu ada di peramban modern, tapi bukan jaminan di
+      // semua lingkungan (jsdom, webview lama). Tanpa penjagaan ini, navigasi
+      // langkah akan melempar TypeError dan seluruh papan ikut runtuh.
+      if (typeof element?.animate !== "function") return;
+      const [from, to] = move2;
+      const fromElementPosition = {
+        bottom: squareSize2 * from.row,
+        left: squareSize2 * from.col
+      };
+      const toElementPosition = {
+        bottom: squareSize2 * to.row,
+        left: squareSize2 * to.col
+      };
+      const distance = {
+        x: (toElementPosition.left - fromElementPosition.left) * (white2 ? 1 : -1),
+        y: (toElementPosition.bottom - fromElementPosition.bottom) * (white2 ? 1 : -1)
+      };
+      animasiLangkahRef.current.mulai(element,
+        [
+          { transform: `translate(${forward2 ? -distance.x : 0}px, ${forward2 ? distance.y : 0}px)` },
+          { transform: `translate(${!forward2 ? distance.x : 0}px, ${!forward2 ? -distance.y : 0}px)` }
+        ],
+        { duration: DURASI_KECEPATAN[animationSpeed] ?? GESER_ISEPIC.durasi, easing: GESER_ISEPIC.kurva, direction: forward2 ? "normal" : "reverse" },
+        { zIndex }
+      );
+    }
     const gerakanAnimasi = forward ? move : nextMove;
     const kunci = `${fen}|${forward ? "f" : "b"}|${JSON.stringify(gerakanAnimasi)}`;
     if (kunciAnimasiRef.current === kunci) return;
@@ -506,34 +534,6 @@ function Board(props) {
       const elementRect = element.getBoundingClientRect();
       endArrow(e.clientX - elementRect.x, e.clientY - elementRect.y);
     }
-  }
-  function animateMove(element, move2, zIndex, forward2, white2, squareSize2) {
-    if (move2.length === 0) return;
-    // Web Animations API selalu ada di peramban modern, tapi bukan jaminan di
-    // semua lingkungan (jsdom, webview lama). Tanpa penjagaan ini, navigasi
-    // langkah akan melempar TypeError dan seluruh papan ikut runtuh.
-    if (typeof element?.animate !== "function") return;
-    const [from, to] = move2;
-    const fromElementPosition = {
-      bottom: squareSize2 * from.row,
-      left: squareSize2 * from.col
-    };
-    const toElementPosition = {
-      bottom: squareSize2 * to.row,
-      left: squareSize2 * to.col
-    };
-    const distance = {
-      x: (toElementPosition.left - fromElementPosition.left) * (white2 ? 1 : -1),
-      y: (toElementPosition.bottom - fromElementPosition.bottom) * (white2 ? 1 : -1)
-    };
-    animasiLangkahRef.current.mulai(element,
-      [
-        { transform: `translate(${forward2 ? -distance.x : 0}px, ${forward2 ? distance.y : 0}px)` },
-        { transform: `translate(${!forward2 ? distance.x : 0}px, ${!forward2 ? -distance.y : 0}px)` }
-      ],
-      { duration: DURASI_KECEPATAN[animationSpeed] ?? GESER_ISEPIC.durasi, easing: GESER_ISEPIC.kurva, direction: forward2 ? "normal" : "reverse" },
-      { zIndex }
-    );
   }
   // Langkah sah hanya berubah saat kotak yang diseret atau posisinya berubah.
   const legalMoves = useMemo(() => {

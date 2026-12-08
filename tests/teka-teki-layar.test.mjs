@@ -88,7 +88,7 @@ function kompilasi(path, dependencies = {}) {
   factory((id) => {
     if (id === "react" || id === "react/jsx-runtime") return require(id);
     if (id in semuaDependencies) return semuaDependencies[id];
-    if (id === "./usePewaktuSoal.js" || id === "./useStateModeTekaTeki.js") {
+    if (id === "./usePewaktuSoal.js" || id === "./useStateModeTekaTeki.js" || id === "./jedaLuncuran.js") {
       return kompilasi(new URL(id, filename).href, dependencies);
     }
     throw new Error(`Unexpected dependency: ${id}`);

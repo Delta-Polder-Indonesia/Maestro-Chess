@@ -68,7 +68,6 @@ test("verified single-thread Stockfish 16–19 binaries are shipped", () => {
     "stockfish-18-lite-single.js",
     "stockfish-18-lite-single.wasm",
     "stockfish-18.0.8-lite-single.js",
-    "stockfish-18.0.8-lite-single.wasm",
     "stockfish-19-lite-single.js",
     "stockfish-19-lite-single.wasm",
     "stockfish-nnue-16-single.js",
@@ -86,7 +85,6 @@ test("verified single-thread Stockfish 16–19 binaries are shipped", () => {
     "public/engine/stockfish-18-lite-single.js": "2278005057f381491f1c9bb3e44c9f5920b3a00bef9759e33cc6582769a1f1fe",
     "public/engine/stockfish-18-lite-single.wasm": "a8fbc05ec6920b56d7485826dcb02c5ffd2826bcbf751cf973046f237a9096f1",
     "public/engine/stockfish-18.0.8-lite-single.js": "5243fd9b276cab7dfe3ad1d43ab9ead73568fac76468c614242977a210c4a391",
-    "public/engine/stockfish-18.0.8-lite-single.wasm": "a8fbc05ec6920b56d7485826dcb02c5ffd2826bcbf751cf973046f237a9096f1",
     "public/engine/stockfish-19-lite-single.js": "ccb130d7ff29408531c47d859a49f91d59d4f482d05a53eb1a3231a4f624c91a",
     "public/engine/stockfish-19-lite-single.wasm": "ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de",
     "public/engine/source/nn-9067e33176e8.nnue": "9067e33176e8c5edb7aa8db6a3aedd012f84a1f39872e86357c6c2d0993f314d",
@@ -108,11 +106,10 @@ test("documentation matches the selectable engines and Stockfish 16 NNUE", () =>
   for (const { label } of DAFTAR_ENGINE) assert.ok(readme.includes(label), `README should document ${label}`);
   assert.match(readme, /Stockfish 18 Lite[^.]*bawaan|bawaan[^.]*Stockfish 18 Lite/i);
   assert.match(analisa, /nn-5af11540bbfe\.nnue/);
-  assert.match(readme, /WASM mesinnya identik/);
+  assert.match(readme, /satu berkas WASM bersama/);
   const label1808 = DAFTAR_ENGINE.find(({ id }) => id === "stockfish-18.0.8-lite");
   assert.equal(label1808.label, "Stockfish 18 Lite (JS 18.0.8)");
   assert.equal(label1808.keterangan, "analisa.engine.paket1808");
-  assert.equal(hashBerkas("public/engine/stockfish-18-lite-single.wasm"), hashBerkas("public/engine/stockfish-18.0.8-lite-single.wasm"));
   assert.notEqual(hashBerkas("public/engine/stockfish-18-lite-single.js"), hashBerkas("public/engine/stockfish-18.0.8-lite-single.js"));
   assert.doesNotMatch(`${readme}\n${analisa}`, /Satu-satunya (?:engine|build)/i);
 });
@@ -260,4 +257,16 @@ test("superseded, terminated and failed workers settle their pending promises", 
   const stopped = assert.rejects(startup, /dihentikan/);
   engine.tamat();
   await stopped;
+});
+
+test("worker 18.0.8 menggunakan WASM 18 bersama tanpa mengubah URL engine lain", async (t) => {
+  const workers = installWorker(t);
+  const engine = new EngineCatur({ url: cariEngine("stockfish-18.0.8-lite").url });
+  const ready = engine.mulai();
+  const [skrip, fragment] = workers[0].url.split("#");
+  assert.equal(skrip, cariEngine("stockfish-18.0.8-lite").url);
+  assert.equal(decodeURIComponent(fragment), `${(process.env.NEXT_PUBLIC_BASE_PATH || "").replace(/\/+$/, "")}/engine/stockfish-18-lite-single.wasm`);
+  workers[0].emit("readyok");
+  await ready;
+  engine.tamat();
 });

@@ -49,6 +49,7 @@ src/halaman/TekaTeki/
 │   ├── riwayatLangkah.jsx        # daftar langkah SAN + navigasi << < > >>
 │   └── sakelarRingkas.jsx        # sakelar 38x20 gaya Mantine untuk grid 2x2
 └── logika/                       # orkestrasi sesi & utilitas inti lintas mode
+    ├── jedaLuncuran.js          # jeda animasi yang dapat dibatalkan dan melepas listener
     ├── jejakLangkah.js           # posisi + SAN jalur yang benar-benar dimainkan
     ├── modeLatihan.js            # pemilih soal rating (±150..seluruh kolam) & target progresif
     ├── modeTekaTeki.js           # daftar mode latihan + urutan tahapnya

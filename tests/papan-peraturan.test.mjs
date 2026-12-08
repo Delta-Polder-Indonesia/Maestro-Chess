@@ -72,3 +72,16 @@ test("pengulangan membedakan hak en passant legal dan rokade", () => {
   const pindah = [["h1", "h2"], ["h8", "h7"], ["h2", "h1"], ["h7", "h8"]];
   assert.equal(statusPeraturan(jalur(rokade, [...pindah, ...pindah]), 8).tigaKali, false);
 });
+
+test("evaluasi terminal membedakan hak klaim, klaim aktual, dan seri otomatis", async () => {
+  const { evaluasiTerminal } = await import("../src/halaman/PapanAnalisis/logika/peraturan.js");
+  const dapatKlaim = akar("4k3/8/8/8/8/8/4R3/4K3 w - - 100 1");
+  assert.equal(evaluasiTerminal(dapatKlaim, 0), null);
+  assert.equal(evaluasiTerminal(klaimDraw(dapatKlaim, 0), 0).cp, 0);
+  assert.equal(evaluasiTerminal(akar(dapatKlaim[0].fen.replace(" 100 ", " 150 ")), 0).cp, 0);
+  const tiga = jalur(posisiAwal(), [...putaran, ...putaran]);
+  assert.equal(evaluasiTerminal(tiga, 8), null);
+  assert.equal(evaluasiTerminal(klaimDraw(tiga, 8), 8).cp, 0);
+  const lima = jalur(posisiAwal(), [...putaran, ...putaran, ...putaran, ...putaran]);
+  assert.equal(evaluasiTerminal(lima, 16).cp, 0);
+});

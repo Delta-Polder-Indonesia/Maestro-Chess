@@ -16,7 +16,7 @@ test("ESLint keeps the existing rules and ignores generated or bundled files", a
 
   const config = await eslint.calculateConfigForFile("src/app/page.tsx");
   assert.equal(config.rules["@typescript-eslint/no-explicit-any"][0], 0);
-  assert.equal(config.rules["react-hooks/exhaustive-deps"][0], 0);
+  assert.equal(config.rules["react-hooks/exhaustive-deps"][0], 1);
   assert.equal(config.rules["react-hooks/rules-of-hooks"][0], 2);
   assert.equal(config.rules["@next/next/no-html-link-for-pages"][0], 2);
   assert.equal(config.linterOptions.reportUnusedDisableDirectives, 0);

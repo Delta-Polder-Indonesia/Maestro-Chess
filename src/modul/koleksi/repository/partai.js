@@ -735,13 +735,14 @@ export async function imporPgnKeBasisData(teksPgn, { label: _label = "Impor PGN"
   const blokPartai = pecahMultiPgn(raw);
 
   const hasilPartai = [];
+  let dilewati = 0;
   for (const blok of blokPartai) {
     try {
       const catur = new Chess();
       catur.loadPgn(blok);
       const headers = catur.header ? catur.header() : {};
       const moves = catur.history();
-      if (moves.length === 0 && !headers.FEN) continue;
+      if (moves.length === 0 && !headers.FEN) { dilewati++; continue; }
 
       // Nama yang tidak diketahui tetap kosong dalam penyimpanan, supaya
       // label dapat mengikuti bahasa yang dipilih saat ditampilkan.
@@ -774,16 +775,16 @@ export async function imporPgnKeBasisData(teksPgn, { label: _label = "Impor PGN"
         plyCount: moves.length,
       });
     } catch {
-      /* PGN rusak dilewati */
+      dilewati++;
     }
   }
 
   if (hasilPartai.length === 0) {
-    return { tersimpan: 0, total: 0, sementara: 0, media: "tidak-ada", diproses: 0 };
+    return { tersimpan: 0, total: 0, sementara: 0, media: "tidak-ada", diproses: 0, ...(dilewati ? { dilewati } : {}) };
   }
 
   const hasil = await simpanBanyakPartai(hasilPartai, { platform: "impor", username: "impor" });
-  return { ...hasil, diproses: hasilPartai.length };
+  return { ...hasil, diproses: hasilPartai.length, ...(dilewati ? { dilewati } : {}) };
 }
 
 /* Dipakai `./statistik.js` untuk menghitung ringkasan tanpa memuat PGN. */

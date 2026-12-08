@@ -400,12 +400,14 @@ function bukaKoneksi() {
   if (janjiKoneksi) return janjiKoneksi;
   const membuka = new Promise((resolve) => {
     let selesai = false;
+    const timer = setTimeout(() => { masalahIndexedDB = true; akhiri(null); }, 8000);
     const akhiri = (hasil) => {
       if (selesai) {
         try { hasil?.close(); } catch { /* koneksi terlambat */ }
         return;
       }
       selesai = true;
+      clearTimeout(timer);
       resolve(hasil);
     };
     try {
@@ -413,6 +415,7 @@ function bukaKoneksi() {
       req.onerror = () => { masalahIndexedDB = true; akhiri(null); };
       req.onblocked = () => { masalahIndexedDB = true; akhiri(null); };
       req.onupgradeneeded = (e) => {
+        if (selesai) { try { e.target.transaction.abort(); } catch { /* sudah selesai */ } return; }
         const db = e.target.result;
         let sPartai;
         if (!db.objectStoreNames.contains(STORE_PARTAI)) {

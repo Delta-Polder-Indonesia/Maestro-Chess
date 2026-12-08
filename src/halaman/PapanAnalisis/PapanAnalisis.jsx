@@ -11,7 +11,7 @@ import { PanelLayar } from "../../components/ui/index.js";
 import useUkuranPapan from "../../components/chess/useUkuranPapan.js";
 import PapanTekaTeki from "../TekaTeki/papan/papanTekaTeki.jsx";
 import { posisiAwal, riwayatDariPgn, tambahLangkah, ubahLangkah } from "./posisi.js";
-import { statusPeraturan, klaimDraw } from "./logika/peraturan.js";
+import { statusPeraturan, klaimDraw, evaluasiTerminalJalur } from "./logika/peraturan.js";
 import { bacaDraft, fenDraft, fenValid, ubahPetak, FEN_KOSONG } from "./logika/editorPosisi.js";
 import { panahPv, useAnalisaPapan } from "./logika/analisaPapan.js";
 import { gabungEvaluasi, ringkasAkurasiPapan, susunGrafik, useLaporanPapan } from "./logika/laporan.js";
@@ -64,18 +64,11 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
     if (!Number.isFinite(skor.cp) && !Number.isFinite(skor.mate)) return;
     setEvaluasiStabil((sebelum) => sebelum[posisi.fen] ? sebelum : { ...sebelum, [posisi.fen]: skor });
   }, [engineSiap, analisa.menghitung, analisa.statistik, analisa.fenStatistik, analisa.kunciPengaturan, kunciPengaturan, posisi.fen]);
-  useEffect(() => {
-    if (!engineSiap || !aktif || editor) return;
-    const game = new Chess(posisi.fen);
-    const terminal = game.isCheckmate() ? { mate: 0, wdl: [0, 0, 1000] }
-      : game.isDraw() ? { cp: 0, wdl: [0, 1000, 0] } : null;
-    if (terminal) {
-      setEvaluasiLive((sebelum) => ({ ...sebelum, [posisi.fen]: terminal }));
-      setEvaluasiStabil((sebelum) => sebelum[posisi.fen] ? sebelum : { ...sebelum, [posisi.fen]: terminal });
-    }
-  }, [aktif, engineSiap, posisi.fen, kunciPengaturan, editor]);
-  const grafikLive = useMemo(() => susunGrafik(riwayat, riwayat.map((entri) => evaluasiLive[entri.fen])), [riwayat, evaluasiLive]);
-  const evaluasiAkurasi = useMemo(() => gabungEvaluasi(riwayat, evaluasiStabil, laporan.keadaan.data?.evaluasi), [riwayat, evaluasiStabil, laporan.keadaan.data]);
+  // Terminal bergantung pada jalur/rekam klaim, bukan hanya FEN; jangan
+  // menyimpannya dalam cache FEN yang dapat dipakai oleh posisi lain.
+  const terminal = useMemo(() => evaluasiTerminalJalur(riwayat), [riwayat]);
+  const grafikLive = useMemo(() => susunGrafik(riwayat, riwayat.map((entri, i) => terminal[i] ?? evaluasiLive[entri.fen])), [riwayat, terminal, evaluasiLive]);
+  const evaluasiAkurasi = useMemo(() => gabungEvaluasi(riwayat, evaluasiStabil, laporan.keadaan.data?.evaluasi).map((skor, i) => terminal[i] ?? skor), [riwayat, terminal, evaluasiStabil, laporan.keadaan.data]);
   const akurasiLive = useMemo(() => engineSiap ? ringkasAkurasiPapan(riwayat, evaluasiAkurasi) : null, [engineSiap, riwayat, evaluasiAkurasi]);
   const riwayatTampil = useMemo(() => riwayat.map((entri, i) => ({
     ...entri, penilaianReport: laporan.keadaan.data?.penilaian?.[i - 1] ?? null, nag: pilihanNag[`${i}|${entri.fen}`] ?? (entri.nag || laporan.keadaan.data?.langkah?.[i - 1]?.nag || ""),

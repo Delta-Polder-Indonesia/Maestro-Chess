@@ -213,6 +213,7 @@ export const analisa = {
         sedang: "Menarik data…",
         progresPartai: "{n} partai…",
         sukses: "Berhasil tarik {n} partai {situs}; {tersimpan} tersimpan permanen.",
+        pindaiTerbatas: "Batas pemindaian partai terbaru tercapai; partai cocok yang lebih lama mungkin belum dimuat. Persempit rentang tanggal.",
         arsipParsial: "Unduhan belum lengkap: {gagal} dari {total} arsip gagal ({bulan}). Coba tarik lagi untuk melengkapinya.",
         gagal: "Gagal tarik: {pesan}",
         cooldown: "Terlalu sering, coba lagi 1 menit.",
@@ -387,6 +388,8 @@ export const analisa = {
       periodeSemua: "Semua",
     },
     impor: {
+      parsialJudul: "Impor PGN tidak lengkap",
+      parsial: "{n} partai tidak dapat dibaca dan dilewati; {diproses} partai valid diproses. Periksa berkas sumber.",
       judul: "Impor permainan",
       pgn: "Tempel PGN",
       fen: "Tempel FEN",

@@ -188,7 +188,7 @@ export default function PapanInteraktif({
   }, [fen, orientasi, terkunci, modeEditor]);
   useEffect(() => () => {
     controller.batal();
-  }, []);
+  }, [controller]);
 
   // Klik kanan di seluruh dokumen selama seret → batalkan; telan klik "hantu"
   // pasca-seret HANYA di dalam papan (tombol di luar papan tetap bereaksi).
@@ -229,7 +229,7 @@ export default function PapanInteraktif({
       dok.removeEventListener("click", onClick, true);
       dok.removeEventListener("pointerup", onPointerUp, true);
     };
-  }, []);
+  }, [controller]);
 
   function bacaGeometri() {
     const rect = akar.current?.getBoundingClientRect();

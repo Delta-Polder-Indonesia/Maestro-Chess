@@ -815,3 +815,29 @@ test("Buat report menganalisis seluruh 32 langkah dan menghasilkan kualitas seti
   assert.ok(laporan.keadaan.data.penilaian.every((e) => e.moveRating));
   act(() => view.unmount());
 });
+
+test("report mencari posisi dengan hak klaim 50 langkah dan memakai hasil seri setelah klaim", async () => {
+  const { useLaporanPapan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  const { klaimDraw } = muat("src/halaman/PapanAnalisis/logika/peraturan.js");
+  const akar = [{ fen: "4k3/8/8/8/8/8/4R3/4K3 w - - 99 1", san: null }];
+  const riwayat = tambahLangkah(akar, 0, { from: "e2", to: "e3" }).riwayat;
+  let dicari = [];
+  const engine = { mulai: async () => {}, tamat() {}, cari: async ({ fen }) => { dicari.push(fen); return { info: { cp: 123 }, daftarPv: [] }; } };
+  const mesin = { status: "siap", opsi: {} };
+  let laporan;
+  function Harness({ jalur }) { laporan = useLaporanPapan({ riwayat: jalur, mesin, buatEngine: () => engine }); return null; }
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(Harness, { jalur: riwayat })); });
+  await act(async () => { await laporan.jalankan(); });
+  assert.equal(laporan.keadaan.status, "selesai");
+  assert.equal(dicari.length, 2);
+  assert.equal(laporan.keadaan.data.evaluasi[1].cp, 123);
+  const diklaim = klaimDraw(riwayat, 1);
+  act(() => view.update(React.createElement(Harness, { jalur: diklaim })));
+  assert.equal(laporan.keadaan.status, "kosong");
+  dicari = [];
+  await act(async () => { await laporan.jalankan(); });
+  assert.equal(dicari.length, 1);
+  assert.equal(laporan.keadaan.data.evaluasi[1].cp, 0);
+  act(() => view.unmount());
+});

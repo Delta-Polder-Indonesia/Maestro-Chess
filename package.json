@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build && node scripts/externalize-inline-scripts.mjs",
-    "start": "next start",
+    "start": "node scripts/serve-static.mjs",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx,.mjs --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "test": "node --test",

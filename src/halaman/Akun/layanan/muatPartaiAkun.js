@@ -6,8 +6,7 @@
  * browser stag saat akun punya 1jt partai.
  *
  * Pengaman unduhan:
- *  - `sedangMengunduh` — satu akun yang sama hanya boleh satu unduhan dalam
- *    satu waktu.
+ *  - `sedangMengunduh` — permintaan identik dapat berbagi satu unduhan.
  *  - `kegagalanTerakhir` — bila unduhan gagal, jangan tembak ulang otomatis
  *    dalam jeda singkat.
  *
@@ -35,16 +34,75 @@ const sedangMengunduh = new Map(); // `${platform}:${username}` → Promise
 const kegagalanTerakhir = new Map(); // `${platform}:${username}` → timestamp
 
 function kunciUnduh(platform, username, { periode, tanggal, dari, sampai, maks, waktu, warna, rated } = {}) {
-  const dasar = `${platform}:${String(username || "").trim().toLowerCase()}`;
-  // Periode/tanggal ikut dalam kunci: dua pemanggil untuk akun yang sama
-  // dengan rentang berbeda tidak boleh berbagi janji yang sama — hasil untuk
-  // rentang yang satu akan meleset untuk yang lain.
-  if (tanggal) return `${dasar}:d:${tanggal}`;
-  const rentang = dari || sampai ? `r:${dari || ""}:${sampai || ""}` : `p:${String(periode || "semua").toLowerCase()}`;
-  const saring = [rentang, maks, (waktu || []).join(","), (warna || []).join(","), rated]
-    .filter((x) => x !== undefined && x !== null && x !== "")
-    .join(":");
-  return `${dasar}:${saring || "semua"}`;
+  // Sertakan semua opsi: tanggal tidak boleh menghilangkan rentang atau filter.
+  return JSON.stringify([platform, String(username || "").trim().toLowerCase(),
+    periode || "semua", tanggal || "", dari || "", sampai || "", maks ?? null,
+    waktu || [], warna || [], rated || ""]);
+}
+
+// Setiap penunggu memiliki pembatalan sendiri; unduhan dibatalkan hanya
+// ketika semua penunggu pergi atau operasi akun dibatalkan (mis. penghapusan).
+function tungguUnduhan(entri, signal, onProgress) {
+  pastikanTidakDibatalkan(signal);
+  const penunggu = { onProgress };
+  entri.penunggu.add(penunggu);
+  return new Promise((resolve, reject) => {
+    let selesai = false;
+    const akhiri = (aksi, nilai) => {
+      if (selesai) return;
+      selesai = true;
+      signal?.removeEventListener("abort", batal);
+      entri.penunggu.delete(penunggu);
+      if (!entri.penunggu.size && !entri.selesai) {
+        if (sedangMengunduh.get(entri.kunci) === entri) sedangMengunduh.delete(entri.kunci);
+        entri.controller.abort();
+      }
+      aksi(nilai);
+    };
+    const batal = () => {
+      const error = new Error("dibatalkan");
+      error.name = "AbortError";
+      akhiri(reject, error);
+    };
+    signal?.addEventListener("abort", batal, { once: true });
+    if (signal?.aborted) batal();
+    entri.janji.then((nilai) => akhiri(resolve, nilai), (error) => akhiri(reject, error));
+  });
+}
+
+function unduhTerkoordinasi(platform, user, kunci, { signal, paksa, onProgress }, mulai) {
+  pastikanTidakDibatalkan(signal);
+  let entri = !paksa && sedangMengunduh.get(kunci);
+  if (!entri) {
+    const gagalPada = kegagalanTerakhir.get(kunci) || 0;
+    if (!paksa && gagalPada && Date.now() - gagalPada < JEDE_GAGAL_MS) {
+      throw Object.assign(new Error("cooldown"), { cooldown: true });
+    }
+    const controller = new AbortController();
+    const operasi = daftarkanOperasiAkun(platform, user, controller.signal);
+    entri = { kunci, controller, penunggu: new Set(), selesai: false, janji: null };
+    const aktif = entri;
+    const progress = (...args) => {
+      for (const penunggu of aktif.penunggu) penunggu.onProgress?.(...args);
+    };
+    // Deferred invocation ensures even the first caller receives initial progress.
+    entri.janji = Promise.resolve().then(() => {
+      pastikanTidakDibatalkan(operasi.signal);
+      return mulai(operasi.signal, progress);
+    }).then((hasil) => {
+      kegagalanTerakhir.delete(kunci);
+      return hasil;
+    }, (error) => {
+      if (!operasi.signal.aborted && error?.name !== "AbortError") kegagalanTerakhir.set(kunci, Date.now());
+      throw error;
+    }).finally(() => {
+      aktif.selesai = true;
+      operasi.selesai();
+      if (sedangMengunduh.get(kunci) === aktif) sedangMengunduh.delete(kunci);
+    });
+    if (!paksa) sedangMengunduh.set(kunci, entri);
+  }
+  return tungguUnduhan(entri, signal, onProgress);
 }
 
 /* Periode filter untuk tarik data — mencegah 1jt partai langsung diunduh */
@@ -74,9 +132,8 @@ function arsipRelevan(tahunStr, bulanStr, cutoffMs) {
   const t = Number(tahunStr);
   const b = Number(bulanStr);
   if (!Number.isFinite(t) || !Number.isFinite(b)) return true;
-  // akhir bulan arsip: new Date(t, b, 0) -> b 1-12, day 0 = last day of month b
-  const akhirBulan = new Date(t, b, 0).getTime();
-  return akhirBulan >= cutoffMs;
+  // Arsip bulanan memakai UTC; awal bulan berikutnya adalah batas eksklusif.
+  return Date.UTC(t, b, 1) > cutoffMs;
 }
 
 /* Rentang tanggal eksplisit (YYYY-MM-DD, inklusif, UTC) → batas milidetik. */
@@ -283,40 +340,10 @@ async function muatPartaiChessComTerkoordinasi(
   const user = String(username || "").trim();
   const kunci = kunciUnduh("chessCom", user, { periode, tanggal, dari, sampai, maks, waktu, warna, rated });
 
-  const berjalan = sedangMengunduh.get(kunci);
-  if (berjalan && !paksa) return berjalan.janji;
-
-  if (!paksa) {
-    const gagalPada = kegagalanTerakhir.get(kunci) || 0;
-    if (gagalPada && Date.now() - gagalPada < JEDE_GAGAL_MS) {
-      throw Object.assign(new Error("cooldown"), { cooldown: true });
-    }
-  }
-
-  const janji = muatPartaiChessComInti(user, {
-    onProgress,
-    signal,
-    periode,
-    tanggal,
-    dari,
-    sampai,
-    maks,
-    waktu,
-    warna,
-    rated,
-  });
-  const entri = { janji };
-  sedangMengunduh.set(kunci, entri);
-  try {
-    const hasil = await janji;
-    kegagalanTerakhir.delete(kunci);
-    return hasil;
-  } catch (e) {
-    if (!signal?.aborted) kegagalanTerakhir.set(kunci, Date.now());
-    throw e;
-  } finally {
-    if (sedangMengunduh.get(kunci) === entri) sedangMengunduh.delete(kunci);
-  }
+  return unduhTerkoordinasi("chessCom", user, kunci, { signal, paksa, onProgress },
+    (signalBersama, progress) => muatPartaiChessComInti(user, {
+      onProgress: progress, signal: signalBersama, periode, tanggal, dari, sampai, maks, waktu, warna, rated,
+    }));
 }
 
 async function muatPartaiChessComInti(
@@ -330,7 +357,7 @@ async function muatPartaiChessComInti(
     ? tanggal.slice(0, 7).replace("-", "/")
     : "";
   const mulaiHari = kunciBulan ? new Date(`${tanggal}T00:00:00`).getTime() : 0;
-  const akhirHari = kunciBulan ? mulaiHari + 24 * 3600 * 1000 : 0;
+  const akhirHari = kunciBulan ? new Date(new Date(mulaiHari).getFullYear(), new Date(mulaiHari).getMonth(), new Date(mulaiHari).getDate() + 1).getTime() : 0;
 
   const res = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(user.toLowerCase())}/games/archives`, { signal });
   if (!res.ok) throw Object.assign(new Error(String(res.status)), { status: res.status });
@@ -343,7 +370,7 @@ async function muatPartaiChessComInti(
       const pecahan = alamat.split("/");
       return { tahun: pecahan.at(-2), bulan: pecahan.at(-1), url: alamat };
     })
-    .toReversed();
+    .sort((a, b) => (Number(b.tahun) - Number(a.tahun)) || (Number(b.bulan) - Number(a.bulan)));
 
   // Filter arsip berdasarkan periode — ini yang mencegah 1jt partai langsung diunduh
   if (rentang) {
@@ -355,6 +382,8 @@ async function muatPartaiChessComInti(
   }
 
   const semua = [];
+  const batas = Number(maks);
+  const berbatas = Number.isFinite(batas) && batas > 0;
   const arsipGagal = [];
   let dicoba = 0;
   let berhasil = 0;
@@ -385,7 +414,7 @@ async function muatPartaiChessComInti(
             daftar = daftar.filter((g) => (g.timestamp || 0) >= cutoffMs);
           }
           berhasil++;
-          return { daftar };
+          return { daftar: saringLanjutan(daftar, { waktu, warna, rated, username: user }) };
         } catch (e) {
           if (signal?.aborted || e?.name === "AbortError") throw e;
           return { gagal: { tahun: bulan.tahun, bulan: bulan.bulan, status: Number(e?.status) || 0 } };
@@ -397,6 +426,9 @@ async function muatPartaiChessComInti(
       if (bagian.gagal) arsipGagal.push(bagian.gagal);
       else semua.push(...bagian.daftar);
     }
+    // API mengelompokkan partai berdasarkan bulan selesai. Setelah batch
+    // terbaru cukup, bulan yang lebih lama tidak dapat masuk hasil teratas.
+    if (berbatas && semua.length >= batas) break;
   }
 
   if (dicoba > 0 && berhasil === 0 && !signal?.aborted) {
@@ -404,9 +436,8 @@ async function muatPartaiChessComInti(
   }
 
   semua.sort((a, b) => b.timestamp - a.timestamp);
-  let terpilih = saringLanjutan(semua, { waktu, warna, rated, username: user });
-  const batas = Number(maks);
-  if (Number.isFinite(batas) && batas > 0 && terpilih.length > batas) {
+  let terpilih = semua;
+  if (berbatas && terpilih.length > batas) {
     terpilih = terpilih.slice(0, batas);
   }
 
@@ -424,8 +455,9 @@ async function muatPartaiChessComInti(
  * tercapai — tanpa menunggu seluruh teks raksasa selesai diunduh.
  * Lingkungan tanpa ReadableStream (uji node lama) memakai jalur `text()`.
  */
-async function bacaNdjsonLichess(res, { signal, onProgress, maks }) {
+async function bacaNdjsonLichess(res, { signal, onProgress, maks, batasPindai, cocok }) {
   const semua = [];
+  let dipindai = 0;
   const olahBaris = (baris) => {
     const teks = String(baris || "").trim();
     if (!teks) return true;
@@ -437,10 +469,11 @@ async function bacaNdjsonLichess(res, { signal, onProgress, maks }) {
     }
     const barisData = olahPartaiLichess(obj);
     if (barisData) {
-      semua.push(barisData);
-      onProgress?.(semua.length, 0, null);
+      dipindai++;
+      if (cocok(barisData)) semua.push(barisData);
+      onProgress?.(dipindai, 0, null);
     }
-    return semua.length < maks;
+    return semua.length < maks && dipindai < batasPindai;
   };
 
   if (!res.body || typeof res.body.getReader !== "function") {
@@ -448,7 +481,7 @@ async function bacaNdjsonLichess(res, { signal, onProgress, maks }) {
     for (const baris of String(teks || "").split("\n")) {
       if (!olahBaris(baris)) break;
     }
-    return semua;
+    return { semua, dipindai };
   }
 
   const reader = res.body.getReader();
@@ -498,7 +531,7 @@ async function bacaNdjsonLichess(res, { signal, onProgress, maks }) {
       /* abaikan */
     }
   }
-  return semua;
+  return { semua, dipindai };
 }
 
 /**
@@ -513,7 +546,7 @@ async function bacaNdjsonLichess(res, { signal, onProgress, maks }) {
  * @param {string} [opsi.tanggal] "YYYY-MM-DD" — hanya partai di hari itu yang diambil
  * @param {string} [opsi.dari] "YYYY-MM-DD" — awal rentang inklusif (UTC)
  * @param {string} [opsi.sampai] "YYYY-MM-DD" — akhir rentang inklusif (UTC)
- * @param {number} [opsi.maks=5000] batas partai per sekali tarik (anti-stag)
+ * @param {number} [opsi.maks=5000] batas hasil; pemindaian difilter dibatasi setidaknya 5000 partai
  * @param {string[]} [opsi.waktu] kelas waktu yang dipertahankan, mis. ["blitz"]
  * @param {string[]} [opsi.warna] "putih" / "hitam" relatif terhadap pemilik akun
  * @param {string} [opsi.rated] "rated" | "unrated" — kosong berarti keduanya
@@ -548,40 +581,10 @@ async function muatPartaiLichessTerkoordinasi(
   const user = String(username || "").trim();
   const kunci = kunciUnduh("lichessOrg", user, { periode, tanggal, dari, sampai, maks, waktu, warna, rated });
 
-  const berjalan = sedangMengunduh.get(kunci);
-  if (berjalan && !paksa) return berjalan.janji;
-
-  if (!paksa) {
-    const gagalPada = kegagalanTerakhir.get(kunci) || 0;
-    if (gagalPada && Date.now() - gagalPada < JEDE_GAGAL_MS) {
-      throw Object.assign(new Error("cooldown"), { cooldown: true });
-    }
-  }
-
-  const janji = muatPartaiLichessInti(user, {
-    onProgress,
-    signal,
-    periode,
-    tanggal,
-    dari,
-    sampai,
-    maks,
-    waktu,
-    warna,
-    rated,
-  });
-  const entri = { janji };
-  sedangMengunduh.set(kunci, entri);
-  try {
-    const hasil = await janji;
-    kegagalanTerakhir.delete(kunci);
-    return hasil;
-  } catch (e) {
-    if (!signal?.aborted) kegagalanTerakhir.set(kunci, Date.now());
-    throw e;
-  } finally {
-    if (sedangMengunduh.get(kunci) === entri) sedangMengunduh.delete(kunci);
-  }
+  return unduhTerkoordinasi("lichessOrg", user, kunci, { signal, paksa, onProgress },
+    (signalBersama, progress) => muatPartaiLichessInti(user, {
+      onProgress: progress, signal: signalBersama, periode, tanggal, dari, sampai, maks, waktu, warna, rated,
+    }));
 }
 
 async function muatPartaiLichessInti(
@@ -592,8 +595,11 @@ async function muatPartaiLichessInti(
   const rentang = batasRentang(dari, sampai);
   const kustom = typeof tanggal === "string" && /^\d{4}-\d{2}-\d{2}$/.test(tanggal);
   const mulaiHari = kustom ? new Date(`${tanggal}T00:00:00`).getTime() : 0;
-  const akhirHari = kustom ? mulaiHari + 24 * 3600 * 1000 : 0;
+  const akhirHari = kustom ? new Date(new Date(mulaiHari).getFullYear(), new Date(mulaiHari).getMonth(), new Date(mulaiHari).getDate() + 1).getTime() : 0;
 
+  const batasHasil = Math.max(1, Number(maks) || MAKS_PARTAI_LICHESS);
+  const adaFilter = Boolean(waktu?.length || warna?.length || rated);
+  const batasPindai = adaFilter ? Math.max(batasHasil, MAKS_PARTAI_LICHESS) : batasHasil;
   const params = new URLSearchParams({
     pgnInJson: "true",
     opening: "true",
@@ -607,7 +613,7 @@ async function muatPartaiLichessInti(
      */
     accuracy: "true",
     sort: "dateDesc",
-    max: String(Math.max(1, Number(maks) || MAKS_PARTAI_LICHESS)),
+    max: String(batasPindai),
   });
   if (rentang) {
     if (rentang.mulai > 0) params.set("since", String(rentang.mulai));
@@ -626,36 +632,23 @@ async function muatPartaiLichessInti(
   });
   if (!res.ok) throw Object.assign(new Error(String(res.status)), { status: res.status });
 
-  let semua = await bacaNdjsonLichess(res, {
+  const { semua: terpilih, dipindai } = await bacaNdjsonLichess(res, {
     signal,
     onProgress,
-    maks: Math.max(1, Number(maks) || MAKS_PARTAI_LICHESS),
+    maks: batasHasil,
+    batasPindai,
+    cocok: (g) => {
+      const ts = g.timestamp || 0;
+      if (rentang && (ts < rentang.mulai || ts >= rentang.akhir)) return false;
+      if (!rentang && kustom && (ts < mulaiHari || ts >= akhirHari)) return false;
+      if (!rentang && !kustom && cutoffMs && ts < cutoffMs) return false;
+      return saringLanjutan([g], { waktu, warna, rated, username: user }).length > 0;
+    },
   });
-
-  // Saring ulang di klien sebagai pengaman (server sudah memotong via since/until).
-  if (rentang) {
-    semua = semua.filter((g) => {
-      const ts = g.timestamp || 0;
-      return ts >= rentang.mulai && ts < rentang.akhir;
-    });
-  } else if (kustom) {
-    semua = semua.filter((g) => {
-      const ts = g.timestamp || 0;
-      return ts >= mulaiHari && ts < akhirHari;
-    });
-  } else if (cutoffMs) {
-    semua = semua.filter((g) => (g.timestamp || 0) >= cutoffMs);
-  }
-
-  semua.sort((a, b) => b.timestamp - a.timestamp);
-  let terpilih = saringLanjutan(semua, { waktu, warna, rated, username: user });
-  const batas = Number(maks);
-  if (Number.isFinite(batas) && batas > 0 && terpilih.length > batas) {
-    terpilih = terpilih.slice(0, batas);
-  }
+  terpilih.sort((a, b) => b.timestamp - a.timestamp);
 
   pastikanTidakDibatalkan(signal);
   const penyimpanan = await simpanUnduhan(terpilih, { platform: "lichessOrg", username: user, signal });
   pastikanTidakDibatalkan(signal);
-  return { partai: terpilih, penyimpanan };
+  return { partai: terpilih, penyimpanan, pemindaianTerbatas: dipindai >= batasPindai && terpilih.length < batasHasil };
 }

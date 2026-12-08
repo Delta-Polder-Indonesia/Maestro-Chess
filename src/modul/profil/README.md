@@ -17,6 +17,6 @@ Dependensi keluar modul dibatasi pada React dan helper bersama `src/lib/asets.js
 
 ## Kontrak yang sengaja dipertahankan
 
-Pemindahan ini tidak mengubah perilaku: kegagalan profil dapat menyimpan `null` dalam cache memori tanpa retry otomatis, respons lama dapat menimpa hasil refresh baru, dan hook yang sudah mounted tidak berlangganan perubahan cache. Perilaku tersebut adalah karakterisasi saat ini, bukan perbaikan; perubahan kontraknya memerlukan keputusan tersendiri.
+Pemindahan ini tidak mengubah perilaku: kegagalan profil tidak disimpan sebagai `null` dalam cache sehingga permintaan berikutnya dapat mencoba ulang. Respons lama masih dapat menimpa hasil refresh baru, dan hook yang sudah mounted tidak berlangganan perubahan cache. Perilaku tersebut adalah karakterisasi saat ini, bukan perbaikan; perubahan kontraknya memerlukan keputusan tersendiri.
 
 `tests/analisa-profil-karakterisasi.test.mjs` melindungi perilaku lama melalui path kompatibilitas. `tests/analisa-profil-batas.test.mjs` memeriksa identitas ekspor, cache bersama, batas dependensi dan pemanggil API; `tests/analisa-profil-integrasi.test.mjs` menjalankan modul Profil bersama komponen Akun/Wawasan/Papan dengan API dan browser tiruan. Pemeriksaan siklus seluruh source tetap berada pada `tests/analisa-siklus-database.test.mjs`.
