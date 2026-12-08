@@ -55,6 +55,9 @@ const localPaths = [
   "licenses/chessclub-MIT.txt",
   "licenses/brilliant-chess-MIT.txt",
   "licenses/chess-game-reviewer-MIT.txt",
+  "engine/maia3/LICENSE-maia-chess-GPL-3.0.txt",
+  "engine/maia3/LICENSE-onnxruntime-MIT.txt",
+  "engine/maia3/README.md",
   "engine/source/COPYING.txt",
   "engine/source/AUTHORS.txt",
   "engine/source/stockfish.js-efc5758a1cf72ec7644fa771a1f17fcbfdae410e-no-networks.tar.gz",
@@ -80,6 +83,8 @@ const externalUrls = [
   "https://github.com/wdeloo/Brilliant-Chess",
   "https://github.com/SheyBoiCarti/ChessGameReviewer",
   "https://github.com/nmrugg/stockfish.js",
+  "https://github.com/CSSLab/maia-platform-frontend/tree/0013cc8e6ec52c88f5b3d694781d4cc8427cb91a",
+  "https://github.com/Psyyke/A.C.A.S/tree/aa2b26ac3b64bd98a8d24159381c4c590d88e2f1",
   "https://en.wikipedia.org/wiki/User:Cburnett",
   "https://creativecommons.org/licenses/by-sa/3.0/",
   "https://github.com/lichess-org/lila/tree/master/public/sound/standard",
@@ -96,7 +101,7 @@ const externalUrls = [
   "https://github.com/codebucks27/Next.js-Developer-Portfolio-Starter-Code",
 ];
 
-test("attributions are an article with a clear heading hierarchy and seven labelled cards", () => {
+test("attributions are an article with a clear heading hierarchy and eight labelled cards", () => {
   const { renderer, metadata } = renderPage();
   assert.equal(metadata.title, "Atribusi & lisensi — Maestro Chess");
   assert.equal(text(renderer.root.findByType("h1")), "Atribusi & lisensi");
@@ -107,7 +112,7 @@ test("attributions are an article with a clear heading hierarchy and seven label
   assert.match(main.props.className, /\boverflow-y-auto\b/);
   assert.equal(main.props.style, undefined);
   const cards = renderer.root.findAllByType("article").filter((node) => node.props["aria-labelledby"]);
-  const titles = ["Antarmuka & analisis", "Engine Stockfish", "Bendera & huruf", "Bidak catur", "Suara papan", "Buku pembukaan", "Teka-teki"];
+  const titles = ["Antarmuka & analisis", "Engine Stockfish", "Bendera & huruf", "Bidak catur", "Suara papan", "Buku pembukaan", "Teka-teki", "Maia 3"];
   assert.deepEqual(renderer.root.findAllByType("h2").map(text), [titles[0], titles[1], "Komponen & aset lainnya", "Kode sumber dan jaringan NNUE", "Catatan merek", "Tetap terhubung"]);
   assert.deepEqual(renderer.root.findAllByType("h3").map(text), [...titles.slice(2), "Kode sumber Stockfish", "Jaringan NNUE"]);
   assert.equal(cards.length, titles.length);
@@ -191,6 +196,8 @@ test("copyright, license, engine and trademark notices remain visible", () => {
   for (const notice of [
     "© 2025–2026 Delta-Polder-Indonesia",
     "© 2025 Delo",
+    "f8a21282b2a8e8a44257fba20d4b40f9b9678c38",
+    "pemenuhan kewajiban GPL untuk tiap distribusi masih perlu dipastikan",
     "© 2026 Chess Game Reviewer contributors",
     "dilisensikan GPL-3.0",
     "memakai satu utas dan berjalan lokal di peramban",

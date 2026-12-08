@@ -129,6 +129,17 @@ export default function Attributions() {
                 <p className="kartu-paragraf">Teka-teki harian (7.097 soal, 2007–2026) berasal dari <External href="https://www.chess.com/daily-puzzle">soal harian publik Chess.com</External> melalui <External href="https://github.com/samuraitruong/chess.com-daily-puzzle">arsip publik</External>; hanya tanggal, posisi FEN, dan langkah solusi yang disimpan — judul, penulis, dan media tidak diambil.</p>
                 <p className="kartu-paragraf">Koleksi taktik + video (6.551 soal, 1.681 dengan video) memakai metadata soal Chess.com beserta tautan video pembahasannya. Seluruh data teka-teki disimpan di <code>public/data/</code> dan dimuat malas oleh fitur Teka-Teki menurut sumber aktif (skakmat, rating, video, atau harian per tahun). Tautan video pembahasan belum diputar karena kebijakan keamanan konten aplikasi hanya mengizinkan media dari domain sendiri.</p>
               </AttributionCard>
+
+              <AttributionCard id="maia" number="08" title="Maia 3" resources={
+                <ul className="space-y-1">
+                  <li><Local href="engine/maia3/LICENSE-maia-chess-GPL-3.0.txt">Teks GPL-3.0</Local></li>
+                  <li><Local href="engine/maia3/LICENSE-onnxruntime-MIT.txt">Lisensi ONNX Runtime</Local></li>
+                  <li><Local href="engine/maia3/README.md">Asal model dan catatan lisensi</Local></li>
+                </ul>
+              }>
+                <p className="kartu-paragraf">Model ONNX disalin dari ChessClub dan identik byte dengan model pada <External href="https://github.com/CSSLab/maia-platform-frontend/tree/0013cc8e6ec52c88f5b3d694781d4cc8427cb91a">revisi frontend Maia CSSLab</External> dan <External href="https://github.com/Psyyke/A.C.A.S/tree/aa2b26ac3b64bd98a8d24159381c4c590d88e2f1">revisi A.C.A.S.</External> Git blob ID: <code>f8a21282b2a8e8a44257fba20d4b40f9b9678c38</code>.</p>
+                <p className="kartu-paragraf">Frontend CSSLab dan A.C.A.S. mencantumkan GPL-3.0; integrasi Maestro diadaptasi dari ChessClub. Asal kode, izin bobot, dan pemenuhan kewajiban GPL untuk tiap distribusi masih perlu dipastikan; identitas model tidak menetapkan lisensinya sendiri. Rinciannya ada pada catatan lisensi.</p>
+              </AttributionCard>
             </div>
           </section>
 
