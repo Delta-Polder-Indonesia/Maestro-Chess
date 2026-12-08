@@ -138,7 +138,7 @@ test("each engine links its pinned source and the source names the supplied NNUE
 test("each Lite WASM embeds the exact NNUE supplied with its corresponding source", () => {
   for (const item of sumber.filter(({ id }) => id !== "stockfish-16")) {
     const engine = DAFTAR_ENGINE.find(({ id }) => id === item.id);
-    const file = basename(engine.url).replace(/\.js$/, ".wasm");
+    const file = item.id === "stockfish-18.0.8-lite" ? "stockfish-18-lite-single.wasm" : basename(engine.url).replace(/\.js$/, ".wasm");
     const wasm = readFileSync(join("public/engine", file));
     const net = readFileSync(join("public/engine/source", item.net));
     assert.ok(initialMemory(wasm).includes(net), `${item.id}: embedded NNUE differs from ${item.net}`);

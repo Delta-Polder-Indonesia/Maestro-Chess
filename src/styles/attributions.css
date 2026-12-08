@@ -1,0 +1,101 @@
+@import "@fontsource/archivo/latin-400.css";
+@import "@fontsource/archivo/latin-500.css";
+@import "@fontsource/archivo/latin-600.css";
+@import "@fontsource/archivo/latin-800.css";
+@import "@fontsource/archivo/latin-900.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
+@import "@fontsource/ibm-plex-mono/latin-600.css";
+
+/* Lembar atribusi, terinspirasi tata letak teknis landing Inspect Copy. */
+.atribusi {
+  --color-heading: #14130f;
+  --color-body: #46433a;
+  --color-muted: #6a6558;
+  --color-akselen: #d8380f;
+  --garis: #c9c1b0;
+  color: var(--color-body);
+  font-family: Archivo, ui-sans-serif, system-ui, sans-serif;
+  font-synthesis-weight: none;
+  -webkit-font-smoothing: antialiased;
+  background-color: #efeae0;
+  background-image: linear-gradient(90deg, rgba(20,19,15,.05) 1px, transparent 1px), linear-gradient(rgba(20,19,15,.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.atribusi * { box-sizing: border-box; }
+.atribusi-lembar { position: relative; z-index: 1; }
+.atribusi::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 2; opacity: .075; mix-blend-mode: multiply; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.atribusi ::selection { background: #f0c020; color: #14130f; }
+.atribusi-rail { display: none; }
+.atribusi-breadcrumb { padding: 20px 24px; border-bottom: 1px solid var(--garis); font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-transform: uppercase; letter-spacing: .1em; }
+.atribusi-hero { display: grid; }
+.atribusi-hero-copy { padding: 48px 24px 40px; }
+.atribusi-kicker, .atribusi-label { font: 600 10px/1.5 "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .16em; color: var(--color-akselen); }
+.atribusi-kicker span { margin-right: 8px; }
+.atribusi .judul-halaman-atas { margin-top: 28px; font-size: clamp(3.4rem, 12vw, 9rem); line-height: .82; letter-spacing: -.045em; font-weight: 900; text-transform: uppercase; color: var(--color-heading); overflow-wrap: anywhere; }
+.atribusi .judul-halaman-atas > span { display: block; }
+.atribusi .judul-aksen { color: var(--color-akselen); }
+.atribusi .teks-artikel { max-width: 58ch; margin-top: 28px; padding-left: 16px; border-left: 2px solid var(--color-akselen); line-height: 1.65; font-size: 15px; }
+.atribusi-nav { margin-top: 30px; }
+.atribusi-nav ul { display: flex; flex-wrap: wrap; gap: 8px; }
+.atribusi-nav a { display: inline-block; padding: 12px 14px; border: 1px solid var(--color-heading); color: var(--color-heading); font: 600 10px/1.4 "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-transform: uppercase; letter-spacing: .08em; text-decoration: none; }
+.atribusi-nav a:hover { color: #efeae0; background: var(--color-heading); }
+.atribusi-hero-image { position: relative; min-height: 42vh; background: #d5ccbb center/cover no-repeat; border-top: 1px solid var(--garis); }
+.atribusi-hero-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 58% 50%; }
+.atribusi-hero-image::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(239,234,224,.35), transparent 35%); pointer-events: none; }
+.atribusi-hero-image span { z-index: 1; position: absolute; left: 24px; bottom: 24px; padding: 9px 11px; color: #efeae0; background: #14130f; font: 10px "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .12em; }
+.atribusi-strip { display: flex; flex-wrap: wrap; border-block: 1px solid var(--garis); background: rgba(230,224,211,.6); }
+.atribusi-strip span { padding: 12px 20px; border-right: 1px solid var(--garis); font: 10px "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .12em; }
+.atribusi-strip span::first-letter { color: var(--color-akselen); }
+.atribusi-section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; padding: 27px 24px 20px; border-block: 1px solid var(--garis); background: rgba(230,224,211,.5); position: relative; }
+.atribusi-section-head::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 7px; background: repeating-linear-gradient(90deg, var(--garis) 0 1px, transparent 1px 14px); }
+.atribusi-section-head span { font: 600 10px "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .12em; color: var(--color-akselen); }
+.atribusi-section-head span:last-child { margin-left: auto; color: var(--color-muted); }
+.atribusi .judul-halaman-artikel { color: var(--color-heading); font-size: clamp(1.4rem, 3vw, 2.2rem); line-height: 1; font-weight: 800; letter-spacing: -.02em; text-transform: uppercase; }
+.atribusi-item { display: grid; gap: 16px; padding: 32px 24px; border-bottom: 1px solid var(--garis); }
+.atribusi .landing-nomor { display: block; align-self: start; justify-self: start; color: transparent; -webkit-text-stroke: 1.5px var(--color-akselen); font-weight: 900; font-size: 52px; line-height: .8; }
+.atribusi .kartu-judul { color: var(--color-heading); font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: -.02em; }
+.atribusi-item-content { display: grid; gap: 20px; min-width: 0; }
+.atribusi-item-copy { max-width: 62ch; margin-top: 10px; }
+.atribusi .kartu-paragraf { font-size: 15px; line-height: 1.65; }
+.atribusi .kartu-paragraf + .kartu-paragraf { margin-top: 12px; }
+.atribusi-resources { align-self: start; padding: 10px 12px; border: 1px solid rgba(20,19,15,.25); background: #e6e0d3; font: 500 11px/1.65 "IBM Plex Mono", ui-monospace, monospace; overflow-wrap: anywhere; }
+.atribusi-resources > span { display: block; margin-bottom: 10px; font: 10px "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--color-muted); letter-spacing: .12em; }
+.atribusi-resources::after { content: ""; display: block; height: 7px; margin-top: 12px; background: repeating-linear-gradient(90deg, var(--garis) 0 1px, transparent 1px 14px); }
+.atribusi .landing-tautan { color: var(--color-heading); text-decoration: underline; text-decoration-color: #a49a87; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.atribusi .landing-tautan:hover { color: var(--color-akselen); }
+.atribusi :focus-visible { outline: 2px solid var(--color-akselen); outline-offset: 3px; }
+.atribusi .landing-muted { color: var(--color-muted); }
+.atribusi .landing-garis { border-color: var(--garis); }
+.atribusi .landing-subjudul { color: var(--color-heading); font-weight: 800; font-size: 20px; text-transform: uppercase; }
+.atribusi .kartu-inner { padding: 28px 24px; }
+.atribusi-sumber .kartu-wrapper { border-bottom: 1px solid var(--garis); }
+.atribusi-sumber p, .atribusi-merek p { line-height: 1.7; }
+.atribusi code { overflow-wrap: anywhere; }
+.atribusi-merek { padding: 36px 24px; border-bottom: 1px solid var(--garis); }
+.atribusi-footer { padding: 40px 24px 60px; }
+.atribusi-footer > section { border: 1px solid var(--garis); background: #e6e0d3; }
+.atribusi-footer summary { color: var(--color-heading); }
+@media (min-width: 768px) {
+  .atribusi-item { grid-template-columns: 92px minmax(0, 1fr); gap: 16px; }
+  .atribusi-item-content { grid-template-columns: minmax(0, 1fr) 220px; gap: 40px; }
+  .atribusi .landing-nomor { font-size: 64px; }
+  .atribusi .teks-artikel { font-size: 16px; }
+}
+@media (min-width: 1024px) {
+  .atribusi-lembar { margin-left: 56px; }
+  .atribusi-hero { grid-template-columns: 7fr 5fr; }
+  .atribusi-hero-image { min-height: 560px; border-top: 0; border-left: 1px solid rgba(20,19,15,.25); }
+  .atribusi-hero-image::after { background: linear-gradient(to right, rgba(239,234,224,.9), rgba(239,234,224,.12) 40%, transparent 72%); }
+  .atribusi-hero-copy { padding: 64px 40px 40px; }
+  .atribusi-item, .atribusi-section-head, .atribusi-merek { padding-left: 40px; padding-right: 40px; }
+  .atribusi-breadcrumb, .atribusi-footer { padding-left: 40px; padding-right: 40px; }
+  .atribusi-rail { position: fixed; z-index: 4; left: 0; top: 0; bottom: 0; display: flex; width: 56px; flex-direction: column; align-items: center; justify-content: space-between; padding: 20px 0; border-right: 1px solid rgba(20,19,15,.2); background: rgba(230,224,211,.7); font: 10px "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .16em; color: var(--color-muted); }
+  .atribusi-rail ul { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+  .atribusi-rail li { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .atribusi-rail li span { width: 6px; height: 6px; background: var(--garis); }
+  .atribusi-rail li span.aktif { background: var(--color-akselen); }
+  .atribusi-rail li a, .atribusi-rail-rev { writing-mode: vertical-rl; text-transform: uppercase; }
+  .atribusi-rail li a:hover, .atribusi-rail li a[aria-current] { color: var(--color-heading); }
+  .atribusi-rail li a[aria-current] { font-weight: 600; }
+}

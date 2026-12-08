@@ -222,7 +222,7 @@ test("a failed storage removal may make explicit refresh return the stored card 
   assert.ok(storage.data.has(key));
 });
 
-test("failed lookups cache null without automatic retries, until explicit refresh on either platform", async (tes) => {
+test("failed lookups are not cached and storage or explicit refresh can recover", async (tes) => {
   for (const [platform, expectedRequests] of [["chessCom", 2], ["lichessOrg", 1]]) {
     await tes.test(platform, async (subtest) => {
       const storage = lingkungan(subtest);
@@ -240,7 +240,7 @@ test("failed lookups cache null without automatic retries, until explicit refres
       assert.equal(storage.data.has(key), false);
       sehat = true;
       storage.data.set(key, JSON.stringify({ name: "External" }));
-      assert.equal(await ambilKartuPemain(nama, platform), null);
+      assert.equal((await ambilKartuPemain(nama, platform)).name, "External");
       assert.equal(calls, expectedRequests);
       assert.equal((await segarkanKartuPemain(nama, platform)).name, "Retry Success");
       assert.equal(calls, expectedRequests * 2);
@@ -249,7 +249,7 @@ test("failed lookups cache null without automatic retries, until explicit refres
   }
 });
 
-test("network errors, invalid JSON, and missing Lichess ids resolve to cached null", async (tes) => {
+test("network errors, invalid JSON, and missing Lichess ids can be retried", async (tes) => {
   lingkungan(tes);
   const calls = [];
   gantiGlobal(tes, "fetch", async (url) => {
@@ -265,7 +265,7 @@ test("network errors, invalid JSON, and missing Lichess ids resolve to cached nu
     const before = calls.length;
     assert.equal(await ambilKartuPemain(nama, platform), null);
     assert.equal(await ambilKartuPemain(nama, platform), null);
-    assert.equal(calls.length - before, jumlah);
+    assert.equal(calls.length - before, jumlah * 2);
   }
 });
 
@@ -415,7 +415,7 @@ test("a mounted hook is not notified by an external refresh but sees it after re
   assert.equal(calls, 2);
 });
 
-test("failed hook lookup remains null across reactivation until explicit refresh", async (tes) => {
+test("failed hook lookup retries on reactivation", async (tes) => {
   lingkungan(tes);
   let sehat = false;
   let calls = 0;
@@ -426,12 +426,6 @@ test("failed hook lookup remains null across reactivation until explicit refresh
   tes.after(() => act(() => renderer.unmount()));
   assert.equal(renderer.root.findByType("output").props.kartu, null);
   sehat = true;
-  act(() => renderer.update(view(false)));
-  await act(async () => { renderer.update(view(true)); await flush(); });
-  assert.equal(renderer.root.findByType("output").props.kartu, null);
-  assert.equal(calls, 1);
-  await act(async () => { await segarkanKartuPemain("hook-retry", "lichessOrg"); await flush(); });
-  assert.equal(renderer.root.findByType("output").props.kartu, null);
   act(() => renderer.update(view(false)));
   await act(async () => { renderer.update(view(true)); await flush(); });
   assert.equal(renderer.root.findByType("output").props.kartu.name, "Online Hook");

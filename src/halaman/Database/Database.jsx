@@ -381,7 +381,7 @@ export default function LayarDatabase({
       if (!hidup) return;
       setGalatDaftarAkun(gagalBaca);
       setGalatKoleksi(gagal);
-      void muatMetadata();
+      void muatUlangRef.current.meta?.();
     })();
     return () => { hidup = false; };
   }, [ulangSinkronAkun]);

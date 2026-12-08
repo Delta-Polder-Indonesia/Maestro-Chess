@@ -7,6 +7,7 @@ import { createContext } from "react";
  */
 export const TAMPILAN_ANALISA = Object.freeze({
   PAPAN: "papan",
+  PAPAN_ANALISIS: "papan-analisis",
   BERMAIN: "bermain",
   AKUN: "akun",
   DETEKSI_ENGINE: "deteksi-engine",

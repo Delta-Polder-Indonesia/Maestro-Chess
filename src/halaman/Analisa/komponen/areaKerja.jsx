@@ -74,6 +74,7 @@ import { useUkuranArea } from "./useUkuranArea.js";
  * unused JavaScript" Lighthouse ±80 KiB).
  */
 const LayarPapan = lazy(() => import("./nav/layarPapan.jsx"));
+const LayarPapanAnalisis = lazy(() => import("../../PapanAnalisis/PapanAnalisis.jsx"));
 const LayarAkun = lazy(() => import("../../Akun/Akun.jsx"));
 const LayarDatabase = lazy(() => import("../../Database/Database.jsx"));
 const LayarEngine = lazy(() => import("./nav/layarEngine.jsx"));
@@ -103,6 +104,7 @@ const LAYAR_NAV_SAMPING = [
 function tampilkanBilahTab(tampilan) {
   return [
     TAMPILAN_ANALISA.PAPAN,
+    TAMPILAN_ANALISA.PAPAN_ANALISIS,
     TAMPILAN_ANALISA.BERMAIN,
     TAMPILAN_ANALISA.IMPOR,
     TAMPILAN_ANALISA.TEKA_TEKI,
@@ -236,6 +238,7 @@ function LapisanLayar({
   const bukaRuangPapanRef = useRef(null);
   const peralihanTabRef = useRef(null);
   const panelTerpasangRef = useRef(new Map());
+  const pgnTabDatabaseRef = useRef(new Map());
   // Untuk kembali ke bilah tab dari fitur, pengguna lebih dulu membuka Papan.
   // Pertahankan panel fitur yang pernah dikunjungi per tab agar input dan
   // filternya tidak hilang pada perjalanan itu. Papan tetap satu instance;
@@ -532,6 +535,7 @@ function LapisanLayar({
   }
 
   function tutupTab(id) {
+    pgnTabDatabaseRef.current.delete(id);
     if (id !== tabAktifRef.current) {
       // Pembacaan target yang baru ditutup tidak boleh selesai belakangan
       // lalu mengganti papan pada tab yang masih aktif.
@@ -642,6 +646,7 @@ function LapisanLayar({
                   <Suspense fallback={<div className="h-full min-h-0 w-full bg-backgroundBox" />}>
                     {layar === TAMPILAN_ANALISA.PAPAN ? (
                       <LayarPapan
+                        onPapanAnalisis={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PAPAN_ANALISIS); }}
                         onReport={() => { void bukaLaporanAktif(); }}
                         onImpor={keImpor}
                         onTekaTeki={(mode) => {
@@ -659,6 +664,23 @@ function LapisanLayar({
                         onDeteksiEngine={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.DETEKSI_ENGINE); }}
                         onWawasan={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.WAWASAN); }}
                         onBukaPekerjaan={bukaRiwayat}
+                      />
+                    ) : null}
+                    {layar === TAMPILAN_ANALISA.PAPAN_ANALISIS ? (
+                      <LayarPapanAnalisis
+                        aktif={aktif}
+                        pgnAwal={pgnTabDatabaseRef.current.get(tab.id)}
+                        onBukaPartaiDatabase={(pgn) => {
+                          if (!masihAktif()) return;
+                          const baru = tambah();
+                          pgnTabDatabaseRef.current.set(baru.id, pgn);
+                          catat(baru.id, { tampilan: TAMPILAN_ANALISA.PAPAN_ANALISIS, tampilanPapan: TAMPILAN_ANALISA.PAPAN_ANALISIS });
+                          peralihanTabRef.current = { asalId: tabAktifRef.current, tampilan: TAMPILAN_ANALISA.PAPAN_ANALISIS };
+                          setTampilan(TAMPILAN_ANALISA.PAPAN_ANALISIS);
+                        }}
+                        onKelolaEngine={() => {
+                          if (masihAktif()) setTampilan(TAMPILAN_ANALISA.ENGINE);
+                        }}
                       />
                     ) : null}
                     {layar === TAMPILAN_ANALISA.AKUN ? (

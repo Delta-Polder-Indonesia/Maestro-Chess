@@ -43,7 +43,12 @@ function jepitElo(nilai) {
  * agar pilihannya tetap dihormati.
  */
 const MODE_CARI = ["kedalaman", "waktu", "node"];
+const WAKTU_BAWAAN = 4000;
 const NODE_BAWAAN = 250000;
+const MULTIPV_BAWAAN = 3;
+function jepitMultiPv(nilai) {
+  return Number.isFinite(nilai) ? Math.min(5, Math.max(1, Math.round(nilai))) : MULTIPV_BAWAAN;
+}
 function bacaModeCari(tersimpan, movetime) {
   if (MODE_CARI.includes(tersimpan)) return tersimpan;
   return movetime === null ? "kedalaman" : "waktu";
@@ -73,7 +78,9 @@ export function MesinProvider({ children }) {
    * diblokir, nilai state tetap berlaku untuk sesi ini.
    */
   const opsiRef = useRef((() => {
-    const movetime = jepitBatasWaktu(bacaAngka("movetime", null));
+    let movetime = jepitBatasWaktu(bacaAngka("movetime", null));
+    const mode = bacaModeCari(bacaTeks("mode", ""), movetime);
+    if (mode === "waktu" && movetime === null) movetime = WAKTU_BAWAAN;
     return {
       hash: Math.min(128, Math.max(16, Math.round(bacaAngka("hash", hashUntukEngine())))),
       threads: 1,
@@ -82,15 +89,16 @@ export function MesinProvider({ children }) {
         return nilai === null ? null : Math.min(20, Math.max(0, Math.round(nilai)));
       })(),
       movetime,
-      mode: bacaModeCari(bacaTeks("mode", ""), movetime),
+      mode,
       nodes: jepitBatasNode(bacaAngka("nodes", NODE_BAWAAN)),
+      multiPv: jepitMultiPv(bacaAngka("multiPv", MULTIPV_BAWAAN)),
       limitStrength: bacaBoolean("limitStrength", false),
       elo: jepitElo(bacaAngka("elo", RENTANG_ELO.bawaan)),
     };
   })());
   const [opsi, setOpsiState] = useState(opsiRef.current);
   // Nilai bawaan dipakai panel pengaturan untuk tombol "Reset".
-  const opsiBawaan = useRef({ hash: hashUntukEngine(), skill: null, movetime: null, mode: "kedalaman", nodes: NODE_BAWAAN, limitStrength: false, elo: RENTANG_ELO.bawaan }).current;
+  const opsiBawaan = useRef({ hash: hashUntukEngine(), skill: null, movetime: null, mode: "kedalaman", nodes: NODE_BAWAAN, multiPv: MULTIPV_BAWAAN, limitStrength: false, elo: RENTANG_ELO.bawaan }).current;
 
   const ubahOpsi = useCallback((perubahan) => {
     const hash = Number.isFinite(perubahan.hash)
@@ -103,15 +111,17 @@ export function MesinProvider({ children }) {
           ? Math.min(20, Math.max(0, Math.round(perubahan.skill)))
           : opsiRef.current.skill
       : opsiRef.current.skill;
-    const movetime = "movetime" in perubahan
+    let movetime = "movetime" in perubahan
       ? jepitBatasWaktu(perubahan.movetime)
       : opsiRef.current.movetime;
     const mode = "mode" in perubahan && MODE_CARI.includes(perubahan.mode)
       ? perubahan.mode
       : opsiRef.current.mode;
+    if (mode === "waktu" && movetime === null) movetime = WAKTU_BAWAAN;
     const nodes = "nodes" in perubahan
       ? jepitBatasNode(perubahan.nodes)
       : opsiRef.current.nodes;
+    const multiPv = "multiPv" in perubahan ? jepitMultiPv(perubahan.multiPv) : opsiRef.current.multiPv;
     const limitStrength = "limitStrength" in perubahan
       ? Boolean(perubahan.limitStrength)
       : opsiRef.current.limitStrength;
@@ -119,7 +129,7 @@ export function MesinProvider({ children }) {
       ? jepitElo(perubahan.elo)
       : opsiRef.current.elo;
     // The distributed Lite build is single-threaded regardless of saved UI state.
-    const aman = { hash, threads: 1, skill, movetime, mode, nodes, limitStrength, elo };
+    const aman = { hash, threads: 1, skill, movetime, mode, nodes, multiPv, limitStrength, elo };
     opsiRef.current = aman;
     setOpsiState(aman);
     mesinRef.current?.terapkanOpsi?.(aman);
@@ -128,6 +138,7 @@ export function MesinProvider({ children }) {
     if ("movetime" in perubahan) tulis("movetime", movetime === null ? "" : movetime);
     if ("mode" in perubahan) tulis("mode", mode);
     if ("nodes" in perubahan) tulis("nodes", nodes);
+    if ("multiPv" in perubahan) tulis("multiPv", multiPv);
     if ("limitStrength" in perubahan) tulisBoolean("limitStrength", limitStrength);
     if ("elo" in perubahan) tulis("elo", elo);
   }, []);
@@ -203,6 +214,21 @@ export function MesinProvider({ children }) {
     mesinRef.current?.setop();
   }, []);
 
+  /**
+   * Matikan engine sepenuhnya: buang worker (bebaskan WASM + memori) dan
+   * kembalikan status ke "mati". Berbeda dari `setop` yang hanya membatalkan
+   * pencarian yang sedang berjalan dan membiarkan worker tetap hidup.
+   * Generasi dinaikkan agar `siapkan` yang masih menunggu startup lama tidak
+   * menimpa status "mati" ini dengan "gagal".
+   */
+  const matikan = useCallback(() => {
+    generasiRef.current += 1;
+    mesinRef.current?.hancurkan();
+    mesinRef.current = null;
+    setStatus("mati");
+    setGalat("");
+  }, []);
+
   // Identitas stabil: perubahan status worker tidak perlu membangun ulang
   // papan yang hanya memerlukan akses ke instance terkini.
   const ambilMesin = useCallback(() => mesinRef.current, []);
@@ -222,6 +248,8 @@ export function MesinProvider({ children }) {
     galat,
     siapkan: Siapkan,
     setop,
+    /** Matikan engine sepenuhnya (buang worker) untuk tombol on/off. */
+    matikan,
     /** Opsi UCI aktif (Hash MB, Threads, Skill Level & batas waktu). */
     opsi,
     /** Nilai awal opsi di atas, dipakai tombol Reset. */

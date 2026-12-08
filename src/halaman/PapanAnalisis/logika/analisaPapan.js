@@ -1,0 +1,261 @@
+/**
+ * Analisa posisi untuk Papan Analisis.
+ *
+ * Memakai satu worker engine bersama dari `<MesinProvider>` (lihat
+ * `konteks/mesin.jsx` di halaman Analisa) — tidak membuat worker kedua, karena
+ * tiap worker memuat WASM Stockfish sendiri. Bentuk yang diadopsi dari
+ * en-croissant: skor selalu dinormalkan ke sudut pandang PUTIH, PV engine
+ * ditampilkan sebagai SAN, dan beberapa baris MultiPV ditampilkan sekaligus.
+ *
+ * Batas pencarian mengikuti opsi engine global (`mode`/`movetime`/`nodes`);
+ * mode "kedalaman" memakai nilai dari pengaturan Engine. Pencarian dibatasi (bukan `go infinite`) supaya papan tetap responsif
+ * dan hasilnya punya titik selesai yang jelas.
+ *
+ * Semua fungsi di bawah murni kecuali hook; tidak ada yang menyentuh layout.
+ */
+import { useContext, useEffect, useRef, useState } from "react";
+import { Chess } from "chess.js";
+import { KonteksMesin } from "../../../modul/sesi/mesin.js";
+
+/** Jumlah baris MultiPV bawaan (sama dengan tampilan awal panel). */
+export const GARIS_BAKU = 3;
+
+const KEADAAN_AWAL = { baris: [], kedalaman: 0, statistik: null, fenStatistik: null, menghitung: false, galat: "" };
+
+/** Giliran dari FEN: "w" atau "b". */
+function giliranDariFen(fen) {
+  return String(fen ?? "").split(" ")[1] === "b" ? "b" : "w";
+}
+
+/**
+ * Batas `go` dari opsi engine global. Mode "waktu"/"node" memakai nilai
+ * pengguna; selain itu memakai kedalaman yang dipilih di nav Engine.
+ */
+export function batasPencarian({ mode, movetime, nodes, kedalaman } = {}) {
+  // `kedalaman: null` eksplisit supaya `EngineCatur.cari` tidak memakai
+  // kedalaman bawaannya saat batasnya waktu/node.
+  if (mode === "waktu") return { kedalaman: null, movetime };
+  if (mode === "node") return { kedalaman: null, nodes };
+  return { kedalaman };
+}
+
+/**
+ * Skor UCI (relatif pihak yang bergilir) → teks perspektif Putih.
+ * cp: "+0.34" / "-1.20"; mate: "M5" / "-M3" (M = Putih memberi mat).
+ */
+export function skorPutih({ cp, mate } = {}, giliran) {
+  const tanda = giliran === "b" ? -1 : 1;
+  if (mate !== null && mate !== undefined && mate !== "") {
+    const nilai = Number(mate);
+    if (Number.isFinite(nilai)) {
+      const putaran = Math.trunc(nilai) * tanda;
+      if (putaran === 0) return "#";
+      return `${putaran > 0 ? "" : "-"}M${Math.abs(putaran)}`;
+    }
+  }
+  if (cp === null || cp === undefined || cp === "") return "";
+  const nilai = Number(cp);
+  if (!Number.isFinite(nilai)) return "";
+  const pawn = (nilai * tanda) / 100;
+  return `${pawn > 0 ? "+" : ""}${pawn.toFixed(2)}`;
+}
+
+/**
+ * Skor mentah UCI → `[tipe, nilai]` relatif pihak yang bergilir, bentuk yang
+ * dipakai komponen bilah evaluasi Report Analisa (`Evaluation.jsx`).
+ */
+export function evaluasiMentah({ cp, mate } = {}) {
+  const adaMate = mate !== null && mate !== undefined && mate !== "";
+  if (adaMate) {
+    const nilai = Number(mate);
+    if (Number.isFinite(nilai)) return ["mate", String(nilai)];
+  }
+  const nilai = Number(cp);
+  return ["cp", String(Number.isFinite(nilai) ? nilai : 0)];
+}
+
+/** Jumlah panah maksimum untuk satu jalur (sama dengan en-croissant). */
+export const PANAH_MAKS = 3;
+
+/**
+ * PV UCI → panah papan. Tanpa `berantai` hanya langkah terbaik (indeks 0).
+ * Dengan `berantai`, langkah milik pihak yang sama (0, 2, 4 …) disambung
+ * menjadi beberapa panah, maksimum tiga — perilaku "Consecutive Arrows"
+ * en-croissant.
+ */
+export function panahPv(pv, berantai = false) {
+  if (!Array.isArray(pv) || pv.length === 0) return [];
+  const hasil = [];
+  const batas = berantai ? pv.length : 1;
+  for (let i = 0; i < batas && hasil.length < PANAH_MAKS; i += 1) {
+    if (berantai && i % 2 === 1) continue;
+    const uci = String(pv[i] ?? "");
+    if (uci.length < 4) break;
+    hasil.push({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
+  }
+  return hasil;
+}
+
+/** Deret langkah UCI dari engine → SAN, dimainkan dari FEN posisi sekarang. */
+export function pvKeSan(fen, pv) {
+  const hasil = [];
+  if (!Array.isArray(pv) || pv.length === 0) return hasil;
+  let game;
+  try {
+    game = new Chess(fen);
+  } catch {
+    return hasil;
+  }
+  for (const uci of pv) {
+    const teks = String(uci ?? "");
+    if (teks.length < 4) break;
+    try {
+      const langkah = game.move({
+        from: teks.slice(0, 2),
+        to: teks.slice(2, 4),
+        promotion: teks.length > 4 ? teks[4] : undefined,
+      });
+      if (!langkah) break;
+      hasil.push(langkah.san);
+    } catch {
+      break;
+    }
+  }
+  return hasil;
+}
+
+/** SAN berderet → teks bernomor langkah ("1. e4 e5 2. Nf3"). */
+export function teksPv(fen, daftarSan) {
+  const bagian = String(fen ?? "").split(" ");
+  let nomor = Number(bagian[5]);
+  if (!Number.isFinite(nomor) || nomor < 1) nomor = 1;
+  let putih = giliranDariFen(fen) === "w";
+  let teks = "";
+  for (const san of daftarSan ?? []) {
+    if (putih) teks += `${nomor}. `;
+    else if (!teks) teks += `${nomor}... `;
+    teks += `${san} `;
+    if (!putih) nomor += 1;
+    putih = !putih;
+  }
+  return teks.trim();
+}
+
+/**
+ * Daftar PV engine → baris siap tampil (skor Putih + SAN bernomor).
+ * MultiPV 1 tidak mengisi `daftarPv` (null); barisnya diambil dari `info`.
+ */
+export function susunBaris(fen, daftarPv, info) {
+  const giliran = giliranDariFen(fen);
+  const sumber =
+    Array.isArray(daftarPv) && daftarPv.length > 0
+      ? daftarPv
+      : info
+        ? [{ peringkat: 1, cp: info.cp, mate: info.mate, pv: info.pv }]
+        : [];
+  return sumber
+    .filter((baris) => Array.isArray(baris?.pv) && baris.pv.length > 0)
+    .map((baris) => ({
+      peringkat: baris.peringkat ?? 1,
+      skor: skorPutih(baris, giliran),
+      evaluasi: evaluasiMentah(baris),
+      pv: [...baris.pv],
+      teks: teksPv(fen, pvKeSan(fen, baris.pv)),
+    }))
+    .sort((a, b) => a.peringkat - b.peringkat);
+}
+
+/** Pembatalan/penggantian pencarian bukan galat yang perlu ditampilkan. */
+function galatDiabaikan(galat) {
+  const pesan = String(galat?.kunci ?? galat?.message ?? galat ?? "");
+  return /dibatalkan|digantikan|dihentikan|aborterror/i.test(pesan);
+}
+
+/**
+ * Analisa posisi aktif. `aktif` diisi `true` hanya saat engine benar-benar
+ * siap, sehingga mematikan engine menghentikan pencarian dan membersihkan
+ * baris. Pencarian lama selalu dibatalkan sebelum yang baru dimulai.
+ */
+export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU, kedalaman, kunciPengaturan }) {
+  const mesin = useContext(KonteksMesin);
+  // Nilai context dibuat ulang tiap render provider; simpan di ref supaya efek
+  // tidak memicu pencarian berulang hanya karena induknya render ulang.
+  const mesinRef = useRef(mesin);
+  mesinRef.current = mesin;
+  const urutan = useRef(0);
+  const [keadaan, setKeadaan] = useState(KEADAAN_AWAL);
+
+  const idEngine = mesin?.idEngine ?? "";
+  const status = mesin?.status ?? "mati";
+  const mode = mesin?.opsi?.mode ?? "";
+  const movetime = mesin?.opsi?.movetime ?? null;
+  const nodes = mesin?.opsi?.nodes ?? null;
+
+  useEffect(() => {
+    const nomor = urutan.current + 1;
+    urutan.current = nomor;
+    const saatIni = mesinRef.current;
+    if (!aktif || !saatIni || !fen) {
+      setKeadaan({ ...KEADAAN_AWAL });
+      return undefined;
+    }
+    const engine = saatIni.ambilMesin?.()?.engine;
+    if (!engine) {
+      setKeadaan({ ...KEADAAN_AWAL });
+      return undefined;
+    }
+
+    setKeadaan((sebelum) => ({ ...sebelum, statistik: null, fenStatistik: null, menghitung: true, galat: "" }));
+    let hidup = true;
+    let mulai = false;
+    const batas = batasPencarian({ mode, movetime, nodes, kedalaman });
+    // Jeda kecil meredam pencarian beruntun saat pengguna menekan panah cepat.
+    const timer = setTimeout(() => {
+      if (!hidup) return;
+      mulai = true;
+      engine
+        .cari({
+          fen, multiPv, ...batas, statistikInfo: true,
+          padaInfo: (info) => {
+            if (!hidup || urutan.current !== nomor) return;
+            setKeadaan((sebelum) => ({ ...sebelum, statistik: info, fenStatistik: fen, kunciPengaturan }));
+          },
+        })
+        .then((hasil) => {
+          mulai = false;
+          if (!hidup || urutan.current !== nomor) return;
+          setKeadaan({
+            baris: susunBaris(fen, hasil?.daftarPv, hasil?.info),
+            kedalaman: hasil?.info?.kedalaman ?? 0,
+            statistik: hasil?.info ?? null,
+            fenStatistik: fen,
+            kunciPengaturan,
+            menghitung: false,
+            galat: "",
+          });
+        })
+        .catch((galat) => {
+          mulai = false;
+          if (!hidup || urutan.current !== nomor) return;
+          setKeadaan({
+            baris: [],
+            kedalaman: 0,
+            statistik: null,
+            fenStatistik: null,
+            menghitung: false,
+            galat: galatDiabaikan(galat) ? "" : String(galat?.message ?? galat),
+          });
+        });
+    }, 150);
+
+    return () => {
+      hidup = false;
+      clearTimeout(timer);
+      // Hanya hentikan pencarian yang memang dimulai di sini; jangan membatalkan
+      // pekerjaan lain (mis. Report) yang memakai worker yang sama.
+      if (mulai && urutan.current === nomor) engine.setop();
+    };
+  }, [aktif, fen, multiPv, idEngine, status, mode, movetime, nodes, kedalaman, kunciPengaturan]);
+
+  return keadaan;
+}

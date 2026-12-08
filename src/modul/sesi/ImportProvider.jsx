@@ -62,7 +62,7 @@ export function ImportProvider({ children }) {
       analyzingMove: [analyzingMove, setAnalyzingMove],
       langkahSementara: [langkahSementara, setLangkahSementara],
     }),
-    [data, pageState, progress, analyzeController, analyzingMove, langkahSementara]
+    [data, setData, pageState, progress, analyzeController, analyzingMove, langkahSementara]
   );
   return <ImportContext.Provider value={nilai}>{children}</ImportContext.Provider>;
 }

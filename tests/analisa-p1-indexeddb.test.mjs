@@ -182,6 +182,7 @@ test("account deletion cancels late downloads and pending collection creation ac
     ? { ok: true, json: async () => ({ archives: ["https://api.chess.com/pub/player/race/games/2026/11"] }) }
     : { ok: true, json: () => new Promise((resolve) => { kirimRespons = resolve; mulaiRespons(); }) };
   const unduh = muatPartaiChessCom("Race", { paksa: true });
+  const dibatalkan = assert.rejects(unduh, isAbort);
   await responsDimulai;
   const koleksiTertunda = basis.pastikanKoleksi({ platform: "chessCom", username: "Race" });
   const selesai = mulaiPenghapusanAkun("chessCom", "race");
@@ -190,7 +191,7 @@ test("account deletion cancels late downloads and pending collection creation ac
   assert.equal(await basis.hapusKoleksi("chessCom:race"), true);
   selesai();
   kirimRespons({ games: [{ pgn, url: "https://www.chess.com/game/live/999", white: { username: "Race" }, black: { username: "Bob" } }] });
-  await assert.rejects(unduh, isAbort);
+  await dibatalkan;
   assert.equal((await basis.ambilDaftarPartai({ koleksiId: "chessCom:race" })).total, 0);
   assert.equal((await basis.ambilSemuaKoleksi()).some((k) => k.id === "chessCom:race"), false);
 });

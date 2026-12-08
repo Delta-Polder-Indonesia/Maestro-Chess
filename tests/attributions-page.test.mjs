@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
 import { runInThisContext } from "node:vm";
@@ -15,22 +15,30 @@ const compiled = ts.transpileModule(readFileSync(filename, "utf8"), {
 }).outputText;
 const factory = runInThisContext(`(function (require, module, exports, process) {\n${compiled}\n})`);
 const Link = ({ children, ...props }) => React.createElement("a", props, children);
+const railFilename = new URL("../src/app/attributions/RailAtribusi.tsx", import.meta.url);
+const railCompiled = ts.transpileModule(readFileSync(railFilename, "utf8"), {
+  fileName: railFilename.pathname,
+  compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const railModule = { exports: {} };
+runInThisContext(`(function (require, module, exports) {\n${railCompiled}\n})`)(nodeRequire, railModule, railModule.exports);
 
 function renderPage(basePath = "") {
   const pageModule = { exports: {} };
-  let landingStylesheetLoaded = false;
+  let attributionStylesheetLoaded = false;
   factory((id) => {
     if (id === "next/link") return { default: Link };
-    if (id === "../../styles/landing.css") {
+    if (id === "./RailAtribusi") return railModule.exports;
+    if (id === "../../styles/attributions.css") {
       // Node does not load CSS; still fail if the imported stylesheet is missing.
       readFileSync(new URL(id, filename));
-      landingStylesheetLoaded = true;
+      attributionStylesheetLoaded = true;
       return {};
     }
     if (id === "react/jsx-runtime") return nodeRequire(id);
     throw new Error(`Unexpected attribution dependency: ${id}`);
   }, pageModule, pageModule.exports, { env: { NEXT_PUBLIC_BASE_PATH: basePath } });
-  assert.ok(landingStylesheetLoaded, "the attribution page must import its landing stylesheet");
+  assert.ok(attributionStylesheetLoaded, "the attribution page must import its attribution stylesheet");
   return {
     renderer: TestRenderer.create(React.createElement(pageModule.exports.default)),
     metadata: pageModule.exports.metadata,
@@ -62,10 +70,12 @@ const localPaths = [
   "licenses/chess-openings-CC0.txt",
   "licenses/flag-icons-MIT.txt",
   "licenses/geist-OFL-1.1.txt",
-  "licenses/montserrat-OFL-1.1.txt",
+  "licenses/archivo-OFL-1.1.txt",
+  "licenses/ibm-plex-mono-OFL-1.1.txt",
 ];
 const externalUrls = [
   "https://github.com/Delta-Polder-Indonesia/ChessClub",
+  "https://github.com/Delta-Polder-Indonesia/Ekstensi-CSS-Viewer---periksa-salin-CSS",
   "https://github.com/Delta-Polder-Indonesia/Maestro-Chess",
   "https://github.com/wdeloo/Brilliant-Chess",
   "https://github.com/SheyBoiCarti/ChessGameReviewer",
@@ -81,7 +91,8 @@ const externalUrls = [
   "https://github.com/samuraitruong/chess.com-daily-puzzle",
   "https://github.com/lipis/flag-icons",
   "https://github.com/vercel/geist-font",
-  "https://github.com/JulietaUla/Montserrat",
+  "https://github.com/Omnibus-Type/Archivo",
+  "https://github.com/IBM/plex",
   "https://github.com/codebucks27/Next.js-Developer-Portfolio-Starter-Code",
 ];
 
@@ -112,7 +123,7 @@ test("attributions are an article with a clear heading hierarchy and seven label
   assert.ok(links.some((link) => link.props.href === "#konten-atribusi"));
   assert.ok(links.some((link) => link.props.href === "#daftar-atribusi"));
   assert.ok(links.some((link) => link.props.href === "/"));
-  assert.deepEqual(renderer.root.findAllByType("nav").map((nav) => nav.props["aria-label"]), ["Jejak navigasi", "Bagian halaman", "Tautan footer"]);
+  assert.deepEqual(renderer.root.findAllByType("nav").map((nav) => nav.props["aria-label"]), ["Indeks lembar", "Jejak navigasi", "Bagian halaman", "Tautan footer"]);
   for (const link of links.filter((item) => item.props.href?.startsWith("#"))) {
     assert.equal(renderer.root.findAll((node) => typeof node.type === "string" && node.props.id === link.props.href.slice(1)).length, 1, link.props.href);
   }
@@ -122,6 +133,9 @@ test("attributions are an article with a clear heading hierarchy and seven label
 test("the breadcrumb is the only link back to the application", () => {
   for (const basePath of ["", "/Maestro-Chess"]) {
     const { renderer } = renderPage(basePath);
+    const image = renderer.root.findByType("img");
+    assert.equal(image.props.src, `${basePath}/images/atribusi-editorial.jpg`);
+    assert.equal(image.props.alt, "");
     const links = renderer.root.findAllByType("a");
     const homeLinks = links.filter((link) => link.props.href === "/");
     assert.deepEqual(homeLinks.map(text), ["Beranda"]);
@@ -155,13 +169,20 @@ test("all attribution, license, source and NNUE links survive both static-export
   }
 });
 
-test("the bundled Montserrat font retains its full upstream license", () => {
-  const bundled = readFileSync(new URL("../public/licenses/montserrat-OFL-1.1.txt", import.meta.url), "utf8");
-  const upstream = readFileSync(nodeRequire.resolve("@fontsource-variable/montserrat/LICENSE"), "utf8");
+test("all local attribution resources exist in public", () => {
+  for (const path of localPaths) {
+    assert.ok(existsSync(new URL(`../public/${path}`, import.meta.url)), path);
+  }
+});
+
+test("the bundled fonts retain their full upstream licenses", () => {
   const notices = readFileSync(new URL("../ATTRIBUTIONS", import.meta.url), "utf8");
-  assert.equal(bundled.replace(/\r\n/g, "\n"), upstream.replace(/\r\n/g, "\n"));
-  assert.match(notices, /Montserrat Variable, copyright 2011 The Montserrat Project Authors/);
-  assert.match(notices, /public\/licenses\/montserrat-OFL-1\.1\.txt/);
+  for (const [name, packageName] of [["archivo", "archivo"], ["ibm-plex-mono", "ibm-plex-mono"]]) {
+    const bundled = readFileSync(new URL(`../public/licenses/${name}-OFL-1.1.txt`, import.meta.url), "utf8");
+    const upstream = readFileSync(nodeRequire.resolve(`@fontsource/${packageName}/LICENSE`), "utf8");
+    assert.equal(bundled.replace(/\r\n/g, "\n"), upstream.replace(/\r\n/g, "\n"));
+    assert.ok(notices.includes(`public/licenses/${name}-OFL-1.1.txt`));
+  }
 });
 
 test("copyright, license, engine and trademark notices remain visible", () => {
@@ -180,8 +201,10 @@ test("copyright, license, engine and trademark notices remain visible", () => {
     "Beberapa nama berkas menggunakan suara yang sama",
     "CC0 1.0",
     "© 2013 Panayiotis Lipiridis",
-    "Montserrat Variable dalam paket proyek oleh The Montserrat Project Authors",
-    "© 2011, SIL OFL 1.1",
+    "Archivo oleh The Archivo Project Authors",
+    "IBM Plex Mono oleh IBM Corp.",
+    "© 2020, SIL OFL 1.1",
+    "© 2017, SIL OFL 1.1",
     "Nama dan logo Chess.com serta Lichess merupakan merek pemiliknya masing-masing",
   ]) assert.ok(content.includes(notice), notice);
   renderer.unmount();

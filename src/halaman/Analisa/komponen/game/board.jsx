@@ -2,15 +2,15 @@
 import { Coronation } from "./komponen/index.js";
 import { HIGHLIGHT_COLORS, PIECES_VALUES } from "./data/index.js";
 import { deformatSquare, formatSquare } from "../../mesin/engine.js";
-import { adaptSquare, flipBoard, getCastleRookFromSquare, getCastleRookToSquare, getSquareId, isEven } from "./util/index.js";
+import { adaptSquare, flipBoard, getCastleRookFromSquare, getCastleRookToSquare } from "./util/index.js";
 import { memo, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Chess, KING, PAWN, QUEEN, WHITE } from "chess.js";
 import { ConfigContext, boardThemes } from "../../../../modul/sesi/preferensi.js";
-import { Arrow } from "../../../../components/chess/index.js";
+import { Arrow, PapanVisual } from "../../../../components/chess/index.js";
+import { daftarGridPapan, petakTerang, titikKePetak, petakKeyboard, buatControllerInteraksi, buatControllerAnimasi, periksaIntentLangkah, aksiPilihan, buatIntentLangkah, GESER_ISEPIC } from "../../../../modul/papan/index.js";
 import { RatingSVG, ResultSVG, PieceSVG } from "../../../../components/svg/index.js";
 // Kecepatan luncuran bidak: SATU sumber untuk semua papan (lihat penjelasan
 // panjang di animasiBidak.js). Nilai isepic-chess-ui: 300 ms, kurva `ease`.
-import { GESER_ISEPIC } from "../../../TekaTeki/papan/animasiBidak.js";
 import { aturVolumePengguna, aturKoleksiPengguna, aturSuaraAktif, mainkanSuara, suaraLangkah } from "../../../../lib/suara.js";
 // Kecepatan animasi bidak (adopsi En Croissant: fast/normal/slow). "normal"
 // memakai durasi isepic-chess-ui semula; sakelar animateMoves tetap menjadi
@@ -22,10 +22,8 @@ const DURASI_KECEPATAN = { fast: 150, normal: GESER_ISEPIC.durasi, slow: 600 };
 const KOSONG_TANPA_GESER = Object.freeze([]);
 
 function Piece(props) {
-  const { boardRef, pieceRef, castleRookRef, moved, isCastleRook, pieceColor, pieceSymbol, pieceSet, drag, setDrag, id, squareSize, setPlaying, isCoronating, bolehSeret, kotakDariKursor, onLepasSentuh, cleanArrows } = props;
+  const { boardRef, pieceRef, castleRookRef, moved, isCastleRook, pieceColor, pieceSymbol, pieceSet, drag, setDrag, id, squareSize, setPlaying, isCoronating, bolehSeret, kotakDariKursor, onLepasSentuh, cleanArrows, fen, white, controller } = props;
   const [movement, setMovement] = useState({ x: 0, y: 0 });
-  const wasSelectedRef = useRef(false);
-  const pindahKotakRef = useRef(false);
   const bersihRef = useRef(null);
   // Document listeners survive renders: use the current board geometry and
   // move callback rather than the position captured on pointerdown.
@@ -38,6 +36,16 @@ function Piece(props) {
    * kursor situs terkunci "grabbing" sampai halaman dimuat ulang.
    */
   useEffect(() => () => bersihRef.current?.(), []);
+  const kunciInteraksiRef = useRef({ fen, white });
+  useLayoutEffect(() => {
+    const lama = kunciInteraksiRef.current;
+    kunciInteraksiRef.current = { fen, white };
+    if ((lama.fen !== fen || lama.white !== white) && bersihRef.current) {
+      bersihRef.current();
+      setMovement({ x: 0, y: 0 });
+      setDrag({ is: false, id: "" });
+    }
+  }, [fen, white, setDrag]);
   if (isCoronating) return;
   /*
    * Batas seret HARUS dibaca dari `getBoundingClientRect()` papan, bukan
@@ -85,7 +93,7 @@ function Piece(props) {
      * balik sendiri, dan kotaknya tetap tersorot sebagai "terpilih" sampai
      * FEN berganti. Ditutup di pintu masuk, bukan lewat efek pembersih.
      */
-    if (!bolehSeret) return;
+    if (!bolehSeret || controller.aktif) return;
     /*
      * Hentikan gestur seleksi teks bawaan peramban. Tanpa preventDefault,
      * mousedown+mousemove saat menyeret bidak ikut "mengeblok" teks di sekitar
@@ -96,15 +104,12 @@ function Piece(props) {
      * Jalur sentuh/pena sudah memanggil preventDefault di handlePointerStart.
      */
     e.preventDefault();
-    wasSelectedRef.current = drag.id === id;
-    pindahKotakRef.current = false;
+    controller.mulai({ dari: id, terpilihSebelumnya: drag.id === id, metode: "petak" });
     const element = e.currentTarget;
     const elemenRect = element.getBoundingClientRect();
     const startPosition = { x: elemenRect.x + elemenRect.width / 2, y: elemenRect.y + elemenRect.height / 2 };
     function cleanUp() {
-      document.removeEventListener("mousedown", pieceDragCancel);
-      document.removeEventListener("mousemove", pieceDrag);
-      document.removeEventListener("mouseup", pieceDragStop);
+      controller.batal();
       document.body.style.cursor = "";
       bersihRef.current = null;
     }
@@ -136,9 +141,7 @@ function Piece(props) {
       handlePieceDragStop(e2);
       cleanUp();
     }
-    document.addEventListener("mousedown", pieceDragCancel);
-    document.addEventListener("mousemove", pieceDrag);
-    document.addEventListener("mouseup", pieceDragStop);
+    controller.pasangListeners(document, [["mousedown", pieceDragCancel], ["mousemove", pieceDrag], ["mouseup", pieceDragStop]]);
     bersihRef.current = cleanUp;
     document.body.style.cursor = "grabbing";
     setMovement(gerakIkutKursor(e.clientX, e.clientY, startPosition));
@@ -149,7 +152,7 @@ function Piece(props) {
     setMovement(gerakIkutKursor(e.clientX, e.clientY, startPosition));
     // `keyHasChanged` ala chessground: gestur ini pernah meninggalkan kotak
     // asal, walau nanti kembali lagi.
-    if (sentuhRef.current.kotakDariKursor?.(e.clientX, e.clientY) !== id) pindahKotakRef.current = true;
+    controller.gerak({ pointerId: e.pointerId, petak: sentuhRef.current.kotakDariKursor?.(e.clientX, e.clientY) });
   }
   function handlePieceDragStop(e) {
     /*
@@ -173,8 +176,7 @@ function Piece(props) {
      * KOTAK — bukan piksel — tidak bergantung pada rect bidak sama sekali.
      */
     const kotakAkhir = sentuhRef.current.kotakDariKursor ? sentuhRef.current.kotakDariKursor(e.clientX, e.clientY) : id;
-    const lepasDiAsal = kotakAkhir === id || kotakAkhir === "";
-    const batalPilih = lepasDiAsal && (wasSelectedRef.current || pindahKotakRef.current);
+    const { batalPilihan: batalPilih } = controller.lepas({ pointerId: e.pointerId, petak: kotakAkhir });
     setMovement({ x: 0, y: 0 });
     setDrag({ is: false, id: batalPilih ? "" : id });
   }
@@ -183,19 +185,15 @@ function Piece(props) {
     // Mouse keeps the existing drag/right-click implementation. Touch and pen
     // use pointer capture so a release over another square (or outside the
     // board) is still received even while the board ignores hit testing.
-    if (e.pointerType === "mouse" || e.button !== 0 || e.isPrimary === false || !bolehSeret || bersihRef.current) return;
+    if (e.pointerType === "mouse" || e.button !== 0 || e.isPrimary === false || !bolehSeret || controller.aktif) return;
     e.preventDefault(); // suppress the synthetic mouse sequence for this gesture
     const pointerId = e.pointerId;
     const element = e.currentTarget;
     const rect = element.getBoundingClientRect();
     const startPosition = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-    wasSelectedRef.current = drag.id === id;
-    pindahKotakRef.current = false;
+    controller.mulai({ dari: id, pointerId, terpilihSebelumnya: drag.id === id, metode: "petak" }, element);
     const bersihkan = () => {
-      document.removeEventListener("pointermove", bergerak);
-      document.removeEventListener("pointerup", selesai);
-      document.removeEventListener("pointercancel", batal);
-      try { if (element.hasPointerCapture(pointerId)) element.releasePointerCapture(pointerId); } catch { /* already released */ }
+      controller.batal(pointerId);
       bersihRef.current = null;
     };
     const bergerak = (event) => {
@@ -219,11 +217,8 @@ function Piece(props) {
       setDrag({ is: false, id: "" });
       bersihkan();
     };
-    document.addEventListener("pointermove", bergerak);
-    document.addEventListener("pointerup", selesai);
-    document.addEventListener("pointercancel", batal);
+    controller.pasangListeners(document, [["pointermove", bergerak], ["pointerup", selesai], ["pointercancel", batal], ["lostpointercapture", batal]]);
     bersihRef.current = bersihkan;
-    try { element.setPointerCapture(pointerId); } catch { /* document listeners still handle it */ }
     cleanArrows();
     setMovement(gerakIkutKursor(e.clientX, e.clientY, startPosition));
     setPlaying(false);
@@ -238,7 +233,7 @@ function Piece(props) {
     className="w-full relative h-full z-[20] cursor-grab"
     style={{ top: movement.y || "", left: movement.x || "", zIndex: drag.is && drag.id === id ? 100 : "", touchAction: bolehSeret ? "none" : "auto" }}
   >
-            <PieceSVG className="*:pointer-events-none" dataset={{ "dontcleandrag": true }} piece={pieceSymbol} color={pieceColor} size={squareSize} set={pieceSet} />
+            {PapanVisual.bidak({ className: "*:pointer-events-none", dataset: { "dontcleandrag": true }, piece: pieceSymbol, color: pieceColor, size: squareSize, set: pieceSet, adaptif: false, komponen: PieceSVG })}
         </div>;
 }
 function Board(props) {
@@ -254,7 +249,12 @@ function Board(props) {
   const castleRookRef = useRef(null);
   const currentArrowRef = useRef([]);
   const dragTimerRef = useRef(0);
-  const animasiLangkahRef = useRef(new WeakMap());
+  const controllerRef = useRef(null);
+  if (!controllerRef.current) controllerRef.current = buatControllerInteraksi();
+  const controllerInteraksi = controllerRef.current;
+  const animasiLangkahRef = useRef(null);
+  if (!animasiLangkahRef.current) animasiLangkahRef.current = buatControllerAnimasi({ saatGagal: (error) => console.error("Gagal menganimasikan langkah:", error) });
+  useEffect(() => () => animasiLangkahRef.current.batalSemua(), []);
   // Kunci transisi yang SUDAH dianimasikan (lihat efek animasi) — menjaga
   // satu langkah tidak meluncur dua kali walau efek berjalan ulang.
   const kunciAnimasiRef = useRef(null);
@@ -264,6 +264,12 @@ function Board(props) {
   const { drag, bestMoveSan, setDrag, pushArrow, cleanArrows, setMaterialAdvantage, setPlaying, analyzingMove, arrows, previousStaticEvals, kandidat, sacrifice, boardSize, bestMove, previousBestMove, moveRating: moveRating2, forward, white, animation, gameEnded, capture, nextCapture, castle, nextCastle, setAnimation, result: result2, analyzeMove } = props;
   const fen = props.fen;
   const nextFen = props.nextFen;
+  const posisiAnimasiRef = useRef({ fen, white });
+  useLayoutEffect(() => {
+    const lama = posisiAnimasiRef.current;
+    posisiAnimasiRef.current = { fen, white };
+    if (lama.fen !== fen || lama.white !== white) animasiLangkahRef.current.batalSemua();
+  }, [fen, white]);
   useEffect(() => {
     setCoronation((lama) => lama.choosing && lama.fen !== fen ? { choosing: false, movement: [] } : lama);
     setCoronationKeluar((lama) => lama && lama.fen !== fen ? null : lama);
@@ -381,6 +387,7 @@ function Board(props) {
       // Animasi tidak aktif — transisi berikutnya (mis. kembali ke langkah ini
       // lewat navigasi) harus beranimasi lagi, jadi penanda dibersihkan.
       kunciAnimasiRef.current = null;
+      animasiLangkahRef.current.batalSemua();
       return;
     }
     /* Satu transisi (posisi + arah + langkah) hanya boleh dianimasikan SEKALI.
@@ -392,6 +399,34 @@ function Board(props) {
      * petak asal lalu meluncur lagi ("bidak jalan 2x", tersisa artefak lapisan
      * `willChange`). Kunci transisi menjamin render ulang apa pun tidak pernah
      * memulai luncuran kedua untuk langkah yang sama. */
+    function animateMove(element, move2, zIndex, forward2, white2, squareSize2) {
+      if (move2.length === 0) return;
+      // Web Animations API selalu ada di peramban modern, tapi bukan jaminan di
+      // semua lingkungan (jsdom, webview lama). Tanpa penjagaan ini, navigasi
+      // langkah akan melempar TypeError dan seluruh papan ikut runtuh.
+      if (typeof element?.animate !== "function") return;
+      const [from, to] = move2;
+      const fromElementPosition = {
+        bottom: squareSize2 * from.row,
+        left: squareSize2 * from.col
+      };
+      const toElementPosition = {
+        bottom: squareSize2 * to.row,
+        left: squareSize2 * to.col
+      };
+      const distance = {
+        x: (toElementPosition.left - fromElementPosition.left) * (white2 ? 1 : -1),
+        y: (toElementPosition.bottom - fromElementPosition.bottom) * (white2 ? 1 : -1)
+      };
+      animasiLangkahRef.current.mulai(element,
+        [
+          { transform: `translate(${forward2 ? -distance.x : 0}px, ${forward2 ? distance.y : 0}px)` },
+          { transform: `translate(${!forward2 ? distance.x : 0}px, ${!forward2 ? -distance.y : 0}px)` }
+        ],
+        { duration: DURASI_KECEPATAN[animationSpeed] ?? GESER_ISEPIC.durasi, easing: GESER_ISEPIC.kurva, direction: forward2 ? "normal" : "reverse" },
+        { zIndex }
+      );
+    }
     const gerakanAnimasi = forward ? move : nextMove;
     const kunci = `${fen}|${forward ? "f" : "b"}|${JSON.stringify(gerakanAnimasi)}`;
     if (kunciAnimasiRef.current === kunci) return;
@@ -429,10 +464,8 @@ function Board(props) {
     if (!board) return "";
     const rect = board.getBoundingClientRect();
     if (!rect.width || !rect.height) return "";
-    const kolom = Math.floor((clientX - rect.left) / squareSize);
-    const baris = Math.floor((clientY - rect.top) / squareSize);
-    if (kolom < 0 || kolom > 7 || baris < 0 || baris > 7) return "";
-    return getSquareId(white ? kolom : 7 - kolom, white ? baris : 7 - baris);
+    // Ukuran efektif 8 petak mempertahankan pembulatan squareSize Report.
+    return titikKePetak(clientX, clientY, { left: rect.left, top: rect.top, width: squareSize * 8, height: squareSize * 8 }, white ? "w" : "b") || "";
   }
   function filterHighlightStyle(highlightStyle) {
     const filteredHighlightStyle2 = {};
@@ -454,13 +487,13 @@ function Board(props) {
     if (chess.get(from)?.type === PAWN && [0, 7].includes(formattedTo.row)) {
       // Auto-promosi (adopsi En Croissant): langsung menteri tanpa pemilih.
       if (autoPromote) {
-        analyzeMove(fen, { from, to, promotion: QUEEN }, sacrifice ?? false, previousStaticEvals ?? [], animasi, bestMoveSan, kandidat ?? []);
+        analyzeMove(fen, buatIntentLangkah(from, to, QUEEN), sacrifice ?? false, previousStaticEvals ?? [], animasi, bestMoveSan, kandidat ?? []);
       } else {
         setCoronationKeluar(null);
         setCoronation({ choosing: true, movement: [formattedFrom, formattedTo], fen, warna: chess.get(from)?.color });
       }
     } else {
-      analyzeMove(fen, { from, to }, sacrifice ?? false, previousStaticEvals ?? [], animasi, bestMoveSan, kandidat ?? []);
+      analyzeMove(fen, buatIntentLangkah(from, to), sacrifice ?? false, previousStaticEvals ?? [], animasi, bestMoveSan, kandidat ?? []);
     }
     return true;
   }
@@ -472,7 +505,7 @@ function Board(props) {
     // Pointer capture bypasses the legal-move overlay used by the mouse.
     // Validate against the CURRENT position before moving or promoting.
     if (props.pratinjau || coronation.choosing || chess.get(from)?.color !== chess.turn() ||
-        !chess.moves({ square: from, verbose: true }).some((langkah) => langkah.to === to)) return false;
+        periksaIntentLangkah(chess, { from, to }).jenis === "ilegal") return false;
     return jalankanLangkah(from, to, false);
   }
   function cleanDrag(target) {
@@ -502,60 +535,6 @@ function Board(props) {
       endArrow(e.clientX - elementRect.x, e.clientY - elementRect.y);
     }
   }
-  function animateMove(element, move2, zIndex, forward2, white2, squareSize2) {
-    if (move2.length === 0) return;
-    // Web Animations API selalu ada di peramban modern, tapi bukan jaminan di
-    // semua lingkungan (jsdom, webview lama). Tanpa penjagaan ini, navigasi
-    // langkah akan melempar TypeError dan seluruh papan ikut runtuh.
-    if (typeof element?.animate !== "function") return;
-    const [from, to] = move2;
-    const fromElementPosition = {
-      bottom: squareSize2 * from.row,
-      left: squareSize2 * from.col
-    };
-    const toElementPosition = {
-      bottom: squareSize2 * to.row,
-      left: squareSize2 * to.col
-    };
-    const distance = {
-      x: (toElementPosition.left - fromElementPosition.left) * (white2 ? 1 : -1),
-      y: (toElementPosition.bottom - fromElementPosition.bottom) * (white2 ? 1 : -1)
-    };
-    // Navigasi cepat antar-langkah: animasi lama yang belum selesai dibatalkan
-    // dulu. Penyelesaiannya hanya boleh mereset gaya bila animasinya MASIH yang
-    // aktif untuk elemen ini — `.catch(resetElements)` animasi lama terpanggil
-    // sebagai microtask SETELAH animasi baru memasang zIndex/willChange, dan
-    // tanpa penjagaan itu ia merobohkan gaya animasi baru (bidak meluncur di
-    // bawah bidak lain, tersisa lapisan "bayangan").
-    animasiLangkahRef.current.get(element)?.cancel();
-    element.style.zIndex = String(zIndex);
-    element.style.willChange = "transform";
-    const animation2 = element.animate(
-      [
-        { transform: `translate(${forward2 ? -distance.x : 0}px, ${forward2 ? distance.y : 0}px)` },
-        { transform: `translate(${!forward2 ? distance.x : 0}px, ${!forward2 ? -distance.y : 0}px)` }
-      ],
-      {
-        duration: DURASI_KECEPATAN[animationSpeed] ?? GESER_ISEPIC.durasi,
-        easing: GESER_ISEPIC.kurva,
-        direction: forward2 ? "normal" : "reverse",
-      }
-    );
-    animasiLangkahRef.current.set(element, animation2);
-    const resetElements = () => {
-      if (!element) return;
-      if (animasiLangkahRef.current.get(element) !== animation2) return;
-      animasiLangkahRef.current.delete(element);
-      element.style.zIndex = "";
-      element.style.willChange = "";
-    };
-    animation2.finished.then(resetElements).catch((error) => {
-      // Pembatalan animasi lama saat berpindah langkah adalah hal normal.
-      if (error?.name !== "AbortError") console.error("Gagal menganimasikan langkah:", error);
-      resetElements();
-    });
-    animation2.oncancel = resetElements;
-  }
   // Langkah sah hanya berubah saat kotak yang diseret atau posisinya berubah.
   const legalMoves = useMemo(() => {
     if (!drag.id || coronation.choosing) return [];
@@ -564,11 +543,12 @@ function Board(props) {
 
   function aktifkanKotak(id) {
     if (props.pratinjau || analyzingMove || drag.is || coronation.choosing) return;
-    if (drag.id === id) {
+    const aksi = aksiPilihan({ terpilih: drag.id, petak: id, tujuan: legalMoves.includes(id), dapatDipilih: chess.get(id)?.color === chess.turn() });
+    if (aksi === "batal") {
       setDrag({ is: false, id: "" });
-    } else if (drag.id && legalMoves.includes(id)) {
+    } else if (aksi === "tujuan") {
       jalankanLangkah(drag.id, id, true);
-    } else if (chess.get(id)?.color === chess.turn()) {
+    } else if (aksi === "pilih") {
       cleanArrows();
       setPlaying(false);
       setDrag({ is: false, id });
@@ -578,20 +558,11 @@ function Board(props) {
   }
 
   function tekanKotak(e, id) {
-    const arah = {
-      ArrowLeft: [white ? -1 : 1, 0],
-      ArrowRight: [white ? 1 : -1, 0],
-      ArrowUp: [0, white ? 1 : -1],
-      ArrowDown: [0, white ? -1 : 1],
-    }[e.key];
-    if (arah) {
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
       e.preventDefault();
       e.stopPropagation();
-      const kolom = id.charCodeAt(0) - 97 + arah[0];
-      const baris = Number(id[1]) + arah[1];
-      if (kolom >= 0 && kolom < 8 && baris >= 1 && baris <= 8) {
-        boardRef.current?.querySelector(`[data-square="${String.fromCharCode(97 + kolom)}${baris}"]`)?.focus();
-      }
+      const tujuan = petakKeyboard(id, white ? "w" : "b", e.key);
+      if (tujuan) boardRef.current?.querySelector(`[data-square="${tujuan}"]`)?.focus();
       return;
     }
     if (e.key === "Escape" && drag.id) {
@@ -612,33 +583,17 @@ function Board(props) {
   const tujuanPromosi = promosiAktif ? deformatSquare(coronation.movement[1]) : null;
   const pionPromosi = asalPromosi ? chess.get(asalPromosi) : null;
   const adaptedCoronationSquare = promosiAktif ? adaptSquare(coronation.movement[0]) : null;
-  return <div ref={boardRef} role="group" aria-label={t("analisa.papanKeyboard.nama")} aria-describedby={idPetunjuk} onContextMenu={(e) => e.preventDefault()} onMouseDown={handleMouseDown} onMouseUp={handleMouseUp} onWheel={props.onWheel} className="grid w-fit h-fit relative select-none" style={{ gridTemplateColumns: `repeat(8, ${squareSize}px)`, pointerEvents: drag.is ? "none" : "unset" }}>
-            <span id={idPetunjuk} className="sr-only">{t("analisa.papanKeyboard.petunjuk")}</span>
-            {(() => {
+  return <PapanVisual ref={boardRef} role="group" aria-label={t("analisa.papanKeyboard.nama")} aria-describedby={idPetunjuk} onContextMenu={(e) => e.preventDefault()} onMouseDown={handleMouseDown} onMouseUp={handleMouseUp} onWheel={props.onWheel} className="grid w-fit h-fit relative select-none" style={{ gridTemplateColumns: `repeat(8, ${squareSize}px)`, pointerEvents: drag.is ? "none" : "unset" }}
+    sebelum={<span id={idPetunjuk} className="sr-only">{t("analisa.papanKeyboard.petunjuk")}</span>}
+    petak={(() => {
     const squares = [];
-    let rowNumber = white ? 0 : 7;
-    for (const row of board) {
-      let columnNumber = white ? 0 : 7;
-      for (const square2 of row) {
-        const squareId = getSquareId(columnNumber, rowNumber);
-        let bgColor, guideColor;
-        if (isEven(rowNumber)) {
-          if (isEven(columnNumber)) {
-            bgColor = boardColors[0];
-            guideColor = boardColors[1];
-          } else {
-            bgColor = boardColors[1];
-            guideColor = boardColors[0];
-          }
-        } else {
-          if (isEven(columnNumber)) {
-            bgColor = boardColors[1];
-            guideColor = boardColors[0];
-          } else {
-            bgColor = boardColors[0];
-            guideColor = boardColors[1];
-          }
-        }
+    for (const { petak: squareId, kolom, baris } of daftarGridPapan(white ? "w" : "b")) {
+        const rowNumber = white ? baris : 7 - baris;
+        const columnNumber = white ? kolom : 7 - kolom;
+        const square2 = board[baris][kolom];
+        const terang = petakTerang(kolom, baris);
+        const bgColor = boardColors[terang ? 0 : 1];
+        const guideColor = boardColors[terang ? 1 : 0];
         // Koordinat papan (adopsi En Croissant: no/edge/all). "edge" adalah
         // perilaku Maestro semula — file di baris terbawah, rank di kolom
         // terluar; "all" melabeli tiap petak; "no" menyembunyikan keduanya.
@@ -659,19 +614,14 @@ function Board(props) {
         const iconTranslateX = (white ? columnNumber === 7 : columnNumber === 0) ? -5 : 35;
         const iconTranslateY = (white ? rowNumber === 0 : rowNumber === 7) ? 5 : -35;
         const iconSize = squareSize / 2.4;
-        let highlighted, highlightedIcon;
-        // Sorot langkah terakhir bisa dimatikan (adopsi En Croissant). Sorotan
-        // pilihan seret/promosi di bawah tetap berjalan independen.
-        if (moveHighlight) move.forEach((square3, i) => {
-          const highlightedSquare = adaptSquare(square3);
-          if (highlightedSquare.col === columnNumber && highlightedSquare.row === rowNumber) {
-            highlighted = <div style={{ backgroundColor: highlightColor }} className={`absolute z-[10] top-0 left-0 w-full h-full opacity-50 ${rounded}`} />;
-            if (i === 1) highlightedIcon = highlightRating && i === 1 ? <RatingSVG className="absolute top-0 right-0 z-[80] pointer-events-none" style={{ transform: `translateX(${iconTranslateX}%) translateY(${iconTranslateY}%)` }} size={iconSize} rating={highlightRating} /> : "";
-          }
+        const sorot = PapanVisual.sorotReport({
+          langkah: move, tampil: moveHighlight, adaptasi: adaptSquare, kolom: columnNumber, baris: rowNumber,
+          dipilih: squareId === drag.id,
+          promosi: coronation.choosing && adaptedCoronationSquare?.col === columnNumber && adaptedCoronationSquare?.row === rowNumber,
+          warnaLangkah: highlightColor, warnaPilihan: boardThemes[boardTheme].highlight, rounded,
         });
-        if (squareId === drag.id && !highlighted || coronation.choosing && adaptedCoronationSquare?.col === columnNumber && adaptedCoronationSquare?.row === rowNumber) {
-          highlighted = <div style={{ backgroundColor: boardThemes[boardTheme].highlight }} className={`absolute top-0 left-0 w-full h-full opacity-50 ${rounded}`} />;
-        }
+        const highlighted = sorot.elemen;
+        const highlightedIcon = sorot.tujuan ? (highlightRating ? <RatingSVG className="absolute top-0 right-0 z-[80] pointer-events-none" style={{ transform: `translateX(${iconTranslateX}%) translateY(${iconTranslateY}%)` }} size={iconSize} rating={highlightRating} /> : "") : undefined;
         let resultIcon;
         if (gameEnded) {
           if (square2?.type === KING) {
@@ -698,6 +648,9 @@ function Board(props) {
         let piece;
         if (pieceColor && pieceType) {
           piece = <Piece
+            controller={controllerInteraksi}
+            fen={fen}
+            white={white}
             setPlaying={setPlaying}
             squareSize={squareSize}
             drag={drag}
@@ -735,7 +688,14 @@ function Board(props) {
         // label, including the two guides sharing a corner square.
         const koordinatTepi = [squareNumGuide ? squareId[1] : "", squareLetterGuide ? squareId[0] : ""].filter(Boolean).join("");
         const labelKotak = [koordinatTepi, squareId, isiKotak, drag.id === squareId ? t("analisa.papanKeyboard.terpilih") : "", legalMoves.includes(squareId) ? t("analisa.papanKeyboard.tujuan") : ""].filter(Boolean).join(", ");
-        squares.push(<div data-square={squareId} key={squareId} role="button" aria-label={labelKotak} aria-disabled={props.pratinjau || undefined} tabIndex={!props.pratinjau && kotakFokus === squareId ? 0 : -1} onFocus={() => setKotakFokus(squareId)} onKeyDown={(e) => tekanKotak(e, squareId)} onClick={(e) => { if (e.detail === 0 && e.target === e.currentTarget) aktifkanKotak(squareId); }} style={{ height: squareSize + "px", width: squareSize + "px", fontSize: guideSize, backgroundColor: bgColor }} className={`font-bold relative focus-visible:z-[80] focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-700 ${rounded}`}>{squareNumGuide}{squareLetterGuide}{piece}{highlighted}{resultIcon ? null : highlightedIcon}{resultIcon}{hoverDragSquare}{legalMove}</div>);
+        squares.push(PapanVisual.petak("div", {
+          "data-square": squareId, key: squareId, role: "button", "aria-label": labelKotak,
+          "aria-disabled": props.pratinjau || undefined, tabIndex: !props.pratinjau && kotakFokus === squareId ? 0 : -1,
+          onFocus: () => setKotakFokus(squareId), onKeyDown: (e) => tekanKotak(e, squareId),
+          onClick: (e) => { if (e.detail === 0 && e.target === e.currentTarget) aktifkanKotak(squareId); },
+          style: { height: squareSize + "px", width: squareSize + "px", fontSize: guideSize, backgroundColor: bgColor },
+          className: `font-bold relative focus-visible:z-[80] focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-700 ${rounded}`,
+        }, squareNumGuide, squareLetterGuide, piece, highlighted, resultIcon ? null : highlightedIcon, resultIcon, hoverDragSquare, legalMove));
         if (square2) {
           if (square2?.color === WHITE) {
             newMaterialAdvantage += PIECES_VALUES[square2.type];
@@ -743,27 +703,14 @@ function Board(props) {
             newMaterialAdvantage -= PIECES_VALUES[square2.type];
           }
         }
-        if (white) columnNumber++;
-        else columnNumber--;
-      }
-      if (white) rowNumber++;
-      else rowNumber--;
     }
     return squares;
   })()}
-            {(() => {
-    if (!showArrows) return;
-    if (highlightRating === "book" && arrowAfterMove || highlightRating === void 0) return;
-    const move2 = arrowAfterMove ? previousBestMove : bestMove;
-    const adaptedMove = move2?.map((square2) => {
-      return adaptSquare(square2);
-    });
-    return adaptedMove ? <Arrow move={adaptedMove} squareSize={squareSize} class="fill-bestArrow stroke-bestArrow" white={white} /> : "";
-  })()}
-            {arrows.map((move2, i) => {
-    const singleSquare = JSON.stringify(move2[0]) === JSON.stringify(move2[1]);
-    return <Arrow key={i} move={singleSquare ? [move2[0]] : move2} squareSize={squareSize} class={singleSquare ? "bg-badArrow" : "fill-normalArrow stroke-normalArrow"} white={white} />;
-  })}
+    sesudah={<>
+            {PapanVisual.panahReport({
+              tampil: showArrows, rating: highlightRating, sesudah: arrowAfterMove, terbaik: bestMove,
+              terbaikSebelum: previousBestMove, panah: arrows, adaptasi: adaptSquare, squareSize, white, komponen: Arrow,
+            })}
             {(() => {
     const pilihan = promosiAktif ? coronation : coronationKeluar;
     if (!pilihan) return;
@@ -775,11 +722,11 @@ function Board(props) {
     }
     function coronate(piece) {
       tutup();
-      analyzeMove(fen, { from, to, promotion: piece }, sacrifice ?? false, previousStaticEvals ?? [], false, bestMoveSan, kandidat ?? []);
+      analyzeMove(fen, buatIntentLangkah(from, to, piece), sacrifice ?? false, previousStaticEvals ?? [], false, bestMoveSan, kandidat ?? []);
     }
     return <Coronation white={white} tujuan={to} coroningWhite={pilihan.warna === WHITE} t={t} aktif={promosiAktif} clearCoronation={tutup} coronate={coronate} pieceSet={pieceSet} />;
   })()}
-        </div>;
+    </>} />;
 }
 const BoardMemo = memo(Board);
 

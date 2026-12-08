@@ -220,8 +220,10 @@ export async function ambilKartuPemain(username, platform = "chessCom") {
     ? await ambilDariLichess(username)
     : await ambilDariChessCom(username);
 
-  cache.set(kunci, kartu);
-  if (kartu) simpanStorage(kunci, kartu);
+  if (kartu) {
+    cache.set(kunci, kartu);
+    simpanStorage(kunci, kartu);
+  }
   return kartu;
 }
 

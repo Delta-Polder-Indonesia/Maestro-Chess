@@ -1,0 +1,195 @@
+"use client";
+
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Chess } from "chess.js";
+import { useI18n } from "../../lib/i18n.jsx";
+import { ConfigContext } from "../../modul/sesi/preferensi.js";
+import { KonteksMesin } from "../../modul/sesi/mesin.js";
+import { useBoard } from "../../modul/sesi/papan.js";
+import { mainkanSuaraLangkah } from "../../lib/suara.js";
+import { PanelLayar } from "../../components/ui/index.js";
+import useUkuranPapan from "../../components/chess/useUkuranPapan.js";
+import PapanTekaTeki from "../TekaTeki/papan/papanTekaTeki.jsx";
+import { posisiAwal, riwayatDariPgn, tambahLangkah, ubahLangkah } from "./posisi.js";
+import { statusPeraturan, klaimDraw, evaluasiTerminalJalur } from "./logika/peraturan.js";
+import { bacaDraft, fenDraft, fenValid, ubahPetak, FEN_KOSONG } from "./logika/editorPosisi.js";
+import { panahPv, useAnalisaPapan } from "./logika/analisaPapan.js";
+import { gabungEvaluasi, ringkasAkurasiPapan, susunGrafik, useLaporanPapan } from "./logika/laporan.js";
+// Bilah evaluasi yang sama dengan Report Analisa — dipakai ulang, bukan ditulis
+// ulang, supaya tampilan dan arti angkanya identik di kedua layar.
+import Evaluation from "../Analisa/komponen/game/evaluation.jsx";
+import PanelAnalisis from "./PanelAnalisis.jsx";
+
+export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, onBukaPartaiDatabase }) {
+  const { t } = useI18n();
+  const config = useContext(ConfigContext);
+  const mesin = useContext(KonteksMesin);
+  const statusEngine = mesin?.status ?? "mati";
+  const engineSiap = statusEngine === "siap";
+  const [riwayat, setRiwayat] = useState(() => {
+    if (!pgnAwal) return posisiAwal();
+    try { return riwayatDariPgn(pgnAwal); } catch { return posisiAwal(); }
+  });
+  const [indeks, setIndeks] = useState(0);
+  const [orientasi, setOrientasi] = useState("w");
+  const [editor, setEditor] = useState(null);
+  const [kedalaman] = useBoard().depth;
+  const multiPv = mesin?.opsi?.multiPv ?? 3;
+  const opsi = mesin?.opsi;
+  const kunciPengaturan = JSON.stringify([mesin?.idEngine, kedalaman, opsi?.mode, opsi?.movetime, opsi?.nodes, opsi?.hash, opsi?.threads, opsi?.skill, opsi?.limitStrength, opsi?.elo, multiPv]);
+  const [panahBerantai, setPanahBerantai] = useState(false);
+  const [tampilPanah, setTampilPanah] = useState(true);
+  const [tampilkanBidak, setTampilkanBidak] = useState(true);
+  const refPapan = useRef(null);
+  const ukuran = useUkuranPapan(refPapan, aktif, 0);
+  const posisi = riwayat[indeks];
+  const peraturan = useMemo(() => statusPeraturan(riwayat, indeks), [riwayat, indeks]);
+  const giliran = posisi.fen.split(" ")[1] === "b" ? "b" : "w";
+  const label = (key) => t(`analisa.papanAnalisis.${key}`);
+  // Analisa live dimiliki papan: bilah evaluasi dan panah memakai hasil yang
+  // sama dengan baris MultiPV di panel. Tanpa provider mesin hook ini inert.
+  const laporan = useLaporanPapan({ riwayat, mesin, aktif: aktif && !editor, kedalaman, kunciPengaturan });
+  const analisa = useAnalisaPapan({ fen: posisi.fen, aktif: aktif && engineSiap && !editor, multiPv, kedalaman, kunciPengaturan });
+  const [evaluasiLive, setEvaluasiLive] = useState({});
+  const [evaluasiStabil, setEvaluasiStabil] = useState({});
+  const [pilihanNag, setPilihanNag] = useState({});
+  useEffect(() => { setEvaluasiLive({}); setEvaluasiStabil({}); }, [kunciPengaturan]);
+  useEffect(() => {
+    if (!engineSiap || !analisa.statistik || analisa.fenStatistik !== posisi.fen || analisa.kunciPengaturan !== kunciPengaturan) return;
+    setEvaluasiLive((sebelum) => ({ ...sebelum, [posisi.fen]: analisa.statistik }));
+  }, [engineSiap, analisa.statistik, analisa.fenStatistik, analisa.kunciPengaturan, kunciPengaturan, posisi.fen]);
+  useEffect(() => {
+    const skor = analisa.statistik;
+    if (!engineSiap || analisa.menghitung || !skor || skor.adaBatas || analisa.fenStatistik !== posisi.fen || analisa.kunciPengaturan !== kunciPengaturan) return;
+    if (!Number.isFinite(skor.cp) && !Number.isFinite(skor.mate)) return;
+    setEvaluasiStabil((sebelum) => sebelum[posisi.fen] ? sebelum : { ...sebelum, [posisi.fen]: skor });
+  }, [engineSiap, analisa.menghitung, analisa.statistik, analisa.fenStatistik, analisa.kunciPengaturan, kunciPengaturan, posisi.fen]);
+  // Terminal bergantung pada jalur/rekam klaim, bukan hanya FEN; jangan
+  // menyimpannya dalam cache FEN yang dapat dipakai oleh posisi lain.
+  const terminal = useMemo(() => evaluasiTerminalJalur(riwayat), [riwayat]);
+  const grafikLive = useMemo(() => susunGrafik(riwayat, riwayat.map((entri, i) => terminal[i] ?? evaluasiLive[entri.fen])), [riwayat, terminal, evaluasiLive]);
+  const evaluasiAkurasi = useMemo(() => gabungEvaluasi(riwayat, evaluasiStabil, laporan.keadaan.data?.evaluasi).map((skor, i) => terminal[i] ?? skor), [riwayat, terminal, evaluasiStabil, laporan.keadaan.data]);
+  const akurasiLive = useMemo(() => engineSiap ? ringkasAkurasiPapan(riwayat, evaluasiAkurasi) : null, [engineSiap, riwayat, evaluasiAkurasi]);
+  const riwayatTampil = useMemo(() => riwayat.map((entri, i) => ({
+    ...entri, penilaianReport: laporan.keadaan.data?.penilaian?.[i - 1] ?? null, nag: pilihanNag[`${i}|${entri.fen}`] ?? (entri.nag || laporan.keadaan.data?.langkah?.[i - 1]?.nag || ""),
+  })), [riwayat, laporan.keadaan.data, pilihanNag]);
+  const terbaik = analisa.baris[0];
+  const panah = useMemo(
+    () => (terbaik && tampilPanah ? panahPv(terbaik.pv, panahBerantai) : []),
+    [terbaik, panahBerantai, tampilPanah],
+  );
+
+  function mulaiEditor() {
+    setEditor({ draft: bacaDraft(posisi.fen), teks: posisi.fen, bidak: null, galat: false });
+  }
+  function aturDraft(draft) {
+    setEditor((e) => e && ({ ...e, draft, teks: fenDraft(draft), galat: false }));
+  }
+  function teksEditor(teks) {
+    setEditor((e) => e && ({ ...e, teks, draft: bacaDraft(teks) ?? e.draft, galat: false }));
+  }
+  function tutupEditor() {
+    if (!editor || !fenValid(editor.teks)) { setEditor((e) => e && ({ ...e, galat: true })); return; }
+    const fen = editor.teks.trim().replace(/\s+/g, " ");
+    if (fen !== posisi.fen) {
+      setRiwayat([{ fen, san: null, from: null, to: null, nag: "", komentar: "" }]);
+      setIndeks(0);
+      setEvaluasiLive({});
+      setEvaluasiStabil({});
+      setPilihanNag({});
+    }
+    setEditor(null);
+  }
+  function jalan(langkah) {
+    const hasil = tambahLangkah(riwayat, indeks, langkah);
+    if (!hasil) return;
+    setRiwayat(hasil.riwayat);
+    setIndeks(hasil.riwayat.length - 1);
+    if (config?.boardSounds?.[0] ?? true) mainkanSuaraLangkah(hasil.hasil, hasil.game);
+  }
+  function ubahAnotasi(patch) {
+    if (Object.hasOwn(patch, "nag")) setPilihanNag((sebelum) => ({ ...sebelum, [`${indeks}|${posisi.fen}`]: patch.nag }));
+    setRiwayat((kini) => ubahLangkah(kini, indeks, patch));
+  }
+  function navigasi(ke) { if (!editor) setIndeks(Math.max(0, Math.min(riwayat.length - 1, ke))); }
+  useEffect(() => {
+    if (!aktif || editor) return undefined;
+    function tekan(e) {
+      if (e.defaultPrevented || e.target?.closest?.("input, textarea, select, [contenteditable=true], [role=dialog], [data-petak], [role=tablist]")) return;
+      if (e.key === "ArrowLeft") { e.preventDefault(); setIndeks((i) => Math.max(0, i - 1)); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); setIndeks((i) => Math.min(riwayat.length - 1, i + 1)); }
+    }
+    document.addEventListener("keydown", tekan);
+    return () => document.removeEventListener("keydown", tekan);
+  }, [aktif, riwayat.length, editor]);
+
+  return <PanelLayar>
+  <div className="flex min-h-0 w-full flex-1 flex-col gap-3 overflow-y-auto lg:flex-row lg:overflow-hidden" data-uji="papan-analisis">
+    <section aria-label={label("papan")} className="flex min-w-0 flex-col items-center justify-center gap-3 lg:min-h-0 lg:flex-1">
+      <div
+        data-panel-sejajar="true"
+        className="group/papan flex aspect-square w-full items-stretch justify-center gap-2 lg:aspect-auto lg:h-full lg:max-h-[640px]"
+      >
+        <div className="w-9 shrink-0" aria-hidden="true" />
+        <div ref={refPapan} className="flex min-w-0 flex-1 items-center justify-center">
+          <div className="relative shrink-0" style={{ width: ukuran }}>
+            {!editor && engineSiap && terbaik && (
+              <div className="absolute right-full top-0 mr-2">
+                <Evaluation
+                  size={ukuran}
+                  white={orientasi === "w"}
+                  advantage={terbaik.evaluasi}
+                  whiteMoving={giliran === "w"}
+                />
+              </div>
+            )}
+            <PapanTekaTeki fen={editor ? fenDraft(editor.draft) : posisi.fen} pihak={orientasi} ukuran={ukuran} onLangkah={jalan} langkahAkhir={!editor && indeks ? posisi : null} langkahLuncur={!editor && indeks ? posisi : null} terkunci={false} panahAnalisis={editor ? [] : panah} tampilkanBidak={editor ? true : tampilkanBidak}
+              editor={editor ? { bidak: editor.bidak, onLetak: (sq, bidak) => aturDraft(ubahPetak(editor.draft, null, sq, bidak)), onPindah: (from, to) => aturDraft(ubahPetak(editor.draft, from, to)) } : null} />
+          </div>
+        </div>
+      </div>
+    </section>
+    <PanelAnalisis
+      label={label}
+      labelPenilaian={(key) => t(`analisa.penilaian.${key}`)}
+      onBukaPartaiDatabase={onBukaPartaiDatabase}
+      onLangkahDatabase={(san) => {
+        if (editor) return;
+        try { const m = new Chess(posisi.fen).move(san); if (m) jalan({ from: m.from, to: m.to, promotion: m.promotion }); } catch { /* posisi telah berubah */ }
+      }}
+      editor={editor}
+      onMulaiEditor={mulaiEditor}
+      onTutupEditor={tutupEditor}
+      onTeksEditor={teksEditor}
+      onDraftEditor={aturDraft}
+      onPilihBidakEditor={(bidak) => setEditor((e) => e && ({ ...e, bidak: e.bidak === bidak ? null : bidak }))}
+      onResetEditor={(kosong) => aturDraft(bacaDraft(kosong ? FEN_KOSONG : posisiAwal()[0].fen))}
+      onJatuhBidakEditor={(bidak, x, y) => {
+        const petak = document.elementFromPoint(x, y)?.closest?.("[data-petak]");
+        if (petak && refPapan.current?.contains(petak)) aturDraft(ubahPetak(editor.draft, null, petak.dataset.petak, bidak));
+      }}
+      peraturan={peraturan}
+      onKlaimDraw={() => setRiwayat((kini) => klaimDraw(kini, indeks))}
+      riwayat={riwayatTampil}
+      grafikLive={grafikLive}
+      akurasiLive={akurasiLive}
+      indeks={indeks}
+      navigasi={navigasi}
+      balik={() => setOrientasi((v) => (v === "w" ? "b" : "w"))}
+      onKelolaEngine={onKelolaEngine}
+      analisa={analisa}
+      laporan={laporan}
+      onUbahLangkah={ubahAnotasi}
+      multiPv={multiPv}
+      panahBerantai={panahBerantai}
+      onPanahBerantai={setPanahBerantai}
+      orientasi={orientasi}
+      panah={panah}
+      tampilPanah={tampilPanah}
+      onTampilPanah={setTampilPanah}
+      tampilkanBidak={tampilkanBidak}
+      onTampilkanBidak={setTampilkanBidak}
+    />
+  </div>
+  </PanelLayar>;
+}

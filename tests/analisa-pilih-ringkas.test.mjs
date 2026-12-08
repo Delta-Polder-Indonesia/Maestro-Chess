@@ -128,7 +128,7 @@ test("arrow keys on the closed trigger cycle options like a native select", asyn
 test("all settings dropdowns and the engine config selects use PilihRingkas (no native select left in mesin)", () => {
   const mesin = baca("../src/halaman/Analisa/komponen/pengaturan/mesin.jsx");
   assert.ok(!/<select/.test(mesin), "select native mesin dikonversi ke PilihRingkas");
-  assert.equal((mesin.match(/<PilihRingkas/g) || []).length, 5, "mode/waktu/node/hash/skill");
+  assert.equal((mesin.match(/<PilihRingkas/g) || []).length, 6, "mode/waktu/node/hash/skill/MultiPV");
   assert.ok(mesin.includes('import { Gambar, PilihRingkas } from "../../../../components/ui/index.js";'));
   for (const berkas of ["bestMoves.jsx", "moves.jsx", "ratings.jsx", "themes.jsx"]) {
     const isi = baca(`../src/halaman/Pengaturan/komponen/${berkas}`);

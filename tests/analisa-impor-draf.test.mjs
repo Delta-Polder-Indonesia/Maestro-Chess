@@ -196,3 +196,16 @@ test("PGN import warns after an asynchronous database failure without blocking a
   assert.deepEqual(warnings, [{ judul: "analisa.basisData.simpanGagalJudul", pesan: "analisa.basisData.simpanGagal", opsi: { persisten: true } }]);
   act(() => renderer.unmount());
 });
+
+test("partial multi-PGN import produces persistent warning", async (t) => {
+  pasangWindow(t);
+  const store = buatPenyimpananPekerjaan(adapterMemori());
+  simpanDrafImpor({ tipe: "pgn", pgn: "1. e4 e5 *" }, "draf:impor", store);
+  await store.tungguTulis();
+  const warnings = [];
+  const Impor = komponenImpor(store, async () => ({ diproses: 1, dilewati: 2, tersimpan: 1, media: "indexedDB" }), warnings);
+  const renderer = await render(Impor, () => {});
+  await act(async () => { await kontrol(renderer, "kirim-impor").props.onClick(); await flush(); });
+  assert.deepEqual(warnings, [{ judul: "analisa.impor.parsialJudul", pesan: "analisa.impor.parsial", opsi: { persisten: true } }]);
+  act(() => renderer.unmount());
+});

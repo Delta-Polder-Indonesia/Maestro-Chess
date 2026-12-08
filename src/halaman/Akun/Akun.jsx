@@ -42,7 +42,8 @@ export default function LayarAkun({ onAkunDihapus, akunTab, aktif = true }) {
   const terpasang = useRef(false);
   useEffect(() => {
     terpasang.current = true;
-    return () => { terpasang.current = false; permintaanKoleksi.current.clear(); };
+    const permintaan = permintaanKoleksi.current;
+    return () => { terpasang.current = false; permintaan.clear(); };
   }, []);
 
   function pastikanKoleksiAkun(platform, nama) {

@@ -28,6 +28,7 @@ export {
   IkonLingkaranSilang,
 } from "./status/IkonStatusTekaTeki.jsx";
 export { default as LencanaGelar } from "./catur/LencanaGelar.jsx";
+export { default as IkonJeda } from "./ikon/IkonJeda.jsx";
 export { default as Check } from "./ikon/check.jsx";
 export { default as Refresh } from "./ikon/refresh.jsx";
 export { default as Back } from "./ikon/back.jsx";

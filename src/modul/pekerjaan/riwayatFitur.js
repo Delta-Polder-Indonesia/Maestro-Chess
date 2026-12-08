@@ -5,6 +5,7 @@ import { pekerjaan } from "./pekerjaan.js";
 // riwayat: setiap kembali ke File Terbaru akan membuka beranda itu sendiri.
 export const KUNCI_FITUR = Object.freeze({
   bermain: "analisa.papan.kartu.report.judul",
+  "papan-analisis": "analisa.papan.kartu.analisa.judul",
   akun: "analisa.nav.akun",
   database: "analisa.nav.database",
   engine: "analisa.nav.engine",
@@ -54,8 +55,7 @@ export function kunciJudulTab(fitur, mode) {
 // Scope "File Terbaru": hanya fitur pada nav papan (beranda) yang dicatat dan
 // ditampilkan — Report Analisa (bermain), Impor Permainan, Teka-Teki, Deteksi
 // Engine, dan Wawasan. Menu bilah samping (Akun/Database/Engine/Pengaturan)
-// sengaja tidak dicatat. Kartu papan yang belum tersedia (Main Catur, Papan
-// Analisis, Repertoar Baru) belum punya layar sehingga belum bisa dikunjungi.
+// sengaja tidak dicatat. Kartu papan yang belum tersedia (Main Catur, Repertoar Baru) belum punya layar sehingga belum bisa dikunjungi.
 const FITUR_DICATAT = Object.freeze(["bermain", "impor", "teka-teki", "deteksi-engine", "wawasan"]);
 
 function targetSah(fitur, id) {

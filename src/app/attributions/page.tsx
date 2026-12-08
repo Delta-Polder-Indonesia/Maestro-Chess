@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import "../../styles/landing.css";
+import RailAtribusi from "./RailAtribusi";
+import "../../styles/attributions.css";
 
 export const metadata: Metadata = {
   title: "Atribusi & lisensi — Maestro Chess",
@@ -22,13 +23,14 @@ export default function Attributions() {
   // The root layout locks the body; anchoring this scroll area prevents fragment
   // navigation from scrolling the hidden body as well as the page content.
   return (
-    <main className="landing-std fixed inset-0 overflow-x-hidden overflow-y-auto">
+    <main className="atribusi fixed inset-0 overflow-x-hidden overflow-y-auto">
       <a href="#konten-atribusi" className={`sr-only z-50 landing-skip rounded-[4px] bg-backgroundBoxDarker px-4 py-2 font-semibold text-foreground outline outline-2 focus:not-sr-only focus:absolute focus:left-4 focus:top-4 ${focusStyle}`}>
         Lewati ke isi
       </a>
 
-      <div className="mx-auto max-w-[1440px] px-5 pb-20 pt-7 sm:px-10 lg:px-[8%]">
-        <nav aria-label="Jejak navigasi">
+      <RailAtribusi />
+      <div className="atribusi-lembar">
+        <nav aria-label="Jejak navigasi" className="atribusi-breadcrumb">
           <ol className="flex flex-wrap items-center gap-3 text-sm">
             <li><Link href="/" className={linkStyle}>Beranda</Link></li>
             <li aria-hidden="true" className="landing-muted">›</li>
@@ -37,25 +39,34 @@ export default function Attributions() {
         </nav>
 
         <article id="konten-atribusi" tabIndex={-1} className="outline-none">
-          <header className="mx-auto max-w-5xl pt-12 text-center sm:pt-16 lg:pt-20">
-            <h1 className="judul-halaman-atas">
-              Atribusi & lisensi
-            </h1>
-            <p className="teks-artikel mx-auto mt-4 max-w-3xl">
-              Terima kasih kepada pembuat perangkat lunak dan aset yang digunakan dalam aplikasi analisa mandiri ini.
-              Setiap komponen tetap mengikuti lisensinya masing-masing.
-            </p>
-            <nav aria-label="Bagian halaman" className="mt-6">
-              <ul className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm font-medium">
-                {pageLinks.map(([href, label]) => (
-                  <li key={href}><a href={href} className={linkStyle}>{label}</a></li>
-                ))}
-              </ul>
-            </nav>
+          <header className="atribusi-hero">
+            <div className="atribusi-hero-copy">
+              <p className="atribusi-kicker"><span aria-hidden="true">■</span> MAESTRO CHESS / LEMBAR KREDIT / 2026</p>
+              <h1 className="judul-halaman-atas"><span>Atribusi <span className="judul-aksen">&</span>{" "}</span><span>lisensi<span className="judul-aksen" aria-hidden="true">.</span></span></h1>
+              <p className="teks-artikel">
+                Terima kasih kepada pembuat perangkat lunak dan aset yang digunakan dalam aplikasi analisa mandiri ini.
+                Setiap komponen tetap mengikuti lisensinya masing-masing.
+              </p>
+              <nav aria-label="Bagian halaman" className="atribusi-nav">
+                <ul>
+                  {pageLinks.map(([href, label], index) => (
+                    <li key={href}><a href={href} className={linkStyle}><span aria-hidden="true">0{index + 1} / </span>{label} <span aria-hidden="true">↗</span></a></li>
+                  ))}
+                </ul>
+              </nav>
+            </div>
+            <div className="atribusi-hero-image" aria-hidden="true">
+              {/* Static export needs the configured base path; the image is decorative. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={file("images/atribusi-editorial.jpg")} alt="" />
+              <span>LEMBAR 01 / MAESTRO CHESS</span>
+            </div>
           </header>
+          <div className="atribusi-strip" aria-hidden="true"><span>● &nbsp; KODE TERBUKA</span><span>● &nbsp; PERANGKAT LUNAK</span><span>● &nbsp; ASET & DATA</span><span>● &nbsp; LISENSI</span></div>
 
-          <section id="daftar-atribusi" aria-label="Daftar komponen dan aset" className="mt-12 scroll-mt-8 sm:mt-16 lg:mt-20">
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
+          <section id="daftar-atribusi" aria-label="Daftar komponen dan aset" className="atribusi-daftar scroll-mt-8">
+            <div className="atribusi-section-head"><span aria-hidden="true">01 / INDEKS</span><p className="judul-halaman-artikel">Komponen utama</p><span aria-hidden="true">PERANGKAT LUNAK / MESIN</span></div>
+            <div className="atribusi-baris">
               <AttributionCard id="antarmuka" number="01" title="Antarmuka & analisis" featured resources={
                 <ul className="space-y-2">
                   <li><Local href="licenses/chessclub-MIT.txt">Lisensi ChessClub</Local></li>
@@ -77,23 +88,24 @@ export default function Attributions() {
               </AttributionCard>
             </div>
 
-            <h2 className="judul-halaman-artikel mt-16 text-center sm:mt-20">Komponen & aset lainnya</h2>
-            <div className="mt-8 grid gap-5 sm:mt-10">
+            <div className="atribusi-section-head"><span aria-hidden="true">01 / LANJUTAN</span><h2 className="judul-halaman-artikel">Komponen & aset lainnya</h2><span aria-hidden="true">PERANGKAT LUNAK / ASET / DATA</span></div>
+            <div className="atribusi-baris">
               <AttributionCard id="bendera" number="03" title="Bendera & huruf" resources={
                 <ul className="space-y-1">
                   <li><Local href="licenses/flag-icons-MIT.txt">Lisensi bendera</Local></li>
                   <li><Local href="licenses/geist-OFL-1.1.txt">Lisensi huruf Geist</Local></li>
-                  <li><Local href="licenses/montserrat-OFL-1.1.txt">Lisensi huruf Montserrat</Local></li>
+                  <li><Local href="licenses/archivo-OFL-1.1.txt">Lisensi huruf Archivo</Local></li>
+                  <li><Local href="licenses/ibm-plex-mono-OFL-1.1.txt">Lisensi huruf IBM Plex Mono</Local></li>
                 </ul>
               }>
-                <p className="kartu-paragraf">Bendera dari <External href="https://github.com/lipis/flag-icons">flag-icons</External> (MIT, © 2013 Panayiotis Lipiridis). Huruf Geist Variable oleh <External href="https://github.com/vercel/geist-font">The Geist Project Authors</External> (SIL OFL 1.1). Montserrat Variable dalam paket proyek oleh <External href="https://github.com/JulietaUla/Montserrat">The Montserrat Project Authors</External> (© 2011, SIL OFL 1.1).</p>
+                <p className="kartu-paragraf">Bendera dari <External href="https://github.com/lipis/flag-icons">flag-icons</External> (MIT, © 2013 Panayiotis Lipiridis). Huruf Geist Variable oleh <External href="https://github.com/vercel/geist-font">The Geist Project Authors</External> (SIL OFL 1.1). Archivo oleh <External href="https://github.com/Omnibus-Type/Archivo">The Archivo Project Authors</External> (© 2020, SIL OFL 1.1). IBM Plex Mono oleh <External href="https://github.com/IBM/plex">IBM Corp.</External> (© 2017, SIL OFL 1.1).</p>
               </AttributionCard>
 
               <AttributionCard id="bidak" number="04" title="Bidak catur" resources={
                 <p className="kartu-paragraf"><External href="https://creativecommons.org/licenses/by-sa/3.0/">Lisensi CC BY-SA 3.0</External></p>
               }>
                 <p className="kartu-paragraf">Desain bidak oleh <External href="https://en.wikipedia.org/wiki/User:Cburnett">Cburnett</External>, diadaptasi sebagai komponen SVG.</p>
-                <p className="kartu-paragraf">Set bidak tambahan (Alpha, California, Cardinal, Chessnut, Merida, Maestro, dan lainnya) disalin dari repositori ChessClub milik pemilik yang bersumber dari koleksi aset lichess-org/lila. Lisensi tiap set berbeda (CC BY-SA, Apache 2.0, atau CC BY-NC-SA untuk beberapa set); rincian penulis dan lisensi ada di public/bidak/CREDITS.md.</p>
+                <p className="kartu-paragraf">Set bidak tambahan (Alpha, California, Cardinal, Chessnut, Merida, Maestro, dan lainnya) disalin dari repositori ChessClub milik pemilik yang bersumber dari koleksi aset lichess-org/lila. Lisensi tiap set berbeda, termasuk CC BY-SA, Apache 2.0, GPLv2+ dan CC BY-NC-SA; sebagian aset bermerek dapat bersifat hak milik. Rincian penulis dan lisensi ada di public/bidak/CREDITS.md.</p>
               </AttributionCard>
 
               <AttributionCard id="suara" number="05" title="Suara papan" resources={
@@ -120,9 +132,9 @@ export default function Attributions() {
             </div>
           </section>
 
-          <section id="sumber-stockfish" aria-labelledby="judul-sumber-stockfish" className="mt-16 scroll-mt-8 sm:mt-20">
-            <h2 id="judul-sumber-stockfish" className="judul-halaman-artikel text-center">Kode sumber dan jaringan NNUE</h2>
-            <div className="kartu-wrapper mt-8">
+          <section id="sumber-stockfish" aria-labelledby="judul-sumber-stockfish" className="atribusi-sumber scroll-mt-8">
+            <div className="atribusi-section-head"><span aria-hidden="true">02 / SUMBER</span><h2 id="judul-sumber-stockfish" className="judul-halaman-artikel">Kode sumber dan jaringan NNUE</h2></div>
+            <div className="kartu-wrapper">
               <div className="kartu-inner grid gap-8 md:grid-cols-2 md:gap-12">
                 <div>
                   <h3 className="landing-subjudul">Kode sumber Stockfish</h3>
@@ -137,18 +149,18 @@ export default function Attributions() {
             </div>
           </section>
 
-          <footer id="catatan-merek" className="landing-garis mt-16 scroll-mt-8 border-t pt-8 sm:mt-20">
-            <h2 className="landing-subjudul">Catatan merek</h2>
+          <footer id="catatan-merek" className="atribusi-merek landing-garis scroll-mt-8">
+            <h2 className="landing-subjudul"><span className="atribusi-label" aria-hidden="true">03 / MEREK &nbsp; </span>Catatan merek</h2>
             <p className="landing-muted mt-3">
               Nama dan logo Chess.com serta Lichess merupakan merek pemiliknya masing-masing dan hanya digunakan untuk menunjukkan layanan yang didukung.
             </p>
             <p className="landing-muted mt-4">
-              Referensi tampilan: <External href="https://github.com/codebucks27/Next.js-Developer-Portfolio-Starter-Code">Next.js Developer Portfolio oleh CodeBucks</External>.
+              Referensi tampilan sebelumnya: <External href="https://github.com/codebucks27/Next.js-Developer-Portfolio-Starter-Code">Next.js Developer Portfolio oleh CodeBucks</External>. Tampilan halaman ini terinspirasi oleh <External href="https://github.com/Delta-Polder-Indonesia/Ekstensi-CSS-Viewer---periksa-salin-CSS">Inspect Copy</External>.
             </p>
           </footer>
         </article>
 
-        <footer className="landing-garis mt-16 border-t pt-10 sm:mt-20">
+        <footer className="atribusi-footer landing-garis">
           <section aria-labelledby="judul-footer-pembaruan" className="kartu-wrapper relative overflow-hidden">
             <div className="kartu-inner">
               <div className="relative w-full max-w-sm">
@@ -198,7 +210,8 @@ export default function Attributions() {
             <p>© 2026 Delta-Polder-Indonesia. Setiap komponen tetap mengikuti lisensinya masing-masing.</p>
             <div className="flex flex-wrap gap-x-6 gap-y-2">
               <Local href="licenses/geist-OFL-1.1.txt">Lisensi Geist</Local>
-              <Local href="licenses/montserrat-OFL-1.1.txt">Lisensi Montserrat</Local>
+              <Local href="licenses/archivo-OFL-1.1.txt">Lisensi Archivo</Local>
+              <Local href="licenses/ibm-plex-mono-OFL-1.1.txt">Lisensi IBM Plex Mono</Local>
               <a href="#konten-atribusi" className={linkStyle}>Kembali ke atas</a>
             </div>
           </div>
@@ -219,18 +232,14 @@ function AttributionCard({ id, number, title, children, resources, featured = fa
   const titleId = `judul-${id}`;
   const Heading = featured ? "h2" : "h3";
   return (
-    <article id={id} aria-labelledby={titleId} className="kartu-wrapper min-w-0 scroll-mt-8">
-      <div className={`kartu-inner ${featured ? "flex flex-col" : "grid gap-4 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.6fr)] md:gap-8"}`}>
-        <div>
-          <span aria-hidden="true" className="landing-nomor">{number}</span>
-          <Heading id={titleId} className="kartu-judul mt-3">{title}</Heading>
+    <article id={id} aria-labelledby={titleId} className="atribusi-item scroll-mt-8">
+      <span aria-hidden="true" className="landing-nomor">{number}</span>
+      <div className="atribusi-item-content">
+        <div className="atribusi-item-body">
+          <Heading id={titleId} className="kartu-judul">{title}</Heading>
+          <div className="atribusi-item-copy">{children}</div>
         </div>
-        <div className={featured ? "mt-4 flex flex-1 flex-col" : "min-w-0"}>
-          <div className="space-y-3">{children}</div>
-          <div className={featured ? "mt-auto pt-6" : "mt-4"}>
-            <div className={featured ? "landing-garis border-t pt-4" : ""}>{resources}</div>
-          </div>
-        </div>
+        <div className="atribusi-resources"><span aria-hidden="true">DOKUMEN / TAUTAN</span>{resources}</div>
       </div>
     </article>
   );

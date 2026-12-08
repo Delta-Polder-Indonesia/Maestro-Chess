@@ -7,7 +7,7 @@
  * geometri dapat diuji unit tanpa DOM/React.
  */
 
-export const FILE = ["a", "b", "c", "d", "e", "f", "g", "h"];
+import { daftarGridPapan } from "../../../modul/papan/index.js";
 
 /** Kontras koordinat: warna lawan dipakai bila lolos AA (4.5:1), selain itu hitam/putih penuh. */
 export function luminansiRelatif(hex) {
@@ -52,88 +52,11 @@ export function warnaDariPeristiwa(e) {
 
 /** 64 petak dalam urutan tampilan grid 8x8: orientasi `"w"` = putih di bawah. */
 export function daftarPetak(orientasi) {
-  const petak = [];
-  const baris = orientasi === "w" ? ["8", "7", "6", "5", "4", "3", "2", "1"] : ["1", "2", "3", "4", "5", "6", "7", "8"];
-  for (const b of baris) {
-    const lajur = orientasi === "w" ? FILE : [...FILE].reverse();
-    for (const l of lajur) petak.push(l + b);
-  }
-  return petak;
+  const sisi = orientasi === "w" ? "w" : "b";
+  return daftarGridPapan(sisi).map(({ petak }) => petak);
 }
 
-export function pusatPetak(petak, orientasi) {
-  const kolom = FILE.indexOf(petak[0]);
-  const baris = Number(petak[1]);
-  const kolomLayar = orientasi === "w" ? kolom : 7 - kolom;
-  return { x: (kolomLayar + 0.5) * 12.5, y: (orientasi === "w" ? 8 - baris + 0.5 : baris - 0.5) * 12.5 };
-}
-
-export function langkahKotak(from, to) {
-  return { dx: FILE.indexOf(to[0]) - FILE.indexOf(from[0]), dy: Number(to[1]) - Number(from[1]) };
-}
-
-const SETENGAH_BATANG = 1.375;
-const SETENGAH_KEPALA = 3.25;
-const JARAK_AWAL = 4.5;
-
-export function titikPanahLurus(s, t) {
-  const dx = t.x - s.x;
-  const dy = t.y - s.y;
-  const L = Math.hypot(dx, dy) || 1;
-  const u = { x: dx / L, y: dy / L };
-  const n = { x: -u.y, y: u.x };
-  const p = (depan, samping) => ({ x: s.x + u.x * depan + n.x * samping, y: s.y + u.y * depan + n.y * samping });
-  return [
-    p(JARAK_AWAL, -SETENGAH_BATANG),
-    p(L - JARAK_AWAL, -SETENGAH_BATANG),
-    p(L - JARAK_AWAL, -SETENGAH_KEPALA),
-    p(L, 0),
-    p(L - JARAK_AWAL, SETENGAH_KEPALA),
-    p(L - JARAK_AWAL, SETENGAH_BATANG),
-    p(JARAK_AWAL, SETENGAH_BATANG),
-  ];
-}
-
-export function titikPanahKuda(s, t) {
-  const dx = t.x - s.x;
-  const dy = t.y - s.y;
-  let u1;
-  let u2;
-  let L1;
-  let L2;
-  if (Math.abs(dy) >= Math.abs(dx)) {
-    u1 = { x: 0, y: Math.sign(dy) || 1 };
-    u2 = { x: Math.sign(dx) || 1, y: 0 };
-    L1 = Math.abs(dy);
-    L2 = Math.abs(dx);
-  } else {
-    u1 = { x: Math.sign(dx) || 1, y: 0 };
-    u2 = { x: 0, y: Math.sign(dy) || 1 };
-    L1 = Math.abs(dx);
-    L2 = Math.abs(dy);
-  }
-  const p = (x, y) => ({ x: s.x + u2.x * x + u1.x * y, y: s.y + u2.y * x + u1.y * y });
-  return [
-    p(-SETENGAH_BATANG, JARAK_AWAL),
-    p(-SETENGAH_BATANG, L1 + SETENGAH_BATANG),
-    p(L2 - JARAK_AWAL, L1 + SETENGAH_BATANG),
-    p(L2 - JARAK_AWAL, L1 + SETENGAH_KEPALA),
-    p(L2, L1),
-    p(L2 - JARAK_AWAL, L1 - SETENGAH_KEPALA),
-    p(L2 - JARAK_AWAL, L1 - SETENGAH_BATANG),
-    p(SETENGAH_BATANG, L1 - SETENGAH_BATANG),
-    p(SETENGAH_BATANG, JARAK_AWAL),
-  ];
-}
-
-export function titikPanah(from, to, orientasi) {
-  const s = pusatPetak(from, orientasi);
-  const t = pusatPetak(to, orientasi);
-  const { dx, dy } = langkahKotak(from, to);
-  const kuda = (Math.abs(dx) === 1 && Math.abs(dy) === 2) || (Math.abs(dx) === 2 && Math.abs(dy) === 1);
-  return kuda ? titikPanahKuda(s, t) : titikPanahLurus(s, t);
-}
-
-export function titikKePoints(titik) {
-  return titik.map((p) => `${p.x.toFixed(3)},${p.y.toFixed(3)}`).join(" ");
-}
+// Adapter kompatibilitas untuk pusat petak dan geometri panah bersama.
+export { pusatPetak } from "../../../modul/papan/index.js";
+// Adapter kompatibilitas; implementasi geometri panah hidup di modul bersama.
+export { langkahKotak, titikPanahLurus, titikPanahKuda, titikPanah, titikKePoints } from "../../../modul/papan/index.js";

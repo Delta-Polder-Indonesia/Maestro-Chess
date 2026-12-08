@@ -461,10 +461,11 @@ export async function parseMove(mesin, depth, move, chess, previousStaticEvals, 
   let sacrifice;
   let forced = false;
 
-  if (chess.isGameOver()) {
+  if (chess.isCheckmate() || chess.isStalemate() || chess.isInsufficientMaterial() || Number(fen.split(" ")[4]) >= 150) {
     // Posisi mati: engine tidak punya langkah lagi. Upstream hanya menangani
     // skakmat sehingga remis (pat/stalemate) ikut "dianalisis" dan menghasilkan
     // skor kosong — di sini keduanya dipotong dengan eval yang benar.
+    // Hak klaim 50 langkah tidak otomatis mengakhiri partai.
     sacrifice = false;
     staticEval = chess.isCheckmate() ? ["mate", String(MATE_DISAMPAIKAN)] : ["cp", "0"];
     bestMove = undefined;

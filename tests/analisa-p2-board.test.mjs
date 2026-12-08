@@ -1,3 +1,5 @@
+import { PapanVisual } from "./bantuPapanVisual.mjs";
+import * as geometriBersama from "../src/modul/papan/index.js";
 import { HIGHLIGHT_COLORS, PIECES_VALUES } from "../src/halaman/Analisa/komponen/game/data/index.js";
 import { muatCoronation } from "./bantuCoronation.mjs";
 import { adaptSquare, flipBoard, getCastleRookFromSquare, getCastleRookToSquare, getSquareId, isEven } from "../src/halaman/Analisa/komponen/game/util/index.js";
@@ -35,11 +37,11 @@ const dependencies = {
   "../suaraPapan.js": { buatSuara: () => ({ play: noop }) },
   "../../../../modul/sesi/preferensi.js": { ...configContext, boardThemes },
   "../svg/piece.jsx": { default: () => React.createElement("span", { "data-piece": true }) },
-  "../../../../components/chess/index.js": { Arrow: () => null },
+  "../../../../components/chess/index.js": { Arrow: () => null, PapanVisual },
+    "../../../../modul/papan/index.js": geometriBersama,
   "../../../../components/svg/index.js": { PieceSVG: (p) => React.createElement("span", { "data-piece": true, "data-jenis": p.piece, "data-warna": p.color }), RatingSVG: () => null, ResultSVG: () => null },
   "../../../../components/ui/index.js": { Gambar: () => null },
   "../../../../lib/asets.js": { berkasPublik: (path) => path },
-  "../../../TekaTeki/papan/animasiBidak.js": { GESER_ISEPIC: { durasi: 300, kurva: "ease" } },
   "../../../../lib/suara.js": { aturSuaraAktif: noop, mainkanSuara: noop, suaraLangkah: () => "move-self", aturVolumePengguna: noop, aturKoleksiPengguna: noop },
 };
 dependencies["./komponen/index.js"] = muatCoronation(dependencies);
@@ -87,8 +89,9 @@ function mount(t, { fen = new Chess().fen(), white = true, boardProps = {} } = {
   act(() => { renderer = TestRenderer.create(React.createElement(Harness), { createNodeMock: (node) => {
     if (node.props["data-dontcleandrag"]) {
       const el = { style: {}, animate: (frames, options) => {
-        animasi.push({ frames, options, zIndex: el.style.zIndex });
-        return { finished: new Promise(() => {}), cancel: noop };
+        const entri = { frames, options, zIndex: el.style.zIndex, dibatalkan: false };
+        animasi.push(entri);
+        return { finished: new Promise(() => {}), cancel: () => { entri.dibatalkan = true; } };
       } };
       return el;
     }
@@ -111,7 +114,8 @@ function mount(t, { fen = new Chess().fen(), white = true, boardProps = {} } = {
     act(() => piece.props.onPointerDown(event));
   };
   const ubahFen = (baru) => { fen = baru; act(() => renderer.update(React.createElement(Harness))); };
-  return { renderer, square, key, pointer, emit, calls, focused, animasi, ubahFen, get state() { return state; } };
+  const ubahWhite = (baru) => { white = baru; act(() => renderer.update(React.createElement(Harness))); };
+  return { renderer, square, key, pointer, emit, calls, focused, animasi, ubahFen, ubahWhite, get state() { return state; } };
 }
 
 
@@ -155,6 +159,18 @@ test("castling rook animation uses the same coordinates forward and backward", (
       act(() => app.renderer.unmount());
     }
   }
+});
+
+test("flip dan perubahan posisi Report membatalkan animasi aktif tanpa mengubah posisi", (t) => {
+  const fen = "4k3/8/8/8/8/8/8/5RK1 b - - 0 1";
+  const move = [formatSquare("e1"), formatSquare("g1")];
+  const app = mount(t, { fen, boardProps: { animation: true, castle: "k", move } });
+  assert.ok(app.animasi.length);
+  app.ubahWhite(false);
+  assert.ok(app.animasi.every((a) => a.dibatalkan), "semua animasi dibatalkan ketika flip");
+  assert.equal(app.square("g1").findAllByProps({ "data-jenis": "k", "data-warna": "w" }).length, 1);
+  assert.equal(app.square("f1").findAllByProps({ "data-jenis": "r", "data-warna": "w" }).length, 1);
+  act(() => app.renderer.unmount());
 });
 
 test("board renders all 64 square identities in both orientations", (t) => {
@@ -210,6 +226,24 @@ test("board squares expose one keyboard stop, navigate with orientation, and per
   act(() => reversed.renderer.unmount());
 });
 
+test("intent Report dapat diterapkan core sekali dan flip tidak mengubah snapshot", (t) => {
+  const fen = new Chess().fen();
+  const app = mount(t, { fen });
+  app.key("e2", "Enter"); app.key("e4", "Enter");
+  assert.equal(app.calls.length, 1);
+  const [snapshot, intent] = app.calls[0];
+  assert.equal(snapshot, fen);
+  const hasil = geometriBersama.buatTransisiLangkah(snapshot, intent);
+  assert.equal(hasil.hasil.san, "e4");
+  app.ubahFen(hasil.fen);
+  app.ubahWhite(false);
+  assert.equal(app.calls.length, 1, "flip tidak mengirim intent baru");
+  assert.equal(app.square("e4").findAllByProps({ "data-jenis": "p", "data-warna": "w" }).length, 1);
+  assert.equal(app.square("e2").findAllByProps({ "data-jenis": "p", "data-warna": "w" }).length, 0);
+  assert.equal(hasil.game.fen(), hasil.fen);
+  act(() => app.renderer.unmount());
+});
+
 test("assistive-technology clicks activate squares without duplicating normal pointer gestures", (t) => {
   const app = mount(t);
   const click = (id, detail) => {
@@ -237,6 +271,9 @@ test("touch drag, illegal release, pointer cancellation, and unmount clean up li
   app.emit("pointercancel", { pointerId: 1 });
   assert.equal(app.state.id, "");
   app.pointer("e2", 180, 260);
+  app.emit("lostpointercapture", { pointerId: 1 });
+  assert.equal(app.state.id, "", "hilang capture juga membatalkan gesture");
+  app.pointer("e2", 180, 260);
   app.emit("pointermove", { pointerId: 1, clientX: 180, clientY: 180 });
   up(180, 180);
   assert.deepEqual(app.calls[0][1], { from: "e2", to: "e4" });
@@ -244,6 +281,34 @@ test("touch drag, illegal release, pointer cancellation, and unmount clean up li
   act(() => app.renderer.unmount());
   app.emit("pointerup", { pointerId: 1, clientX: 180, clientY: 180 });
   assert.equal(app.calls.length, 1, "listeners are removed when a dragged piece unmounts");
+});
+
+test("gesture Report mengabaikan pointer kedua lintas bidak dan cancel pointer lain", (t) => {
+  const app = mount(t);
+  app.pointer("e2", 180, 260, 1);
+  app.pointer("d2", 140, 260, 2);
+  app.emit("pointercancel", { pointerId: 2 });
+  app.emit("pointerup", { pointerId: 2, clientX: 140, clientY: 180 });
+  assert.equal(app.state.id, "e2");
+  assert.equal(app.state.is, true);
+  assert.equal(app.calls.length, 0);
+  app.emit("pointermove", { pointerId: 1, clientX: 180, clientY: 180 });
+  app.emit("pointerup", { pointerId: 1, clientX: 180, clientY: 180 });
+  assert.deepEqual(app.calls[0][1], { from: "e2", to: "e4" });
+  assert.equal(app.calls.length, 1);
+  act(() => app.renderer.unmount());
+});
+
+test("perubahan FEN ketika pointer aktif membersihkan gesture dan menolak pelepasan basi", (t) => {
+  const app = mount(t);
+  app.pointer("e2", 180, 260);
+  assert.equal(app.state.is, true);
+  app.ubahFen(new Chess().fen().replace(" 0 1", " 1 1"));
+  assert.equal(app.state.id, "");
+  assert.equal(app.state.is, false);
+  app.emit("pointerup", { pointerId: 1, clientX: 180, clientY: 180 });
+  assert.equal(app.calls.length, 0);
+  act(() => app.renderer.unmount());
 });
 
 test("keyboard promotion offers named buttons and Escape returns focus", async (t) => {

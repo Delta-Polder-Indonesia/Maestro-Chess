@@ -1,0 +1,182 @@
+# Papan Analisis
+
+Fitur Papan Analisis dibuka dari beranda Papan dan memakai papan interaktif,
+preferensi papan, aturan chess.js, serta dialog promosi yang sudah ada. Setiap
+tab memiliki jalur langkah sementara: navigasi memilih posisi sebelumnya dan
+langkah baru dari tengah mengganti kelanjutan. Posisi dan langkah tidak disimpan
+setelah halaman dimuat ulang.
+
+Panel kanan menampilkan susunan Analisis, Database, Anotasi, Info, notasi dan
+navigasi. Info menunjukkan FEN dan PGN posisi saat ini. Tab Engine sudah
+terhubung ke konteks mesin bersama: tombol putar memuat/menghentikan engine,
+tombol urutkan membuka daftar engine untuk dipilih tanpa meninggalkan panel,
+dan tombol Kelola Engine membuka layar Engine untuk mengatur kedalaman. Panel
+Report dan Anotasi sudah aktif; Log dan Database masih nonaktif. Tab Engine kini menampilkan
+evaluasi MultiPV nyata dari posisi aktif (skor dan PV SAN), bukan data contoh.
+Header menampilkan evaluasi, depth, nodes, waktu, serta kecepatan kn/s dari
+informasi UCI engine bila tersedia; angka tidak disimulasikan.
+
+Ukuran papan mengikuti wadah melalui hook bersama dengan Teka-Teki, termasuk
+batas tinggi dan lebar. Papan Analisis mengizinkan ukuran di bawah 320 piksel
+untuk layar sempit; batas minimum Teka-Teki tetap 320 piksel. Report Analisa
+masih memakai perhitungan ukurannya sendiri dan belum dimigrasikan ke hook ini.
+
+Panel kanan mengikuti susunan visual referensi en-croissant: tab utama,
+subtab vertikal, panel notasi, navigasi dan tampilan editor FEN. Tombol kontak
+engine (putar, daftar engine, Kelola Engine), Report, dan Anotasi sudah aktif;
+Log dan Database belum terhubung. Kontrol yang belum
+tersedia tetap ditampilkan di tempatnya dalam keadaan nonaktif agar siap
+dihubungkan pada pembaruan berikutnya. Editor posisi menyediakan FEN, tombol Mulai/Kosong, giliran, hak rokade, dan palet 12 bidak yang memakai set bidak papan. Data report tidak diisi angka palsu.
+
+Analisa live berada di `logika/analisaPapan.js`: hook memakai worker engine
+bersama dari `MesinProvider` (tidak membuat worker kedua), membatasi pencarian
+sesuai pengaturan Engine (`mode`, kedalaman, waktu atau nodes), lalu
+menormalkan skor ke sudut pandang Putih dan mengubah PV UCI menjadi SAN dengan
+chess.js. Jumlah 1–5 baris MultiPV diatur di nav Engine, ditampilkan di panel,
+dan baris terbaik disorot. Mengubah
+posisi atau jumlah baris membatalkan pencarian lama sebelum yang baru dimulai,
+dan mematikan engine membersihkan hasil posisi aktif. Report menggunakan worker
+terpisah agar analisa live tetap berjalan. Tombol sematkan engine sudah
+terhubung; Log dan Database tetap belum terhubung.
+
+Saat engine menyala, papan kiri menampilkan bilah evaluasi yang sama dengan
+Report Analisa — komponen `Evaluation` di
+`src/halaman/Analisa/komponen/game/evaluation.jsx` dipakai ulang lewat kontrak
+`size`/`white`/`whiteMoving`/`advantage`, jadi angka dan tampilannya identik,
+bukan komponen kedua — dan panah jalur terbaik. Baris pertama MultiPV digambar sebagai satu panah; opsi
+**Panah berantai** di pengaturan engine (adopsi "Consecutive Arrows")
+menyambung langkah milik pihak yang sama (0, 2, 4 …) sampai tiga panah. Panah
+digambar oleh lapisan panah `PapanInteraktif` yang sudah dipakai Teka-Teki,
+mewarisi token `--bestArrow`, dan ikut hilang saat engine dimatikan atau posisi
+berubah.
+
+## Editor posisi
+
+Editor memakai draft terpisah: posisi yang belum lengkap tetap dapat disusun,
+dan engine live dihentikan sementara editor terbuka. Pilih bidak palet lalu
+petak, seret dari palet, atau pindahkan bidak di papan. Bidak dapat dihapus
+dengan menyeretnya keluar atau tombol Delete/Backspace saat petak fokus.
+FEN dapat ditulis langsung; teks yang belum dapat dibaca tidak mengubah papan.
+Tutup editor menerapkan posisi hanya setelah validasi; posisi tidak valid tetap
+di editor dengan pesan kesalahan. Mulai memulihkan posisi standar dan Kosong
+mengosongkan papan draft. Perubahan papan membersihkan en passant dan hak rokade
+yang tidak lagi memiliki raja/benteng yang sesuai.
+
+Menerapkan posisi yang berbeda menjadikannya akar baru dan menghapus jalur,
+anotasi, dan cache evaluasi sebelumnya, seperti `setFen` di En Croissant;
+menutup posisi yang tidak berubah mempertahankan riwayat. Nomor langkah dan PGN
+mengikuti giliran dan nomor pada FEN akar. Posisi editor hanya sementara.
+
+## Tab Report
+
+Kartu akurasi dan ACPL diperbarui tanpa menekan **Buat report**. Skor posisi
+awal memakai hasil engine bila tersedia, atau +15 cp dari sudut Putih bila
+belum tersedia (termasuk FEN awal dengan Hitam melangkah). Seperti En Croissant,
+setiap posisi sesudah langkah yang memiliki skor dibandingkan dengan skor
+terakhir yang tersedia; posisi tanpa skor tidak dihitung. Jika ada celah,
+selisihnya dapat mencakup beberapa ply, tetapi diatribusikan ke langkah dengan
+skor berikutnya: itu perkiraan, bukan penilaian langkah terisolasi. Jumlah
+langkah yang dinilai menunjukkan cakupan, bukan jumlah pasangan tanpa celah.
+
+Untuk kartu, hanya skor final pencarian live yang disimpan, satu kali per FEN
+dan konfigurasi engine; info sementara dan batas upper/lowerbound tidak dipakai.
+Skor stabil dipertahankan saat navigasi ulang, sedangkan grafik tetap mengikuti
+info live. Perubahan konfigurasi engine atau posisi akar menghapus cache skor.
+Hasil report yang selesai melengkapi posisi tanpa skor stabil, dan dapat mengubah
+statistik; skor stabil live tetap berprioritas. Mematikan engine menampilkan —,
+dan menghidupkannya kembali memakai skor yang masih tersimpan. Mate 0 berarti
+pihak yang bergilir sudah skakmat (±1000 cp), tidak disamakan dengan 0 cp;
+ini berbeda dari normalisasi mate 0 pada versi referensi En Croissant yang
+memakai `Math.sign(0)`. Akurasi adalah rata-rata harmonik dan ACPL rata-rata
+aritmetik: keduanya dapat membaik ketika langkah bagus ditambahkan.
+
+Grafik CP/WDL diperbarui dari analisa live ketika engine menyala. Setiap titik
+menggunakan hasil engine untuk posisi yang pernah dianalisis; posisi tanpa hasil
+tetap kosong. WDL memakai angka UCI engine (bila tersedia), bukan perkiraan CP;
+posisi skakmat atau remis yang terdeteksi memakai hasil aturan catur. Grafik
+menggunakan area kontinu berukuran 150 px: CP berskala tetap dan WDL terdiri
+atas area Putih/Seri/Hitam, dengan celah untuk posisi tanpa data. Garis vertikal
+menandai posisi aktif; klik atau fokus titik untuk melihat data dan berpindah
+posisi. Posisi awal tetap tersedia sebagai titik grafik live. Penanda fase
+permainan En Croissant belum diterapkan.
+
+Tombol **Buat report** menganalisis seluruh jalur dengan worker terpisah
+(`logika/laporan.js`), sehingga analisa live tidak terhenti. Progres dan tombol
+Batal tampil selama proses. Report memakai engine, hash, utas, skill, Elo,
+dan batas pencarian dari pengaturan Engine. Report menggunakan sekurangnya dua
+kandidat untuk klasifikasi (atau jumlah MultiPV lebih besar bila dipilih).
+Evaluasi kandidat dan deteksi pengorbanan
+mendukung klasifikasi enam anotasi, menggunakan aturan bersama yang mengacu
+pada En Croissant. Anotasi manual tetap berprioritas dan tidak ditimpa;
+tabel report menghitung kualitas engine, bukan NAG manual. Anotasi otomatis ditampilkan sementara dan ikut
+pada PGN yang diekspor, tetapi tidak mengubah anotasi manual. Laporan juga
+melengkapi perhitungan akurasi dan ACPL per warna. Hasil report dibatalkan bila jalur
+berubah; analisa posisi lain baru terisi setelah dikunjungi atau report selesai.
+Klasifikasi adalah perkiraan engine, bukan penilaian pasti.
+
+## Tab Anotasi
+
+Setiap langkah menyimpan satu NAG dan satu komentar (`posisi.js`). Tombol NAG
+dasar, simbol keunggulan, dan simbol lanjutan menimpa atau menghapus anotasi
+langkah aktif (`logika/anotasi.js`); posisi awal tidak bisa dianotasi. Komentar
+ditulis di textarea, dan toolbar memformat pilihan sebagai markah Markdown
+(tebal, miring, garis bawah, coret, heading, kutipan, daftar, tautan) tanpa
+dependensi baru. NAG tampil di notasi, komentar tampil sebagai tooltip langkah,
+dan keduanya ikut tertulis di PGN pada Simpan/Bagikan/Salin PGN serta tab Info.
+Simbol yang bukan sufiks SAN disimpan sebagai markup komentar PGN
+`[%maestro_nag ...]`; aplikasi lain dapat membacanya sebagai komentar, bukan
+selalu sebagai NAG. Filter glif atau markup tambahan dapat membuang markup ini.
+
+
+## Database lokal
+
+Pilih Grandmaster pada tab Database untuk mengunduh dan mengindeks PGN A00 dan
+A01 dalam Web Worker. A02 tidak dimuat karena identik dengan A00; sumber yang
+byte-nya identik juga disaring dengan SHA-256. Partai berbeda yang kebetulan
+berisi permainan yang sama tidak dideduplikasi. Indeks dan cache 16 posisi hanya
+berada di memori tab dan dibangun ulang setelah reload atau di tab lain; tidak
+ada penyimpanan persisten. File PGN dan indeks disimpan di memori, sehingga beban
+memori dan waktu impor dapat tinggi. Partai yang tidak dapat dibaca dilewati
+dan jumlahnya ditampilkan; data tanpa langkah tetap dihitung pada posisi
+awalnya sebagai akhir partai. Hasil belum selesai dihitung dalam total tetapi
+tidak dalam kolom menang atau seri.
+
+Pencarian menggunakan posisi empat field FEN (termasuk giliran, hak rokade,
+dan en passant), memilih kandidat dengan dua hash lalu memverifikasi posisi
+melalui replay. Hasil mencakup satu kemunculan pertama per partai. Tabel partai
+menampilkan 20 per halaman dan memilih partai membuka tab analisis baru. Tab
+baru memuat jalur utama dan posisi awal PGN, bukan variasi, komentar, header,
+atau anotasi; tab tersebut dan indeks tidak dipulihkan setelah reload. Sumber
+Lichess dan opsi filter belum diimplementasikan. Asal dan lisensi dataset
+Grandmaster yang tersedia di repositori belum diverifikasi.
+
+## Rambu peraturan dan klaim draw
+
+Rambu menggunakan posisi dan jalur hingga indeks aktif, dibangun kembali dengan
+chess.js. Skakmat menyebut pemenang dan pihak kalah; skak ditampilkan terpisah.
+Stalemate, materi tidak cukup, pengulangan lima kali dan 75 langkah tanpa gerak
+pion/tangkapan ditandai draw otomatis (skakmat didahulukan). Pengulangan tiga
+kali dan 50 langkah pada posisi saat ini adalah hak klaim, bukan draw otomatis,
+meskipun `chess.js.isDraw()` mencakup keduanya. Lima kali dihitung dari posisi
+FEN yang dinormalisasi chess.js, termasuk giliran, hak rokade dan en passant
+legal; jam setengah langkah diambil dari FEN. Impor FEN/editor tidak memiliki
+riwayat sebelum akar, sehingga tidak dapat membuktikan pengulangan sebelumnya.
+
+Tombol **Klaim draw** mencatat klaim lokal pada posisi aktif dan membuang
+kelanjutan setelahnya; ekspor PGN pada posisi tersebut memakai hasil 1/2-1/2.
+Navigasi tetap tersedia dan langkah baru dari posisi yang diklaim menghapus
+klaim untuk mengeksplorasi cabang. Aksi ini bukan tawaran kepada lawan atau
+permainan jaringan, dan tidak memutar suara. Klaim berdasarkan langkah yang
+baru akan diumumkan (sebelum langkah dimainkan) belum didukung. Deteksi materi
+mengikuti `isInsufficientMaterial()` chess.js, bukan pembuktian umum seluruh
+posisi mati menurut aturan FIDE.
+
+Ringkasan kualitas langkah report memakai `parseMove` Report Analisa pada
+seluruh jalur, termasuk posisi akar sebagai pembanding dan buku pembukaan yang
+sama bila tersedia. Tiap langkah yang berhasil dinilai diberi kategori di
+notasi; tabel menghitung kategori engine per warna, terpisah dari NAG manual.
+Kategori paksa dihitung tersendiri dan kritis masuk hitungan terbaik seperti
+Report Analisa. Angka `dinilai/total` menunjukkan bila skor engine tidak cukup
+untuk menilai semua langkah. Hasil mengikuti engine dan batas pencarian yang
+dipilih; ini tidak menjamin hasil identik jika konfigurasi atau hasil engine
+berbeda. Mengubah jalur atau pengaturan membatalkan hasil lama.

@@ -1,0 +1,843 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import React from "react";
+import TestRenderer from "react-test-renderer";
+import { Chess } from "chess.js";
+import { posisiAwal, tambahLangkah, pgnPadaPosisi } from "../src/halaman/PapanAnalisis/posisi.js";
+import { sesiBaru, perbaruiTab, bacaSesiTab, simpanSesiTab } from "../src/modul/sesi/tabKerja.js";
+import { buatPemuatJsx } from "./bantuImporJsx.mjs";
+
+const { act } = TestRenderer;
+const Board = () => null;
+const IkonJeda = () => null;
+const PieceSVG = () => null;
+const IkonPlay = () => null;
+const IkonMemuat = () => null;
+const PilihRingkas = buatPemuatJsx()("src/components/ui/pilihRingkas.jsx").default;
+let databaseAktif = false;
+const ConfigContext = React.createContext({ boardSounds: [false] });
+const muat = buatPemuatJsx({
+  "src/halaman/TekaTeki/papan/papanTekaTeki.jsx": { default: Board },
+  "src/components/svg/index.js": { IkonJeda, PieceSVG },
+  "src/components/ui/index.js": { PilihRingkas, PanelLayar: ({ children }) => React.createElement("section", null, children) },
+  "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
+  "src/modul/sesi/preferensi.js": { ConfigContext },
+  "src/lib/suara.js": { mainkanSuaraLangkah: () => {} },
+  "src/halaman/PapanAnalisis/database/useDatabaseLokal.js": { useDatabaseLokal: ({ aktif }) => { databaseAktif = aktif; return { status: "kosong" }; } },
+}, { "recharts": {
+  Area: () => null, AreaChart: ({ children }) => React.createElement("div", null, children),
+  ResponsiveContainer: ({ children }) => React.createElement("div", null, children), XAxis: () => null, YAxis: () => null,
+}, "lucide-react": Object.fromEntries(["ArrowDownUp", "Camera", "ChevronDown", "ChevronLeft", "ChevronRight", "ChevronsLeft", "ChevronsRight", "Copy", "Database", "Eye", "FileText", "GripVertical", "Info", "List", "Pin", "Play", "RefreshCw", "RotateCcw", "Save", "Search", "Settings", "Share2", "SquarePen", "Target", "Terminal", "X"].map((key) => [key, key === "Play" ? IkonPlay : key === "RefreshCw" ? IkonMemuat : () => null])) });
+const PapanAnalisis = muat("src/halaman/PapanAnalisis/PapanAnalisis.jsx").default;
+const { susunBaris, panahPv } = muat("src/halaman/PapanAnalisis/logika/analisaPapan.js");
+
+test("baris analisa menyiapkan evaluasi mentah untuk bilah evaluasi bersama", () => {
+  const putih = susunBaris(new Chess().fen(), [{ peringkat: 1, cp: 34, pv: ["e2e4", "e7e5"] }]);
+  assert.deepEqual(putih[0].evaluasi, ["cp", "34"]);
+  assert.equal(putih[0].skor, "+0.34");
+  const hitam = susunBaris("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", [
+    { peringkat: 1, mate: -3, pv: ["c7c5"] },
+  ]);
+  assert.deepEqual(hitam[0].evaluasi, ["mate", "-3"]);
+  assert.equal(hitam[0].skor, "M3");
+  const fallback = susunBaris(new Chess().fen(), null, { cp: 12, mate: null, pv: ["d2d4"] });
+  assert.deepEqual(fallback[0].evaluasi, ["cp", "12"]);
+});
+
+test("panah jalur engine: satu langkah terbaik atau rantai sampai tiga panah", () => {
+  const pv = ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4"];
+  assert.deepEqual(panahPv(pv), [{ from: "e2", to: "e4" }]);
+  assert.deepEqual(panahPv(pv, true), [
+    { from: "e2", to: "e4" },
+    { from: "g1", to: "f3" },
+    { from: "f1", to: "c4" },
+  ]);
+  assert.deepEqual(panahPv([], true), []);
+  assert.deepEqual(panahPv(["e2e4"], true), [{ from: "e2", to: "e4" }]);
+});
+
+test("posisi mengikuti chess.js, navigasi dan cabang tidak mengubah posisi awal", () => {
+  const awal = posisiAwal();
+  assert.equal(awal[0].fen, new Chess().fen());
+  const pertama = tambahLangkah(awal, 0, { from: "e2", to: "e4" });
+  const kedua = tambahLangkah(pertama.riwayat, 1, { from: "e7", to: "e5" });
+  assert.equal(kedua.riwayat[2].san, "e5");
+  assert.match(pgnPadaPosisi(kedua.riwayat, 2), /1\. e4 e5/);
+  assert.doesNotMatch(pgnPadaPosisi(kedua.riwayat, 1), /e5/);
+  assert.equal(tambahLangkah(kedua.riwayat, 1, { from: "e7", to: "e4" }), null);
+  const cabang = tambahLangkah(kedua.riwayat, 1, { from: "c7", to: "c5" });
+  assert.deepEqual(cabang.riwayat.map((p) => p.san), [null, "e4", "c5"]);
+  assert.equal(kedua.riwayat[2].san, "e5");
+});
+
+test("fitur dikenali tab kerja dan dapat dipulihkan sebagai tujuan tab", () => {
+  const sesi = sesiBaru();
+  const ubah = perbaruiTab(sesi, sesi.aktifId, { tampilan: "papan-analisis" });
+  let nilai;
+  const storage = { setItem: (_k, v) => { nilai = v; }, getItem: () => nilai };
+  assert.equal(simpanSesiTab(storage, ubah), true);
+  assert.equal(bacaSesiTab(storage).daftar[0].tampilan, "papan-analisis");
+});
+
+test("bilah evaluasi memakai komponen Evaluation milik Report Analisa", async (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  const mesin = {
+    status: "siap",
+    idEngine: "stockfish",
+    opsi: { threads: 1, hash: 16 },
+    ambilMesin: () => ({
+      engine: {
+        setop() {},
+        cari: async () => ({
+          info: { kedalaman: 16, cp: 34, mate: null, pv: ["e2e4"] },
+          daftarPv: [{ peringkat: 1, cp: 34, mate: null, pv: ["e2e4", "e7e5"] }],
+        }),
+      },
+    }),
+  };
+  let view;
+  act(() => {
+    view = TestRenderer.create(
+      React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true })),
+    );
+  });
+  await act(async () => { await new Promise((selesai) => setTimeout(selesai, 400)); });
+  const kelas = (node) => (typeof node.props.className === "string" ? node.props.className : "");
+  assert.equal(view.root.findAll((n) => kelas(n).includes("bg-evaluationBarBlack")).length, 1);
+  assert.equal(view.root.findAll((n) => kelas(n).includes("bg-evaluationBarWhite")).length, 1);
+  assert.ok(view.root.findAll((n) => Array.isArray(n.children) && n.children.includes("0.3")).length >= 1);
+  act(() => view.unmount());
+});
+
+test("panel dan papan menggunakan posisi sama, navigasi langkah dan tab tersedia", (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false })); });
+  const papan = () => view.root.findByType(Board);
+  act(() => papan().props.onLangkah({ from: "e2", to: "e4" }));
+  assert.equal(new Chess(papan().props.fen).get("e4").type, "p");
+  assert.ok(view.root.findByProps({ children: "e4" }));
+  act(() => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.awal" }).props.onClick());
+  assert.equal(papan().props.fen, new Chess().fen());
+  act(() => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.akhir" }).props.onClick());
+  assert.equal(new Chess(papan().props.fen).get("e4").type, "p");
+  act(() => view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.info"))).props.onClick());
+  assert.equal(view.root.findAllByType("input").find((node) => node.props.readOnly).props.value, papan().props.fen);
+  assert.match(view.root.findByType("pre").children.join(""), /e4/);
+  for (const tab of ["database", "anotasi", "analisis"]) {
+    act(() => view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes(`analisa.papanAnalisis.${tab}`))).props.onClick());
+    assert.equal(view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes(`analisa.papanAnalisis.${tab}`))).props["aria-selected"], true);
+  }
+  act(() => view.unmount());
+});
+
+test("PGN anotasi non-SAN tetap dapat dibaca dan filter mempertahankan komentar serta header", async () => {
+  const { ubahLangkah, saringPgn } = await import("../src/halaman/PapanAnalisis/posisi.js");
+  const { NAG_UTAMA, NAG_TAMBAHAN, NAG_LANJUTAN } = await import("../src/halaman/PapanAnalisis/logika/anotasi.js");
+  const awal = tambahLangkah(posisiAwal(), 0, { from: "e2", to: "e4" }).riwayat;
+  for (const nag of [...NAG_UTAMA.map(([v]) => v), ...NAG_TAMBAHAN, ...NAG_LANJUTAN]) {
+    const pgn = pgnPadaPosisi(ubahLangkah(awal, 1, { nag, komentar: "Serangan (kuat) !?" }), 1);
+    const game = new Chess();
+    game.loadPgn(pgn);
+    assert.deepEqual(game.history(), ["e4"], nag);
+    assert.match(game.getComments()[0].comment, /Serangan \(kuat\) !\?/);
+    if (!NAG_UTAMA.some(([v]) => v === nag)) assert.ok(game.getComments()[0].comment.includes(nag));
+    const tanpaGlif = saringPgn(pgn, { glif: false });
+    assert.match(tanpaGlif, /Serangan \(kuat\) !\?/);
+    assert.doesNotMatch(tanpaGlif, /\[%maestro_nag/);
+    new Chess().loadPgn(tanpaGlif);
+  }
+  const pgn = '[Event "Laga (uji)"]\n[White "A"]\n\n1. e4 {Serangan (kuat) !?} (1. d4 (1. c4) d5) e5 *';
+  const bersih = saringPgn(pgn, { variasi: false, glif: false });
+  assert.match(bersih, /\[White "A"\]\n\n/);
+  assert.match(bersih, /\{Serangan \(kuat\) !\?\}/);
+  assert.doesNotMatch(bersih, /d4|c4|d5/);
+  const game = new Chess();
+  game.loadPgn(bersih);
+  assert.deepEqual(game.history(), ["e4", "e5"]);
+});
+
+test("tab Info menyalin PGN sesuai filter yang ditampilkan", async (t) => {
+  const dokumen = globalThis.document;
+  const navigatorAsli = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  let salinan;
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { clipboard: { writeText: async (teks) => { salinan = teks; } } } });
+  t.after(() => {
+    if (dokumen === undefined) delete globalThis.document; else globalThis.document = dokumen;
+    if (navigatorAsli) Object.defineProperty(globalThis, "navigator", navigatorAsli); else delete globalThis.navigator;
+  });
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false })); });
+  act(() => view.root.findByType(Board).props.onLangkah({ from: "e2", to: "e4" }));
+  const tab = (nama) => view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes(`analisa.papanAnalisis.${nama}`)));
+  act(() => tab("anotasi").props.onClick());
+  act(() => view.root.findByProps({ "data-uji": "komentar-langkah" }).props.onChange({ target: { value: "rahasia" } }));
+  act(() => tab("info").props.onClick());
+  const labelKomentar = view.root.findAllByType("label").find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.komentar")));
+  act(() => labelKomentar.findByType("input").props.onChange({ target: { checked: false } }));
+  const pratinjau = view.root.findByType("pre").children.join("");
+  await act(async () => { await view.root.findByProps({ "aria-label": "analisa.papanAnalisis.salinPgn" }).props.onClick(); });
+  assert.equal(salinan, pratinjau);
+  assert.doesNotMatch(salinan, /rahasia/);
+  act(() => view.unmount());
+});
+
+test("engine live hanya berjalan pada tab aktif dan berhenti saat tab tersembunyi", async (t) => {
+  const dokumen = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (dokumen === undefined) delete globalThis.document; else globalThis.document = dokumen; });
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  let mulai = 0; let stop = 0;
+  const engine = { cari: () => { mulai++; return new Promise(() => {}); }, setop: () => { stop++; } };
+  const mesin = { status: "siap", idEngine: "stockfish", opsi: {}, ambilMesin: () => ({ engine }) };
+  const pohon = (aktif) => React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif }));
+  let view;
+  act(() => { view = TestRenderer.create(pohon(false)); });
+  await act(async () => { await new Promise(r => setTimeout(r, 200)); });
+  assert.equal(mulai, 0);
+  act(() => view.update(pohon(true)));
+  await act(async () => { await new Promise(r => setTimeout(r, 200)); });
+  assert.equal(mulai, 1);
+  act(() => view.update(pohon(false)));
+  assert.equal(stop, 1);
+  await act(async () => { await new Promise(r => setTimeout(r, 200)); });
+  assert.equal(mulai, 1);
+  act(() => view.update(pohon(true)));
+  await act(async () => { await new Promise(r => setTimeout(r, 200)); });
+  assert.equal(mulai, 2);
+  act(() => view.unmount());
+  assert.equal(stop, 2);
+});
+
+test("laporan membatalkan pencarian saat tab tidak aktif dan tidak mengulang pembatalan", async () => {
+  const { useLaporanPapan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  const riwayat = tambahLangkah(posisiAwal(), 0, { from: "e2", to: "e4" }).riwayat;
+  let stop = 0; let mulai = 0;
+  let resolusi;
+  const engine = { mulai: async () => {}, tamat: () => { stop++; }, cari: () => { mulai++; return new Promise(r => { resolusi = r; }); } };
+  const mesin = { status: "siap", opsi: {} };
+  let laporan;
+  function Harness({ aktif }) { laporan = useLaporanPapan({ riwayat, mesin, aktif, buatEngine: () => engine }); return null; }
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(Harness, { aktif: true })); });
+  await act(async () => { void laporan.jalankan(); await new Promise(r => setTimeout(r, 10)); });
+  assert.equal(mulai, 1);
+  const stopSebelum = stop;
+  act(() => view.update(React.createElement(Harness, { aktif: false })));
+  assert.equal(stop, stopSebelum + 1);
+  await act(async () => { resolusi({ info: { cp: 20 } }); await Promise.resolve(); });
+  assert.equal(mulai, 1);
+  assert.equal(laporan.keadaan.status, "kosong");
+  act(() => view.unmount());
+  assert.equal(stop, stopSebelum + 1);
+});
+
+test("laporan yang sudah selesai tidak menghentikan pencarian lain saat tab ditutup", async () => {
+  const { useLaporanPapan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  const riwayat = tambahLangkah(posisiAwal(), 0, { from: "e2", to: "e4" }).riwayat;
+  let stop = 0;
+  const engine = { mulai: async () => {}, tamat: () => { stop++; }, cari: async () => ({ info: { cp: 20 } }) };
+  const mesin = { status: "siap", opsi: {} };
+  let laporan;
+  function Harness({ aktif }) { laporan = useLaporanPapan({ riwayat, mesin, aktif, buatEngine: () => engine }); return null; }
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(Harness, { aktif: true })); });
+  await act(async () => { await laporan.jalankan(); });
+  assert.equal(laporan.keadaan.status, "selesai");
+  const stopSebelum = stop;
+  act(() => view.update(React.createElement(Harness, { aktif: false })));
+  act(() => view.unmount());
+  assert.equal(stop, stopSebelum);
+});
+
+test("ikon engine mengikuti status mati, memuat, dan menyala tanpa mengubah aksi", (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  let nyala = 0;
+  let mati = 0;
+  const mesin = { status: "mati", idEngine: "stockfish", opsi: {}, siapkan: () => { nyala++; }, matikan: () => { mati++; }, ambilMesin: () => null };
+  const pohon = () => React.createElement(KonteksMesin.Provider, { value: { ...mesin } }, React.createElement(PapanAnalisis, { aktif: false }));
+  let view;
+  act(() => { view = TestRenderer.create(pohon()); });
+  const tombol = () => view.root.findAllByType("button").find((node) => node.props["data-status"]);
+  assert.equal(tombol().props["aria-pressed"], false);
+  assert.equal(tombol().findAllByType(IkonPlay).length, 1);
+  act(() => tombol().props.onClick());
+  assert.equal(nyala, 1);
+  mesin.status = "memuat";
+  act(() => view.update(pohon()));
+  assert.equal(tombol().props.disabled, true);
+  assert.equal(tombol().findAllByType(IkonMemuat).length, 1);
+  mesin.status = "siap";
+  act(() => view.update(pohon()));
+  assert.equal(tombol().props["aria-pressed"], true);
+  assert.equal(tombol().findByType(IkonJeda).props.size, 24);
+  assert.equal(tombol().findAllByType(IkonPlay).length, 0);
+  act(() => tombol().props.onClick());
+  assert.equal(mati, 1);
+  act(() => view.unmount());
+});
+
+test("ruang evaluasi dan ukuran papan tetap ada saat engine mati maupun menyala", async (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  const engine = { setop() {}, cari: async () => ({ info: { cp: 34, kedalaman: 16, pv: ["e2e4"] }, daftarPv: [{ peringkat: 1, cp: 34, pv: ["e2e4"] }] }) };
+  const mesin = { status: "mati", idEngine: "stockfish", opsi: {}, ambilMesin: () => ({ engine }) };
+  const pohon = () => React.createElement(KonteksMesin.Provider, { value: { ...mesin } }, React.createElement(PapanAnalisis, { aktif: true }));
+  let view;
+  act(() => { view = TestRenderer.create(pohon()); });
+  const ukuran = view.root.findByType(Board).props.ukuran;
+  const cekRuang = () => assert.equal(view.root.findByProps({ "data-panel-sejajar": "true" }).findAll((n) => n.props.className === "w-9 shrink-0" && n.props["aria-hidden"] === "true").length, 1);
+  cekRuang();
+  mesin.status = "siap";
+  act(() => view.update(pohon()));
+  await act(async () => { await new Promise((r) => setTimeout(r, 250)); });
+  cekRuang();
+  assert.equal(view.root.findByType(Board).props.ukuran, ukuran);
+  assert.equal(view.root.findAll((n) => typeof n.props.className === "string" && n.props.className.includes("bg-evaluationBarBlack")).length, 1);
+  mesin.status = "mati";
+  act(() => view.update(pohon()));
+  cekRuang();
+  assert.equal(view.root.findByType(Board).props.ukuran, ukuran);
+  assert.equal(view.root.findAll((n) => typeof n.props.className === "string" && n.props.className.includes("bg-evaluationBarBlack")).length, 0);
+  act(() => view.unmount());
+});
+
+test("baris engine menampilkan statistik nyata dan membersihkannya ketika mesin mati", async (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  let kirimInfo; let selesai;
+  const engine = { setop() {}, cari: ({ padaInfo, statistikInfo }) => { assert.equal(statistikInfo, true); kirimInfo = padaInfo; return new Promise((resolve) => { selesai = resolve; }); } };
+  const mesin = { status: "mati", idEngine: "stockfish", opsi: {}, ambilMesin: () => ({ engine }) };
+  const pohon = () => React.createElement(KonteksMesin.Provider, { value: { ...mesin } }, React.createElement(PapanAnalisis, { aktif: true }));
+  let view;
+  act(() => { view = TestRenderer.create(pohon()); });
+  assert.equal(view.root.findAllByProps({ "aria-label": "Engine statistics" }).length, 0);
+  mesin.status = "siap";
+  act(() => view.update(pohon()));
+  await act(async () => { await new Promise((r) => setTimeout(r, 200)); });
+  const info = { kedalaman: 12, cp: 34, mate: null, pv: ["e2e4"], waktuMs: 123, nodes: 12500, nps: 101626 };
+  act(() => kirimInfo(info));
+  const stats = view.root.findByProps({ "aria-label": "Engine statistics" });
+  assert.deepEqual(stats.findAllByType("span").map((s) => s.children.join("")), ["EVAL", "+0.34", "DEPTH", "12", "NODES", "12.5k"]);
+  assert.ok(view.root.findAllByType("span").some((node) => node.children.join("") === "101.6 kn/s"));
+  assert.ok(view.root.findAllByType("span").some((node) => node.children.join("") === "123 ms"));
+  await act(async () => { selesai({ info, daftarPv: null }); await Promise.resolve(); });
+  assert.equal(view.root.findByProps({ "aria-label": "Engine statistics" }).findAllByType("span").length, 6);
+  mesin.status = "mati";
+  act(() => view.update(pohon()));
+  assert.equal(view.root.findAllByProps({ "aria-label": "Engine statistics" }).length, 0);
+  act(() => view.unmount());
+});
+
+test("grafik live hanya memuat posisi yang dianalisis dan WDL asli dinormalisasi sesuai giliran", () => {
+  const { susunGrafik } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  const awal = posisiAwal();
+  const riwayat = tambahLangkah(awal, 0, { from: "e2", to: "e4" }).riwayat;
+  const grafik = susunGrafik(riwayat, [{ cp: 50, wdl: [500, 300, 200] }, { cp: -20, wdl: [100, 400, 500] }]);
+  assert.deepEqual(grafik[0].wdl, { putih: 0.5, seri: 0.3, hitam: 0.2 });
+  assert.deepEqual(grafik[1].wdl, { putih: 0.5, seri: 0.4, hitam: 0.1 });
+  assert.equal(grafik[1].cp, 20);
+  const kosong = susunGrafik(riwayat, [undefined, { cp: 10 }]);
+  assert.equal(kosong[0].cp, null);
+  assert.equal(kosong[1].wdl, null);
+});
+
+test("report mengklasifikasi langkah tanpa menimpa anotasi pengguna", () => {
+  const { susunLaporan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  let riwayat = tambahLangkah(posisiAwal(), 0, { from: "e2", to: "e4" }).riwayat;
+  riwayat = tambahLangkah(riwayat, 1, { from: "e7", to: "e5" }).riwayat;
+  riwayat[1].nag = "!";
+  const hasil = susunLaporan(riwayat, [{ cp: 0 }, { cp: 500 }, { cp: 0 }]);
+  assert.equal(hasil.langkah[0].nag, "??");
+  assert.equal(hasil.langkah[0].pemain, "w");
+  assert.equal(riwayat[1].nag, "!");
+  assert.equal(hasil.langkah[1].pemain, "b");
+  assert.equal(susunLaporan(riwayat, [{}, {}, {}]).langkah[0].nag, "");
+});
+
+test("batas live mengikuti mode dan depth dari pengaturan pusat", () => {
+  const { batasPencarian } = muat("src/halaman/PapanAnalisis/logika/analisaPapan.js");
+  assert.deepEqual(batasPencarian({ mode: "kedalaman", kedalaman: 7, movetime: 60000, nodes: 100000 }), { kedalaman: 7 });
+  assert.deepEqual(batasPencarian({ mode: "waktu", kedalaman: 7, movetime: 8000 }), { kedalaman: null, movetime: 8000 });
+  assert.deepEqual(batasPencarian({ mode: "node", kedalaman: 7, nodes: 500000 }), { kedalaman: null, nodes: 500000 });
+});
+
+test("papan memakai depth dan MultiPV pusat, lalu memulai ulang ketika pengaturan berubah", async (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  const { BoardContext } = muat("src/modul/sesi/papan.js");
+  let perintah = [];
+  const engine = { setop() {}, cari: async (opsi) => { perintah.push(opsi); return { info: { cp: 10, kedalaman: opsi.kedalaman, pv: ["e2e4"] } }; } };
+  const mesin = { status: "siap", idEngine: "stockfish-18-lite", opsi: { mode: "kedalaman", multiPv: 4 }, ambilMesin: () => ({ engine }) };
+  const pohon = (depth) => React.createElement(BoardContext.Provider, { value: { depth: [depth, () => {}] } }, React.createElement(KonteksMesin.Provider, { value: { ...mesin } }, React.createElement(PapanAnalisis, { aktif: true })));
+  let view;
+  act(() => { view = TestRenderer.create(pohon(6)); });
+  await act(async () => { await new Promise((r) => setTimeout(r, 220)); });
+  assert.equal(perintah.at(-1).kedalaman, 6);
+  assert.equal(perintah.at(-1).multiPv, 4);
+  mesin.opsi = { mode: "node", nodes: 100000, multiPv: 2 };
+  act(() => view.update(pohon(12)));
+  await act(async () => { await new Promise((r) => setTimeout(r, 220)); });
+  assert.equal(perintah.at(-1).kedalaman, null);
+  assert.equal(perintah.at(-1).nodes, 100000);
+  assert.equal(perintah.at(-1).multiPv, 2);
+  act(() => view.unmount());
+});
+
+test("report menggunakan snapshot seluruh pengaturan engine pusat", async () => {
+  const { useLaporanPapan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  const riwayat = tambahLangkah(posisiAwal(), 0, { from: "e2", to: "e4" }).riwayat;
+  const cari = []; let konfigurasi;
+  const engine = { mulai: async () => {}, tamat() {}, cari: async (arg) => { cari.push(arg); return { info: { cp: 10 }, daftarPv: [] }; } };
+  const mesin = { status: "siap", idEngine: "stockfish-19-lite", opsi: { mode: "kedalaman", hash: 64, threads: 1, skill: 8, limitStrength: true, elo: 1800, multiPv: 4 } };
+  let laporan;
+  function Harness() { laporan = useLaporanPapan({ riwayat, mesin, kedalaman: 9, buatEngine: (cfg) => { konfigurasi = cfg; return engine; } }); return null; }
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(Harness)); });
+  await act(async () => { await laporan.jalankan(); });
+  assert.match(konfigurasi.url, /stockfish-19/);
+  assert.deepEqual({ ...konfigurasi, url: undefined }, { url: undefined, hash: 64, threads: 1, skill: 8, limitStrength: true, elo: 1800 });
+  assert.equal(cari.length, 2);
+  assert.equal(cari[0].kedalaman, 9);
+  assert.equal(cari[0].multiPv, 4);
+  act(() => view.unmount());
+});
+
+test("report dibatalkan jika pengaturan berubah dan tidak menerapkan hasil lama", async () => {
+  const { useLaporanPapan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  const riwayat = tambahLangkah(posisiAwal(), 0, { from: "e2", to: "e4" }).riwayat;
+  let lanjut; let dihentikan = 0;
+  const engine = { mulai: async () => {}, tamat() { dihentikan++; }, cari: () => new Promise((r) => { lanjut = r; }) };
+  const mesin = { status: "siap", opsi: { mode: "node", nodes: 50000, multiPv: 1 } };
+  let laporan;
+  function Harness({ kunci }) { laporan = useLaporanPapan({ riwayat, mesin, kedalaman: 8, kunciPengaturan: kunci, buatEngine: () => engine }); return null; }
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(Harness, { kunci: "awal" })); });
+  await act(async () => { void laporan.jalankan(); await Promise.resolve(); });
+  assert.equal(laporan.keadaan.status, "jalan");
+  act(() => view.update(React.createElement(Harness, { kunci: "baru" })));
+  assert.equal(dihentikan, 1);
+  await act(async () => { lanjut({ info: { cp: 100 } }); await Promise.resolve(); });
+  assert.equal(laporan.keadaan.status, "kosong");
+  act(() => view.unmount());
+});
+
+test("data grafik CP dan WDL mempertahankan celah serta skala tetap", () => {
+  const { dataGrafik } = muat("src/halaman/PapanAnalisis/komponen/grafikLaporan.jsx");
+  const deret = dataGrafik([
+    { indeks: 0, nilai: 0.25, wdl: { putih: 0.2, seri: 0.7, hitam: 0.1 } },
+    { indeks: 1, nilai: null, wdl: null },
+    { indeks: 2, nilai: -0.5, wdl: null },
+  ]);
+  assert.deepEqual(deret.map(({ positif, negatif }) => [positif, negatif]), [[0.25, 0], [null, null], [0, -0.5]]);
+  assert.deepEqual(deret.map(({ putih, seri, hitam }) => [putih, seri, hitam]), [[0.2, 0.7, 0.1], [null, null, null], [null, null, null]]);
+});
+
+test("grafik menyediakan navigasi dan WDL sebenarnya, termasuk posisi belum dianalisis", () => {
+  const Grafik = muat("src/halaman/PapanAnalisis/komponen/grafikLaporan.jsx").default;
+  const label = (s) => s;
+  const deret = [{ indeks: 0, san: null, nilai: null, cp: null, wdl: null }, { indeks: 1, san: "e4", nilai: 0.2, cp: 100, evalTeks: "+1.00", wdl: { putih: 0.4, seri: 0.5, hitam: 0.1 } }];
+  let dipilih; let view;
+  act(() => { view = TestRenderer.create(React.createElement(Grafik, { deret, mode: "wdl", aktif: 0, onPilih: (i) => { dipilih = i; }, label })); });
+  const tombol = view.root.findAllByType("button");
+  assert.equal(tombol.length, 2);
+  assert.match(tombol[0].props["aria-label"], /grafikBelumAnalisis/);
+  assert.match(tombol[1].props["aria-label"], /40.0%.*50.0%.*10.0%/);
+  act(() => tombol[1].props.onClick());
+  assert.equal(dipilih, 1);
+  act(() => view.update(React.createElement(Grafik, { deret: [{ ...deret[1], wdl: null }], mode: "wdl", label })));
+  assert.equal(view.root.findByProps({ role: "status" }).children.join(""), "grafikWdlKosong");
+  act(() => view.unmount());
+});
+
+test("grafik CP memakai eval mentah dan mate mencapai tepi", () => {
+  const { susunGrafik } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  const riwayat = tambahLangkah(posisiAwal(), 0, { from: "e2", to: "e4" }).riwayat;
+  const grafik = susunGrafik(riwayat, [{ cp: 2000 }, { mate: -3 }]);
+  assert.equal(grafik[0].cp, 2000);
+  assert.ok(grafik[0].nilai > 0.99);
+  assert.equal(grafik[1].nilai, 1);
+  assert.equal(grafik[1].evalTeks, "+M3");
+});
+
+test("akurasi live memakai skor terakhir yang tersedia dan perspektif pemain", () => {
+  const { ringkasAkurasiPapan, gabungEvaluasi, susunLaporan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  let riwayat = tambahLangkah(posisiAwal(), 0, { from: "e2", to: "e4" }).riwayat;
+  riwayat = tambahLangkah(riwayat, 1, { from: "e7", to: "e5" }).riwayat;
+  riwayat = tambahLangkah(riwayat, 2, { from: "g1", to: "f3" }).riwayat;
+  const evaluasi = [{ cp: 0 }, { cp: 100 }, { cp: 50 }, { cp: -30 }];
+  const hasil = ringkasAkurasiPapan(riwayat, evaluasi);
+  assert.equal(hasil.putih.jumlah, 2);
+  assert.equal(hasil.hitam.jumlah, 1);
+  assert.equal(hasil.langkah[0].kerugian, 100);
+  assert.equal(hasil.langkah[1].kerugian, 150);
+  assert.equal(hasil.langkah[2].kerugian, 20);
+  const celah = ringkasAkurasiPapan(riwayat, [evaluasi[0], null, evaluasi[2], evaluasi[3]]);
+  assert.equal(celah.putih.jumlah, 1);
+  assert.equal(celah.hitam.jumlah, 1);
+  assert.equal(celah.langkah[0].akurasi, null);
+  assert.equal(celah.langkah[1].kerugian, 50);
+  const report = susunLaporan(riwayat, evaluasi);
+  assert.deepEqual(report.putih, hasil.putih);
+  assert.deepEqual(report.hitam, hasil.hitam);
+  const digabung = gabungEvaluasi(riwayat, { [riwayat[1].fen]: { cp: 22 } }, report.evaluasi);
+  assert.equal(digabung[1].cp, 22);
+  assert.equal(digabung[2].cp, 50);
+  const cabang = tambahLangkah(riwayat, 1, { from: "c7", to: "c5" }).riwayat;
+  assert.equal(gabungEvaluasi(cabang, {}, report.evaluasi)[2], null);
+});
+
+test("akurasi dan ACPL memakai selisih eval nyata untuk blunder kedua warna dan skakmat", () => {
+  const { ringkasAkurasiPapan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  let riwayat = tambahLangkah(posisiAwal(), 0, { from: "f2", to: "f3" }).riwayat;
+  riwayat = tambahLangkah(riwayat, 1, { from: "e7", to: "e5" }).riwayat;
+  riwayat = tambahLangkah(riwayat, 2, { from: "g2", to: "g4" }).riwayat;
+  const hasil = ringkasAkurasiPapan(riwayat, [{ cp: 20 }, { cp: 80 }, { cp: 200 }, { mate: 1 }]);
+  assert.deepEqual(hasil.langkah.map((l) => l.kerugian), [100, 280, 1200]);
+  assert.equal(hasil.putih.acpl, 650);
+  assert.equal(hasil.hitam.acpl, 280);
+  const peluang = (cp) => 100 / (1 + Math.exp(-0.00368208 * cp));
+  const akurasi = (a, b) => Math.min(100, Math.max(0, 103.1668 * Math.exp(-0.04354 * (peluang(a) - peluang(b))) - 3.1669 + 1));
+  const putih = [akurasi(20, -80), akurasi(200, -1000)];
+  assert.ok(Math.abs(hasil.putih.akurasi - 2 / (1 / putih[0] + 1 / putih[1])) < 1e-9);
+  assert.ok(Math.abs(hasil.hitam.akurasi - akurasi(80, -200)) < 1e-9);
+});
+
+test("kartu akurasi memperbarui dari analisa live tanpa membuat report dan berhenti berubah ketika engine mati", async (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  let cari = 0;
+  const engine = { setop() {}, cari: async ({ fen }) => { cari++; const game = new Chess(fen); return { info: { cp: game.turn() === "w" ? 30 : -10, kedalaman: 8, pv: ["e2e4"] } }; } };
+  const mesin = { status: "siap", idEngine: "stockfish-18-lite", opsi: { mode: "kedalaman", multiPv: 1 }, ambilMesin: () => ({ engine }) };
+  const pohon = () => React.createElement(KonteksMesin.Provider, { value: { ...mesin } }, React.createElement(PapanAnalisis, { aktif: true }));
+  let view;
+  act(() => { view = TestRenderer.create(pohon()); });
+  await act(async () => { await new Promise((r) => setTimeout(r, 220)); });
+  act(() => view.root.findByType(Board).props.onLangkah({ from: "e2", to: "e4" }));
+  await act(async () => { await new Promise((r) => setTimeout(r, 220)); });
+  act(() => view.root.findAllByType("button").find((n) => n.children.includes("analisa.papanAnalisis.report")).props.onClick());
+  let kartu = view.root.findByProps({ "data-uji": "kartu-akurasi" });
+  assert.ok(kartu.findAllByType("span").some((n) => n.children.join("").includes("· 1 analisa.papanAnalisis.langkahDinilai")));
+  act(() => view.root.findByType(Board).props.onLangkah({ from: "e7", to: "e5" }));
+  await act(async () => { await new Promise((r) => setTimeout(r, 220)); });
+  kartu = view.root.findByProps({ "data-uji": "kartu-akurasi" });
+  assert.equal(kartu.findAllByType("span").filter((n) => n.children.join("").includes("langkahDinilai")).length, 2);
+  const jumlahCari = cari;
+  mesin.status = "mati";
+  act(() => view.update(pohon()));
+  act(() => view.root.findByType(Board).props.onLangkah({ from: "g1", to: "f3" }));
+  await act(async () => { await new Promise((r) => setTimeout(r, 220)); });
+  assert.equal(cari, jumlahCari);
+  kartu = view.root.findByProps({ "data-uji": "kartu-akurasi" });
+  const jumlah = kartu.findAllByType("span").filter((n) => n.children.join("").includes("langkahDinilai")).map((n) => n.children.join(""));
+  assert.ok(jumlah.every((text) => text.includes("· — ") && text.startsWith("—")));
+  assert.equal(kartu.findAllByType("span").filter((n) => n.children.join("") === "—").length, 2);
+  mesin.status = "siap";
+  act(() => view.update(pohon()));
+  kartu = view.root.findByProps({ "data-uji": "kartu-akurasi" });
+  assert.ok(kartu.findAllByType("span").some((n) => n.children.join("").includes("· 1 ")));
+  act(() => view.unmount());
+});
+
+test("draft editor terpisah dari validasi posisi dan membersihkan hak rokade", async () => {
+  const { bacaDraft, fenDraft, fenValid, ubahPetak, FEN_KOSONG } = await import("../src/halaman/PapanAnalisis/logika/editorPosisi.js");
+  const awal = posisiAwal()[0].fen;
+  assert.equal(fenValid(awal), true);
+  assert.equal(fenValid(FEN_KOSONG), false);
+  assert.equal(fenDraft(bacaDraft(FEN_KOSONG)), FEN_KOSONG);
+  assert.equal(bacaDraft("ini bukan FEN"), null);
+  const hasil = ubahPetak(bacaDraft(awal), "h1", null);
+  assert.equal(hasil.rokade, "Qkq");
+  assert.equal(hasil.petak.h1, undefined);
+  assert.equal(fenValid("4k3/8/8/8/8/8/4K3/8 b - - 0 1"), true);
+  assert.equal(fenValid("4k3/4K3/8/8/8/8/8/8 w - - 0 1"), false);
+  assert.equal(fenValid("4k3/8/8/8/8/8/8/4K3 w K - 0 1"), false);
+});
+
+test("editor memisahkan draft, menolak FEN invalid, dan menerapkan akar riwayat", (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: true })); });
+  const tombol = (nama) => view.root.findAllByType("button").find((n) => n.props["aria-label"] === `analisa.papanAnalisis.${nama}`);
+  act(() => view.root.findByType(Board).props.onLangkah({ from: "e2", to: "e4" }));
+  act(() => tombol("editPosisi").props.onClick());
+  assert.ok(view.root.findByType(Board).props.editor);
+  act(() => view.root.findAllByType("button").find((n) => n.children.includes("analisa.papanAnalisis.kosong")).props.onClick());
+  assert.match(view.root.findByType(Board).props.fen, /^8\/8\/8/);
+  act(() => tombol("tutupEditor").props.onClick());
+  assert.ok(view.root.findByType(Board).props.editor, "draft kosong tidak diterapkan");
+  assert.equal(view.root.findAllByProps({ "aria-invalid": true }).length, 1);
+  const fen = "4k3/8/8/8/8/8/4K3/8 b - - 0 37";
+  act(() => view.root.findByProps({ "aria-label": "FEN" }).props.onChange({ target: { value: fen } }));
+  act(() => tombol("tutupEditor").props.onClick());
+  assert.equal(view.root.findByType(Board).props.fen, fen);
+  assert.equal(view.root.findByType(Board).props.editor, null);
+  assert.equal(view.root.findAllByProps({ children: "e4" }).length, 0);
+  act(() => view.root.findByType(Board).props.onLangkah({ from: "e8", to: "d8" }));
+  assert.ok(view.root.findAllByType("span").some((n) => n.children.join("") === "37..."));
+  act(() => view.unmount());
+});
+
+test("PGN anotasi mempertahankan giliran dan nomor FEN akar kustom", async () => {
+  const { ubahLangkah } = await import("../src/halaman/PapanAnalisis/posisi.js");
+  const awal = [{ fen: "4k3/8/8/8/8/8/4K3/8 b - - 0 37" }];
+  const riwayat = tambahLangkah(awal, 0, { from: "e8", to: "d8" }).riwayat;
+  const pgn = pgnPadaPosisi(ubahLangkah(riwayat, 1, { nag: "!", komentar: "uji" }), 1);
+  assert.match(pgn, /37\.\.\. Kd8!/);
+  assert.doesNotThrow(() => new Chess().loadPgn(pgn));
+});
+
+
+test("pemilih database memakai PilihRingkas bersama dan hanya aktif untuk sumber lokal", (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false })); });
+  const tab = view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.database")));
+  act(() => tab.props.onClick());
+  assert.equal(view.root.findAllByType(PilihRingkas).length, 1);
+  const trigger = () => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.pilihDatabase", "aria-haspopup": "listbox" });
+  assert.equal(databaseAktif, false);
+  act(() => trigger().props.onClick());
+  assert.equal(trigger().props["aria-expanded"], true);
+  const pilihan = view.root.findAllByProps({ role: "option" });
+  assert.equal(pilihan.length, 2);
+  act(() => pilihan.find((node) => node.findAllByType("span").some((span) => span.children.includes("Grandmaster"))).props.onClick());
+  assert.equal(databaseAktif, true);
+  assert.equal(trigger().props["aria-expanded"], false);
+  assert.equal(trigger().findByType("span").children[0], "Grandmaster");
+  act(() => trigger().props.onClick());
+  const lichess = view.root.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.lichessAll"));
+  act(() => lichess.props.onClick());
+  assert.equal(databaseAktif, false);
+  assert.equal(view.root.findByType("fieldset").props.disabled, true);
+  assert.equal(trigger().props["aria-expanded"], false);
+  const lokal = view.root.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.sumberLokal"));
+  act(() => lokal.props.onClick());
+  assert.equal(view.root.findByType("fieldset").props.disabled, false);
+  assert.equal(trigger().findByType("span").children[0], "Grandmaster");
+  assert.equal(databaseAktif, true);
+  act(() => view.unmount());
+});
+
+test("panah bertumpuk membuka daftar engine bertema dropdown dan pilihan tetap mengganti engine", (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  const pilihan = [];
+  const mesin = { status: "mati", idEngine: "stockfish-18-lite", opsi: {}, gantiEngine: (id) => pilihan.push(id) };
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: false }))); });
+  const trigger = view.root.findByProps({ "aria-label": "analisa.papanAnalisis.pilihEngine", "aria-haspopup": "menu" });
+  assert.equal(trigger.props["aria-expanded"], false);
+  assert.equal(trigger.findAllByType("svg").length, 2);
+  act(() => trigger.props.onClick());
+  const menu = view.root.findByProps({ role: "menu", "aria-label": "analisa.papanAnalisis.pilihEngine" });
+  assert.match(menu.props.className, /bg-backgroundDropdown/);
+  assert.match(menu.props.className, /max-h-40/);
+  assert.match(menu.props.className, /overflow-y-auto/);
+  const item = menu.findAllByProps({ role: "menuitemradio" });
+  assert.equal(item.length, 6);
+  assert.equal(item.find((x) => x.props["aria-checked"]).findAllByType("span")[0].children[0], "Stockfish 18 Lite");
+  act(() => item[0].props.onClick());
+  assert.deepEqual(pilihan, ["stockfish-16"]);
+  assert.equal(trigger.props["aria-expanded"], false);
+  act(() => view.unmount());
+});
+
+test("fallback +15 cp Putih, celah ganjil/genap, dan FEN dengan giliran Hitam", () => {
+  const { ringkasAkurasiPapan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  let r = posisiAwal();
+  for (const [from, to] of [["e2", "e4"], ["e7", "e5"], ["g1", "f3"], ["b8", "c6"]]) r = tambahLangkah(r, r.length - 1, { from, to }).riwayat;
+  const primo = ringkasAkurasiPapan(r, [null, { cp: -5 }, null, null, null]);
+  assert.equal(primo.langkah[0].sebelum, 15);
+  assert.equal(primo.langkah[0].sesudah, 5);
+  assert.equal(primo.putih.acpl, 10);
+  assert.equal(primo.hitam.akurasi, null);
+  const gap = ringkasAkurasiPapan(r, [{ cp: 20 }, null, { cp: 50 }, null, { cp: -10 }]);
+  assert.equal(gap.langkah[1].sebelum, -20);
+  assert.equal(gap.langkah[1].sesudah, -50);
+  assert.equal(gap.langkah[1].kerugian, 30);
+  assert.equal(gap.langkah[3].sebelum, -50);
+  assert.equal(gap.langkah[3].sesudah, 10);
+  assert.equal(gap.langkah[3].kerugian, 0);
+  assert.equal(gap.hitam.jumlah, 2);
+  const pari = ringkasAkurasiPapan(r, [{ cp: 20 }, null, null, { cp: -5 }, null]);
+  assert.equal(pari.langkah[2].sebelum, 20);
+  assert.equal(pari.langkah[2].sesudah, 5);
+  assert.equal(pari.putih.acpl, 15);
+  const rootHitam = new Chess(); rootHitam.move("e4");
+  let rh = [{ fen: rootHitam.fen(), san: null }];
+  rh = tambahLangkah(rh, 0, { from: "e7", to: "e5" }).riwayat;
+  const hitam = ringkasAkurasiPapan(rh, [null, { cp: 25 }]);
+  assert.equal(hitam.langkah[0].sebelum, -15);
+  assert.equal(hitam.langkah[0].sesudah, -25);
+  assert.equal(hitam.hitam.acpl, 10);
+});
+
+test("mate 0 berarti pemain bergilir kalah, untuk skakmat oleh kedua warna", () => {
+  const { ringkasAkurasiPapan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  let putih = [{ fen: "7k/5Q2/6K1/8/8/8/8/8 w - - 0 1", san: null }];
+  putih = tambahLangkah(putih, 0, { from: "f7", to: "g7" }).riwayat;
+  assert.equal(new Chess(putih[1].fen).isCheckmate(), true);
+  const p = ringkasAkurasiPapan(putih, [{ mate: 1 }, { mate: 0 }]);
+  assert.equal(p.langkah[0].sesudah, 1000);
+  assert.equal(p.putih.acpl, 0);
+  let hitam = posisiAwal();
+  for (const [from, to] of [["f2", "f3"], ["e7", "e5"], ["g2", "g4"], ["d8", "h4"]]) hitam = tambahLangkah(hitam, hitam.length - 1, { from, to }).riwayat;
+  assert.equal(new Chess(hitam[4].fen).isCheckmate(), true);
+  const h = ringkasAkurasiPapan(hitam, [null, null, null, { mate: 1 }, { mate: 0 }]);
+  assert.equal(h.langkah[3].sesudah, 1000);
+  assert.equal(h.hitam.acpl, 0);
+});
+
+test("kartu mengabaikan info sementara dan mempertahankan skor final saat navigasi", async (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  const permintaan = [];
+  const engine = { setop() {}, cari: ({ fen, padaInfo }) => new Promise((resolve) => permintaan.push({ fen, padaInfo, resolve })) };
+  const mesin = { status: "siap", idEngine: "stockfish-18-lite", opsi: { mode: "kedalaman", multiPv: 1 }, ambilMesin: () => ({ engine }) };
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true }))); });
+  const tunggu = async () => act(async () => { await new Promise((r) => setTimeout(r, 220)); });
+  await tunggu();
+  const score = (cp) => ({ cp, kedalaman: 8, pv: ["e2e4"] });
+  act(() => permintaan[0].padaInfo(score(250)));
+  await act(async () => permintaan[0].resolve({ info: score(30) }));
+  act(() => view.root.findByType(Board).props.onLangkah({ from: "e2", to: "e4" }));
+  await tunggu();
+  act(() => view.root.findAllByType("button").find((n) => n.children.includes("analisa.papanAnalisis.report")).props.onClick());
+  const kartu = () => view.root.findByProps({ "data-uji": "kartu-akurasi" }).findAllByType("span").map((n) => n.children.join(""));
+  const sebelum = kartu();
+  act(() => permintaan[1].padaInfo(score(-500)));
+  assert.deepEqual(kartu(), sebelum);
+  await act(async () => permintaan[1].resolve({ info: score(-10) }));
+  const final = kartu();
+  assert.notDeepEqual(final, sebelum);
+  assert.ok(final.some((x) => x.startsWith("20.0 ACPL")));
+  act(() => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.awal" }).props.onClick());
+  await tunggu();
+  act(() => permintaan[2].padaInfo(score(900)));
+  assert.deepEqual(kartu(), final);
+  await act(async () => permintaan[2].resolve({ info: score(900) }));
+  assert.deepEqual(kartu(), final);
+  act(() => view.unmount());
+});
+
+test("urutan skor Stockfish 18 Lite depth 12 dirangkum per warna tanpa memaksa monoton", () => {
+  // Rekaman satu uji Chromium: 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6;
+  // skor UCI dari sudut pihak bergilir, MultiPV 1. Hasil engine dapat bervariasi.
+  const { ringkasAkurasiPapan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  let r = posisiAwal();
+  for (const [from, to] of [["e2", "e4"], ["e7", "e5"], ["g1", "f3"], ["b8", "c6"], ["f1", "c4"], ["g8", "f6"]]) r = tambahLangkah(r, r.length - 1, { from, to }).riwayat;
+  const nilai = [37, -41, 35, -37, 46, -15, 12].map((cp) => ({ cp }));
+  const hasil = ringkasAkurasiPapan(r, nilai);
+  assert.deepEqual(hasil.langkah.map((l) => l.kerugian), [0, 0, 0, 9, 31, 0]);
+  assert.ok(Math.abs(hasil.putih.akurasi - 96.03726086654744) < 1e-9);
+  assert.ok(Math.abs(hasil.hitam.akurasi - 99.10623494071311) < 1e-9);
+  assert.ok(Math.abs(hasil.putih.acpl - 10.333333333333334) < 1e-9);
+  assert.equal(hasil.hitam.acpl, 3);
+  const sebelum = ringkasAkurasiPapan(r.slice(0, 5), nilai.slice(0, 5));
+  assert.ok(hasil.hitam.akurasi > sebelum.hitam.akurasi);
+  assert.ok(hasil.hitam.acpl < sebelum.hitam.acpl);
+});
+
+
+test("giliran editor memakai PilihRingkas bersama dan menghapus en passant", (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false })); });
+  act(() => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.editPosisi" }).props.onClick());
+  const fen = "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1";
+  act(() => view.root.findByProps({ "aria-label": "FEN" }).props.onChange({ target: { value: fen } }));
+  const pilih = view.root.findByType(PilihRingkas);
+  assert.equal(pilih.props.ariaLabel, "analisa.papanAnalisis.giliran");
+  const trigger = () => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.giliran", "aria-haspopup": "listbox" });
+  assert.equal(view.root.findAllByType("select").length, 0);
+  act(() => trigger().props.onClick());
+  assert.equal(trigger().props["aria-expanded"], true);
+  const hitam = view.root.findAllByProps({ role: "option" }).find((n) => n.children.some((child) => child.type === "span" && child.children.includes("analisa.papanAnalisis.giliranHitam")));
+  act(() => hitam.props.onClick());
+  assert.equal(trigger().props["aria-expanded"], false);
+  assert.match(view.root.findByProps({ "aria-label": "FEN" }).props.value, / b - - 0 1$/);
+  act(() => view.unmount());
+});
+
+test("Buat report menganalisis seluruh 32 langkah dan menghasilkan kualitas setiap langkah", async () => {
+  const { useLaporanPapan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  let riwayat = posisiAwal();
+  for (let i = 0; i < 32; i++) {
+    const game = new Chess(riwayat.at(-1).fen);
+    const daftar = game.moves({ verbose: true });
+    const gerak = daftar[(i * 7 + 3) % daftar.length];
+    riwayat = tambahLangkah(riwayat, riwayat.length - 1, gerak).riwayat;
+  }
+  const dicari = [];
+  const engine = { mulai: async () => {}, tamat() {}, cari: async ({ fen }) => {
+    dicari.push(fen);
+    const kandidat = new Chess(fen).moves({ verbose: true }).slice(0, 2).map((m, i) => ({ pv: [`${m.from}${m.to}${m.promotion ?? ""}`], cp: 40 - i * 50, peringkat: i + 1 }));
+    return { uci: kandidat[0]?.pv[0], info: { cp: 20 }, daftarPv: kandidat };
+  } };
+  const mesin = { status: "siap", opsi: {} };
+  let laporan;
+  function Harness() { laporan = useLaporanPapan({ riwayat, mesin, buatEngine: () => engine }); return null; }
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(Harness)); });
+  await act(async () => { await laporan.jalankan(); });
+  assert.equal(laporan.keadaan.status, "selesai");
+  assert.equal(dicari.length, 33);
+  assert.equal(laporan.keadaan.data.penilaian.length, 32);
+  assert.ok(laporan.keadaan.data.penilaian.every((e) => e.moveRating));
+  act(() => view.unmount());
+});
+
+test("report mencari posisi dengan hak klaim 50 langkah dan memakai hasil seri setelah klaim", async () => {
+  const { useLaporanPapan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  const { klaimDraw } = muat("src/halaman/PapanAnalisis/logika/peraturan.js");
+  const akar = [{ fen: "4k3/8/8/8/8/8/4R3/4K3 w - - 99 1", san: null }];
+  const riwayat = tambahLangkah(akar, 0, { from: "e2", to: "e3" }).riwayat;
+  let dicari = [];
+  const engine = { mulai: async () => {}, tamat() {}, cari: async ({ fen }) => { dicari.push(fen); return { info: { cp: 123 }, daftarPv: [] }; } };
+  const mesin = { status: "siap", opsi: {} };
+  let laporan;
+  function Harness({ jalur }) { laporan = useLaporanPapan({ riwayat: jalur, mesin, buatEngine: () => engine }); return null; }
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(Harness, { jalur: riwayat })); });
+  await act(async () => { await laporan.jalankan(); });
+  assert.equal(laporan.keadaan.status, "selesai");
+  assert.equal(dicari.length, 2);
+  assert.equal(laporan.keadaan.data.evaluasi[1].cp, 123);
+  const diklaim = klaimDraw(riwayat, 1);
+  act(() => view.update(React.createElement(Harness, { jalur: diklaim })));
+  assert.equal(laporan.keadaan.status, "kosong");
+  dicari = [];
+  await act(async () => { await laporan.jalankan(); });
+  assert.equal(dicari.length, 1);
+  assert.equal(laporan.keadaan.data.evaluasi[1].cp, 0);
+  act(() => view.unmount());
+});

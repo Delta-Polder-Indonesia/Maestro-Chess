@@ -19,7 +19,7 @@ import {
   STATUS_SOAL,
   terapkanLangkah,
 } from "../../../modul/tekaTeki/index.js";
-import * as modulAnimasiBidak from "../papan/animasiBidak.js";
+import * as modulAnimasiBidak from "../../../modul/papan/index.js";
 import { DURASI_BAWAAN } from "../kilat/modeKilat.js";
 import {
   bacaSesiTersimpan,
@@ -28,6 +28,7 @@ import {
   tulisSesiTersimpan,
 } from "./sesiTersimpan.js";
 import usePewaktuSoal from "./usePewaktuSoal.js";
+import { jedaLuncuran } from "./jedaLuncuran.js";
 import useStateModeTekaTeki, { rakitSoalKesalahan } from "./useStateModeTekaTeki.js";
 
 const { GESER_ISEPIC } = modulAnimasiBidak;
@@ -193,11 +194,6 @@ export default function useSesiTekaTeki({
     status,
   });
 
-  const jedaLuncuran = useCallback((pengendali, ms = GESER_ISEPIC.durasi) => new Promise((resolve) => {
-    const id = setTimeout(resolve, ms);
-    pengendali.signal.addEventListener("abort", () => { clearTimeout(id); resolve(); }, { once: true });
-  }), []);
-
   const kosongkanSesi = useCallback(() => {
     batalSolusi.current?.abort?.();
     batalkanBalasan();
@@ -293,7 +289,7 @@ export default function useSesiTekaTeki({
       setFen(posisiAwalPemain(dipilih));
       setLangkahNyata([dipilih.pembuka]);
     });
-  }, [catatWaktuSoal, batalkanBalasan, batalkanLanjut, jedaLuncuran, resetPewaktu, sumber, modeSesi, tanggalKonteks, onLangkahOtomatis]);
+  }, [catatWaktuSoal, batalkanBalasan, batalkanLanjut, resetPewaktu, sumber, modeSesi, tanggalKonteks, onLangkahOtomatis]);
 
   const catatDanBukaSoalBaru = useCallback((dipilih) => {
     const entri = buatEntri(dipilih);
@@ -608,7 +604,6 @@ export default function useSesiTekaTeki({
     lompatCepat,
     soalBaru,
     daftar,
-    jedaLuncuran,
     batalkanLanjut,
     sesiBertahapSelesai,
     onLangkahOtomatis, onLangkahPemain,
@@ -679,7 +674,6 @@ export default function useSesiTekaTeki({
     soalBaru,
     daftar,
     sesiBertahapSelesai,
-    jedaLuncuran,
     onLangkahOtomatis,
   ]);
   const lewatiSoal = useCallback(() => {

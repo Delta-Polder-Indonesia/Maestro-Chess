@@ -94,7 +94,10 @@ test("all selectable real engines identify themselves and search with their NNUE
       const wasm = js.replace(/\.js$/, ".wasm");
       assert.notEqual(wasm, js);
       copyFileSync(join(publik, js), join(folder, js));
-      copyFileSync(join(publik, wasm), join(folder, wasm));
+      // CLI upstream memilih WASM berdasarkan nama JS; salin WASM bersama
+      // dengan nama yang diharapkan CLI hanya dalam direktori uji sementara.
+      const wasmSumber = pilihan.id === "stockfish-18.0.8-lite" ? "stockfish-18-lite-single.wasm" : wasm;
+      copyFileSync(join(publik, wasmSumber), join(folder, wasm));
       const lines = await jalankanUci(folder, js, pilihan.id === "stockfish-16");
       const nama = lines.filter((line) => line.startsWith("id name "));
       assert.equal(nama.length, 1, pilihan.id);

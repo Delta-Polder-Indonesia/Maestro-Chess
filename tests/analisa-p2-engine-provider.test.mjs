@@ -125,7 +125,8 @@ test("every selectable engine survives reload and starts its own worker", async 
     let ready;
     act(() => { ready = app.context.siapkan(); });
     const worker = workers.at(-1);
-    assert.equal(worker.url, pilihan.url);
+    assert.equal(worker.url.split("#")[0], pilihan.url);
+    if (pilihan.id === "stockfish-18.0.8-lite") assert.match(decodeURIComponent(worker.url.split("#")[1]), /stockfish-18-lite-single\.wasm$/);
     assert.equal(worker.commands.includes("setoption name Use NNUE value true"), pilihan.id === "stockfish-16");
     await act(async () => { worker.emit("readyok"); await ready; });
     act(() => app.renderer.unmount());
@@ -134,7 +135,8 @@ test("every selectable engine survives reload and starts its own worker", async 
     const reload = mount((context) => context.siapkan());
     const restoredWorker = workers.at(-1);
     assert.equal(reload.context.idEngine, pilihan.id);
-    assert.equal(restoredWorker.url, pilihan.url);
+    assert.equal(restoredWorker.url.split("#")[0], pilihan.url);
+    if (pilihan.id === "stockfish-18.0.8-lite") assert.match(decodeURIComponent(restoredWorker.url.split("#")[1]), /stockfish-18-lite-single\.wasm$/);
     await act(async () => { restoredWorker.emit("readyok"); await reload.pending; });
     act(() => reload.renderer.unmount());
   }

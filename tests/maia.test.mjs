@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { Chess } from "chess.js";
+import { batasRating, cerminFen, cerminLangkah, dekodeKebijakan, indeksLangkah, langkahDariIndeks, praProses, susunBatch, uraiBatch } from "../src/modul/maia/maia3.js";
+import { MesinMaia, JALUR_ORT, URL_MODEL_MAIA, URL_PEKERJA_MAIA } from "../src/modul/maia/index.js";
+
+test("bobot Maia adalah salinan utuh ChessClub", () => {
+  const data = readFileSync(new URL("../public/engine/maia3/maia3_simplified.onnx", import.meta.url));
+  assert.equal(data.length, 45683686);
+  assert.equal(createHash("sha256").update(data).digest("hex"), "405bf76c15727dad8728b352c06a8f3c1b80fb2760e8d666b32485c63d75b856");
+});
+
+test("encoding, pencerminan, promosi, dan pembatasan langkah legal", () => {
+  assert.equal(indeksLangkah("e2", "e4"), 796);
+  assert.equal(indeksLangkah("a7", "a8", "q"), 4096);
+  assert.equal(langkahDariIndeks(4351), "h7h8n");
+  assert.equal(cerminLangkah(cerminLangkah("e7e8q")), "e7e8q");
+  const game = new Chess(); game.move("e4");
+  const fen = game.fen();
+  assert.equal(cerminFen(cerminFen(fen)), fen);
+  const { token, topeng, hitam, uciSah } = praProses(fen);
+  assert.equal(token.length, 768);
+  assert.equal(hitam, true);
+  const logits = new Float32Array(4352);
+  const policy = dekodeKebijakan(logits, topeng, { hitam });
+  assert.deepEqual(Object.keys(policy).sort(), [...uciSah].sort());
+  assert.ok(Math.abs(Object.values(policy).reduce((a, b) => a + b, 0) - 1) < 1e-9);
+  assert.equal(batasRating(100), 600);
+  assert.equal(batasRating(3000), 2600);
+  const batch = susunBatch([fen], [1500], [1600]);
+  assert.equal(batch.token.length, 768);
+  assert.equal(uraiBatch(logits, new Float32Array([0, 0, 0]), batch.posisi).length, 1);
+});
+
+test("klien menyiapkan worker, mengirim tensor, melepas worker dan memakai path lokal", async (t) => {
+  const lama = globalThis.Worker;
+  const pesan = [];
+  globalThis.Worker = class {
+    constructor(url) { this.url = url; }
+    postMessage(data) {
+      pesan.push(data.jenis);
+      if (data.jenis === "init") queueMicrotask(() => this.onmessage({ data: { jenis: "keadaan", status: "perluUnduh" } }));
+      if (data.jenis === "unduh") queueMicrotask(() => this.onmessage({ data: { jenis: "keadaan", status: "siap" } }));
+      if (data.jenis === "inferensi") queueMicrotask(() => this.onmessage({ data: { jenis: "inferensi", id: data.id, logitsLangkah: new Float32Array(4352), logitsNilai: new Float32Array(3) } }));
+    }
+    terminate() { this.terminated = true; }
+  };
+  t.after(() => { if (lama === undefined) delete globalThis.Worker; else globalThis.Worker = lama; });
+  const mesin = new MesinMaia();
+  const result = await mesin.cariLangkah(new Chess().fen(), { ambilTeratas: true });
+  assert.match(result.uci, /^[a-h][1-8][a-h][1-8][qrbn]?$/);
+  assert.deepEqual(pesan, ["init", "unduh", "inferensi"]);
+  const instance = mesin.pekerja;
+  assert.equal(instance.url, URL_PEKERJA_MAIA);
+  assert.equal(URL_MODEL_MAIA, "/engine/maia3/maia3_simplified.onnx");
+  assert.equal(JALUR_ORT, "/engine/maia3/ort/");
+  mesin.tamat();
+  assert.equal(instance.terminated, true);
+});

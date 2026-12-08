@@ -273,8 +273,9 @@ test("akurasi symbols have exactly one source definition in metrikAkurasi", () =
   }
 });
 
-test("only the seven mapped application callers import or re-export akurasi symbols through the internal facade", () => {
+test("only the eight mapped application callers import or re-export akurasi symbols through the internal facade", () => {
   const callers = new Map([
+    ["src/halaman/PapanAnalisis/logika/laporan.js", ["CP_AWAL", "akurasiLangkah", "anotasiLangkah", "cpBaku", "kerugianLangkah", "nilaiGrafikCp", "rataHarmonik", "rataRataAngka"]],
     ["src/halaman/Analisa/komponen/menu/analysis/summary/playersAccuracy.jsx", ["akurasiMove", "pemainDariEntri"]],
     ["src/halaman/Wawasan/komponen/kartuAkurasi.jsx", ["akurasiMove", "cpBaku", "kerugianMove", "nilaiGrafikCp", "pemainDariEntri", "rataHarmonik"]],
     ["src/halaman/Analisa/mesin/antiCheat.js", ["akurasiMove", "anotasiMove", "CP_AWAL", "CP_CEILING", "DAFTAR_ANOTASI", "harmonikDariJumlah", "kerugianMove", "peluangMenang", "petaAnotasiKosong", "rataHarmonik"]],

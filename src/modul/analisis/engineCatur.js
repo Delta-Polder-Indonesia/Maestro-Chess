@@ -21,6 +21,7 @@ const URL_ENGINE_16 = urlEngine("stockfish-nnue-16-single.js");
 const URL_ENGINE_16_1 = urlEngine("stockfish-16.1-lite-single.js");
 const URL_ENGINE_17 = urlEngine("stockfish-17-lite-single.js");
 const URL_ENGINE_18_0_8 = urlEngine("stockfish-18.0.8-lite-single.js");
+const URL_WASM_18 = urlEngine("stockfish-18-lite-single.wasm");
 const URL_ENGINE_19 = urlEngine("stockfish-19-lite-single.js");
 
 export const DAFTAR_ENGINE = [
@@ -54,8 +55,9 @@ export class EngineCatur {
    *   `threads` — jumlah utas; build lokal di repo ini satu utas,
    *   `skill` — Skill Level Stockfish 0–20 (null = bawaan engine),
    *   `onError` — callback ketika worker gagal, termasuk saat pencarian.
+   *   `batasSiapMs`, `batasDiamMs` — batas startup dan keheningan pencarian.
    */
-  constructor({ url = URL_ENGINE, hash = 16, threads = 1, skill = null, limitStrength = false, elo = null, onError = null } = {}) {
+  constructor({ url = URL_ENGINE, hash = 16, threads = 1, skill = null, limitStrength = false, elo = null, onError = null, batasSiapMs = 120_000, batasDiamMs = 120_000 } = {}) {
     this.url = url;
     this.hash = hash;
     this.threads = threads;
@@ -65,11 +67,16 @@ export class EngineCatur {
     this.limitStrength = Boolean(limitStrength);
     this.elo = elo;
     this.onError = onError;
+    this.batasSiapMs = batasSiapMs;
+    this.batasDiamMs = batasDiamMs;
+    this.timerSiap = null;
+    this.timerCari = null;
     this.worker = null;
     this.siap = false;
     this.janjiSiap = null;
     this.penyelesaiSiap = null;
     this.padaInfo = null; // callback info pencarian yang sedang berjalan
+    this.statistikInfo = false; // metadata UCI hanya untuk pencarian yang memintanya
     this.padaSelesai = null; // callback bestmove pencarian yang sedang berjalan
     this.sedangCari = false;
     this.terakhir = null; // permintaan terbaru yang menunggu pencarian lama selesai
@@ -89,13 +96,18 @@ export class EngineCatur {
     const janji = new Promise((selesai, gagal) => {
       let worker;
       try {
-        worker = new Worker(this.url);
+        // Loader 18.0.8 accepts a WASM URL in its fragment, so both
+        // Stockfish 18 loaders share one byte-identical binary.
+        const urlWorker = this.url === URL_ENGINE_18_0_8
+          ? `${this.url}#${encodeURIComponent(URL_WASM_18)}` : this.url;
+        worker = new Worker(urlWorker);
       } catch (galat) {
         gagal(galat);
         return;
       }
       this.worker = worker;
       this.penyelesaiSiap = { selesai, gagal };
+      this.timerSiap = setTimeout(() => this.gagalkanWorker(new Error("engine tidak siap sebelum batas waktu")), this.batasSiapMs);
       const workerSaatIni = worker;
       worker.onmessage = (e) => {
         if (this.worker !== workerSaatIni) return;
@@ -176,6 +188,8 @@ export class EngineCatur {
    * partai) berhenti di tengah jalan tanpa pesan apa pun.
    */
   gagalkanPencarian(galat) {
+    clearTimeout(this.timerCari);
+    this.timerCari = null;
     const selesai = this.padaSelesai;
     const tertunda = this.terakhir;
     this.padaInfo = null;
@@ -190,7 +204,13 @@ export class EngineCatur {
     if (this.worker) this.worker.postMessage(perintah);
   }
 
+  awasiPencarian() {
+    clearTimeout(this.timerCari);
+    this.timerCari = setTimeout(() => this.gagalkanWorker(new Error("pencarian engine tidak merespons")), this.batasDiamMs);
+  }
+
   terima(baris) {
+    if (this.sedangCari && baris.startsWith("info ")) this.awasiPencarian();
     // Stockfish 16 reports a missing/corrupt NNUE as text, not onerror, and
     // can still send readyok afterwards. Without this the first search hangs.
     if (/failed to download eval file|network file was not loaded successfully/i.test(baris)) {
@@ -200,6 +220,8 @@ export class EngineCatur {
     if (baris === "readyok") {
       if (!this.siap && this.penyelesaiSiap) {
         this.siap = true;
+        clearTimeout(this.timerSiap);
+        this.timerSiap = null;
         this.penyelesaiSiap.selesai();
         this.penyelesaiSiap = null;
       }
@@ -226,6 +248,12 @@ export class EngineCatur {
       const cocokWdl = baris.match(/ wdl (\d+) (\d+) (\d+)(?: |$)/);
       const wdl = cocokWdl ? [Number(cocokWdl[1]), Number(cocokWdl[2]), Number(cocokWdl[3])] : null;
       const info = { kedalaman: angkaUci(baris, "depth") ?? 0, cp, mate, pv, adaBatas };
+      if (this.statistikInfo) {
+        info.waktuMs = angkaUci(baris, "time");
+        info.nodes = angkaUci(baris, "nodes");
+        info.nps = angkaUci(baris, "nps");
+        info.wdl = wdl;
+      }
 
       // Rekam semua peringkat saat pencarian MultiPV — entri peringkat sama
       // ditimpa agar yang tersisa adalah batch terdalam sebelum "bestmove".
@@ -246,6 +274,8 @@ export class EngineCatur {
     }
 
     if (baris.startsWith("bestmove")) {
+      clearTimeout(this.timerCari);
+      this.timerCari = null;
       const uci = (baris.split(/\s+/)[1] || "").trim();
       this.sedangCari = false;
       const selesai = this.padaSelesai;
@@ -280,8 +310,8 @@ export class EngineCatur {
    * pencarian). Permintaan yang datang berikutnya selalu menggantikan yang
    * sebelumnya sehingga hanya analisis terbaru yang ditampilkan.
    */
-  analisis(fen, { movetime = 800, kedalaman = null, nodes = null, multiPv = 1, padaInfo, padaSelesai }) {
-    const permintaan = { fen, movetime, kedalaman, nodes, multiPv, padaInfo, padaSelesai };
+  analisis(fen, { movetime = 800, kedalaman = null, nodes = null, multiPv = 1, padaInfo, padaSelesai, statistikInfo = false }) {
+    const permintaan = { fen, movetime, kedalaman, nodes, multiPv, padaInfo, padaSelesai, statistikInfo };
     if (this.sedangCari) {
       // Permintaan lama yang belum sempat jalan digantikan — pemanggilnya
       // harus diberi tahu, kalau tidak janji `cari()` miliknya menggantung
@@ -308,13 +338,15 @@ export class EngineCatur {
    *   `daftarPv` hanya terisi bila `multiPv > 1`: daftar kandidat
    *   `{ peringkat, cp, mate, pv, wdl }` terurut peringkat (baris bersih).
    */
-  cari({ fen, kedalaman = 12, movetime = null, nodes = null, multiPv = 1 }) {
+  cari({ fen, kedalaman = 12, movetime = null, nodes = null, multiPv = 1, padaInfo, statistikInfo = false }) {
     return new Promise((selesai, gagal) => {
       this.analisis(fen, {
         kedalaman,
         movetime,
         nodes,
         multiPv,
+        padaInfo,
+        statistikInfo,
         padaSelesai: (uci, info, galat, daftarPv) => {
           if (galat) gagal(galat);
           else selesai({ uci, info: info ?? null, daftarPv: daftarPv ?? null });
@@ -323,10 +355,12 @@ export class EngineCatur {
     });
   }
 
-  jalankan({ fen, movetime, kedalaman, nodes = null, multiPv = 1, padaInfo, padaSelesai }) {
+  jalankan({ fen, movetime, kedalaman, nodes = null, multiPv = 1, padaInfo, padaSelesai, statistikInfo = false }) {
+    this.statistikInfo = statistikInfo;
     this.padaInfo = padaInfo;
     this.padaSelesai = padaSelesai;
     this.sedangCari = true;
+    this.awasiPencarian();
     this.infoTerakhir = null;
     // Rekam baris MultiPV hanya bila diminta lebih dari satu kandidat.
     this.barisPv = multiPv > 1 ? new Map() : null;
@@ -363,6 +397,8 @@ export class EngineCatur {
 
   /** Buang worker sepenuhnya (dipakai saat komponen dilepas). */
   tamat() {
+    clearTimeout(this.timerSiap);
+    this.timerSiap = null;
     this.setop();
     // Pastikan Promise startup tidak menggantung: tolak penunggu `readyok`
     // secara deterministik sebelum worker dibuang. Tanpa ini, `mulai()`
