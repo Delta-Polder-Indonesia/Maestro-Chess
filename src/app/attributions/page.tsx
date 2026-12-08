@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import RailAtribusi from "./RailAtribusi";
 import "../../styles/attributions.css";
 
@@ -30,19 +29,11 @@ export default function Attributions() {
 
       <RailAtribusi />
       <div className="atribusi-lembar">
-        <nav aria-label="Jejak navigasi" className="atribusi-breadcrumb">
-          <ol className="flex flex-wrap items-center gap-3 text-sm">
-            <li><Link href="/" className={linkStyle}>Beranda</Link></li>
-            <li aria-hidden="true" className="landing-muted">›</li>
-            <li aria-current="page" className="font-medium text-[var(--color-heading)]">Atribusi & lisensi</li>
-          </ol>
-        </nav>
-
         <article id="konten-atribusi" tabIndex={-1} className="outline-none">
           <header className="atribusi-hero">
             <div className="atribusi-hero-copy">
               <p className="atribusi-kicker"><span aria-hidden="true">■</span> MAESTRO CHESS / LEMBAR KREDIT / 2026</p>
-              <h1 className="judul-halaman-atas"><span>Atribusi <span className="judul-aksen">&</span>{" "}</span><span>lisensi<span className="judul-aksen" aria-hidden="true">.</span></span></h1>
+              <h1 className="judul-halaman-atas"><span>Atribusi</span><span className="judul-aksen">&</span><span>lisensi<span className="judul-aksen" aria-hidden="true">.</span></span></h1>
               <p className="teks-artikel">
                 Terima kasih kepada pembuat perangkat lunak dan aset yang digunakan dalam aplikasi analisa mandiri ini.
                 Setiap komponen tetap mengikuti lisensinya masing-masing.
@@ -143,6 +134,27 @@ export default function Attributions() {
             </div>
           </section>
 
+          <section
+            aria-labelledby="judul-pembaruan"
+            className="atribusi-pembaruan kartu-wrapper relative overflow-hidden"
+            style={{ backgroundImage: `url(${file("images/atribusi-editorial.jpg")})` }}
+          >
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(20,19,15,0.72)_0%,rgba(20,19,15,0.28)_46%,rgba(20,19,15,0)_82%)]" />
+            <div className="kartu-inner relative">
+              <div className="relative w-full max-w-sm">
+                <p className="atribusi-pembaruan-label text-xs font-semibold uppercase tracking-wide">Pembaruan proyek</p>
+                <h2 id="judul-pembaruan" className="landing-subjudul mt-2">Tetap terhubung</h2>
+                <p className="landing-muted mt-2">
+                  Ikuti perkembangan aplikasi dan mesin Stockfish lewat kode sumber terbuka. Tanpa langganan email.
+                </p>
+                <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium">
+                  <a href="#daftar-atribusi" className={linkStyle}>Lihat atribusi</a>
+                  <External href="https://github.com/Delta-Polder-Indonesia/Maestro-Chess">Kode sumber proyek</External>
+                </div>
+              </div>
+            </div>
+          </section>
+
           <section id="sumber-stockfish" aria-labelledby="judul-sumber-stockfish" className="atribusi-sumber scroll-mt-8">
             <div className="atribusi-section-head"><span aria-hidden="true">02 / SUMBER</span><h2 id="judul-sumber-stockfish" className="judul-halaman-artikel">Kode sumber dan jaringan NNUE</h2></div>
             <div className="kartu-wrapper">
@@ -172,23 +184,7 @@ export default function Attributions() {
         </article>
 
         <footer className="atribusi-footer landing-garis">
-          <section aria-labelledby="judul-footer-pembaruan" className="kartu-wrapper relative overflow-hidden">
-            <div className="kartu-inner">
-              <div className="relative w-full max-w-sm">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-akselen)]">Pembaruan proyek</p>
-                <h2 id="judul-footer-pembaruan" className="landing-subjudul mt-2">Tetap terhubung</h2>
-                <p className="landing-muted mt-2">
-                  Ikuti perkembangan aplikasi dan mesin Stockfish lewat kode sumber terbuka. Tanpa langganan email.
-                </p>
-                <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium">
-                  <a href="#daftar-atribusi" className={linkStyle}>Lihat atribusi</a>
-                  <External href="https://github.com/Delta-Polder-Indonesia/Maestro-Chess">Kode sumber proyek</External>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <div className="mt-10 grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-16">
+          <div className="grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-16">
             <div>
               <p className="landing-subjudul">Maestro Chess</p>
               <p className="landing-muted mt-3 max-w-sm">
