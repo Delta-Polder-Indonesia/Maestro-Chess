@@ -57,5 +57,8 @@
     "next": {
       "postcss": "$postcss"
     }
+  },
+  "allowScripts": {
+    "protobufjs@7.6.6": true
   }
 }

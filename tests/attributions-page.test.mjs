@@ -113,7 +113,7 @@ test("attributions are an article with a clear heading hierarchy and eight label
   assert.equal(main.props.style, undefined);
   const cards = renderer.root.findAllByType("article").filter((node) => node.props["aria-labelledby"]);
   const titles = ["Antarmuka & analisis", "Engine Stockfish", "Bendera & huruf", "Bidak catur", "Suara papan", "Buku pembukaan", "Teka-teki", "Maia 3"];
-  assert.deepEqual(renderer.root.findAllByType("h2").map(text), [titles[0], titles[1], "Komponen & aset lainnya", "Kode sumber dan jaringan NNUE", "Catatan merek", "Tetap terhubung"]);
+  assert.deepEqual(renderer.root.findAllByType("h2").map(text), [titles[0], titles[1], "Komponen & aset lainnya", "Tetap terhubung", "Kode sumber dan jaringan NNUE", "Catatan merek"]);
   assert.deepEqual(renderer.root.findAllByType("h3").map(text), [...titles.slice(2), "Kode sumber Stockfish", "Jaringan NNUE"]);
   assert.equal(cards.length, titles.length);
   cards.forEach((card, index) => {
@@ -128,23 +128,23 @@ test("attributions are an article with a clear heading hierarchy and eight label
   assert.ok(links.some((link) => link.props.href === "#konten-atribusi"));
   assert.ok(links.some((link) => link.props.href === "#daftar-atribusi"));
   assert.ok(links.some((link) => link.props.href === "/"));
-  assert.deepEqual(renderer.root.findAllByType("nav").map((nav) => nav.props["aria-label"]), ["Indeks lembar", "Jejak navigasi", "Bagian halaman", "Tautan footer"]);
+  assert.deepEqual(renderer.root.findAllByType("nav").map((nav) => nav.props["aria-label"]), ["Indeks lembar", "Bagian halaman", "Tautan footer"]);
   for (const link of links.filter((item) => item.props.href?.startsWith("#"))) {
     assert.equal(renderer.root.findAll((node) => typeof node.type === "string" && node.props.id === link.props.href.slice(1)).length, 1, link.props.href);
   }
   renderer.unmount();
 });
 
-test("the breadcrumb is the only link back to the application", () => {
+test("the footer keeps a single link back to the application", () => {
   for (const basePath of ["", "/Maestro-Chess"]) {
     const { renderer } = renderPage(basePath);
-    const image = renderer.root.findByType("img");
+    const image = renderer.root.findByProps({ className: "atribusi-hero-image" }).findByType("img");
     assert.equal(image.props.src, `${basePath}/images/atribusi-editorial.jpg`);
     assert.equal(image.props.alt, "");
     const links = renderer.root.findAllByType("a");
     const homeLinks = links.filter((link) => link.props.href === "/");
     assert.deepEqual(homeLinks.map(text), ["Beranda"]);
-    assert.equal(renderer.root.findByProps({ "aria-label": "Jejak navigasi" }).findByType("a").props.href, "/");
+    assert.equal(renderer.root.findByProps({ "aria-label": "Tautan footer" }).findAllByType("a").filter((link) => link.props.href === "/").length, 1);
     assert.ok(!links.some((link) => ["Maestro Chess — Beranda", "Kembali ke Maestro Chess"].includes(link.props["aria-label"])));
     assert.ok(!text(renderer.root).includes("Kembali ke aplikasi"));
     renderer.unmount();

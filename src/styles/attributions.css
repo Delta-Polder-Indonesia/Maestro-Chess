@@ -27,12 +27,11 @@
 .atribusi::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 2; opacity: .075; mix-blend-mode: multiply; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .atribusi ::selection { background: #f0c020; color: #14130f; }
 .atribusi-rail { display: none; }
-.atribusi-breadcrumb { padding: 20px 24px; border-bottom: 1px solid var(--garis); font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-transform: uppercase; letter-spacing: .1em; }
 .atribusi-hero { display: grid; }
-.atribusi-hero-copy { padding: 48px 24px 40px; }
+.atribusi-hero-copy { container-type: inline-size; padding: 48px 24px 40px; }
 .atribusi-kicker, .atribusi-label { font: 600 10px/1.5 "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .16em; color: var(--color-akselen); }
 .atribusi-kicker span { margin-right: 8px; }
-.atribusi .judul-halaman-atas { margin-top: 28px; font-size: clamp(3.4rem, 12vw, 9rem); line-height: .82; letter-spacing: -.045em; font-weight: 900; text-transform: uppercase; color: var(--color-heading); overflow-wrap: anywhere; }
+.atribusi .judul-halaman-atas { margin-top: 28px; font-size: clamp(2.2rem, 20cqi, 9rem); line-height: .82; letter-spacing: -.045em; font-weight: 900; text-transform: uppercase; color: var(--color-heading); overflow-wrap: normal; word-break: normal; }
 .atribusi .judul-halaman-atas > span { display: block; }
 .atribusi .judul-aksen { color: var(--color-akselen); }
 .atribusi .teks-artikel { max-width: 58ch; margin-top: 28px; padding-left: 16px; border-left: 2px solid var(--color-akselen); line-height: 1.65; font-size: 15px; }
@@ -75,7 +74,13 @@
 .atribusi-merek { padding: 36px 24px; border-bottom: 1px solid var(--garis); }
 .atribusi-footer { padding: 40px 24px 60px; }
 .atribusi-footer > section { border: 1px solid var(--garis); background: #e6e0d3; }
+.atribusi-pembaruan { margin: 0; border: 0; background-color: #14130f; }
 .atribusi-footer summary { color: var(--color-heading); }
+.atribusi-pembaruan-label { color: #f0c020; }
+.atribusi-pembaruan .landing-subjudul { color: #efeae0; }
+.atribusi-pembaruan .landing-muted { color: rgba(239, 234, 224, .82); }
+.atribusi-pembaruan .landing-tautan { color: #efeae0; text-decoration-color: rgba(239, 234, 224, .45); }
+.atribusi-pembaruan .landing-tautan:hover { color: #f0c020; }
 @media (min-width: 768px) {
   .atribusi-item { grid-template-columns: 92px minmax(0, 1fr); gap: 16px; }
   .atribusi-item-content { grid-template-columns: minmax(0, 1fr) 220px; gap: 40px; }
@@ -89,7 +94,7 @@
   .atribusi-hero-image::after { background: linear-gradient(to right, rgba(239,234,224,.9), rgba(239,234,224,.12) 40%, transparent 72%); }
   .atribusi-hero-copy { padding: 64px 40px 40px; }
   .atribusi-item, .atribusi-section-head, .atribusi-merek { padding-left: 40px; padding-right: 40px; }
-  .atribusi-breadcrumb, .atribusi-footer { padding-left: 40px; padding-right: 40px; }
+  .atribusi-footer { padding-left: 40px; padding-right: 40px; }
   .atribusi-rail { position: fixed; z-index: 4; left: 0; top: 0; bottom: 0; display: flex; width: 56px; flex-direction: column; align-items: center; justify-content: space-between; padding: 20px 0; border-right: 1px solid rgba(20,19,15,.2); background: rgba(230,224,211,.7); font: 10px "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .16em; color: var(--color-muted); }
   .atribusi-rail ul { display: flex; flex-direction: column; align-items: center; gap: 20px; }
   .atribusi-rail li { display: flex; flex-direction: column; align-items: center; gap: 8px; }
