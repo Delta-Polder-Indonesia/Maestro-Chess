@@ -9,6 +9,7 @@ import { MesinMaia, JALUR_ORT, URL_MODEL_MAIA, URL_PEKERJA_MAIA } from "../src/m
 test("bobot Maia adalah salinan utuh ChessClub", () => {
   const data = readFileSync(new URL("../public/engine/maia3/maia3_simplified.onnx", import.meta.url));
   assert.equal(data.length, 45683686);
+  assert.equal(createHash("sha1").update(`blob ${data.length}\0`).update(data).digest("hex"), "f8a21282b2a8e8a44257fba20d4b40f9b9678c38");
   assert.equal(createHash("sha256").update(data).digest("hex"), "405bf76c15727dad8728b352c06a8f3c1b80fb2760e8d666b32485c63d75b856");
 });
 

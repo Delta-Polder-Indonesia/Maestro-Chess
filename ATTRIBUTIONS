@@ -202,11 +202,20 @@ imply endorsement.
 
 Maia 3 preparation
 ------------------
-The Maia worker and integration modules are adapted from ChessClub, MIT,
-reference revision 7871f2415ab60c78765f358bc6d44df003456883. The simplified
-ONNX model is copied from the same revision. ONNX Runtime Web 1.18.0 is MIT,
-Copyright (c) Microsoft Corporation. License notices and model provenance
-limitations are documented in public/engine/maia3/README.md. The exact
-license and distribution rights for the specific ONNX weights remain to be
-verified; the upstream maia-chess and maia3 repositories have different
-code licenses, which must not be assumed to establish the model license.
+The model was copied from ChessClub revision 7871f2415ab60c78765f358bc6d44df003456883.
+Its Git blob ID f8a21282b2a8e8a44257fba20d4b40f9b9678c38 matches both
+CSSLab's Maia platform frontend at 0013cc8e6ec52c88f5b3d694781d4cc8427cb91a
+and A.C.A.S. at aa2b26ac3b64bd98a8d24159381c4c590d88e2f1. This establishes
+byte identity for those revisions, not the model's conversion history or
+independent permission to redistribute weights.
+
+CSSLab's frontend and A.C.A.S. declare GPL-3.0; A.C.A.S. identifies the
+frontend as its source and describes modifications. ChessClub's MIT-licensed
+repository describes its own model-format implementation as not copied from
+upstream and compares it to A.C.A.S.; whether all code is independent of GPL
+material remains unverified. Maestro's worker and integration modules are
+adapted from ChessClub, not established as direct copies of A.C.A.S. MIT does
+not override third-party terms. ONNX Runtime Web 1.18.0 is MIT, Copyright (c)
+Microsoft Corporation. See public/engine/maia3/README.md for pinned sources,
+GPL distribution obligations, notices, source links and unresolved questions.
+No complete GPL compliance or specific model-weight license is asserted.
