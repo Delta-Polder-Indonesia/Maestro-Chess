@@ -4,6 +4,7 @@ import React from "react";
 import TestRenderer from "react-test-renderer";
 import { Chess } from "chess.js";
 import { posisiAwal, tambahLangkah, pgnPadaPosisi } from "../src/halaman/PapanAnalisis/posisi.js";
+import { cocokkanPembukaan, sanGaris, pgnGaris } from "../src/halaman/PapanAnalisis/database/pembukaan.js";
 import { sesiBaru, perbaruiTab, bacaSesiTab, simpanSesiTab } from "../src/modul/sesi/tabKerja.js";
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 
@@ -16,6 +17,11 @@ const IkonMemuat = () => null;
 const PilihRingkas = buatPemuatJsx()("src/components/ui/pilihRingkas.jsx").default;
 let databaseAktif = false;
 let databaseLichessKeadaan = { status: "kosong", galat: "", data: null, daftar: [] };
+let pembukaanAktif = false;
+let pembukaanKeadaan = { status: "siap", galat: "", terbaik: { eco: "B20", nama: "Sicilian Defense", moves: "e2e4 c7c5", san: "1.e4 c5", games: 2055, putih: 0.51, seri: 0.05, hitam: 0.44, rating: 1650 }, lanjutan: [
+  { eco: "B20", nama: "Sicilian Defense", moves: "e2e4 c7c5", san: "1.e4 c5", games: 2055, putih: 0.51, seri: 0.05, hitam: 0.44, rating: 1650 },
+  { eco: "C20", nama: "King's Pawn Game", moves: "e2e4 e7e5", san: "1.e4 e5", games: 1500, putih: 0.55, seri: 0.06, hitam: 0.39, rating: 1500 },
+], totalGaris: 2 };
 const ConfigContext = React.createContext({ boardSounds: [false] });
 const DAFTAR_PALSU = [
   { id: "stockfish-16", label: "Stockfish 16", url: "palsu:stockfish-16", elo: "3.500" },
@@ -61,6 +67,7 @@ const muat = buatPemuatJsx({
   "src/lib/suara.js": { mainkanSuaraLangkah: () => {} },
   "src/halaman/PapanAnalisis/database/useDatabaseLokal.js": { useDatabaseLokal: ({ aktif }) => { databaseAktif = aktif; return { status: "kosong" }; } },
   "src/halaman/PapanAnalisis/database/useDatabaseLichess.js": { useDatabaseLichess: () => databaseLichessKeadaan, KECEPATAN_LICHESS: ["", "bullet", "blitz", "rapid", "classical", "correspondence"], RATING_LICHESS: ["", "1600", "1800", "2000", "2200", "2500"] },
+  "src/halaman/PapanAnalisis/database/useDatabasePembukaan.js": { useDatabasePembukaan: ({ aktif }) => { pembukaanAktif = aktif; return pembukaanKeadaan; } },
 }, { "recharts": {
   Area: () => null, AreaChart: ({ children }) => React.createElement("div", null, children),
   ResponsiveContainer: ({ children }) => React.createElement("div", null, children), XAxis: () => null, YAxis: () => null,
@@ -833,7 +840,8 @@ test("pemilih database memakai PilihRingkas bersama dan hanya aktif untuk sumber
   act(() => trigger().props.onClick());
   assert.equal(trigger().props["aria-expanded"], true);
   const pilihan = view.root.findAllByProps({ role: "option" });
-  assert.equal(pilihan.length, 2);
+  assert.equal(pilihan.length, 3);
+  assert.ok(pilihan.some((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.pembukaan"))));
   act(() => pilihan.find((node) => node.findAllByType("span").some((span) => span.children.includes("Grandmaster"))).props.onClick());
   assert.equal(databaseAktif, true);
   assert.equal(trigger().props["aria-expanded"], false);
@@ -1115,5 +1123,69 @@ test("report mencari posisi dengan hak klaim 50 langkah dan memakai hasil seri s
   await act(async () => { await laporan.jalankan(); });
   assert.equal(dicari.length, 1);
   assert.equal(laporan.keadaan.data.evaluasi[1].cp, 0);
+  act(() => view.unmount());
+});
+
+test("cocokkanPembukaan mencocokkan awalan UCI dan memilih garis terpanjang", () => {
+  const lines = [
+    { eco: "B00", opening: "King's Pawn", moves: "e2e4", games: 4000, white_win_rate: 0.53, black_win_rate: 0.42, draw_rate: 0.05, avg_rating: 1500 },
+    { eco: "B20", opening: "Sicilian Defense", moves: "e2e4 c7c5", games: 3000, white_win_rate: 0.51, black_win_rate: 0.44, draw_rate: 0.05, avg_rating: 1650 },
+    { eco: "C20", opening: "King's Pawn Game", moves: "e2e4 e7e5", games: 5000, white_win_rate: 0.55, black_win_rate: 0.39, draw_rate: 0.06, avg_rating: 1500 },
+    { eco: "D00", opening: "Queen's Pawn", moves: "d2d4", games: 9000, white_win_rate: 0.54, black_win_rate: 0.41, draw_rate: 0.05, avg_rating: 1550 },
+  ];
+  const awalan = cocokkanPembukaan(lines, ["e2e4"]);
+  assert.equal(awalan.totalGaris, 3);
+  assert.equal(awalan.terbaik.moves, "e2e4 e7e5");
+  assert.deepEqual(awalan.lanjutan.map((l) => l.eco), ["C20", "B00", "B20"]);
+  const kosong = cocokkanPembukaan(lines, []);
+  assert.equal(kosong.terbaik, null);
+  assert.equal(kosong.totalGaris, 4);
+  const luarBuku = cocokkanPembukaan(lines, ["e2e4", "c7c5", "g1f3", "d7d6", "h2h4"]);
+  assert.equal(luarBuku.terbaik, null);
+  assert.equal(luarBuku.lanjutan.length, 0);
+  assert.equal(luarBuku.totalGaris, 0);
+});
+
+test("sanGaris dan pgnGaris membangun PGN garis buku yang bisa dimuat chess.js", () => {
+  assert.equal(sanGaris("e2e4 e7e5 g1f3 b8c6"), "1.e4 e5 2.Nf3 Nc6");
+  const pgn = pgnGaris({ opening: "Scotch Game", eco: "C44", moves: "e2e4 e7e5" });
+  assert.match(pgn, /\[Event "Scotch Game \(C44\)"\]/);
+  const game = new Chess();
+  game.loadPgn(pgn);
+  assert.deepEqual(game.history(), ["e4", "e5"]);
+});
+
+test("sumber lokal › Pembukaan menampilkan garis buku dan membuka garis di tab baru", (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const dibuka = [];
+  pembukaanAktif = false;
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false, onBukaPartaiDatabase: (pgn) => dibuka.push(pgn) })); });
+  const tab = view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.database")));
+  act(() => tab.props.onClick());
+  const trigger = () => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.pilihDatabase", "aria-haspopup": "listbox" });
+  assert.equal(pembukaanAktif, false);
+  act(() => trigger().props.onClick());
+  const pilihan = view.root.findAllByProps({ role: "option" });
+  const opsiPembukaan = pilihan.find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.pembukaan")));
+  assert.ok(opsiPembukaan);
+  act(() => opsiPembukaan.props.onClick());
+  assert.equal(pembukaanAktif, true);
+  // Isi pembukaan dirender menggantikan tabel langkah/partai lokal
+  const isi = view.root.findByProps({ "data-uji": "database-pembukaan" });
+  assert.ok(isi);
+  assert.ok(view.root.findAllByType("span").some((span) => span.children.includes("Sicilian Defense")));
+  assert.ok(view.root.findAllByType("span").some((span) => span.children.includes("B20")));
+  // Garis terbaik ditampilkan sebagai kartu
+  assert.ok(view.root.findAllByType("p").some((p) => /2[.,]055/.test(p.children.join(""))));
+  // Klik garis membuka tab analisis baru berisi PGN garis buku
+  const tombolGaris = view.root.findAllByType("button").filter((node) => node.props.title === "analisa.papanAnalisis.pembukaanBuka");
+  assert.equal(tombolGaris.length, 2);
+  act(() => tombolGaris[0].props.onClick());
+  assert.equal(dibuka.length, 1);
+  assert.match(dibuka[0], /\[Event "Sicilian Defense \(B20\)"\]/);
+  assert.match(dibuka[0], /1\.e4 c5/);
   act(() => view.unmount());
 });

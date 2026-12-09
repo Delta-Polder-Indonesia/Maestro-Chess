@@ -40,6 +40,8 @@ import { NAG_LANJUTAN, NAG_TAMBAHAN, NAG_UTAMA, beriPrefiks, hapusMarkah, sisipk
 import GrafikLaporan from "./komponen/grafikLaporan.jsx";
 import { useDatabaseLokal } from "./database/useDatabaseLokal.js";
 import { useDatabaseLichess, KECEPATAN_LICHESS, RATING_LICHESS } from "./database/useDatabaseLichess.js";
+import { useDatabasePembukaan } from "./database/useDatabasePembukaan.js";
+import { pgnGaris } from "./database/pembukaan.js";
 
 const tombol =
   "flex h-9 items-center justify-center rounded border border-border bg-backgroundBoxBox px-3 text-xs text-foreground transition-colors hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50";
@@ -100,6 +102,52 @@ function TabelStatistik({ langkah, editor, onLangkah, label }) {
         <tbody>{langkah.map((l) => <tr key={l.uci || l.san} className="border-t border-border"><td><button type="button" className="py-1.5 font-semibold text-foreground" disabled={l.san === "*" || !!editor} onClick={() => onLangkah?.(l.san)}>{l.san === "*" ? label("databaseAkhir") : l.san}</button></td><td>{l.total}</td><td>{l.putih}</td><td>{l.seri}</td><td>{l.hitam}</td></tr>)}</tbody>
       </table>
       {langkah.length === 0 && <p className="py-2 text-xs text-foregroundGrey">{label("databaseKosong")}</p>}
+    </div>
+  );
+}
+
+function TabelPembukaan({ data, adaLangkah, onBukaGaris, label }) {
+  const { status, galat, terbaik, lanjutan, totalGaris } = data;
+  const persen = (v) => `${(v * 100).toFixed(1)}%`;
+  if (status === "memuat") {
+    return <p role="status" className="text-xs text-foregroundGrey">{label("pembukaanMemuat")}</p>;
+  }
+  if (status === "galat") {
+    return <p role="alert" className="text-xs text-foregroundGrey">{label("pembukaanGalat")}: {galat}</p>;
+  }
+  if (status !== "siap") return null;
+  return (
+    <div className="space-y-2" data-uji="database-pembukaan">
+      {terbaik ? (
+        <div className="rounded border border-border bg-backgroundBox p-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="shrink-0 rounded bg-backgroundBoxBox px-1.5 py-0.5 text-[10px] font-semibold uppercase text-foregroundGrey">{terbaik.eco}</span>
+            <span className="truncate text-[13px] font-semibold text-foreground" title={terbaik.nama}>{terbaik.nama}</span>
+          </div>
+          <p className="mt-1 text-[11px] text-foregroundGrey">{persen(terbaik.putih)} {label("putih").toLowerCase()} · {persen(terbaik.seri)} {label("seri").toLowerCase()} · {persen(terbaik.hitam)} {label("hitam").toLowerCase()} · {terbaik.games.toLocaleString()} {label("pertandingan")} · Ø {terbaik.rating}</p>
+        </div>
+      ) : adaLangkah ? (
+        <p className="text-[12.5px] text-foregroundGrey">{label("pembukaanKosong")}</p>
+      ) : (
+        <p className="text-[12.5px] text-foregroundGrey">{label("pembukaanAwal")}</p>
+      )}
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-xs"><thead><tr><th>{label("pembukaan")}</th><th>{label("putih")}</th><th>{label("seri")}</th><th>{label("hitam")}</th><th>{label("pertandingan")}</th></tr></thead>
+          <tbody>{lanjutan.map((l) => (
+            <tr key={l.eco + l.moves} className="border-t border-border">
+              <td className="max-w-0 py-1.5 pr-2">
+                <button type="button" title={label("pembukaanBuka")} disabled={!onBukaGaris} onClick={() => onBukaGaris?.(l)} className="block w-full min-w-0 text-left disabled:cursor-default">
+                  <span className="flex min-w-0 items-center gap-1.5"><span className="shrink-0 rounded bg-backgroundBox px-1 text-[9px] font-semibold uppercase text-foregroundGrey">{l.eco}</span><span className="truncate font-semibold text-foreground">{l.nama}</span></span>
+                  <span className="mt-0.5 block truncate text-[10px] text-foregroundGrey">{l.san}</span>
+                </button>
+              </td>
+              <td>{persen(l.putih)}</td><td>{persen(l.seri)}</td><td>{persen(l.hitam)}</td><td>{l.games.toLocaleString()}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+        {lanjutan.length === 0 && <p className="py-2 text-xs text-foregroundGrey">{label("databaseKosong")}</p>}
+      </div>
+      <p className="text-[10px] text-foregroundGrey">{totalGaris} {label("pembukaanGaris")}</p>
     </div>
   );
 }
@@ -254,6 +302,10 @@ export default function PanelAnalisis({
   const posisi = riwayat[indeks];
   const database = useDatabaseLokal({ aktif: sumber === "lokal" && databaseDipilih === "grandmaster", fen: posisi.fen, onBuka: onBukaPartaiDatabase });
   const databaseLichess = useDatabaseLichess({ aktif: sumber !== "lokal", sumber, fen: posisi.fen, kecepatan, rating: ratingFilter, token: tokenTerpakai });
+  const pembukaanMode = sumber === "lokal" && databaseDipilih === "pembukaan";
+  const movesUci = useMemo(() => riwayat.slice(1, indeks + 1).filter((e) => e?.from).map((e) => e.from + e.to + (e.promotion ?? "")), [riwayat, indeks]);
+  const pembukaan = useDatabasePembukaan({ aktif: pembukaanMode, moves: movesUci });
+  const bukaGaris = (garis) => onBukaPartaiDatabase?.(pgnGaris(garis));
   const pilihanKecepatan = [{ id: "", label: label("semua") }, ...KECEPATAN_LICHESS.slice(1).map((k) => ({ id: k, label: k[0].toUpperCase() + k.slice(1) }))];
   const pilihanRating = [{ id: "", label: label("semua") }, ...RATING_LICHESS.slice(1).map((r) => ({ id: r, label: r }))];
   const bisaAnotasi = indeks > 0;
@@ -948,7 +1000,7 @@ export default function PanelAnalisis({
                         ariaLabel={label("pilihDatabase")}
                         lebar="w-[160px]"
                         nilai={databaseDipilih}
-                        pilihan={[{ id: "", label: label("pilihDatabase") }, { id: "grandmaster", label: "Grandmaster" }]}
+                        pilihan={[{ id: "", label: label("pilihDatabase") }, { id: "grandmaster", label: "Grandmaster" }, { id: "pembukaan", label: label("pembukaan") }]}
                         onChange={setDatabaseDipilih}
                       />
                     ) : (
@@ -970,10 +1022,12 @@ export default function PanelAnalisis({
                       </span>
                     )}
                   </fieldset>
-                  <span className="text-xs text-foregroundGrey">{sumber === "lokal" ? (database.data ? `${database.data.ids.length.toLocaleString()} ` : "— ") : (databaseLichess.data ? `${databaseLichess.data.total.toLocaleString()} ` : "— ")}{label("pertandingan")}</span>
+                  <span className="text-xs text-foregroundGrey">{pembukaanMode ? `${pembukaan.totalGaris} ${label("pembukaanGaris")}` : `${sumber === "lokal" ? (database.data ? `${database.data.ids.length.toLocaleString()} ` : "— ") : (databaseLichess.data ? `${databaseLichess.data.total.toLocaleString()} ` : "— ")}${label("pertandingan")}`}</span>
                 </div>
                 {sumber === "lokal" && !databaseDipilih ? (
                   <div className="space-y-1 text-[12.5px] text-foreground"><p>{label("databaseIsi")}</p></div>
+                ) : sumber === "lokal" && pembukaanMode ? (
+                  <TabelPembukaan data={pembukaan} adaLangkah={movesUci.length > 0} onBukaGaris={onBukaPartaiDatabase ? bukaGaris : null} label={label} />
                 ) : sumber === "lokal" ? (
                   <>
                     {(database.status === "impor" || database.status === "cari") && <p role="status" className="text-xs text-foregroundGrey">{label(database.status === "impor" ? "databaseIndeks" : "databaseCari")} {database.total ? `${database.selesai.toLocaleString()} / ${database.total.toLocaleString()}` : "…"}</p>}
@@ -1038,7 +1092,7 @@ export default function PanelAnalisis({
                   </>
                 )}
               </div>
-              <Strip items={["statistik", "partai", "opsi"]} nilai={dbSub} pilih={setDbSub} label={label} />
+              {!pembukaanMode && <Strip items={["statistik", "partai", "opsi"]} nilai={dbSub} pilih={setDbSub} label={label} />}
             </div>
           )}
 
