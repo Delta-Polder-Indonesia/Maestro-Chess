@@ -273,6 +273,57 @@ test("sakelar bantuan langkah (mati bawaan) mengoper prop seret ke papan", async
   act(() => view.unmount());
 });
 
+test("mode PeshkaChess (bawaan) membuka fitur paritas; mematikan kembali ke MultiPV", async (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  const mesin = {
+    status: "siap",
+    idEngine: "stockfish-18-lite",
+    opsi: { threads: 1, hash: 16, multiPv: 3 },
+    ambilMesin: () => ({
+      engine: {
+        setop() {},
+        cari: async () => ({
+          info: { kedalaman: 16, cp: 34, mate: null, pv: ["e2e4"] },
+          daftarPv: [
+            { peringkat: 1, cp: 34, mate: null, pv: ["e2e4", "e7e5"] },
+            { peringkat: 2, cp: 10, mate: null, pv: ["d2d4", "d7d5"] },
+          ],
+        }),
+      },
+    }),
+  };
+  let view;
+  act(() => {
+    view = TestRenderer.create(
+      React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true })),
+    );
+  });
+  await act(async () => { await new Promise((selesai) => setTimeout(selesai, 700)); });
+  const jumlahBarisTabel = () => view.root.findAllByType("tr").filter((node) => typeof node.props.onMouseEnter === "function").length;
+  // Bawaan: Mode PeshkaChess menyala — semua langkah legal tampil.
+  assert.equal(jumlahBarisTabel(), 20);
+  assert.notEqual(view.root.findByType(Board).props.chips, null);
+  // Buka pengaturan engine, matikan Mode PeshkaChess → tabel kembali MultiPV (2 baris), chip hilang.
+  const bukaPengaturan = view.root.findAllByType("button").find((n) => n.props["aria-label"] === "analisa.papanAnalisis.pengaturanEngine");
+  act(() => bukaPengaturan.props.onClick());
+  const modePeshka = view.root.findAllByType("input").find((n) => n.props["aria-label"] === "analisa.papanAnalisis.modePeshka");
+  assert.equal(modePeshka.props.checked, true);
+  act(() => modePeshka.props.onChange({ target: { checked: false } }));
+  await act(async () => { await new Promise((selesai) => setTimeout(selesai, 100)); });
+  assert.equal(jumlahBarisTabel(), 2);
+  assert.equal(view.root.findByType(Board).props.chips, null);
+  // Nyalakan lagi → tabel semua langkah kembali tampil.
+  const modePeshkaLagi = view.root.findAllByType("input").find((n) => n.props["aria-label"] === "analisa.papanAnalisis.modePeshka");
+  act(() => modePeshkaLagi.props.onChange({ target: { checked: true } }));
+  await act(async () => { await new Promise((selesai) => setTimeout(selesai, 700)); });
+  assert.equal(jumlahBarisTabel(), 20);
+  assert.notEqual(view.root.findByType(Board).props.chips, null);
+  act(() => view.unmount());
+});
+
 test("panel dan papan menggunakan posisi sama, navigasi langkah dan tab tersedia", (t) => {
   const asli = globalThis.document;
   globalThis.document = { addEventListener() {}, removeEventListener() {} };

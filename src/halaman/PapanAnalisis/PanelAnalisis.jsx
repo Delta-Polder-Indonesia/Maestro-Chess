@@ -212,6 +212,8 @@ export default function PanelAnalisis({
   bantuanLangkah = false,
   onBantuanLangkah,
   bantuanStatus = "idle",
+  modePeshka = true,
+  onModePeshka,
   laporan,
   grafikLive = [],
   akurasiLive,
@@ -608,6 +610,26 @@ export default function PanelAnalisis({
                               <span className="block text-[10.5px] leading-snug">{label("bantuanLangkahKet")}</span>
                               {bantuanLangkah && (bantuanStatus === "menunggu" || bantuanStatus === "menghitung") && (
                                 <span role="status" className="mt-0.5 block text-[10.5px] leading-snug text-foregroundGrey">{label("bantuanMenghitung")}</span>
+                              )}
+                            </span>
+                          </label>
+                          <label
+                            className="col-span-3 flex items-start gap-2 border-t border-border pt-2 text-foregroundGrey"
+                            title={label("modePeshkaKet")}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={modePeshka}
+                              onChange={(e) => onModePeshka?.(e.target.checked)}
+                              disabled={!mesin}
+                              className="mt-0.5 accent-backgroundBoxBoxHighlighted"
+                              aria-label={label("modePeshka")}
+                            />
+                            <span className="min-w-0">
+                              <span className="block text-foreground">{label("modePeshka")}</span>
+                              <span className="block text-[10.5px] leading-snug">{label("modePeshkaKet")}</span>
+                              {modePeshka && (
+                                <span className="mt-0.5 block text-[10.5px] leading-snug text-foregroundGrey">{label("modePeshkaHit")}</span>
                               )}
                             </span>
                           </label>
