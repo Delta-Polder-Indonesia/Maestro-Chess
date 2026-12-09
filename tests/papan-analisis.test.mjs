@@ -274,7 +274,6 @@ test("mode PeshkaChess (bawaan) membuka fitur paritas; mematikan kembali ke Mult
   const tekanStrip = (kunci) => view.root.findAllByType("button").find((n) => n.children.includes(`analisa.papanAnalisis.${kunci}`));
   assert.equal(tekanStrip("setting").props["aria-pressed"], true);
   assert.equal(tekanStrip("engine").props["aria-pressed"], false);
-  assert.equal(tekanStrip("eval").props["aria-pressed"], false);
   const modePeshka = view.root.findAllByType("input").find((n) => n.props["aria-label"] === "analisa.papanAnalisis.modePeshka");
   assert.equal(modePeshka.props.checked, true);
   act(() => modePeshka.props.onChange({ target: { checked: false } }));

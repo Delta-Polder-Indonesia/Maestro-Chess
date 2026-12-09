@@ -704,10 +704,6 @@ export default function PanelAnalisis({
                   </>
                 )}
 
-                {sub === "eval" && (
-                  <div className="flex min-h-[120px] flex-1" aria-hidden="true" />
-                )}
-
                 {sub === "setting" && (
                         <div className="grid shrink-0 grid-cols-3 gap-2 text-[11px]">
                           <label className="flex min-w-0 flex-col gap-1 text-foregroundGrey">
@@ -941,7 +937,7 @@ export default function PanelAnalisis({
                   </>
                 )}
               </div>
-              <Strip items={["engine", "report", "eval", "setting", "log"]} nilai={sub} pilih={setSub} label={label} />
+              <Strip items={["engine", "report", "setting", "log"]} nilai={sub} pilih={setSub} label={label} />
             </div>
           )}
 
