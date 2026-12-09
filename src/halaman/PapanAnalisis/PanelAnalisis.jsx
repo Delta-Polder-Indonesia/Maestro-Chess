@@ -71,6 +71,28 @@ async function salinTeks(teks) {
   }
 }
 
+const KUNCI_TOKEN_LICHESS = "maestro.lichess.apiToken";
+
+function bacaTokenLichess() {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return "";
+    return window.localStorage.getItem(KUNCI_TOKEN_LICHESS) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function simpanTokenLichess(nilai) {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    const bersih = String(nilai ?? "").trim();
+    if (bersih) window.localStorage.setItem(KUNCI_TOKEN_LICHESS, bersih);
+    else window.localStorage.removeItem(KUNCI_TOKEN_LICHESS);
+  } catch {
+    // Penyimpanan opsional; input tetap bekerja untuk sesi ini.
+  }
+}
+
 function TabelStatistik({ langkah, editor, onLangkah, label }) {
   return (
     <div className="overflow-x-auto" data-uji="database-statistik">
@@ -201,6 +223,14 @@ export default function PanelAnalisis({
   const [databaseDipilih, setDatabaseDipilih] = useState("");
   const [kecepatan, setKecepatan] = useState("");
   const [ratingFilter, setRatingFilter] = useState("");
+  const [tokenInput, setTokenInput] = useState(bacaTokenLichess);
+  const [tokenTerpakai, setTokenTerpakai] = useState(bacaTokenLichess);
+  const terapkanToken = (nilai) => {
+    const bersih = String(nilai ?? "").trim();
+    setTokenInput(bersih);
+    setTokenTerpakai(bersih);
+    simpanTokenLichess(bersih);
+  };
   const [grafik, setGrafik] = useState("cp");
   const [filterLog, setFilterLog] = useState("all");
   const [nagTambahan, setNagTambahan] = useState(false);
@@ -218,7 +248,7 @@ export default function PanelAnalisis({
   const id = useId();
   const posisi = riwayat[indeks];
   const database = useDatabaseLokal({ aktif: sumber === "lokal" && databaseDipilih === "grandmaster", fen: posisi.fen, onBuka: onBukaPartaiDatabase });
-  const databaseLichess = useDatabaseLichess({ aktif: sumber !== "lokal", sumber, fen: posisi.fen, kecepatan, rating: ratingFilter });
+  const databaseLichess = useDatabaseLichess({ aktif: sumber !== "lokal", sumber, fen: posisi.fen, kecepatan, rating: ratingFilter, token: tokenTerpakai });
   const pilihanKecepatan = [{ id: "", label: label("semua") }, ...KECEPATAN_LICHESS.slice(1).map((k) => ({ id: k, label: k[0].toUpperCase() + k.slice(1) }))];
   const pilihanRating = [{ id: "", label: label("semua") }, ...RATING_LICHESS.slice(1).map((r) => ({ id: r, label: r }))];
   const bisaAnotasi = indeks > 0;
@@ -922,6 +952,7 @@ export default function PanelAnalisis({
                   <>
                     {databaseLichess.status === "cari" && <p role="status" className="text-xs text-foregroundGrey">{label("databaseCari")}…</p>}
                     {databaseLichess.status === "galat" && <p role="alert" className="text-xs text-foregroundGrey">{label("databaseGalat")}: {databaseLichess.galat}</p>}
+                    {/401|403/.test(databaseLichess.galat) && <p role="alert" className="text-xs text-foregroundGrey">{label("lichess401Token")} <a href="https://lichess.org/account/oauth/token" target="_blank" rel="noreferrer" className="underline">lichess.org/account/oauth/token</a></p>}
                     {databaseLichess.data && dbSub === "statistik" && (
                       <TabelStatistik langkah={databaseLichess.data.langkah} editor={editor} onLangkah={onLangkahDatabase} label={label} />
                     )}
@@ -934,7 +965,30 @@ export default function PanelAnalisis({
                         <p className="text-[11px] text-foregroundGrey">{label("lichessPartaiHint")}</p>
                       </div>
                     )}
-                    {dbSub === "opsi" && <p className="text-xs text-foregroundGrey">{label("sumberLichessKet")}</p>}
+                    {dbSub === "opsi" && (
+                      <div className="space-y-2 text-[12.5px] text-foreground" data-uji="opsi-lichess">
+                        <p className="text-xs text-foregroundGrey">{label("sumberLichessKet")}</p>
+                        <label htmlFor={`${id}-token-lichess`} className="block text-xs font-medium text-foreground">{label("tokenLichess")}</label>
+                        <form className="flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); terapkanToken(tokenInput); }}>
+                          <input
+                            id={`${id}-token-lichess`}
+                            type="password"
+                            autoComplete="off"
+                            spellCheck={false}
+                            value={tokenInput}
+                            onChange={(e) => setTokenInput(e.target.value)}
+                            onBlur={() => terapkanToken(tokenInput)}
+                            placeholder={label("tokenLichessPlaceholder")}
+                            aria-label={label("tokenLichess")}
+                            className="h-8 min-w-0 flex-1 rounded border border-border bg-background px-2 text-xs text-foreground placeholder:text-foregroundGrey"
+                          />
+                          <button type="submit" className={tombol}>{label("tokenLichessTerapkan")}</button>
+                          {tokenInput && <button type="button" className={tombol} onClick={() => terapkanToken("")}>{label("tokenLichessHapus")}</button>}
+                        </form>
+                        <p className="text-[11px] leading-snug text-foregroundGrey">{label("tokenLichessHint")}</p>
+                        <a href="https://lichess.org/account/oauth/token" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] text-foreground underline">{label("tokenLichessBuat")}<ExternalLink size={11} className="shrink-0" /></a>
+                      </div>
+                    )}
                   </>
                 )}
               </div>

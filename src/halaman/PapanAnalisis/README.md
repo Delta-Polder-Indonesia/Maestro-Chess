@@ -152,8 +152,8 @@ lisensi dataset Grandmaster yang tersedia di repositori belum diverifikasi.
 ## Sumber Lichess (Opening Explorer)
 
 Sumber **Lichess Semua** dan **Lichess Masters** pada tab Database mengambil
-statistik langsung dari Lichess Opening Explorer publik
-(`explorer.lichess.ovh`), tanpa API key dan tanpa menyimpan PGN:
+statistik langsung dari Lichess Opening Explorer
+(`explorer.lichess.ovh`), tanpa menyimpan PGN:
 
 - `lichess` (seluruh partai lichess.org) mendukung filter **kecepatan**
   (bullet, blitz, rapid, classical, correspondence) dan **rating**
@@ -173,6 +173,19 @@ partai teratas/terbaru dari respons (hingga 15 partai master untuk Masters;
 partai di lichess.org pada tab baru. Permintaan dibatalkan saat posisi berubah, hasil di-cache di memori
 tab (maksimal 30 entri, tidak persisten), dan kegagalan tidak di-cache. Domain
 `explorer.lichess.ovh` tercantum di `connect-src` pada `vercel.json`.
+
+### Token API (wajib sejak Opening Explorer menolak akses anonim)
+
+Sejak pertengahan 2026, endpoint Explorer menjawab HTTP 401 tanpa kredensial.
+Di sub-tab **Opsi** (khusus sumber Lichess) terdapat kolom **Token API
+Lichess** yang disimpan hanya di `localStorage` peramban Anda — tidak pernah
+masuk kode sumber, tidak dikirim ke pihak lain selain `explorer.lichess.ovh`,
+dan bisa dihapus kapan pun lewat tombol Hapus. Token dibuat di
+<https://lichess.org/account/oauth/token> **tanpa scope** (biarkan semua
+sakelar mati), lalu diterapkan dengan tombol Terapkan (atau Enter / pindah
+dari kolom). Setiap permintaan Explorer menyertakan
+`Authorization: Bearer <token>`; token hanya berlaku di browser dan asal
+situs ini. Jangan tempel token di perangkat bersama.
 
 ## Rambu peraturan dan klaim draw
 

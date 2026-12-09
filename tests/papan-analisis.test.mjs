@@ -651,6 +651,27 @@ test("pemilih database memakai PilihRingkas bersama dan hanya aktif untuk sumber
   act(() => view.unmount());
 });
 
+test("sumber Lichess menampilkan kolom token API di sub-tab Opsi", (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false })); });
+  const tab = view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.database")));
+  act(() => tab.props.onClick());
+  const lichess = view.root.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.lichessAll"));
+  act(() => lichess.props.onClick());
+  const opsi = view.root.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.opsi"));
+  act(() => opsi.props.onClick());
+  const bagian = view.root.findByProps({ "data-uji": "opsi-lichess" });
+  const kolom = bagian.findByProps({ "aria-label": "analisa.papanAnalisis.tokenLichess" });
+  assert.equal(kolom.props.type, "password");
+  const terapkan = bagian.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.tokenLichessTerapkan"));
+  assert.ok(terapkan, "tombol Terapkan tidak dirender");
+  assert.ok(bagian.findAllByType("a").some((node) => node.props.href === "https://lichess.org/account/oauth/token"));
+  act(() => view.unmount());
+});
+
 test("sumber Lichess menampilkan statistik dan partai dari explorer tanpa PGN lokal", (t) => {
   const asli = globalThis.document;
   globalThis.document = { addEventListener() {}, removeEventListener() {} };

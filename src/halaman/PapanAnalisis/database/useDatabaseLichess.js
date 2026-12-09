@@ -1,8 +1,14 @@
 /**
  * Statistik pembukaan dari Lichess Opening Explorer (endpoint publik
- * explorer.lichess.ovh, tanpa API key): `lichess` untuk seluruh partai
- * lichess.org (mendukung filter kecepatan & rating) dan `masters` untuk
- * partai over-the-board elite (filter tidak berlaku).
+ * explorer.lichess.ovh): `lichess` untuk seluruh partai lichess.org
+ * (mendukung filter kecepatan & rating) dan `masters` untuk partai
+ * over-the-board elite (filter tidak berlaku).
+ *
+ * Sejak pertengahan 2026 endpoint explorer menolak akses anonim dengan
+ * HTTP 401; setiap pemanggil harus menyertakan Personal API Token Lichess
+ * (tanpa scope) sebagai `Authorization: Bearer`. Token dibuat di
+ * https://lichess.org/account/oauth/token, disimpan pemanggil (aplikasi
+ * menyimpannya di localStorage peramban) dan tidak pernah masuk ke repositori.
  *
  * Permintaan dikirim langsung dari peramban — pola yang sama dengan panggilan
  * API Lichess lain di aplikasi — sehingga memuat memerlukan internet dan CORS
@@ -94,11 +100,14 @@ export function normalisasiExplorer(json, sumber) {
 }
 
 /**
- * Ambil statistik Lichess untuk posisi aktif. Mengembalikan objek status
- * bergaya `useDatabaseLokal` (`status`, `data`, `daftar`) sehingga panel
- * bisa memakai keduanya simetris. Dipanggil hanya untuk sumber lichess.
+ * Ambil statistik Lichess untuk posisi aktif. `token` adalah Personal API
+ * Token Lichess (tanpa scope) milik pengguna; kosong artinya tidak ada
+ * kredensial yang dikirim (endpoint akan menjawab HTTP 401). Mengembalikan
+ * objek status bergaya `useDatabaseLokal` (`status`, `data`, `daftar`)
+ * sehingga panel bisa memakai keduanya simetris. Dipanggil hanya untuk
+ * sumber lichess.
  */
-export function useDatabaseLichess({ aktif, sumber, fen, kecepatan = "", rating = "" }) {
+export function useDatabaseLichess({ aktif, sumber, fen, kecepatan = "", rating = "", token = "" }) {
   const [state, setState] = useState(AWAL);
   const terakhir = useRef(0);
   useEffect(() => {
@@ -111,9 +120,12 @@ export function useDatabaseLichess({ aktif, sumber, fen, kecepatan = "", rating 
     const tiket = ++terakhir.current;
     const kontrol = new AbortController();
     setState((s) => ({ ...AWAL, status: "cari", data: s.data }));
+    const tokenBersih = String(token ?? "").trim();
+    const headers = { Accept: "application/json" };
+    if (tokenBersih) headers.Authorization = `Bearer ${tokenBersih}`;
     fetch(buatUrlExplorer(sumber, fen, masters ? "" : kecepatan, masters ? "" : rating), {
       signal: kontrol.signal,
-      headers: { Accept: "application/json" },
+      headers,
     })
       .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); })
       .then((json) => {
@@ -128,6 +140,6 @@ export function useDatabaseLichess({ aktif, sumber, fen, kecepatan = "", rating 
         setState({ ...AWAL, status: "galat", galat: String(error?.message ?? error) });
       });
     return () => kontrol.abort();
-  }, [aktif, sumber, fen, kecepatan, rating]);
+  }, [aktif, sumber, fen, kecepatan, rating, token]);
   return state;
 }
