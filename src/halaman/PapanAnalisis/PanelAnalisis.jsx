@@ -563,7 +563,7 @@ export default function PanelAnalisis({
                         )}
                       </div>
                       {pengaturanEngine && (
-                        <div className="grid grid-cols-3 gap-2 border-b border-border bg-backgroundBox px-3 py-2 text-[11px]">
+                        <div className="grid max-h-56 grid-cols-3 gap-2 overflow-y-auto border-b border-border bg-backgroundBox px-3 py-2 pr-1.5 text-[11px]">
                           <label className="flex min-w-0 flex-col gap-1 text-foregroundGrey">
                             {label("baris")}
                             <input type="number" readOnly value={multiPv} className={`${input} w-full py-1`} aria-label={label("baris")} />
