@@ -27,6 +27,7 @@ export default function PapanTekaTeki({
   fen, pihak, ukuran, onLangkah, petunjuk, kesalahan = null, sorotBenar = null,
   langkahAkhir, langkahLuncur, terkunci, panahAnalisis = [], panahBalasan = [], tampilkanBidak = true,
   bantuanPetak = null, bantuanPanah = null,
+  chips = null,
   onLewatiPetak,
   onMulaiSeret,
   onHoverSasaran,
@@ -61,6 +62,19 @@ export default function PapanTekaTeki({
   // akan menempel pada soal berikutnya dan tombolnya mengirim langkah promosi
   // dari soal lama ke posisi yang baru.
   useEffect(() => { setTerpilih(null); setPromosi(null); promosiRef.current = null; }, [fen, terkunci, modeEditor]);
+
+  const chipPeta = useMemo(() => {
+    if (!terpilih || !chips) return null;
+    const out = {};
+    for (const dariUci in chips) {
+      if (!dariUci.startsWith(terpilih)) continue;
+      const chip = chips[dariUci];
+      if (!chip) continue;
+      if (chip.promosi && chip.promosi !== "q") continue;
+      out[dariUci.slice(2, 4)] = chip;
+    }
+    return out;
+  }, [terpilih, chips]);
 
   const { sasaran, sasaranTangkap } = useMemo(() => {
     if (!terpilih || !fen || terkunci) return { sasaran: [], sasaranTangkap: [] };
@@ -220,6 +234,7 @@ export default function PapanTekaTeki({
         panahBalasan={panahBalasan}
         bantuanPetak={bantuanPetak}
         bantuanPanah={bantuanPanah}
+        chips={chipPeta}
         onLewatiPetak={onLewatiPetak}
         onHoverSasaran={onHoverSasaran}
         tampilkanBidak={tampilkanBidak}

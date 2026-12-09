@@ -618,7 +618,11 @@ export default function PanelAnalisis({
                           <table className="w-full text-left text-[11.5px]" aria-label={label("analisis")}>
                             <thead><tr className="text-foregroundGrey"><th className="w-5" aria-hidden="true"></th><th className="pr-2">{label("langkahHdr")}</th><th className="pr-2">{label("evaluasiHdr")}</th><th className="pr-2">{label("balasan")}</th><th className="text-right">{label("kedalamanHdr")}</th></tr></thead>
                             <tbody>{analisa.baris.map((baris) => {
-                              const mutu = kualitasBaris(baris.nilaiCp ?? 0, analisa.baris[0]?.nilaiCp ?? 0);
+                              // Baris belum dinilai (nilaiCp null) tidak boleh
+                              // tampil merah penuh — titik kuning netral.
+                              const mutu = baris.nilaiCp == null || analisa.baris[0]?.nilaiCp == null
+                                ? "mi"
+                                : kualitasBaris(baris.nilaiCp, analisa.baris[0].nilaiCp);
                               return (
                                 <tr key={baris.peringkat} className="border-t border-border" title={baris.teks}
                                   onMouseEnter={() => onHoverBaris?.(baris)}

@@ -14,6 +14,7 @@ import { posisiAwal, riwayatDariPgn, tambahLangkah, ubahLangkah } from "./posisi
 import { statusPeraturan, klaimDraw, evaluasiTerminalJalur } from "./logika/peraturan.js";
 import { bacaDraft, fenDraft, fenValid, ubahPetak, FEN_KOSONG } from "./logika/editorPosisi.js";
 import { panahPv, panahBalasan, nilaiCpBaris, useAnalisaPapan } from "./logika/analisaPapan.js";
+import { usePenilaianAnak, petaChip, barisUntukPanel } from "./logika/penilaianAnak.js";
 import { useBantuanSeret } from "./logika/bantuanSeret.js";
 import { gabungEvaluasi, ringkasAkurasiPapan, susunGrafik, useLaporanPapan } from "./logika/laporan.js";
 // Bilah evaluasi yang sama dengan Report Analisa — dipakai ulang, bukan ditulis
@@ -51,6 +52,11 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   // sama dengan baris MultiPV di panel. Tanpa provider mesin hook ini inert.
   const laporan = useLaporanPapan({ riwayat, mesin, aktif: aktif && !editor, kedalaman, kunciPengaturan });
   const analisa = useAnalisaPapan({ fen: posisi.fen, aktif: aktif && engineSiap && !editor, multiPv, kedalaman, kunciPengaturan });
+  // Penilaian SEMUA langkah legal (PeshkaChess evalNext): worker Stockfish
+  // kedua, menilai setiap posisi anak satu per satu. Dasar chip angka eval di
+  // petak tujuan (saat bidak dipilih), tooltip SAN+eval+titik mutu, panah
+  // balasan untuk semua langkah, dan tabel semua langkah di panel.
+  const penilaian = usePenilaianAnak({ fen: posisi.fen, aktif: aktif && engineSiap && !editor, kedalaman, idEngine: mesin?.idEngine });
   const [evaluasiLive, setEvaluasiLive] = useState({});
   const [evaluasiStabil, setEvaluasiStabil] = useState({});
   const [pilihanNag, setPilihanNag] = useState({});
@@ -79,7 +85,18 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   const riwayatTampil = useMemo(() => riwayat.map((entri, i) => ({
     ...entri, penilaianReport: laporan.keadaan.data?.penilaian?.[i - 1] ?? null, nag: pilihanNag[`${i}|${entri.fen}`] ?? (entri.nag || laporan.keadaan.data?.langkah?.[i - 1]?.nag || ""),
   })), [riwayat, laporan.keadaan.data, pilihanNag]);
-  const terbaik = analisa.baris[0];
+  const chipsPeta = useMemo(() => petaChip(penilaian.baris), [penilaian.baris]);
+  const barisSemua = useMemo(() => barisUntukPanel(penilaian.baris, giliran), [penilaian.baris, giliran]);
+  // Panel analisa menampilkan SEMUA langkah legal (tabel semua langkah ala
+  // PeshkaChess), terurut terbaik dulu. Objek `analisa` yang dikirim ke panel
+  // mempertahankan statistik/menghitung/galat/kedalaman dari hook MultiPV.
+  const analisaTampil = useMemo(() => ({ ...analisa, baris: barisSemua }), [analisa, barisSemua]);
+  // Panah jalur terbaik: utamakan baris semua-langkah (PV relatif akar) bila
+  // sudah dinilai; selagi menunggu, jatuh balik ke baris MultiPV.
+  const terbaikLegacy = analisa.baris[0];
+  const terbaikMapped = analisaTampil.baris[0];
+  const terbaik = terbaikMapped?.pv?.length ? terbaikMapped : terbaikLegacy;
+  const evaluasiBilah = terbaikMapped?.selesai && terbaikMapped?.evaluasi ? terbaikMapped.evaluasi : terbaikLegacy?.evaluasi;
   const panah = useMemo(
     () => (terbaik && tampilPanah ? panahPv(terbaik.pv, panahBerantai) : []),
     [terbaik, panahBerantai, tampilPanah],
@@ -90,9 +107,20 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   const [balasanHover, setBalasanHover] = useState(null);
   const handleHoverSasaran = useCallback((info) => {
     if (!info || analisa.fenStatistik !== posisi.fen) { setBalasanHover(null); return; }
+    // Semua langkah legal (bukan hanya MultiPV): balasan dari PV posisi anak,
+    // gaya answerpv PeshkaChess. Promosi non-ratu disematkan ke ratu.
+    if (penilaian.fenAkar === posisi.fen) {
+      const kandidat = penilaian.baris.filter((b) => b.from === info.from && b.to === info.to);
+      const pilih = kandidat.find((b) => !b.promosi || b.promosi === "q") ?? kandidat[0];
+      if (pilih?.selesai && Array.isArray(pilih.pv) && pilih.pv[0]) {
+        const uci = pilih.pv[0];
+        setBalasanHover({ from: String(uci).slice(0, 2), to: String(uci).slice(2, 4) });
+        return;
+      }
+    }
     const baris = analisa.baris.find((b) => Array.isArray(b?.pv) && b.pv[0]?.startsWith(info.from + info.to));
     setBalasanHover(baris ? panahBalasan(baris) : null);
-  }, [analisa.baris, analisa.fenStatistik, posisi.fen]);
+  }, [analisa.baris, analisa.fenStatistik, penilaian.baris, penilaian.fenAkar, posisi.fen]);
   const handleHoverBaris = useCallback((baris) => {
     if (baris && analisa.fenStatistik !== posisi.fen) { setBalasanHover(null); return; }
     setBalasanHover(baris ? panahBalasan(baris) : null);
@@ -184,12 +212,12 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
                 <Evaluation
                   size={ukuran}
                   white={orientasi === "w"}
-                  advantage={terbaik.evaluasi}
+                  advantage={evaluasiBilah}
                   whiteMoving={giliran === "w"}
                 />
               </div>
             )}
-            <PapanTekaTeki fen={editor ? fenDraft(editor.draft) : posisi.fen} pihak={orientasi} ukuran={ukuran} onLangkah={jalan} langkahAkhir={!editor && indeks ? posisi : null} langkahLuncur={!editor && indeks ? posisi : null} terkunci={false} panahAnalisis={editor ? [] : panah} panahBalasan={editor ? [] : panahBalasanArr} onHoverSasaran={handleHoverSasaran} bantuanPetak={bantuanNyala && !editor ? bantuan.petakBantuan : null} bantuanPanah={bantuanNyala && !editor ? bantuan.panahBantuan : null} onLewatiPetak={lewatiPetak} onMulaiSeret={(petak) => { seretDariRef.current = petak; }} tampilkanBidak={editor ? true : tampilkanBidak}
+            <PapanTekaTeki fen={editor ? fenDraft(editor.draft) : posisi.fen} pihak={orientasi} ukuran={ukuran} onLangkah={jalan} langkahAkhir={!editor && indeks ? posisi : null} langkahLuncur={!editor && indeks ? posisi : null} terkunci={false} panahAnalisis={editor ? [] : panah} panahBalasan={editor ? [] : panahBalasanArr} onHoverSasaran={handleHoverSasaran} chips={editor ? null : chipsPeta} bantuanPetak={bantuanNyala && !editor ? bantuan.petakBantuan : null} bantuanPanah={bantuanNyala && !editor ? bantuan.panahBantuan : null} onLewatiPetak={lewatiPetak} onMulaiSeret={(petak) => { seretDariRef.current = petak; }} tampilkanBidak={editor ? true : tampilkanBidak}
               editor={editor ? { bidak: editor.bidak, onLetak: (sq, bidak) => aturDraft(ubahPetak(editor.draft, null, sq, bidak)), onPindah: (from, to) => aturDraft(ubahPetak(editor.draft, from, to)) } : null} />
           </div>
         </div>
@@ -222,7 +250,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
       navigasi={navigasi}
       balik={() => setOrientasi((v) => (v === "w" ? "b" : "w"))}
       onKelolaEngine={onKelolaEngine}
-      analisa={analisa}
+      analisa={analisaTampil}
       laporan={laporan}
       onUbahLangkah={ubahAnotasi}
       multiPv={multiPv}

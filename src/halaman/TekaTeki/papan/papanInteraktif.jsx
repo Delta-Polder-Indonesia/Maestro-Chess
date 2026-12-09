@@ -54,9 +54,11 @@ const Petak = memo(function Petak({
   sq, baris, kolom, bidak, bisaSeret, dipilih, jadiSasaran, jadiTangkap, jadiPetunjuk,
   jadiSalah, jadiSkak, jadiAkhir, sedangDiseret, warnaMark, bantuan, warnaPapan, setBidak, tampilKoordinat,
   tampilkanBidak = true,
+  chip = null,
   tabIndex = -1, onTekan, onKlik, onFokus, onTombol,
 }) {
   const { t } = useI18n();
+  const [chipMuncul, setChipMuncul] = useState(false);
   const terang = petakTerang(kolom, baris);
   const tampilLajur = tampilKoordinat === "tepi" && baris === 7 || tampilKoordinat === "semua";
   const tampilBaris = tampilKoordinat === "tepi" && kolom === 0 || tampilKoordinat === "semua";
@@ -69,7 +71,11 @@ const Petak = memo(function Petak({
       warna: bidak ? t(bidak === bidak.toUpperCase() ? "tekaTeki.warnaPutih" : "tekaTeki.warnaHitam") : "",
     }),
     onPointerDown: (e) => onTekan(e, sq), onClick: () => onKlik(sq),
-    onFocus: () => onFokus?.(sq), onKeyDown: (e) => onTombol?.(e, sq),
+    onMouseEnter: () => { if (chip) setChipMuncul(true); },
+    onMouseLeave: () => { if (chip) setChipMuncul(false); },
+    onFocus: () => { onFokus?.(sq); if (chip) setChipMuncul(true); },
+    onBlur: () => { if (chip) setChipMuncul(false); },
+    onKeyDown: (e) => onTombol?.(e, sq),
     style: { backgroundColor: terang ? warnaPapan.terang : warnaPapan.gelap, touchAction: bisaSeret ? "none" : undefined },
     className: `relative flex items-center justify-center border-0 p-0 outline-none focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 ${bisaSeret ? "cursor-grab" : ""}`,
   },
@@ -77,6 +83,21 @@ const Petak = memo(function Petak({
       {PapanVisual.sorotTekaTeki({ akhir: jadiAkhir, petunjuk: jadiPetunjuk, salah: jadiSalah, skak: jadiSkak, dipilih, warnaMark, warnaPetak: WARNA_PETAK })}
       {bantuan && WARNA_BANTUAN[bantuan] && (
         <span data-bantuan={bantuan} className="pointer-events-none absolute inset-0" style={{ backgroundColor: WARNA_BANTUAN[bantuan] }} aria-hidden="true" />
+      )}
+      {chip && (
+        <span data-chip={chip.teks} aria-hidden="true"
+          className="pointer-events-none absolute bottom-[3%] left-1/2 z-10 -translate-x-1/2 rounded bg-black/70 px-1 font-mono text-[10px] font-bold leading-[1.35] text-white">
+          {chip.teks}
+        </span>
+      )}
+      {chip && chipMuncul && (
+        <span role="tooltip" data-chip-tooltip=""
+          className={`pointer-events-none absolute z-30 flex items-center gap-1.5 whitespace-nowrap rounded bg-black/85 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-white shadow-lg ${
+            baris === 0 ? "top-full mt-0.5" : "bottom-full mb-0.5"
+          } ${kolom === 0 ? "left-0" : kolom === 7 ? "right-0" : "left-1/2 -translate-x-1/2"}`}>
+          {chip.mutu && <span aria-hidden="true" className="inline-block size-2 rounded-full" style={{ backgroundColor: chip.mutu === "ok" ? "#008800" : chip.mutu === "mi" ? "#bb8800" : "#bb0000" }} />}
+          {chip.san} {chip.teks}
+        </span>
       )}
       {tampilLajur && (
         <span className="pointer-events-none absolute bottom-0.5 right-1 text-[9px] md:text-[10px] font-bold leading-none" style={{ color: terang ? warnaPapan.teksTerang : warnaPapan.teksGelap }}>{sq[0]}</span>
@@ -116,6 +137,7 @@ export default function PapanInteraktif({
   panahBalasan = [],
   bantuanPetak = null,
   bantuanPanah = null,
+  chips = null,
   onHoverSasaran,
   onLewatiPetak,
   tampilkanBidak = true,
@@ -572,6 +594,7 @@ export default function PapanInteraktif({
               sedangDiseret={!!seret && seret.from === sq}
               warnaMark={tanda.petak[sq] || null}
               bantuan={bantuanPetak?.[sq] || null}
+              chip={chips?.[sq] ?? null}
               warnaPapan={warnaPapan}
               setBidak={setBidak}
               tampilKoordinat={tampilKoordinat}

@@ -17,7 +17,42 @@ const PilihRingkas = buatPemuatJsx()("src/components/ui/pilihRingkas.jsx").defau
 let databaseAktif = false;
 let databaseLichessKeadaan = { status: "kosong", galat: "", data: null, daftar: [] };
 const ConfigContext = React.createContext({ boardSounds: [false] });
+const DAFTAR_PALSU = [
+  { id: "stockfish-16", label: "Stockfish 16", url: "palsu:stockfish-16", elo: "3.500" },
+  { id: "stockfish-16.1-lite", label: "Stockfish 16.1 Lite", url: "palsu:stockfish-16.1-lite", elo: "3.500" },
+  { id: "stockfish-17-lite", label: "Stockfish 17.1 Lite", url: "palsu:stockfish-17-lite", elo: "3.515" },
+  { id: "stockfish-18-lite", label: "Stockfish 18 Lite", url: "palsu:stockfish-18-lite", elo: "3.530", saran: true },
+  { id: "stockfish-18.0.8-lite", label: "Stockfish 18 Lite (JS 18.0.8)", url: "palsu:stockfish-18.0.8-lite", elo: "3.530" },
+  { id: "stockfish-19-lite", label: "Stockfish 19 Lite", url: "palsu:stockfish-19-lite", elo: "3.550" },
+];
+// Worker kedua penilaian semua-langkah (PeshkaChess evalNext): di Node tidak
+// ada Worker browser, jadi engine palsu bercabang dari FEN anak.
+const MASUKAN_ANAK = new Map(
+  new Chess().moves({ verbose: true }).map((m) => {
+    const c = new Chess();
+    c.move({ from: m.from, to: m.to, promotion: m.promotion });
+    return [c.fen(), m.from + m.to + (m.promotion ?? "")];
+  }),
+);
+class MesinPalsu {
+  constructor() {}
+  async mulai() { return true; }
+  async cari({ fen }) {
+    const uci = MASUKAN_ANAK.get(String(fen));
+    if (uci === "e2e4") return { uci: "e7e5", info: { kedalaman: 8, cp: -40, mate: null, pv: ["e7e5", "g1f3"] }, daftarPv: null };
+    if (uci === "d2d4") return { uci: "d7d5", info: { kedalaman: 8, cp: 10, mate: null, pv: ["d7d5", "g1f3"] }, daftarPv: null };
+    return { uci: "a7a6", info: { kedalaman: 8, cp: 50, mate: null, pv: ["a7a6"] }, daftarPv: null };
+  }
+  setop() {}
+  tamat() {}
+}
 const muat = buatPemuatJsx({
+  "src/modul/analisis/mesin.js": {
+    EngineCatur: MesinPalsu,
+    ENGINE_BAKU: "stockfish-18-lite",
+    DAFTAR_ENGINE: DAFTAR_PALSU,
+    cariEngine: (id) => DAFTAR_PALSU.find((e) => e.id === id) ?? DAFTAR_PALSU[3],
+  },
   "src/halaman/TekaTeki/papan/papanTekaTeki.jsx": { default: Board },
   "src/components/svg/index.js": { IkonJeda, PieceSVG },
   "src/components/ui/index.js": { PilihRingkas, PanelLayar: ({ children }) => React.createElement("section", null, children) },
@@ -137,11 +172,11 @@ test("bilah evaluasi memakai komponen Evaluation milik Report Analisa", async (t
       React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true })),
     );
   });
-  await act(async () => { await new Promise((selesai) => setTimeout(selesai, 400)); });
+  await act(async () => { await new Promise((selesai) => setTimeout(selesai, 700)); });
   const kelas = (node) => (typeof node.props.className === "string" ? node.props.className : "");
   assert.equal(view.root.findAll((n) => kelas(n).includes("bg-evaluationBarBlack")).length, 1);
   assert.equal(view.root.findAll((n) => kelas(n).includes("bg-evaluationBarWhite")).length, 1);
-  assert.ok(view.root.findAll((n) => Array.isArray(n.children) && n.children.includes("0.3")).length >= 1);
+  assert.ok(view.root.findAll((n) => Array.isArray(n.children) && n.children.includes("0.4")).length >= 1);
   act(() => view.unmount());
 });
 
@@ -176,8 +211,13 @@ test("hover baris tabel engine melapor panah balasan ke papan (gaya PeshkaChess)
   await act(async () => { await new Promise((selesai) => setTimeout(selesai, 400)); });
   const baris = () => view.root.findByType(Board).props.panahBalasan;
   assert.deepEqual(baris(), []);
+  // Tabel semua-langkah ala PeshkaChess: 20 baris (vs MultiPV 2 baris lama),
+  // terurut terbaik dulu (cp 40 = e4, cp −10 = d4, sisanya −50).
   const barisTabel = view.root.findAllByType("tr").filter((node) => typeof node.props.onMouseEnter === "function");
-  assert.equal(barisTabel.length, 2);
+  assert.equal(barisTabel.length, 20);
+  const sanBaris = (node) => node.findAllByType("button").map((b) => String(b.children[0] ?? ""))[0];
+  assert.equal(sanBaris(barisTabel[0]), "e4");
+  assert.equal(sanBaris(barisTabel[1]), "d4");
   act(() => barisTabel[0].props.onMouseEnter());
   assert.deepEqual(baris(), [{ from: "e7", to: "e5" }]);
   act(() => barisTabel[1].props.onMouseEnter());
