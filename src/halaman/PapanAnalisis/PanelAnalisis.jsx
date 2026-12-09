@@ -209,6 +209,9 @@ export default function PanelAnalisis({
   onTampilPanah,
   tampilkanBidak = true,
   onTampilkanBidak,
+  bantuanLangkah = false,
+  onBantuanLangkah,
+  bantuanStatus = "idle",
   laporan,
   grafikLive = [],
   akurasiLive,
@@ -586,6 +589,26 @@ export default function PanelAnalisis({
                             <span className="min-w-0">
                               <span className="block text-foreground">{label("panahBerantai")}</span>
                               <span className="block text-[10.5px] leading-snug">{label("panahBerantaiKet")}</span>
+                            </span>
+                          </label>
+                          <label
+                            className="col-span-3 flex items-start gap-2 text-foregroundGrey"
+                            title={label("bantuanLangkahKet")}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={bantuanLangkah}
+                              onChange={(e) => onBantuanLangkah?.(e.target.checked)}
+                              disabled={!mesin}
+                              className="mt-0.5 accent-backgroundBoxBoxHighlighted"
+                              aria-label={label("bantuanLangkah")}
+                            />
+                            <span className="min-w-0">
+                              <span className="block text-foreground">{label("bantuanLangkah")}</span>
+                              <span className="block text-[10.5px] leading-snug">{label("bantuanLangkahKet")}</span>
+                              {bantuanLangkah && (bantuanStatus === "menunggu" || bantuanStatus === "menghitung") && (
+                                <span role="status" className="mt-0.5 block text-[10.5px] leading-snug text-foregroundGrey">{label("bantuanMenghitung")}</span>
+                              )}
                             </span>
                           </label>
                         </div>

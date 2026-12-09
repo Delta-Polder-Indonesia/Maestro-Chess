@@ -62,6 +62,23 @@ hover — lewat prop `panahBalasan` pada papan yang sama. Baris hanya
 memberi panah bila hasil pencarian adalah posisi yang sedang tampil (baris
 berasal dari posisi lain yang kedaluwarsa tidak pernah digambar).
 
+**Bantuan langkah saat menyeret bidak** (adopsi "Bantuan Langkah" ChessClub,
+mati bawaan, dipicu dari roda pengaturan engine): selama bidak diangkat dan
+diseret melintasi petak tujuan yang sah, petak itu disorot hijau/kuning/merah
+menurut selisih centipawn terhadap langkah terbaik (≤50 hijau, ≤150 kuning,
+di atasnya merah — semantik "Assisted Play" Fritz, dicepit di nol), dan
+panah merah menggambar balasan terbaik lawan dari posisi hipotetis hasil
+langkah itu. Penilaian dikerjakan `useBantuanSeret`
+(`logika/bantuanSeret.js`) dengan worker Stockfish KEDUA yang dibuat malas
+saat seret pertama dan dibuang saat sakelar dimatikan — worker analisa utama
+tidak pernah dipakai bergantian, debounce 200 ms, kedalaman 8 / movetime
+300 ms, cache per FEN hipotetis (maks 400), nomor permintaan membuang hasil
+basi dari petak lama, petak promosi dilewati selama pilihan bidak promosinya
+belum diketahui (baru ada setelah bidak dilepas), dan `bersihkan()`
+menghentikan pencarian saat seret berakhir.
+Nilai terbaik posisi sekarang memakai hasil analisa utama yang sedang tampil;
+bila belum ada, petak hanya diberi kuning netral.
+
 ## Editor posisi
 
 Editor memakai draft terpisah: posisi yang belum lengkap tetap dapat disusun,

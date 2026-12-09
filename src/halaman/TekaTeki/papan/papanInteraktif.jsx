@@ -15,6 +15,10 @@ import { PieceSVG } from "../../../components/svg/index.js";
  *  - Hover petak sasaran langkah sah melapor `onHoverSasaran({from,to}|null)`
  *    (gaya PeshkaChess: induk menggambar panah balasan lawan); `panahBalasan`
  *    digambar pada lapisan panah yang sama, gelap dan transparan.
+ *  - Saat bidak diseret, petak tujuan yang dilintasi dilaporkan lewat
+ *    `onLewatiPetak(petak|null)`; `bantuanPetak` mewarnai petak tujuan
+ *    (hijau/kuning/merah) dan `bantuanPanah` menggambar panah merah balasan
+ *    lawan — asisted play ala Fritz (ChessClub "Bantuan Langkah").
  *  - Luncuran bidak saat FEN berganti (Web Animations API, GESER_ISEPIC).
  *
  * Induk memiliki `terpilih`/`sasaran`; papan hanya melaporkan peristiwa.
@@ -37,9 +41,18 @@ function BidakPapan({ kode, set }) {
   return PapanVisual.bidak({ piece: kode, set, size: "100%", className: "h-full w-full", adaptif: false, komponen: PieceSVG });
 }
 
+/* Bantuan langkah (assisted play ala Fritz): warna petak tujuan saat diseret.
+   Nilai diadopsi apa adanya dari ChessClub (hijau aman / kuning diperebutkan /
+   merah merugikan). */
+const WARNA_BANTUAN = {
+  hijau: "rgba(0, 170, 90, 0.55)",
+  kuning: "rgba(230, 180, 0, 0.55)",
+  merah: "rgba(220, 50, 50, 0.55)",
+};
+
 const Petak = memo(function Petak({
   sq, baris, kolom, bidak, bisaSeret, dipilih, jadiSasaran, jadiTangkap, jadiPetunjuk,
-  jadiSalah, jadiSkak, jadiAkhir, sedangDiseret, warnaMark, warnaPapan, setBidak, tampilKoordinat,
+  jadiSalah, jadiSkak, jadiAkhir, sedangDiseret, warnaMark, bantuan, warnaPapan, setBidak, tampilKoordinat,
   tampilkanBidak = true,
   tabIndex = -1, onTekan, onKlik, onFokus, onTombol,
 }) {
@@ -62,6 +75,9 @@ const Petak = memo(function Petak({
   },
     <>
       {PapanVisual.sorotTekaTeki({ akhir: jadiAkhir, petunjuk: jadiPetunjuk, salah: jadiSalah, skak: jadiSkak, dipilih, warnaMark, warnaPetak: WARNA_PETAK })}
+      {bantuan && WARNA_BANTUAN[bantuan] && (
+        <span data-bantuan={bantuan} className="pointer-events-none absolute inset-0" style={{ backgroundColor: WARNA_BANTUAN[bantuan] }} aria-hidden="true" />
+      )}
       {tampilLajur && (
         <span className="pointer-events-none absolute bottom-0.5 right-1 text-[9px] md:text-[10px] font-bold leading-none" style={{ color: terang ? warnaPapan.teksTerang : warnaPapan.teksGelap }}>{sq[0]}</span>
       )}
@@ -98,7 +114,10 @@ export default function PapanInteraktif({
   tanda = { panah: [], petak: {} },
   panahAnalisis = [],
   panahBalasan = [],
+  bantuanPetak = null,
+  bantuanPanah = null,
   onHoverSasaran,
+  onLewatiPetak,
   tampilkanBidak = true,
   terkunci = false,
   membeku = false,
@@ -133,6 +152,10 @@ export default function PapanInteraktif({
   const sasaranSetRef = useRef(sasaranSet);
   sasaranSetRef.current = sasaranSet;
   const hoverPetakRef = useRef(null);
+  // Bantuan langkah (assisted play): petak tujuan yang dilintasi saat seret.
+  const lewatiRef = useRef(null);
+  const onLewatiPetakRef = useRef(onLewatiPetak);
+  onLewatiPetakRef.current = onLewatiPetak;
   function laporHover(sq) {
     const cb = onHoverSasaranRef.current;
     if (!cb) return;
@@ -207,6 +230,8 @@ export default function PapanInteraktif({
     kananRef.current = null;
     setSeret(null);
     setPanahSementara(null);
+    lewatiRef.current = null;
+    onLewatiPetakRef.current?.(null);
     controller.tundaKlik();
     baruBatalRef.current = true;
     onBatalSeretRef.current?.();
@@ -403,6 +428,12 @@ export default function PapanInteraktif({
       if (!controller.gerak({ x: e.clientX, y: e.clientY, pointerId: e.pointerId })) return;
       bacaGeometri();
       posisikanHantu(e.clientX, e.clientY);
+      // Petak tujuan yang sedang dilintasi (bantuan langkah ala assisted play).
+      const dilintasi = cariPetak(e.clientX, e.clientY);
+      if (dilintasi !== lewatiRef.current) {
+        lewatiRef.current = dilintasi;
+        onLewatiPetakRef.current?.(dilintasi);
+      }
     }
     if (kananRef.current) {
       const kini = cariPetak(e.clientX, e.clientY);
@@ -420,6 +451,8 @@ export default function PapanInteraktif({
       const petakTujuan = controller.aktif.pindah ? cariPetak(e.clientX, e.clientY) : null;
       const { dari, pindah, tujuan, klikUlang } = controller.lepas({ pointerId: e.pointerId, petak: petakTujuan, editor: modeEditor });
       setSeret(null);
+      lewatiRef.current = null;
+      onLewatiPetakRef.current?.(null);
       // Sentuhan memicu klik sintetis setelah pointerup. Pilihan sudah
       // ditangani oleh mulai/selesai seret; klik itu akan membatalkannya lagi.
       if (e.pointerType === "touch") controller.tundaKlik();
@@ -451,6 +484,8 @@ export default function PapanInteraktif({
     kananRef.current = null;
     setSeret(null);
     setPanahSementara(null);
+    lewatiRef.current = null;
+    if (adaSeret) onLewatiPetakRef.current?.(null);
     if (adaSeret) {
       controller.tundaKlik();
       baruBatalRef.current = true;
@@ -498,8 +533,8 @@ export default function PapanInteraktif({
   }, [tema]);
 
   const lapisanPanah = useMemo(() => PapanVisual.panahTekaTeki({
-    panah: tanda.panah, sementara: panahSementara, analisis: panahAnalisis || [], balasan: panahBalasan || [], petunjuk, orientasi, warna: WARNA_PANAH,
-  }), [tanda.panah, panahSementara, panahAnalisis, panahBalasan, petunjuk, orientasi]);
+    panah: tanda.panah, sementara: panahSementara, analisis: panahAnalisis || [], balasan: panahBalasan || [], petunjuk, orientasi, warna: WARNA_PANAH, bantuan: bantuanPanah,
+  }), [tanda.panah, panahSementara, panahAnalisis, panahBalasan, petunjuk, orientasi, bantuanPanah]);
 
   return (
     <div
@@ -536,6 +571,7 @@ export default function PapanInteraktif({
               jadiAkhir={sorotLangkahAkhir && !!langkahAkhir && (langkahAkhir.from === sq || langkahAkhir.to === sq)}
               sedangDiseret={!!seret && seret.from === sq}
               warnaMark={tanda.petak[sq] || null}
+              bantuan={bantuanPetak?.[sq] || null}
               warnaPapan={warnaPapan}
               setBidak={setBidak}
               tampilKoordinat={tampilKoordinat}
