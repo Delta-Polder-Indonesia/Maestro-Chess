@@ -1,4 +1,4 @@
-// Pengunci penyatuan "Panah Variasi" (Variation Arrows) dan "Tujuan Bidak"
+// Pengunci penyatuan "Panah Berantai" (Consecutive Arrows) dan "Tujuan Bidak"
 // (Piece Destinations) ke tab Pengaturan → Langkah: baris tampil, sakelar
 // menulis localStorage lewat tulis() dan mengubah konteks preferensi.
 import assert from "node:assert/strict";
@@ -34,9 +34,9 @@ function kompilasi(path, dependencies) {
 const BarisPengaturan = kompilasi("../src/halaman/Pengaturan/komponen/barisPengaturan.jsx", {}).default;
 const SakelarPengaturan = kompilasi("../src/halaman/Pengaturan/komponen/sakelarPengaturan.jsx", {}).default;
 
-test("tab Langkah menampilkan Panah Variasi & Tujuan Bidak dengan sakelar tersimpan", async () => {
+test("tab Langkah menampilkan Panah Berantai & Tujuan Bidak dengan sakelar tersimpan", async () => {
   const tulisan = [];
-  let ubahPanahVariasi, ubahTujuanBidak;
+  let ubahPanahBerantai, ubahTujuanBidak;
   const BestMoves = kompilasi("../src/halaman/Pengaturan/komponen/bestMoves.jsx", {
     "../../../components/svg/index.js": { PieceSVG: () => null },
     "../../../modul/sesi/preferensi.js": {
@@ -57,7 +57,7 @@ test("tab Langkah menampilkan Panah Variasi & Tujuan Bidak dengan sakelar tersim
     arrowAfterMove: [true, noop],
     eraseArrowsOnClick: [true, noop],
     moveNotation: ["letters", noop],
-    panahVariasi: [false, (v) => { ubahPanahVariasi = v; }],
+    panahBerantai: [false, (v) => { ubahPanahBerantai = v; }],
     tujuanBidak: [true, (v) => { ubahTujuanBidak = v; }],
   };
   let renderer;
@@ -65,15 +65,15 @@ test("tab Langkah menampilkan Panah Variasi & Tujuan Bidak dengan sakelar tersim
     renderer = TestRenderer.create(React.createElement(ConfigContext.Provider, { value: nilai }, React.createElement(BestMoves, {})));
   });
   const sakelar = (label) => renderer.root.findAllByProps({ role: "switch", "aria-label": label });
-  const panah = sakelar("analisa.pengaturan.panahVariasi");
+  const panah = sakelar("analisa.pengaturan.panahBerantai");
   const tujuan = sakelar("analisa.pengaturan.tujuanBidak");
   assert.equal(panah.length, 1);
   assert.equal(tujuan.length, 1);
   assert.equal(panah[0].props["aria-checked"], false);
   assert.equal(tujuan[0].props["aria-checked"], true);
   await act(async () => { panah[0].props.onClick(); });
-  assert.deepEqual(tulisan.at(-1), ["panahVariasi", "1"]);
-  assert.equal(ubahPanahVariasi, true);
+  assert.deepEqual(tulisan.at(-1), ["panahBerantai", "1"]);
+  assert.equal(ubahPanahBerantai, true);
   await act(async () => { tujuan[0].props.onClick(); });
   assert.deepEqual(tulisan.at(-1), ["tujuanBidak", "0"]);
   assert.equal(ubahTujuanBidak, false);

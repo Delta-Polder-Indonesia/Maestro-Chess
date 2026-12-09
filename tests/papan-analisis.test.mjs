@@ -119,13 +119,19 @@ test("panahBalasan mengambil PV[1] (balasan lawan) atau null bila tidak ada", ()
   assert.equal(panahBalasan(null), null);
 });
 
-test("panah jalur engine: satu langkah terbaik atau rantai sampai tiga panah", () => {
+test("panah jalur engine: satu langkah terbaik atau rantai bidak yang sama (Consecutive Arrows)", () => {
   const pv = ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4"];
   assert.deepEqual(panahPv(pv), [{ from: "e2", to: "e4" }]);
-  assert.deepEqual(panahPv(pv, true), [
-    { from: "e2", to: "e4" },
+  // Hanya ply genap (0, 2, 4) dan hanya bila bidak yang sama bergerak lagi.
+  assert.deepEqual(panahPv(["g1f3", "e7e5", "f3g5", "d7d5", "g5e4"], true), [
     { from: "g1", to: "f3" },
-    { from: "f1", to: "c4" },
+    { from: "f3", to: "g5" },
+    { from: "g5", to: "e4" },
+  ]);
+  assert.deepEqual(panahPv(pv, true), [{ from: "e2", to: "e4" }]);
+  assert.deepEqual(panahPv(["d1h5", "d7d6", "h5f7"], true), [
+    { from: "d1", to: "h5" },
+    { from: "h5", to: "f7" },
   ]);
   assert.deepEqual(panahPv([], true), []);
   assert.deepEqual(panahPv(["e2e4"], true), [{ from: "e2", to: "e4" }]);

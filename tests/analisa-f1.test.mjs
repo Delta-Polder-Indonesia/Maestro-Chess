@@ -267,7 +267,7 @@ test("catalog registers formatSkor, tablebase and the two analysis rows (31 gene
     assert.ok(baris, kunci);
     assert.equal(baris.grup, "penilaian");
   }
-  for (const kunci of ["panahVariasi", "tujuanBidak"]) {
+  for (const kunci of ["panahBerantai", "tujuanBidak"]) {
     const baris = BARIS_STATIS.find((b) => b.kunci === kunci);
     assert.ok(baris, kunci);
     assert.equal(baris.grup, "langkah");
@@ -278,10 +278,10 @@ test("catalog registers formatSkor, tablebase and the two analysis rows (31 gene
 test("F1 labels exist in both languages (score format, tablebase, Elo limit)", () => {
   for (const kamus of [analisaId, analisaEn]) {
     const p = kamus.pengaturan;
-    for (const kunci of ["formatSkor", "klikEval", "tablebase", "batasiElo", "panahVariasi", "tujuanBidak"]) {
+    for (const kunci of ["formatSkor", "klikEval", "tablebase", "batasiElo", "panahBerantai", "tujuanBidak"]) {
       assert.equal(typeof p[kunci], "string", kunci);
     }
-    for (const kunci of ["panahVariasi", "tujuanBidak"]) {
+    for (const kunci of ["panahBerantai", "tujuanBidak"]) {
       assert.equal(typeof p.deskripsi[kunci], "string", `deskripsi.${kunci}`);
     }
     assert.equal(typeof p.opsiEval.cp, "string");

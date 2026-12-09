@@ -49,9 +49,11 @@ Report Analisa — komponen `Evaluation` di
 `src/halaman/Analisa/komponen/game/evaluation.jsx` dipakai ulang lewat kontrak
 `size`/`white`/`whiteMoving`/`advantage`, jadi angka dan tampilannya identik,
 bukan komponen kedua — dan panah jalur terbaik. Baris pertama MultiPV digambar sebagai satu panah; opsi
-**Panah Variasi** di Pengaturan → tab Langkah (nama mengikuti En Croissant
-"Variation Arrows"; sakelar tersimpan sebagai preferensi global) menyambung
-langkah milik pihak yang sama (0, 2, 4 …) sampai tiga panah. Panah
+**Panah Berantai** di Pengaturan → tab Langkah (adopsi En Croissant
+"Consecutive Arrows"; sakelar tersimpan sebagai preferensi global, bawaan
+mati) menyambung jalur engine terbaik hanya bila bidak yang sama bergerak
+lagi berturut-turut (ply 0, 2, 4), maksimal tiga panah dan rantai berhenti
+segera setelah bidak berbeda bergerak. Panah
 digambar oleh lapisan panah `PapanInteraktif` yang sudah dipakai Teka-Teki,
 mewarisi token `--bestArrow`, dan ikut hilang saat engine dimatikan atau posisi
 berubah.

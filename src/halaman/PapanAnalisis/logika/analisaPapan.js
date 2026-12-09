@@ -99,12 +99,21 @@ export function panahBalasan(baris) {
 export function panahPv(pv, berantai = false) {
   if (!Array.isArray(pv) || pv.length === 0) return [];
   const hasil = [];
-  const batas = berantai ? pv.length : 1;
-  for (let i = 0; i < batas && hasil.length < PANAH_MAKS; i += 1) {
-    if (berantai && i % 2 === 1) continue;
+  let petakSebelumnya = null; // tujuan panah terakhir yang digambar (gaya En Croissant)
+  for (let i = 0; i < pv.length && hasil.length < PANAH_MAKS; i += 2) {
+    if (i >= 5) break; // maksimal tiga panah: ply 0, 2, 4 (gaya En Croissant)
     const uci = String(pv[i] ?? "");
     if (uci.length < 4) break;
-    hasil.push({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
+    const dari = uci.slice(0, 2);
+    const tujuan = uci.slice(2, 4);
+    // Berantai hanya berlaku bila bidak yang sama bergerak lagi dari petak
+    // tujuan panah sebelumnya — selain itu rantai berhenti (gaya En Croissant
+    // "Consecutive Arrows": best line yang melibatkan bidak yang sama
+    // bergerak beberapa kali).
+    if (i > 0 && dari !== petakSebelumnya) break;
+    hasil.push({ from: dari, to: tujuan });
+    petakSebelumnya = tujuan;
+    if (!berantai) break;
   }
   return hasil;
 }

@@ -38,11 +38,12 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   const multiPv = mesin?.opsi?.multiPv ?? 3;
   const opsi = mesin?.opsi;
   const kunciPengaturan = JSON.stringify([mesin?.idEngine, kedalaman, opsi?.mode, opsi?.movetime, opsi?.nodes, opsi?.hash, opsi?.threads, opsi?.skill, opsi?.limitStrength, opsi?.elo, multiPv]);
-  // Panah Variasi & Tujuan Bidak: dikonfigurasi di Pengaturan → tab Langkah
-  // (tersimpan di localStorage). panahVariasi = rangkaian panah jalur terbaik;
-  // tujuanBidak = paket PeshkaChess (chip eval petak tujuan, tooltip, tabel semua
-  // langkah legal, panah balasan) vs Mode Normal (MultiPV saja, perilaku lama).
-  const panahVariasi = config?.panahVariasi?.[0] ?? false;
+  // Panah Berantai & Tujuan Bidak: dikonfigurasi di Pengaturan → tab Langkah
+  // (tersimpan di localStorage). panahBerantai = rantai panah jalur engine
+  // terbaik bila bidak yang sama bergerak lagi (gaya En Croissant Consecutive
+  // Arrows); tujuanBidak = paket PeshkaChess (chip eval petak tujuan, tooltip,
+  // tabel semua langkah legal, panah balasan) vs Mode Normal (MultiPV saja).
+  const panahBerantai = config?.panahBerantai?.[0] ?? false;
   const tujuanBidak = config?.tujuanBidak?.[0] ?? true;
   const [tampilPanah, setTampilPanah] = useState(true);
   const [tampilkanBidak, setTampilkanBidak] = useState(true);
@@ -102,8 +103,8 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   const terbaik = terbaikMapped?.pv?.length ? terbaikMapped : terbaikLegacy;
   const evaluasiBilah = terbaikMapped?.selesai && terbaikMapped?.evaluasi ? terbaikMapped.evaluasi : terbaikLegacy?.evaluasi;
   const panah = useMemo(
-    () => (terbaik && tampilPanah ? panahPv(terbaik.pv, panahVariasi) : []),
-    [terbaik, panahVariasi, tampilPanah],
+    () => (terbaik && tampilPanah ? panahPv(terbaik.pv, panahBerantai) : []),
+    [terbaik, panahBerantai, tampilPanah],
   );
   // Panah balasan lawan (gaya PeshkaChess answerpv): muncul saat hover petak
   // sasaran langkah sah di papan atau baris tabel engine. Hanya dari hasil

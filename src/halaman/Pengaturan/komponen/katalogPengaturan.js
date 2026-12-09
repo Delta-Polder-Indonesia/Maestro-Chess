@@ -65,7 +65,7 @@ export const BARIS_STATIS = [
   { kunci: "panahSetelahLangkah", labelKunci: "analisa.pengaturan.panahSetelahLangkah", grup: "langkah" },
   { kunci: "hapusPanahKlik", labelKunci: "analisa.pengaturan.hapusPanahKlik", grup: "langkah" },
   { kunci: "notasiLangkah", labelKunci: "analisa.pengaturan.notasiLangkah", grup: "langkah" },
-  { kunci: "panahVariasi", labelKunci: "analisa.pengaturan.panahVariasi", grup: "langkah" },
+  { kunci: "panahBerantai", labelKunci: "analisa.pengaturan.panahBerantai", grup: "langkah" },
   { kunci: "tujuanBidak", labelKunci: "analisa.pengaturan.tujuanBidak", grup: "langkah" },
   { kunci: "bahasa", labelKunci: "analisa.pengaturan.bahasa", grup: "bahasa" },
   { kunci: "kodeSumber", labelKunci: "analisa.nav.kodeSumber", grup: "dokumentasi" },
