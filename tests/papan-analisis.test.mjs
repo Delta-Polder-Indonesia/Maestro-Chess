@@ -270,16 +270,25 @@ test("mode PeshkaChess (bawaan) membuka fitur paritas; mematikan kembali ke Mult
   // Buka pengaturan engine, matikan Mode PeshkaChess → tabel kembali MultiPV (2 baris), chip hilang.
   const bukaPengaturan = view.root.findAllByType("button").find((n) => n.props["aria-label"] === "analisa.papanAnalisis.pengaturanEngine");
   act(() => bukaPengaturan.props.onClick());
+  // Gear langsung melompat ke sub "setting" di strip (pengaturan tidak lagi inline di engine).
+  const tekanStrip = (kunci) => view.root.findAllByType("button").find((n) => n.children.includes(`analisa.papanAnalisis.${kunci}`));
+  assert.equal(tekanStrip("setting").props["aria-pressed"], true);
+  assert.equal(tekanStrip("engine").props["aria-pressed"], false);
+  assert.equal(tekanStrip("eval").props["aria-pressed"], false);
   const modePeshka = view.root.findAllByType("input").find((n) => n.props["aria-label"] === "analisa.papanAnalisis.modePeshka");
   assert.equal(modePeshka.props.checked, true);
   act(() => modePeshka.props.onChange({ target: { checked: false } }));
   await act(async () => { await new Promise((selesai) => setTimeout(selesai, 100)); });
+  // Tabel semua langkah hanya dirender di sub Engine — kembali lewat strip.
+  act(() => tekanStrip("engine").props.onClick());
   assert.equal(jumlahBarisTabel(), 2);
   assert.equal(view.root.findByType(Board).props.chips, null);
-  // Nyalakan lagi → tabel semua langkah kembali tampil.
+  // Nyalakan lagi lewat sub Setting → tabel semua langkah kembali tampil.
+  act(() => tekanStrip("setting").props.onClick());
   const modePeshkaLagi = view.root.findAllByType("input").find((n) => n.props["aria-label"] === "analisa.papanAnalisis.modePeshka");
   act(() => modePeshkaLagi.props.onChange({ target: { checked: true } }));
   await act(async () => { await new Promise((selesai) => setTimeout(selesai, 700)); });
+  act(() => tekanStrip("engine").props.onClick());
   assert.equal(jumlahBarisTabel(), 20);
   assert.notEqual(view.root.findByType(Board).props.chips, null);
   act(() => view.unmount());

@@ -284,7 +284,6 @@ export default function PanelAnalisis({
   const [grafik, setGrafik] = useState("cp");
   const [filterLog, setFilterLog] = useState("all");
   const [nagTambahan, setNagTambahan] = useState(false);
-  const [pengaturanEngine, setPengaturanEngine] = useState(false);
   const [daftarEngine, setDaftarEngine] = useState(false);
   const [sematkan, setSematkan] = useState(false);
   const [menuOpsi, setMenuOpsi] = useState(false);
@@ -567,9 +566,9 @@ export default function PanelAnalisis({
                           </button>
                           <button
                             type="button"
-                            className={`${ikon} !h-7 !w-7 ${pengaturanEngine ? "bg-backgroundBoxBoxHover text-foreground" : ""}`}
-                            onClick={() => setPengaturanEngine((v) => !v)}
-                            aria-expanded={pengaturanEngine}
+                            className={`${ikon} !h-7 !w-7 ${sub === "setting" ? "bg-backgroundBoxBoxHover text-foreground" : ""}`}
+                            onClick={() => setSub("setting")}
+                            aria-pressed={sub === "setting"}
                             aria-label={label("pengaturanEngine")}
                             title={label("pengaturanEngine")}
                           >
@@ -611,59 +610,6 @@ export default function PanelAnalisis({
                           </div>
                         )}
                       </div>
-                      {pengaturanEngine && (
-                        <div className="grid max-h-56 grid-cols-3 gap-2 overflow-y-auto border-b border-border bg-backgroundBox px-3 py-2 pr-1.5 text-[11px]">
-                          <label className="flex min-w-0 flex-col gap-1 text-foregroundGrey">
-                            {label("baris")}
-                            <input type="number" readOnly value={multiPv} className={`${input} w-full py-1`} aria-label={label("baris")} />
-                          </label>
-                          <label className="flex min-w-0 flex-col gap-1 text-foregroundGrey">
-                            {label("utas")}
-                            <input type="number" readOnly value={mesin?.opsi?.threads ?? 1} className={`${input} w-full py-1`} aria-label={label("utas")} />
-                          </label>
-                          <label className="flex min-w-0 flex-col gap-1 text-foregroundGrey">
-                            {label("hash")}
-                            <input type="number" readOnly value={mesin?.opsi?.hash ?? 16} className={`${input} w-full py-1`} aria-label={label("hash")} />
-                          </label>
-                          <label
-                            className="col-span-3 flex items-start gap-2 text-foregroundGrey"
-                            title={label("panahBerantaiKet")}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={panahBerantai}
-                              onChange={(e) => onPanahBerantai?.(e.target.checked)}
-                              disabled={!mesin}
-                              className="mt-0.5 accent-backgroundBoxBoxHighlighted"
-                              aria-label={label("panahBerantai")}
-                            />
-                            <span className="min-w-0">
-                              <span className="block text-foreground">{label("panahBerantai")}</span>
-                              <span className="block text-[10.5px] leading-snug">{label("panahBerantaiKet")}</span>
-                            </span>
-                          </label>
-                          <label
-                            className="col-span-3 flex items-start gap-2 border-t border-border pt-2 text-foregroundGrey"
-                            title={label("modePeshkaKet")}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={modePeshka}
-                              onChange={(e) => onModePeshka?.(e.target.checked)}
-                              disabled={!mesin}
-                              className="mt-0.5 accent-backgroundBoxBoxHighlighted"
-                              aria-label={label("modePeshka")}
-                            />
-                            <span className="min-w-0">
-                              <span className="block text-foreground">{label("modePeshka")}</span>
-                              <span className="block text-[10.5px] leading-snug">{label("modePeshkaKet")}</span>
-                              {modePeshka && (
-                                <span className="mt-0.5 block text-[10.5px] leading-snug text-foregroundGrey">{label("modePeshkaHit")}</span>
-                              )}
-                            </span>
-                          </label>
-                        </div>
-                      )}
                       {analisa.baris.length > 0 ? (
                         <div className="max-h-[170px] w-full overflow-auto px-3 py-2 text-left" data-uji="baris-analisis">
                           <table className="w-full text-left text-[11.5px]" aria-label={label("analisis")}>
@@ -756,6 +702,64 @@ export default function PanelAnalisis({
                       </div>
                     )}
                   </>
+                )}
+
+                {sub === "eval" && (
+                  <div className="flex min-h-[120px] flex-1" aria-hidden="true" />
+                )}
+
+                {sub === "setting" && (
+                        <div className="grid shrink-0 grid-cols-3 gap-2 text-[11px]">
+                          <label className="flex min-w-0 flex-col gap-1 text-foregroundGrey">
+                            {label("baris")}
+                            <input type="number" readOnly value={multiPv} className={`${input} w-full py-1`} aria-label={label("baris")} />
+                          </label>
+                          <label className="flex min-w-0 flex-col gap-1 text-foregroundGrey">
+                            {label("utas")}
+                            <input type="number" readOnly value={mesin?.opsi?.threads ?? 1} className={`${input} w-full py-1`} aria-label={label("utas")} />
+                          </label>
+                          <label className="flex min-w-0 flex-col gap-1 text-foregroundGrey">
+                            {label("hash")}
+                            <input type="number" readOnly value={mesin?.opsi?.hash ?? 16} className={`${input} w-full py-1`} aria-label={label("hash")} />
+                          </label>
+                          <label
+                            className="col-span-3 flex items-start gap-2 text-foregroundGrey"
+                            title={label("panahBerantaiKet")}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={panahBerantai}
+                              onChange={(e) => onPanahBerantai?.(e.target.checked)}
+                              disabled={!mesin}
+                              className="mt-0.5 accent-backgroundBoxBoxHighlighted"
+                              aria-label={label("panahBerantai")}
+                            />
+                            <span className="min-w-0">
+                              <span className="block text-foreground">{label("panahBerantai")}</span>
+                              <span className="block text-[10.5px] leading-snug">{label("panahBerantaiKet")}</span>
+                            </span>
+                          </label>
+                          <label
+                            className="col-span-3 flex items-start gap-2 border-t border-border pt-2 text-foregroundGrey"
+                            title={label("modePeshkaKet")}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={modePeshka}
+                              onChange={(e) => onModePeshka?.(e.target.checked)}
+                              disabled={!mesin}
+                              className="mt-0.5 accent-backgroundBoxBoxHighlighted"
+                              aria-label={label("modePeshka")}
+                            />
+                            <span className="min-w-0">
+                              <span className="block text-foreground">{label("modePeshka")}</span>
+                              <span className="block text-[10.5px] leading-snug">{label("modePeshkaKet")}</span>
+                              {modePeshka && (
+                                <span className="mt-0.5 block text-[10.5px] leading-snug text-foregroundGrey">{label("modePeshkaHit")}</span>
+                              )}
+                            </span>
+                          </label>
+                        </div>
                 )}
 
                 {sub === "report" && (
@@ -937,7 +941,7 @@ export default function PanelAnalisis({
                   </>
                 )}
               </div>
-              <Strip items={["engine", "report", "log"]} nilai={sub} pilih={setSub} label={label} />
+              <Strip items={["engine", "report", "eval", "setting", "log"]} nilai={sub} pilih={setSub} label={label} />
             </div>
           )}
 
