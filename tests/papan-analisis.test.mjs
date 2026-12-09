@@ -15,6 +15,7 @@ const IkonPlay = () => null;
 const IkonMemuat = () => null;
 const PilihRingkas = buatPemuatJsx()("src/components/ui/pilihRingkas.jsx").default;
 let databaseAktif = false;
+let databaseLichessKeadaan = { status: "kosong", galat: "", data: null, daftar: [] };
 const ConfigContext = React.createContext({ boardSounds: [false] });
 const muat = buatPemuatJsx({
   "src/halaman/TekaTeki/papan/papanTekaTeki.jsx": { default: Board },
@@ -24,10 +25,11 @@ const muat = buatPemuatJsx({
   "src/modul/sesi/preferensi.js": { ConfigContext },
   "src/lib/suara.js": { mainkanSuaraLangkah: () => {} },
   "src/halaman/PapanAnalisis/database/useDatabaseLokal.js": { useDatabaseLokal: ({ aktif }) => { databaseAktif = aktif; return { status: "kosong" }; } },
+  "src/halaman/PapanAnalisis/database/useDatabaseLichess.js": { useDatabaseLichess: () => databaseLichessKeadaan, KECEPATAN_LICHESS: ["", "bullet", "blitz", "rapid", "classical", "correspondence"], RATING_LICHESS: ["", "1600", "1800", "2000", "2200", "2500"] },
 }, { "recharts": {
   Area: () => null, AreaChart: ({ children }) => React.createElement("div", null, children),
   ResponsiveContainer: ({ children }) => React.createElement("div", null, children), XAxis: () => null, YAxis: () => null,
-}, "lucide-react": Object.fromEntries(["ArrowDownUp", "Camera", "ChevronDown", "ChevronLeft", "ChevronRight", "ChevronsLeft", "ChevronsRight", "Copy", "Database", "Eye", "FileText", "GripVertical", "Info", "List", "Pin", "Play", "RefreshCw", "RotateCcw", "Save", "Search", "Settings", "Share2", "SquarePen", "Target", "Terminal", "X"].map((key) => [key, key === "Play" ? IkonPlay : key === "RefreshCw" ? IkonMemuat : () => null])) });
+}, "lucide-react": Object.fromEntries(["ArrowDownUp", "Camera", "ChevronDown", "ChevronLeft", "ChevronRight", "ChevronsLeft", "ChevronsRight", "Copy", "Database", "ExternalLink", "Eye", "FileText", "GripVertical", "Info", "List", "Pin", "Play", "RefreshCw", "RotateCcw", "Save", "Search", "Settings", "Share2", "SquarePen", "Target", "Terminal", "X"].map((key) => [key, key === "Play" ? IkonPlay : key === "RefreshCw" ? IkonMemuat : () => null])) });
 const PapanAnalisis = muat("src/halaman/PapanAnalisis/PapanAnalisis.jsx").default;
 const { susunBaris, panahPv } = muat("src/halaman/PapanAnalisis/logika/analisaPapan.js");
 
@@ -630,13 +632,56 @@ test("pemilih database memakai PilihRingkas bersama dan hanya aktif untuk sumber
   const lichess = view.root.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.lichessAll"));
   act(() => lichess.props.onClick());
   assert.equal(databaseAktif, false);
+  assert.equal(view.root.findByType("fieldset").props.disabled, false);
+  // Lichess Semua menampilkan filter kecepatan dan rating, bukan pilihan Grandmaster lokal
+  const ringkas = view.root.findAllByType(PilihRingkas);
+  assert.equal(ringkas.length, 2);
+  assert.ok(view.root.findByProps({ "aria-label": "analisa.papanAnalisis.kecepatan" }));
+  assert.ok(view.root.findByProps({ "aria-label": "analisa.papanAnalisis.rating" }));
+  const masters = view.root.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.lichessMasters"));
+  act(() => masters.props.onClick());
+  // Filter tidak berlaku untuk Masters; pilihan Grandmaster lokal tidak dirender
   assert.equal(view.root.findByType("fieldset").props.disabled, true);
-  assert.equal(trigger().props["aria-expanded"], false);
+  assert.equal(view.root.findAllByType(PilihRingkas).length, 2);
   const lokal = view.root.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.sumberLokal"));
   act(() => lokal.props.onClick());
   assert.equal(view.root.findByType("fieldset").props.disabled, false);
   assert.equal(trigger().findByType("span").children[0], "Grandmaster");
   assert.equal(databaseAktif, true);
+  act(() => view.unmount());
+});
+
+test("sumber Lichess menampilkan statistik dan partai dari explorer tanpa PGN lokal", (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  const keadaan = databaseLichessKeadaan;
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; databaseLichessKeadaan = keadaan; });
+  databaseLichessKeadaan = {
+    status: "siap",
+    galat: "",
+    data: {
+      total: 1234, putih: 500, seri: 200, hitam: 534,
+      langkah: [{ san: "e4", uci: "e2e4", total: 900, putih: 400, seri: 150, hitam: 350 }],
+      daftar: [{ id: "abc123", putih: "Alice", hitam: "Bob", tanggal: "2026-11", hasil: "1-0", putihElo: 2500, hitamElo: 2450 }],
+      opening: null,
+    },
+    daftar: [{ id: "abc123", putih: "Alice", hitam: "Bob", tanggal: "2026-11", hasil: "1-0", putihElo: 2500, hitamElo: 2450 }],
+  };
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false })); });
+  const tab = view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.database")));
+  act(() => tab.props.onClick());
+  const lichess = view.root.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.lichessAll"));
+  act(() => lichess.props.onClick());
+  const statistik = view.root.findByProps({ "data-uji": "database-statistik" });
+  assert.ok(statistik.findAllByType("button").some((node) => node.findAllByType("span").some((span) => span.children.includes("e4")) || node.children.includes("e4")));
+  assert.ok(view.root.findAllByType("span").some((node) => node.children.join(" ").replace(/[.,]/g, "").includes("1234")));
+  const partaiTab = view.root.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.partai"));
+  act(() => partaiTab.props.onClick());
+  const bagian = view.root.findByProps({ "data-uji": "database-partai" });
+  const tautan = bagian.findAllByType("a").find((node) => typeof node.props.href === "string" && node.props.href.startsWith("https://lichess.org/"));
+  assert.ok(tautan, "tautan partai Lichess tidak dirender");
+  assert.equal(tautan.props.href, "https://lichess.org/abc123");
   act(() => view.unmount());
 });
 

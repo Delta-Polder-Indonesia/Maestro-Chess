@@ -37,7 +37,7 @@ dan baris terbaik disorot. Mengubah
 posisi atau jumlah baris membatalkan pencarian lama sebelum yang baru dimulai,
 dan mematikan engine membersihkan hasil posisi aktif. Report menggunakan worker
 terpisah agar analisa live tetap berjalan. Tombol sematkan engine sudah
-terhubung; Log dan Database tetap belum terhubung.
+terhubung; Log tetap belum terhubung; Database sudah terhubung.
 
 Saat engine menyala, papan kiri menampilkan bilah evaluasi yang sama dengan
 Report Analisa — komponen `Evaluation` di
@@ -146,9 +146,33 @@ dan en passant), memilih kandidat dengan dua hash lalu memverifikasi posisi
 melalui replay. Hasil mencakup satu kemunculan pertama per partai. Tabel partai
 menampilkan 20 per halaman dan memilih partai membuka tab analisis baru. Tab
 baru memuat jalur utama dan posisi awal PGN, bukan variasi, komentar, header,
-atau anotasi; tab tersebut dan indeks tidak dipulihkan setelah reload. Sumber
-Lichess dan opsi filter belum diimplementasikan. Asal dan lisensi dataset
-Grandmaster yang tersedia di repositori belum diverifikasi.
+atau anotasi; tab tersebut dan indeks tidak dipulihkan setelah reload. Asal dan
+lisensi dataset Grandmaster yang tersedia di repositori belum diverifikasi.
+
+## Sumber Lichess (Opening Explorer)
+
+Sumber **Lichess Semua** dan **Lichess Masters** pada tab Database mengambil
+statistik langsung dari Lichess Opening Explorer publik
+(`explorer.lichess.ovh`), tanpa API key dan tanpa menyimpan PGN:
+
+- `lichess` (seluruh partai lichess.org) mendukung filter **kecepatan**
+  (bullet, blitz, rapid, classical, correspondence) dan **rating**
+  (≥1600, ≥1800, ≥2000, ≥2200, ≥2500) sebagai daftar dipisah koma; keduanya
+  opsional dan hanya berlaku untuk Lichess Semua.
+- `masters` (partai catur elite over-the-board) tidak mengenal filter
+  kecepatan/rating, sehingga kedua pilihan dinonaktifkan (dengan keterangan
+  di tooltip) saat Masters dipilih; sumber ini menampilkan partai master
+  teratas untuk posisi aktif.
+
+Tabel Statistik merender langkah, total, putih, seri, hitam dari respons
+per langkah, diurutkan menurun berdasarkan total, dan tombol langkah sama
+dengan sumber lokal (menerapkan SAN ke posisi). Jumlah pertandingan pada
+bilang toolbar adalah total putih + seri + hitam. Tab Partai menampilkan
+partai teratas/terbaru dari respons (hingga 15 partai master untuk Masters;
+4 partai terbaru untuk Lichess Semua, sesuai batas maksimum API) dan membuka
+partai di lichess.org pada tab baru. Permintaan dibatalkan saat posisi berubah, hasil di-cache di memori
+tab (maksimal 30 entri, tidak persisten), dan kegagalan tidak di-cache. Domain
+`explorer.lichess.ovh` tercantum di `connect-src` pada `vercel.json`.
 
 ## Rambu peraturan dan klaim draw
 

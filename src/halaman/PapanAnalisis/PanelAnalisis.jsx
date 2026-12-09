@@ -9,6 +9,7 @@ import {
   ChevronsRight,
   Copy,
   Database,
+  ExternalLink,
   Eye,
   FileText,
   Info,
@@ -38,6 +39,7 @@ import { gambarPapan, unduhKanvas, unduhTeks } from "./logika/tangkapanPapan.js"
 import { NAG_LANJUTAN, NAG_TAMBAHAN, NAG_UTAMA, beriPrefiks, hapusMarkah, sisipkanMarkah, toggleNag } from "./logika/anotasi.js";
 import GrafikLaporan from "./komponen/grafikLaporan.jsx";
 import { useDatabaseLokal } from "./database/useDatabaseLokal.js";
+import { useDatabaseLichess, KECEPATAN_LICHESS, RATING_LICHESS } from "./database/useDatabaseLichess.js";
 
 const tombol =
   "flex h-9 items-center justify-center rounded border border-border bg-backgroundBoxBox px-3 text-xs text-foreground transition-colors hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50";
@@ -67,6 +69,17 @@ async function salinTeks(teks) {
   } catch {
     // Clipboard tidak wajib tersedia; tombol tetap aman ditekan.
   }
+}
+
+function TabelStatistik({ langkah, editor, onLangkah, label }) {
+  return (
+    <div className="overflow-x-auto" data-uji="database-statistik">
+      <table className="w-full text-left text-xs"><thead><tr><th>{label("databaseLangkah")}</th><th>{label("pertandingan")}</th><th>{label("putih")}</th><th>{label("seri")}</th><th>{label("hitam")}</th></tr></thead>
+        <tbody>{langkah.map((l) => <tr key={l.uci || l.san} className="border-t border-border"><td><button type="button" className="py-1.5 font-semibold text-foreground" disabled={l.san === "*" || !!editor} onClick={() => onLangkah?.(l.san)}>{l.san === "*" ? label("databaseAkhir") : l.san}</button></td><td>{l.total}</td><td>{l.putih}</td><td>{l.seri}</td><td>{l.hitam}</td></tr>)}</tbody>
+      </table>
+      {langkah.length === 0 && <p className="py-2 text-xs text-foregroundGrey">{label("databaseKosong")}</p>}
+    </div>
+  );
 }
 
 function Notasi({ riwayat, indeks, navigasi, duaKolom, pohon, label, labelPenilaian }) {
@@ -186,6 +199,8 @@ export default function PanelAnalisis({
   const [dbSub, setDbSub] = useState("statistik");
   const [sumber, setSumber] = useState("lokal");
   const [databaseDipilih, setDatabaseDipilih] = useState("");
+  const [kecepatan, setKecepatan] = useState("");
+  const [ratingFilter, setRatingFilter] = useState("");
   const [grafik, setGrafik] = useState("cp");
   const [filterLog, setFilterLog] = useState("all");
   const [nagTambahan, setNagTambahan] = useState(false);
@@ -203,6 +218,9 @@ export default function PanelAnalisis({
   const id = useId();
   const posisi = riwayat[indeks];
   const database = useDatabaseLokal({ aktif: sumber === "lokal" && databaseDipilih === "grandmaster", fen: posisi.fen, onBuka: onBukaPartaiDatabase });
+  const databaseLichess = useDatabaseLichess({ aktif: sumber !== "lokal", sumber, fen: posisi.fen, kecepatan, rating: ratingFilter });
+  const pilihanKecepatan = [{ id: "", label: label("semua") }, ...KECEPATAN_LICHESS.slice(1).map((k) => ({ id: k, label: k[0].toUpperCase() + k.slice(1) }))];
+  const pilihanRating = [{ id: "", label: label("semua") }, ...RATING_LICHESS.slice(1).map((r) => ({ id: r, label: r }))];
   const bisaAnotasi = indeks > 0;
   const nagAktif = posisi?.nag ?? "";
   const statistikReport = useMemo(() => hitungPenilaianReport(laporan?.keadaan?.data?.penilaian), [laporan?.keadaan?.data?.penilaian]);
@@ -843,32 +861,51 @@ export default function PanelAnalisis({
                       </button>
                     ))}
                   </div>
-                  <fieldset key={sumber} disabled={sumber !== "lokal"} className="min-w-0 disabled:opacity-50">
-                    <PilihRingkas
-                      ariaLabel={label("pilihDatabase")}
-                      lebar="w-[160px]"
-                      nilai={databaseDipilih}
-                      pilihan={[{ id: "", label: label("pilihDatabase") }, { id: "grandmaster", label: "Grandmaster" }]}
-                      onChange={setDatabaseDipilih}
-                    />
+                  <fieldset
+                    key={sumber}
+                    disabled={sumber === "lichessMasters"}
+                    title={sumber === "lichessMasters" ? label("filterMastersKet") : undefined}
+                    className="min-w-0 disabled:opacity-50"
+                  >
+                    {sumber === "lokal" ? (
+                      <PilihRingkas
+                        ariaLabel={label("pilihDatabase")}
+                        lebar="w-[160px]"
+                        nilai={databaseDipilih}
+                        pilihan={[{ id: "", label: label("pilihDatabase") }, { id: "grandmaster", label: "Grandmaster" }]}
+                        onChange={setDatabaseDipilih}
+                      />
+                    ) : (
+                      <span className="flex items-center gap-1.5">
+                        <PilihRingkas
+                          ariaLabel={label("kecepatan")}
+                          lebar="w-[118px]"
+                          nilai={kecepatan}
+                          pilihan={pilihanKecepatan}
+                          onChange={setKecepatan}
+                        />
+                        <PilihRingkas
+                          ariaLabel={label("rating")}
+                          lebar="w-[88px]"
+                          nilai={ratingFilter}
+                          pilihan={pilihanRating}
+                          onChange={setRatingFilter}
+                        />
+                      </span>
+                    )}
                   </fieldset>
-                  <span className="text-xs text-foregroundGrey">{database.data && sumber === "lokal" ? database.data.ids.length.toLocaleString() : "—"} {label("pertandingan")}</span>
+                  <span className="text-xs text-foregroundGrey">{sumber === "lokal" ? (database.data ? `${database.data.ids.length.toLocaleString()} ` : "— ") : (databaseLichess.data ? `${databaseLichess.data.total.toLocaleString()} ` : "— ")}{label("pertandingan")}</span>
                 </div>
-                {sumber !== "lokal" || !databaseDipilih ? (
+                {sumber === "lokal" && !databaseDipilih ? (
                   <div className="space-y-1 text-[12.5px] text-foreground"><p>{label("databaseIsi")}</p></div>
-                ) : (
+                ) : sumber === "lokal" ? (
                   <>
                     {(database.status === "impor" || database.status === "cari") && <p role="status" className="text-xs text-foregroundGrey">{label(database.status === "impor" ? "databaseIndeks" : "databaseCari")} {database.total ? `${database.selesai.toLocaleString()} / ${database.total.toLocaleString()}` : "…"}</p>}
                     {database.status === "galat" && <p role="alert" className="text-xs text-foregroundGrey">{label("databaseGalat")}: {database.galat}</p>}
                     {database.status === "siap" && database.data && database.cache && <p className="text-xs text-foregroundGrey">{label("databaseCache")}</p>}
                     {database.gagal > 0 && <p className="text-xs text-foregroundGrey">{label("databaseDilewati")}: {database.gagal}</p>}
                     {database.status === "siap" && database.data && dbSub === "statistik" && (
-                      <div className="overflow-x-auto" data-uji="database-statistik">
-                        <table className="w-full text-left text-xs"><thead><tr><th>{label("databaseLangkah")}</th><th>{label("pertandingan")}</th><th>{label("putih")}</th><th>{label("seri")}</th><th>{label("hitam")}</th></tr></thead>
-                          <tbody>{database.data.langkah.map((l) => <tr key={l.san} className="border-t border-border"><td><button type="button" className="py-1.5 font-semibold text-foreground" disabled={l.san === "*" || !!editor} onClick={() => onLangkahDatabase?.(l.san)}>{l.san === "*" ? label("databaseAkhir") : l.san}</button></td><td>{l.total}</td><td>{l.putih}</td><td>{l.seri}</td><td>{l.hitam}</td></tr>)}</tbody>
-                        </table>
-                        {database.data.langkah.length === 0 && <p className="py-2 text-xs text-foregroundGrey">{label("databaseKosong")}</p>}
-                      </div>
+                      <TabelStatistik langkah={database.data.langkah} editor={editor} onLangkah={onLangkahDatabase} label={label} />
                     )}
                     {database.status === "siap" && database.data && dbSub === "partai" && (
                       <div data-uji="database-partai" className="space-y-2">
@@ -880,6 +917,24 @@ export default function PanelAnalisis({
                       </div>
                     )}
                     {dbSub === "opsi" && <p className="text-xs text-foregroundGrey">{unavailable}</p>}
+                  </>
+                ) : (
+                  <>
+                    {databaseLichess.status === "cari" && <p role="status" className="text-xs text-foregroundGrey">{label("databaseCari")}…</p>}
+                    {databaseLichess.status === "galat" && <p role="alert" className="text-xs text-foregroundGrey">{label("databaseGalat")}: {databaseLichess.galat}</p>}
+                    {databaseLichess.data && dbSub === "statistik" && (
+                      <TabelStatistik langkah={databaseLichess.data.langkah} editor={editor} onLangkah={onLangkahDatabase} label={label} />
+                    )}
+                    {databaseLichess.data && dbSub === "partai" && (
+                      <div data-uji="database-partai" className="space-y-2">
+                        <table className="w-full text-left text-xs"><thead><tr><th>{label("putih")}</th><th>{label("hitam")}</th><th>{label("databaseTanggal")}</th><th>{label("databaseHasil")}</th></tr></thead>
+                          <tbody>{databaseLichess.data.daftar.map((p) => <tr key={p.id} className="border-t border-border"><td><a href={`https://lichess.org/${p.id}`} target="_blank" rel="noreferrer" title={label("lichessPartaiHint")} className="inline-flex items-center gap-1 py-1.5 text-left text-foreground underline">{p.putih}{p.putihElo ? ` (${p.putihElo})` : ""}<ExternalLink size={11} className="shrink-0 text-foregroundGrey" /></a></td><td className="py-1.5 text-foreground">{p.hitam}{p.hitamElo ? ` (${p.hitamElo})` : ""}</td><td className="py-1.5 text-foregroundGrey">{p.tanggal}</td><td className="py-1.5 text-foregroundGrey">{p.hasil}</td></tr>)}</tbody>
+                        </table>
+                        {!databaseLichess.data.daftar.length && <p className="text-xs text-foregroundGrey">{label("databaseKosong")}</p>}
+                        <p className="text-[11px] text-foregroundGrey">{label("lichessPartaiHint")}</p>
+                      </div>
+                    )}
+                    {dbSub === "opsi" && <p className="text-xs text-foregroundGrey">{label("sumberLichessKet")}</p>}
                   </>
                 )}
               </div>

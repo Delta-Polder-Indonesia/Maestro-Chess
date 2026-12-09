@@ -24,6 +24,7 @@ export const analisa = {
       segarkanLog: "Refresh logs", salinLog: "Copy logs", semua: "All", filterLog: "Filter logs...", pilihEngine: "Select engine",
       databaseCache: "Cached result", databaseIndeks: "Indexing PGN", databaseCari: "Searching position", databaseGalat: "Could not load database", databaseDilewati: "Invalid games skipped", databaseLangkah: "Move", databaseAkhir: "Game end", databaseTanggal: "Date", databaseHasil: "Result", databaseKosong: "No games for this position.",
       sumberLokal: "Local", lichessAll: "Lichess All", lichessMasters: "Lichess Masters", pertandingan: "matches",
+      kecepatan: "Speed", rating: "Rating", filterMastersKet: "Lichess Masters only contains curated top master games; speed/rating filters are not available.", lichessPartaiHint: "Open the game on lichess.org", sumberLichessKet: "Statistics come straight from the Lichess Opening Explorer (public games). Speed/rating filters are only available for Lichess All.",
       statistik: "Stats", partai: "Games", opsi: "Options",
       nagTambahan: "More annotation symbols", tebal: "Bold", miring: "Italic", garisBawah: "Underline", coret: "Strikethrough", hapusFormat: "Clear formatting",
       kutipan: "Quote", pemisah: "Divider", daftarPoin: "Bullet list", daftarNomor: "Numbered list", tautan: "Insert link", lepasTautan: "Remove link",

@@ -91,6 +91,7 @@ test("vercel.json enforces strict Observatory security headers without breaking 
     "https://www.chess.com",
     "https://lichess.org",
     "https://tablebase.lichess.org",
+    "https://explorer.lichess.ovh",
     "blob:",
   ]);
 
