@@ -200,6 +200,11 @@ test("petaChip hanya untuk baris selesai, promosi non-ratu dibuang, mutu vs terb
   assert.equal(peta["e7e8n"], undefined);  // promosi non-ratu dibuang
 });
 
+test("pvDariAkar menyisipkan langkah akar di depan PV anak", () => {
+  assert.deepEqual(pvDariAkar({ uci: "e2e4", pv: ["e7e5", "g1f3"] }), ["e2e4", "e7e5", "g1f3"]);
+  assert.deepEqual(pvDariAkar({ uci: "d2d4", pv: [] }), ["d2d4"]);
+});
+
 test("barisUntukPanel terurut terbaik dulu, pv relatif akar, kolom tabel terisi", () => {
   const baris = [
     { uci: "g1f3", from: "g1", to: "f3", san: "Nf3", promosi: null, selesai: false, nilaiCp: null, depth: 0, pv: [], balasan: "", pvtext: "", teks: "" },

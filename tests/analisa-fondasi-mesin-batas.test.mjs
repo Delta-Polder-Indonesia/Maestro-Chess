@@ -236,7 +236,7 @@ test("all eight mapped application callers import the expected names through the
   const callers = new Map([
     ["src/halaman/PapanAnalisis/PanelAnalisis.jsx", ["DAFTAR_ENGINE", "cariEngine"]],
     ["src/halaman/PapanAnalisis/logika/laporan.js", ["EngineCatur", "cariEngine"]],
-    ["src/halaman/PapanAnalisis/logika/bantuanSeret.js", ["ENGINE_BAKU", "EngineCatur", "cariEngine"]],
+    ["src/halaman/PapanAnalisis/logika/bantuanSeret.js", ["EngineCatur", "cariEngine"]],
     ["src/halaman/PapanAnalisis/logika/penilaianAnak.js", ["EngineCatur", "cariEngine"]],
     ["src/halaman/Analisa/mesin/engine.js", ["EngineCatur", "cariEngine", "hashUntukEngine"]],
     ["src/halaman/Analisa/konteks/mesin.jsx", ["ENGINE_BAKU", "cariEngine", "hashUntukEngine", "wasmSupported"]],

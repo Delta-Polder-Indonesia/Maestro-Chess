@@ -20,7 +20,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
-import { EngineCatur, cariEngine, ENGINE_BAKU } from "../../../modul/analisis/mesin.js";
+import { EngineCatur, cariEngine } from "../../../modul/analisis/mesin.js";
 
 /**
  * Ambang selisih nilai (centipawn, dari sudut pandang pelangkah) antara
