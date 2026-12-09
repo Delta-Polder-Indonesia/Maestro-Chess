@@ -7,10 +7,8 @@
  * Papan interaktifnya diadopsi dari ChessClub (drag bidak hantu, pointer capture,
  * slop 5px, klik-untuk-jalan, klik-kanan batal seret) — lihat papanInteraktif.jsx.
  *
- * Bantuan langkah (opsional, mati bawaan) — adopsi "Bantuan Langkah" ChessClub:
- * induk melewatkan `bantuanPetak`/`bantuanPanah` hasil hook `useBantuanSeret`
- * dan `onMulaiSeret`/`onLewatiPetak`; papan hanya melaporkan petak yang
- * dilintasi selama seret.
+ * Hover sasaran gaya PeshkaChess (`onHoverSasaran`) dilaporkan baik untuk klik
+ * maupun seret, sehingga chip eval dan panah balasan lawan berperilaku seragam.
  */
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
@@ -26,9 +24,7 @@ const KOORDINAT = { no: "tidak", edge: "tepi", all: "semua" };
 export default function PapanTekaTeki({
   fen, pihak, ukuran, onLangkah, petunjuk, kesalahan = null, sorotBenar = null,
   langkahAkhir, langkahLuncur, terkunci, panahAnalisis = [], panahBalasan = [], tampilkanBidak = true,
-  bantuanPetak = null, bantuanPanah = null,
   chips = null,
-  onLewatiPetak,
   onMulaiSeret,
   onHoverSasaran,
   editor = null,
@@ -232,10 +228,7 @@ export default function PapanTekaTeki({
         tanda={tanda}
         panahAnalisis={panahAnalisis}
         panahBalasan={panahBalasan}
-        bantuanPetak={bantuanPetak}
-        bantuanPanah={bantuanPanah}
         chips={chipPeta}
-        onLewatiPetak={onLewatiPetak}
         onHoverSasaran={onHoverSasaran}
         tampilkanBidak={tampilkanBidak}
       />

@@ -234,52 +234,6 @@ test("hover baris tabel engine melapor panah balasan ke papan (gaya PeshkaChess)
   act(() => view.unmount());
 });
 
-test("sakelar bantuan langkah (mati bawaan) mengoper prop seret ke papan", async (t) => {
-  const asli = globalThis.document;
-  globalThis.document = { addEventListener() {}, removeEventListener() {} };
-  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
-  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
-  const mesin = {
-    status: "siap",
-    idEngine: "stockfish-18-lite",
-    opsi: { threads: 1, hash: 16 },
-    ambilMesin: () => ({
-      engine: {
-        setop() {},
-        cari: async () => ({
-          info: { kedalaman: 16, cp: 34, mate: null, pv: ["e2e4"] },
-          daftarPv: [{ peringkat: 1, cp: 34, mate: null, pv: ["e2e4", "e7e5"] }],
-        }),
-      },
-    }),
-  };
-  let view;
-  act(() => {
-    view = TestRenderer.create(
-      React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true })),
-    );
-  });
-  await act(async () => { await new Promise((selesai) => setTimeout(selesai, 400)); });
-  // Pengaturan engine bawaan tertutup — buka dulu lewat tombol pengaturan.
-  const bukaPengaturan = view.root.findAllByType("button").find((n) => n.props["aria-label"] === "analisa.papanAnalisis.pengaturanEngine");
-  act(() => bukaPengaturan.props.onClick());
-  const saklar = view.root.findAllByType("input").find((n) => n.props["aria-label"] === "analisa.papanAnalisis.bantuanLangkah");
-  assert.equal(saklar.props.checked, false);
-  let papan = view.root.findByType(Board);
-  assert.equal(papan.props.bantuanPetak, null);
-  assert.equal(papan.props.bantuanPanah, null);
-  assert.equal(typeof papan.props.onLewatiPetak, "function");
-  assert.equal(typeof papan.props.onMulaiSeret, "function");
-  act(() => saklar.props.onChange({ target: { checked: true } }));
-  papan = view.root.findByType(Board);
-  assert.equal(typeof papan.props.onLewatiPetak, "function");
-  // Seret e2→e4 dilaporkan tanpa melempar (pencarian kilat diuji terpisah).
-  act(() => papan.props.onMulaiSeret("e2"));
-  act(() => papan.props.onLewatiPetak("e4"));
-  act(() => papan.props.onLewatiPetak(null));
-  act(() => view.unmount());
-});
-
 test("mode PeshkaChess (bawaan) membuka fitur paritas; mematikan kembali ke MultiPV", async (t) => {
   const asli = globalThis.document;
   globalThis.document = { addEventListener() {}, removeEventListener() {} };

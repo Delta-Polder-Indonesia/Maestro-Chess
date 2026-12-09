@@ -80,13 +80,12 @@ test("lapisan panah puzzle dan report mempertahankan urutan dan kebijakan", () =
   const warna = { hijau: "green", merah: "red", biru: "blue" };
   const view = TestRenderer.create(PapanVisual.panahTekaTeki({
     panah: [{ from: "e2", to: "e4", warna: "merah" }], sementara: { from: "b1", to: "c3", warna: "biru" },
-    analisis: [{ from: "g1", to: "f3" }], balasan: [{ from: "e7", to: "e5" }], petunjuk: { from: "a2", to: "a4" }, orientasi: "w", warna, bantuan: { from: "b1", to: "c3", warna: "merah" },
+    analisis: [{ from: "g1", to: "f3" }], balasan: [{ from: "e7", to: "e5" }], petunjuk: { from: "a2", to: "a4" }, orientasi: "w", warna,
   }));
   let nodes = view.toJSON().children;
-  assert.deepEqual(nodes.map((n) => n.props.fill), ["red", "blue", "var(--bestArrow)", "rgba(0, 0, 0, 0.55)", "red", "green"]);
+  assert.deepEqual(nodes.map((n) => n.props.fill), ["red", "blue", "var(--bestArrow)", "rgba(0, 0, 0, 0.55)", "green"]);
   assert.equal(nodes[0].props["data-arrow"], "e2e4");
   assert.equal(nodes[3].props["data-arrow-balasan"], "e7e5");
-  assert.equal(nodes[4].props["data-bantuan-panah"], "b1c3");
   const pointsPutih = nodes[0].props.points;
   view.update(PapanVisual.panahTekaTeki({ panah: [{ from: "e2", to: "e4", warna: "merah" }], sementara: null, analisis: [], petunjuk: null, orientasi: "b", warna }));
   assert.notEqual(view.toJSON().children[0].props.points, pointsPutih);

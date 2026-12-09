@@ -14,11 +14,10 @@ import { PieceSVG } from "../../../components/svg/index.js";
  *    merah/hijau/biru); klik kiri = hapus semua tanda.
  *  - Hover petak sasaran langkah sah melapor `onHoverSasaran({from,to}|null)`
  *    (gaya PeshkaChess: induk menggambar panah balasan lawan); `panahBalasan`
- *    digambar pada lapisan panah yang sama, gelap dan transparan.
- *  - Saat bidak diseret, petak tujuan yang dilintasi dilaporkan lewat
- *    `onLewatiPetak(petak|null)`; `bantuanPetak` mewarnai petak tujuan
- *    (hijau/kuning/merah) dan `bantuanPanah` menggambar panah merah balasan
- *    lawan — asisted play ala Fritz (ChessClub "Bantuan Langkah").
+ *    digambar pada lapisan panah yang sama, gelap dan transparan. Saat bidak
+ *    diseret, petak yang dilintasi dilaporkan lewat jalur yang sama, sehingga
+ *    chip eval dan panah balasan berperilaku identik untuk klik dan seret
+ *    (satu paket PeshkaChess).
  *  - Luncuran bidak saat FEN berganti (Web Animations API, GESER_ISEPIC).
  *
  * Induk memiliki `terpilih`/`sasaran`; papan hanya melaporkan peristiwa.
@@ -41,18 +40,9 @@ function BidakPapan({ kode, set }) {
   return PapanVisual.bidak({ piece: kode, set, size: "100%", className: "h-full w-full", adaptif: false, komponen: PieceSVG });
 }
 
-/* Bantuan langkah (assisted play ala Fritz): warna petak tujuan saat diseret.
-   Nilai diadopsi apa adanya dari ChessClub (hijau aman / kuning diperebutkan /
-   merah merugikan). */
-const WARNA_BANTUAN = {
-  hijau: "rgba(0, 170, 90, 0.55)",
-  kuning: "rgba(230, 180, 0, 0.55)",
-  merah: "rgba(220, 50, 50, 0.55)",
-};
-
 const Petak = memo(function Petak({
   sq, baris, kolom, bidak, bisaSeret, dipilih, jadiSasaran, jadiTangkap, jadiPetunjuk,
-  jadiSalah, jadiSkak, jadiAkhir, sedangDiseret, warnaMark, bantuan, warnaPapan, setBidak, tampilKoordinat,
+  jadiSalah, jadiSkak, jadiAkhir, sedangDiseret, warnaMark, warnaPapan, setBidak, tampilKoordinat,
   tampilkanBidak = true,
   chip = null,
   tabIndex = -1, onTekan, onKlik, onFokus, onTombol,
@@ -81,9 +71,6 @@ const Petak = memo(function Petak({
   },
     <>
       {PapanVisual.sorotTekaTeki({ akhir: jadiAkhir, petunjuk: jadiPetunjuk, salah: jadiSalah, skak: jadiSkak, dipilih, warnaMark, warnaPetak: WARNA_PETAK })}
-      {bantuan && WARNA_BANTUAN[bantuan] && (
-        <span data-bantuan={bantuan} className="pointer-events-none absolute inset-0" style={{ backgroundColor: WARNA_BANTUAN[bantuan] }} aria-hidden="true" />
-      )}
       {chip && (
         <span data-chip={chip.teks} aria-hidden="true"
           className="pointer-events-none absolute bottom-[3%] left-1/2 z-10 -translate-x-1/2 rounded bg-black/70 px-1 font-mono text-[10px] font-bold leading-[1.35] text-white">
@@ -135,11 +122,8 @@ export default function PapanInteraktif({
   tanda = { panah: [], petak: {} },
   panahAnalisis = [],
   panahBalasan = [],
-  bantuanPetak = null,
-  bantuanPanah = null,
   chips = null,
   onHoverSasaran,
-  onLewatiPetak,
   tampilkanBidak = true,
   terkunci = false,
   membeku = false,
@@ -174,10 +158,10 @@ export default function PapanInteraktif({
   const sasaranSetRef = useRef(sasaranSet);
   sasaranSetRef.current = sasaranSet;
   const hoverPetakRef = useRef(null);
-  // Bantuan langkah (assisted play): petak tujuan yang dilintasi saat seret.
-  const lewatiRef = useRef(null);
-  const onLewatiPetakRef = useRef(onLewatiPetak);
-  onLewatiPetakRef.current = onLewatiPetak;
+  // Saat seret, hover sasaran dilaporkan dari jalur elementFromPoint (pointer
+  // capture menekan mouseover); ref ini menjaga agar laporan hanya keluar saat
+  // petak yang dilintasi berubah — satu paket PeshkaChess klik + seret.
+  const hoverSeretRef = useRef(null);
   function laporHover(sq) {
     const cb = onHoverSasaranRef.current;
     if (!cb) return;
@@ -185,6 +169,9 @@ export default function PapanInteraktif({
     cb(sq && dari && sasaranSetRef.current.has(sq) ? { from: dari, to: sq } : null);
   }
   function padaMouseOver(e) {
+    // Selama seret, pelaporan hover datang dari jalur elementFromPoint di
+    // padaGerak (pointer capture menekan mouseover); jalur ini diam saja.
+    if (controller.aktif) return;
     if (!onHoverSasaranRef.current) return;
     const el = typeof e.target?.closest === "function" ? e.target.closest("[data-petak]") : null;
     const sq = el?.getAttribute("data-petak") ?? null;
@@ -193,6 +180,7 @@ export default function PapanInteraktif({
     laporHover(sq);
   }
   function padaMouseLeave() {
+    if (controller.aktif) return;
     if (hoverPetakRef.current == null) return;
     hoverPetakRef.current = null;
     laporHover(null);
@@ -252,8 +240,7 @@ export default function PapanInteraktif({
     kananRef.current = null;
     setSeret(null);
     setPanahSementara(null);
-    lewatiRef.current = null;
-    onLewatiPetakRef.current?.(null);
+    if (hoverSeretRef.current != null) { hoverSeretRef.current = null; laporHover(null); }
     controller.tundaKlik();
     baruBatalRef.current = true;
     onBatalSeretRef.current?.();
@@ -450,11 +437,12 @@ export default function PapanInteraktif({
       if (!controller.gerak({ x: e.clientX, y: e.clientY, pointerId: e.pointerId })) return;
       bacaGeometri();
       posisikanHantu(e.clientX, e.clientY);
-      // Petak tujuan yang sedang dilintasi (bantuan langkah ala assisted play).
+      // Petak tujuan yang sedang dilintasi: laporkan sebagai hover sasaran
+      // (chip eval + panah balasan lawan, sama seperti mode klik).
       const dilintasi = cariPetak(e.clientX, e.clientY);
-      if (dilintasi !== lewatiRef.current) {
-        lewatiRef.current = dilintasi;
-        onLewatiPetakRef.current?.(dilintasi);
+      if (dilintasi !== hoverSeretRef.current) {
+        hoverSeretRef.current = dilintasi;
+        laporHover(dilintasi);
       }
     }
     if (kananRef.current) {
@@ -473,8 +461,8 @@ export default function PapanInteraktif({
       const petakTujuan = controller.aktif.pindah ? cariPetak(e.clientX, e.clientY) : null;
       const { dari, pindah, tujuan, klikUlang } = controller.lepas({ pointerId: e.pointerId, petak: petakTujuan, editor: modeEditor });
       setSeret(null);
-      lewatiRef.current = null;
-      onLewatiPetakRef.current?.(null);
+      hoverSeretRef.current = null;
+      laporHover(null);
       // Sentuhan memicu klik sintetis setelah pointerup. Pilihan sudah
       // ditangani oleh mulai/selesai seret; klik itu akan membatalkannya lagi.
       if (e.pointerType === "touch") controller.tundaKlik();
@@ -506,8 +494,7 @@ export default function PapanInteraktif({
     kananRef.current = null;
     setSeret(null);
     setPanahSementara(null);
-    lewatiRef.current = null;
-    if (adaSeret) onLewatiPetakRef.current?.(null);
+    if (hoverSeretRef.current != null) { hoverSeretRef.current = null; laporHover(null); }
     if (adaSeret) {
       controller.tundaKlik();
       baruBatalRef.current = true;
@@ -555,8 +542,8 @@ export default function PapanInteraktif({
   }, [tema]);
 
   const lapisanPanah = useMemo(() => PapanVisual.panahTekaTeki({
-    panah: tanda.panah, sementara: panahSementara, analisis: panahAnalisis || [], balasan: panahBalasan || [], petunjuk, orientasi, warna: WARNA_PANAH, bantuan: bantuanPanah,
-  }), [tanda.panah, panahSementara, panahAnalisis, panahBalasan, petunjuk, orientasi, bantuanPanah]);
+    panah: tanda.panah, sementara: panahSementara, analisis: panahAnalisis || [], balasan: panahBalasan || [], petunjuk, orientasi, warna: WARNA_PANAH,
+  }), [tanda.panah, panahSementara, panahAnalisis, panahBalasan, petunjuk, orientasi]);
 
   return (
     <div
@@ -593,7 +580,6 @@ export default function PapanInteraktif({
               jadiAkhir={sorotLangkahAkhir && !!langkahAkhir && (langkahAkhir.from === sq || langkahAkhir.to === sq)}
               sedangDiseret={!!seret && seret.from === sq}
               warnaMark={tanda.petak[sq] || null}
-              bantuan={bantuanPetak?.[sq] || null}
               chip={chips?.[sq] ?? null}
               warnaPapan={warnaPapan}
               setBidak={setBidak}

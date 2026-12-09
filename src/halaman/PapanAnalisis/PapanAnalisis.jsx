@@ -13,9 +13,8 @@ import PapanTekaTeki from "../TekaTeki/papan/papanTekaTeki.jsx";
 import { posisiAwal, riwayatDariPgn, tambahLangkah, ubahLangkah } from "./posisi.js";
 import { statusPeraturan, klaimDraw, evaluasiTerminalJalur } from "./logika/peraturan.js";
 import { bacaDraft, fenDraft, fenValid, ubahPetak, FEN_KOSONG } from "./logika/editorPosisi.js";
-import { panahPv, panahBalasan, nilaiCpBaris, useAnalisaPapan } from "./logika/analisaPapan.js";
+import { panahPv, panahBalasan, useAnalisaPapan } from "./logika/analisaPapan.js";
 import { usePenilaianAnak, petaChip, barisUntukPanel } from "./logika/penilaianAnak.js";
-import { useBantuanSeret } from "./logika/bantuanSeret.js";
 import { gabungEvaluasi, ringkasAkurasiPapan, susunGrafik, useLaporanPapan } from "./logika/laporan.js";
 // Bilah evaluasi yang sama dengan Report Analisa — dipakai ulang, bukan ditulis
 // ulang, supaya tampilan dan arti angkanya identik di kedua layar.
@@ -131,30 +130,10 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   useEffect(() => { setBalasanHover(null); }, [posisi.fen]);
   const panahBalasanArr = useMemo(() => (balasanHover ? [balasanHover] : []), [balasanHover]);
 
-  // Bantuan langkah (assisted play ala ChessClub): sakelar mati bawaan; saat
-  // nyala, seret bidak menyorot petak tujuan hijau/kuning/merah dan menggambar
-  // panah merah balasan lawan — pencarian kilat di worker Stockfish KEDUA yang
-  // dimuat hanya saat dipakai, terpisah dari analisa utama.
-  const [bantuanNyala, setBantuanNyala] = useState(false);
-  const seretDariRef = useRef(null);
-  const nilaiTerbaik = useMemo(() => {
-    const s = analisa.statistik;
-    return s && analisa.fenStatistik === posisi.fen ? nilaiCpBaris({ cp: s.cp, mate: s.mate }) : null;
-  }, [analisa.statistik, analisa.fenStatistik, posisi.fen]);
-  const bantuan = useBantuanSeret({ aktif: bantuanNyala && !editor, fen: posisi.fen, nilaiTerbaik, idEngine: mesin?.idEngine });
-  const { panggil: panggilBantuan, bersihkan: bersihkanBantuan } = bantuan;
-  useEffect(() => { bersihkanBantuan(); }, [posisi.fen, bersihkanBantuan]);
-  const lewatiPetak = useCallback((petak) => {
-    if (!bantuanNyala || editor) return;
-    const dari = seretDariRef.current;
-    if (!petak || !dari || petak === dari) { bersihkanBantuan(); return; }
-    let sah = false;
-    try {
-      sah = new Chess(posisi.fen).moves({ square: dari, verbose: true }).some((m) => m.to === petak);
-    } catch { sah = false; }
-    if (!sah) { bersihkanBantuan(); return; }
-    panggilBantuan({ dari, tujuan: petak });
-  }, [bantuanNyala, editor, posisi.fen, panggilBantuan, bersihkanBantuan]);
+  // PeshkaChess sebagai satu paket untuk klik DAN seret: chip eval + titik
+  // sasaran (chips/sasaran di papan) aktif saat bidak dipilih maupun diseret,
+  // dan hover petak tujuan (dilaporkan juga selama seret) menggambar panah
+  // balasan lawan — tidak ada paket bantuan terpisah.
 
   function mulaiEditor() {
     setEditor({ draft: bacaDraft(posisi.fen), teks: posisi.fen, bidak: null, galat: false });
@@ -220,7 +199,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
                 />
               </div>
             )}
-            <PapanTekaTeki fen={editor ? fenDraft(editor.draft) : posisi.fen} pihak={orientasi} ukuran={ukuran} onLangkah={jalan} langkahAkhir={!editor && indeks ? posisi : null} langkahLuncur={!editor && indeks ? posisi : null} terkunci={false} panahAnalisis={editor ? [] : panah} panahBalasan={editor ? [] : panahBalasanArr} onHoverSasaran={handleHoverSasaran} chips={editor || !modePeshka ? null : chipsPeta} bantuanPetak={bantuanNyala && !editor ? bantuan.petakBantuan : null} bantuanPanah={bantuanNyala && !editor ? bantuan.panahBantuan : null} onLewatiPetak={lewatiPetak} onMulaiSeret={(petak) => { seretDariRef.current = petak; }} tampilkanBidak={editor ? true : tampilkanBidak}
+            <PapanTekaTeki fen={editor ? fenDraft(editor.draft) : posisi.fen} pihak={orientasi} ukuran={ukuran} onLangkah={jalan} langkahAkhir={!editor && indeks ? posisi : null} langkahLuncur={!editor && indeks ? posisi : null} terkunci={false} panahAnalisis={editor ? [] : panah} panahBalasan={editor ? [] : panahBalasanArr} onHoverSasaran={handleHoverSasaran} chips={editor || !modePeshka ? null : chipsPeta} tampilkanBidak={editor ? true : tampilkanBidak}
               editor={editor ? { bidak: editor.bidak, onLetak: (sq, bidak) => aturDraft(ubahPetak(editor.draft, null, sq, bidak)), onPindah: (from, to) => aturDraft(ubahPetak(editor.draft, from, to)) } : null} />
           </div>
         </div>
@@ -265,9 +244,6 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
       onTampilPanah={setTampilPanah}
       tampilkanBidak={tampilkanBidak}
       onTampilkanBidak={setTampilkanBidak}
-      bantuanLangkah={bantuanNyala}
-      onBantuanLangkah={setBantuanNyala}
-      bantuanStatus={bantuan.status}
       modePeshka={modePeshka}
       onModePeshka={setModePeshka}
     />
