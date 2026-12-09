@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { Chess } from "chess.js";
 import { useI18n } from "../../lib/i18n.jsx";
 import { ConfigContext } from "../../modul/sesi/preferensi.js";
@@ -13,7 +13,7 @@ import PapanTekaTeki from "../TekaTeki/papan/papanTekaTeki.jsx";
 import { posisiAwal, riwayatDariPgn, tambahLangkah, ubahLangkah } from "./posisi.js";
 import { statusPeraturan, klaimDraw, evaluasiTerminalJalur } from "./logika/peraturan.js";
 import { bacaDraft, fenDraft, fenValid, ubahPetak, FEN_KOSONG } from "./logika/editorPosisi.js";
-import { panahPv, useAnalisaPapan } from "./logika/analisaPapan.js";
+import { panahPv, panahBalasan, useAnalisaPapan } from "./logika/analisaPapan.js";
 import { gabungEvaluasi, ringkasAkurasiPapan, susunGrafik, useLaporanPapan } from "./logika/laporan.js";
 // Bilah evaluasi yang sama dengan Report Analisa — dipakai ulang, bukan ditulis
 // ulang, supaya tampilan dan arti angkanya identik di kedua layar.
@@ -83,6 +83,21 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
     () => (terbaik && tampilPanah ? panahPv(terbaik.pv, panahBerantai) : []),
     [terbaik, panahBerantai, tampilPanah],
   );
+  // Panah balasan lawan (gaya PeshkaChess answerpv): muncul saat hover petak
+  // sasaran langkah sah di papan atau baris tabel engine. Hanya dari hasil
+  // pencarian posisi yang sedang tampil, bukan baris kedaluwarsa.
+  const [balasanHover, setBalasanHover] = useState(null);
+  const handleHoverSasaran = useCallback((info) => {
+    if (!info || analisa.fenStatistik !== posisi.fen) { setBalasanHover(null); return; }
+    const baris = analisa.baris.find((b) => Array.isArray(b?.pv) && b.pv[0]?.startsWith(info.from + info.to));
+    setBalasanHover(baris ? panahBalasan(baris) : null);
+  }, [analisa.baris, analisa.fenStatistik, posisi.fen]);
+  const handleHoverBaris = useCallback((baris) => {
+    if (baris && analisa.fenStatistik !== posisi.fen) { setBalasanHover(null); return; }
+    setBalasanHover(baris ? panahBalasan(baris) : null);
+  }, [analisa.fenStatistik, posisi.fen]);
+  useEffect(() => { setBalasanHover(null); }, [posisi.fen]);
+  const panahBalasanArr = useMemo(() => (balasanHover ? [balasanHover] : []), [balasanHover]);
 
   function mulaiEditor() {
     setEditor({ draft: bacaDraft(posisi.fen), teks: posisi.fen, bidak: null, galat: false });
@@ -148,7 +163,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
                 />
               </div>
             )}
-            <PapanTekaTeki fen={editor ? fenDraft(editor.draft) : posisi.fen} pihak={orientasi} ukuran={ukuran} onLangkah={jalan} langkahAkhir={!editor && indeks ? posisi : null} langkahLuncur={!editor && indeks ? posisi : null} terkunci={false} panahAnalisis={editor ? [] : panah} tampilkanBidak={editor ? true : tampilkanBidak}
+            <PapanTekaTeki fen={editor ? fenDraft(editor.draft) : posisi.fen} pihak={orientasi} ukuran={ukuran} onLangkah={jalan} langkahAkhir={!editor && indeks ? posisi : null} langkahLuncur={!editor && indeks ? posisi : null} terkunci={false} panahAnalisis={editor ? [] : panah} panahBalasan={editor ? [] : panahBalasanArr} onHoverSasaran={handleHoverSasaran} tampilkanBidak={editor ? true : tampilkanBidak}
               editor={editor ? { bidak: editor.bidak, onLetak: (sq, bidak) => aturDraft(ubahPetak(editor.draft, null, sq, bidak)), onPindah: (from, to) => aturDraft(ubahPetak(editor.draft, from, to)) } : null} />
           </div>
         </div>
@@ -160,6 +175,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
       onBukaPartaiDatabase={onBukaPartaiDatabase}
       onLangkahDatabase={terapkanSanKePapan}
       onLangkahAnalisis={terapkanSanKePapan}
+      onHoverBaris={handleHoverBaris}
       editor={editor}
       onMulaiEditor={mulaiEditor}
       onTutupEditor={tutupEditor}

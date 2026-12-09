@@ -12,6 +12,9 @@ import { PieceSVG } from "../../../components/svg/index.js";
  *  - Klik kanan saat menyeret = batalkan (bidak kembali ke asal).
  *  - Klik kanan petak = tanda petak; seret klik kanan = panah (Shift/Ctrl/Alt →
  *    merah/hijau/biru); klik kiri = hapus semua tanda.
+ *  - Hover petak sasaran langkah sah melapor `onHoverSasaran({from,to}|null)`
+ *    (gaya PeshkaChess: induk menggambar panah balasan lawan); `panahBalasan`
+ *    digambar pada lapisan panah yang sama, gelap dan transparan.
  *  - Luncuran bidak saat FEN berganti (Web Animations API, GESER_ISEPIC).
  *
  * Induk memiliki `terpilih`/`sasaran`; papan hanya melaporkan peristiwa.
@@ -94,6 +97,8 @@ export default function PapanInteraktif({
   langkahLuncur = null,
   tanda = { panah: [], petak: {} },
   panahAnalisis = [],
+  panahBalasan = [],
+  onHoverSasaran,
   tampilkanBidak = true,
   terkunci = false,
   membeku = false,
@@ -118,6 +123,35 @@ export default function PapanInteraktif({
   onHapusTanda,
 }) {
   const peta = useMemo(() => petaBidak(fen), [fen]);
+  // Panah balasan lawan saat hover langkah sah (gaya PeshkaChess): induk
+  // (PapanAnalisis) yang tahu PV engine, papan hanya melaporkan petak sasaran.
+  const sasaranSet = useMemo(() => new Set(sasaran), [sasaran]);
+  const onHoverSasaranRef = useRef(onHoverSasaran);
+  onHoverSasaranRef.current = onHoverSasaran;
+  const terpilihRef = useRef(terpilih);
+  terpilihRef.current = terpilih;
+  const sasaranSetRef = useRef(sasaranSet);
+  sasaranSetRef.current = sasaranSet;
+  const hoverPetakRef = useRef(null);
+  function laporHover(sq) {
+    const cb = onHoverSasaranRef.current;
+    if (!cb) return;
+    const dari = terpilihRef.current;
+    cb(sq && dari && sasaranSetRef.current.has(sq) ? { from: dari, to: sq } : null);
+  }
+  function padaMouseOver(e) {
+    if (!onHoverSasaranRef.current) return;
+    const el = typeof e.target?.closest === "function" ? e.target.closest("[data-petak]") : null;
+    const sq = el?.getAttribute("data-petak") ?? null;
+    if (sq === hoverPetakRef.current) return;
+    hoverPetakRef.current = sq;
+    laporHover(sq);
+  }
+  function padaMouseLeave() {
+    if (hoverPetakRef.current == null) return;
+    hoverPetakRef.current = null;
+    laporHover(null);
+  }
   // Pratinjau hanya memengaruhi render; FEN, giliran, aturan dan riwayat
   // tetap memakai posisi asli sampai pemain memilih jenis promosi.
   const petaTampilan = useMemo(() => {
@@ -464,8 +498,8 @@ export default function PapanInteraktif({
   }, [tema]);
 
   const lapisanPanah = useMemo(() => PapanVisual.panahTekaTeki({
-    panah: tanda.panah, sementara: panahSementara, analisis: panahAnalisis || [], petunjuk, orientasi, warna: WARNA_PANAH,
-  }), [tanda.panah, panahSementara, panahAnalisis, petunjuk, orientasi]);
+    panah: tanda.panah, sementara: panahSementara, analisis: panahAnalisis || [], balasan: panahBalasan || [], petunjuk, orientasi, warna: WARNA_PANAH,
+  }), [tanda.panah, panahSementara, panahAnalisis, panahBalasan, petunjuk, orientasi]);
 
   return (
     <div
@@ -474,6 +508,8 @@ export default function PapanInteraktif({
       onPointerUp={padaLepas}
       onPointerCancel={padaBatal}
       onLostPointerCapture={padaBatal}
+      onMouseOver={padaMouseOver}
+      onMouseLeave={padaMouseLeave}
       onPointerDown={(e) => { if (e.button === 2 && (controller.aktif || baruBatalRef.current)) { e.preventDefault(); batalkanSeretInternal(); } }}
       onContextMenu={(e) => { e.preventDefault(); if (controller.aktif) batalkanSeretInternal(); }}
       className={`relative w-full aspect-square select-none overflow-hidden rounded ring-1 ring-black/10 ${seret ? "cursor-grabbing" : ""}`}

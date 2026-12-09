@@ -214,7 +214,7 @@ export default function PanelAnalisis({
   akurasiLive,
   onUbahLangkah,
   editor, onMulaiEditor, onTutupEditor, onTeksEditor, onDraftEditor, onPilihBidakEditor, onResetEditor, onJatuhBidakEditor,
-  onBukaPartaiDatabase, onLangkahDatabase, onLangkahAnalisis,
+  onBukaPartaiDatabase, onLangkahDatabase, onLangkahAnalisis, onHoverBaris,
 }) {
   const [tab, setTab] = useState("analisis");
   const [sub, setSub] = useState("engine");
@@ -597,9 +597,11 @@ export default function PanelAnalisis({
                             <tbody>{analisa.baris.map((baris) => {
                               const mutu = kualitasBaris(baris.nilaiCp ?? 0, analisa.baris[0]?.nilaiCp ?? 0);
                               return (
-                                <tr key={baris.peringkat} className="border-t border-border" title={baris.teks}>
+                                <tr key={baris.peringkat} className="border-t border-border" title={baris.teks}
+                                  onMouseEnter={() => onHoverBaris?.(baris)}
+                                  onMouseLeave={() => onHoverBaris?.(null)}>
                                   <td><span role="img" aria-label={label(`kualitas_${mutu}`)} title={label(`kualitas_${mutu}`)} className={`inline-block size-2.5 rounded-full align-middle ${mutu === "ok" ? "bg-green-500" : mutu === "mi" ? "bg-yellow-500" : "bg-red-500"}`} /></td>
-                                  <td><button type="button" className="py-1 font-mono font-semibold text-foreground disabled:cursor-default disabled:opacity-70" disabled={!onLangkahAnalisis || !!editor || !baris.langkah} onClick={() => onLangkahAnalisis?.(baris.langkah)}>{baris.langkah || "—"}</button></td>
+                                  <td><button type="button" className="py-1 font-mono font-semibold text-foreground disabled:cursor-default disabled:opacity-70" disabled={!onLangkahAnalisis || !!editor || !baris.langkah} onClick={() => onLangkahAnalisis?.(baris.langkah)} onFocus={() => onHoverBaris?.(baris)} onBlur={() => onHoverBaris?.(null)}>{baris.langkah || "—"}</button></td>
                                   <td className="pr-2 font-mono text-foreground">{baris.skor || "—"}</td>
                                   <td className="pr-2 font-mono text-foregroundGrey">{baris.balasan || "—"}</td>
                                   <td className="text-right font-mono text-foregroundGrey">{baris.kedalaman || analisa.kedalaman || "?"}</td>

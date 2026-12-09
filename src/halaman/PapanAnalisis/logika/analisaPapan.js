@@ -78,6 +78,19 @@ export function evaluasiMentah({ cp, mate } = {}) {
 export const PANAH_MAKS = 3;
 
 /**
+ * Panah balasan lawan dari satu baris MultiPV (PV[1]) — padanan visual
+ * "answerpv" PeshkaChess saat papan menyorot langkah kandidat. Langkah itu
+ * sendiri sudah ditampilkan oleh panah jalur terbaik; yang digambarkan
+ * di sini hanya balasan lawan yang diantisipasi engine.
+ */
+export function panahBalasan(baris) {
+  const pv = Array.isArray(baris?.pv) ? baris.pv : [];
+  const uci = typeof pv[1] === "string" ? pv[1] : "";
+  if (uci.length < 4) return null;
+  return { from: uci.slice(0, 2), to: uci.slice(2, 4) };
+}
+
+/**
  * PV UCI → panah papan. Tanpa `berantai` hanya langkah terbaik (indeks 0).
  * Dengan `berantai`, langkah milik pihak yang sama (0, 2, 4 …) disambung
  * menjadi beberapa panah, maksimum tiga — perilaku "Consecutive Arrows"

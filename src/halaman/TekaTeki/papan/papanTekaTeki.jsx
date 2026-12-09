@@ -20,7 +20,8 @@ const KOORDINAT = { no: "tidak", edge: "tepi", all: "semua" };
 
 export default function PapanTekaTeki({
   fen, pihak, ukuran, onLangkah, petunjuk, kesalahan = null, sorotBenar = null,
-  langkahAkhir, langkahLuncur, terkunci, panahAnalisis = [], tampilkanBidak = true,
+  langkahAkhir, langkahLuncur, terkunci, panahAnalisis = [], panahBalasan = [], tampilkanBidak = true,
+  onHoverSasaran,
   editor = null,
 }) {
   const modeEditor = !!editor;
@@ -208,6 +209,8 @@ export default function PapanTekaTeki({
         onHapusTanda={hapusSemuaTanda}
         tanda={tanda}
         panahAnalisis={panahAnalisis}
+        panahBalasan={panahBalasan}
+        onHoverSasaran={onHoverSasaran}
         tampilkanBidak={tampilkanBidak}
       />
       {(promosi || promosiKeluar) && (

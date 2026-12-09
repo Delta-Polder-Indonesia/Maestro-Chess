@@ -31,7 +31,7 @@ const muat = buatPemuatJsx({
   ResponsiveContainer: ({ children }) => React.createElement("div", null, children), XAxis: () => null, YAxis: () => null,
 }, "lucide-react": Object.fromEntries(["ArrowDownUp", "Camera", "ChevronDown", "ChevronLeft", "ChevronRight", "ChevronsLeft", "ChevronsRight", "Copy", "Database", "ExternalLink", "Eye", "FileText", "GripVertical", "Info", "List", "Pin", "Play", "RefreshCw", "RotateCcw", "Save", "Search", "Settings", "Share2", "SquarePen", "Target", "Terminal", "X"].map((key) => [key, key === "Play" ? IkonPlay : key === "RefreshCw" ? IkonMemuat : () => null])) });
 const PapanAnalisis = muat("src/halaman/PapanAnalisis/PapanAnalisis.jsx").default;
-const { susunBaris, panahPv, kualitasBaris, nilaiCpBaris } = muat("src/halaman/PapanAnalisis/logika/analisaPapan.js");
+const { susunBaris, panahPv, kualitasBaris, nilaiCpBaris, panahBalasan } = muat("src/halaman/PapanAnalisis/logika/analisaPapan.js");
 
 test("baris analisa menyiapkan evaluasi mentah untuk bilah evaluasi bersama", () => {
   const putih = susunBaris(new Chess().fen(), [{ peringkat: 1, cp: 34, pv: ["e2e4", "e7e5"] }]);
@@ -67,6 +67,14 @@ test("kualitasBaris mengikuti ambang PeshkaChess (1 dan 3 pion)", () => {
   assert.equal(nilaiCpBaris({ mate: 3 }) > nilaiCpBaris({ mate: 6 }), true);
   assert.equal(nilaiCpBaris({ mate: 1 }) > nilaiCpBaris({ mate: -1 }), true);
   assert.equal(kualitasBaris(nilaiCpBaris({ mate: -2 }), nilaiCpBaris({ mate: 1 })), "bl");
+});
+
+test("panahBalasan mengambil PV[1] (balasan lawan) atau null bila tidak ada", () => {
+  assert.deepEqual(panahBalasan({ pv: ["e2e4", "e7e5", "g1f3"] }), { from: "e7", to: "e5" });
+  assert.deepEqual(panahBalasan({ pv: ["e7e8q", "a1h8"] }), { from: "a1", to: "h8" });
+  assert.equal(panahBalasan({ pv: ["e2e4"] }), null);
+  assert.equal(panahBalasan({}), null);
+  assert.equal(panahBalasan(null), null);
 });
 
 test("panah jalur engine: satu langkah terbaik atau rantai sampai tiga panah", () => {
@@ -134,6 +142,48 @@ test("bilah evaluasi memakai komponen Evaluation milik Report Analisa", async (t
   assert.equal(view.root.findAll((n) => kelas(n).includes("bg-evaluationBarBlack")).length, 1);
   assert.equal(view.root.findAll((n) => kelas(n).includes("bg-evaluationBarWhite")).length, 1);
   assert.ok(view.root.findAll((n) => Array.isArray(n.children) && n.children.includes("0.3")).length >= 1);
+  act(() => view.unmount());
+});
+
+test("hover baris tabel engine melapor panah balasan ke papan (gaya PeshkaChess)", async (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  const mesin = {
+    status: "siap",
+    idEngine: "stockfish",
+    opsi: { threads: 1, hash: 16 },
+    ambilMesin: () => ({
+      engine: {
+        setop() {},
+        cari: async () => ({
+          info: { kedalaman: 16, cp: 34, mate: null, pv: ["e2e4"] },
+          daftarPv: [
+            { peringkat: 1, cp: 34, mate: null, pv: ["e2e4", "e7e5", "g1f3"] },
+            { peringkat: 2, cp: 10, mate: null, pv: ["d2d4", "d7d5"] },
+          ],
+        }),
+      },
+    }),
+  };
+  let view;
+  act(() => {
+    view = TestRenderer.create(
+      React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true })),
+    );
+  });
+  await act(async () => { await new Promise((selesai) => setTimeout(selesai, 400)); });
+  const baris = () => view.root.findByType(Board).props.panahBalasan;
+  assert.deepEqual(baris(), []);
+  const barisTabel = view.root.findAllByType("tr").filter((node) => typeof node.props.onMouseEnter === "function");
+  assert.equal(barisTabel.length, 2);
+  act(() => barisTabel[0].props.onMouseEnter());
+  assert.deepEqual(baris(), [{ from: "e7", to: "e5" }]);
+  act(() => barisTabel[1].props.onMouseEnter());
+  assert.deepEqual(baris(), [{ from: "d7", to: "d5" }]);
+  act(() => barisTabel[1].props.onMouseLeave());
+  assert.deepEqual(baris(), []);
   act(() => view.unmount());
 });
 

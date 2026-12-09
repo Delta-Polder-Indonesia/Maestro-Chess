@@ -59,13 +59,14 @@ PapanVisual.sorotReport = ({ langkah, tampil, adaptasi, kolom, baris, dipilih, p
   return { elemen, tujuan };
 };
 
-/** Lapisan panah Teka-Teki: anotasi, sementara, PV dan petunjuk, berurutan. */
-PapanVisual.panahTekaTeki = ({ panah, sementara, analisis, petunjuk, orientasi, warna }) => {
+/** Lapisan panah Teka-Teki: anotasi, sementara, PV, balasan dan petunjuk, berurutan. */
+PapanVisual.panahTekaTeki = ({ panah, sementara, analisis, balasan = [], petunjuk, orientasi, warna }) => {
   const points = (p) => Arrow.points(p.from, p.to, orientasi);
   return <svg className="arrows pointer-events-none absolute inset-0 z-30 h-full w-full" viewBox="0 0 100 100" aria-hidden="true">
     {panah.map((p, i) => PapanVisual.panah("polygon", { key: `${p.from}-${p.to}-${i}`, "data-arrow": `${p.from}${p.to}`, className: "arrow", points: points(p), fill: warna[p.warna], style: { opacity: 0.8 } }))}
     {sementara && sementara.to !== sementara.from && PapanVisual.panah("polygon", { className: "arrow", points: points(sementara), fill: warna[sementara.warna], style: { opacity: 0.5 } })}
     {analisis.map((p, i) => PapanVisual.panah("polygon", { key: `analisis-${p.from}-${p.to}-${i}`, "data-arrow-analisis": `${p.from}${p.to}`, className: "arrow", points: points(p), fill: "var(--bestArrow)", style: { opacity: 0.85 } }))}
+    {balasan.map((p, i) => PapanVisual.panah("polygon", { key: `balasan-${p.from}-${p.to}-${i}`, "data-arrow-balasan": `${p.from}${p.to}`, className: "arrow", points: points(p), fill: "rgba(0, 0, 0, 0.55)", style: { opacity: 0.9 } }))}
     {petunjuk && petunjuk.from && petunjuk.to && petunjuk.from !== petunjuk.to && PapanVisual.panah("polygon", { className: "arrow", points: points(petunjuk), fill: warna.hijau, style: { opacity: 0.8 } })}
   </svg>;
 };

@@ -55,6 +55,13 @@ digambar oleh lapisan panah `PapanInteraktif` yang sudah dipakai Teka-Teki,
 mewarisi token `--bestArrow`, dan ikut hilang saat engine dimatikan atau posisi
 berubah.
 
+Kursor di atas petak sasaran langkah sah (sesudah bidak dipilih) atau di atas
+baris tabel engine menggambar satu panah gelap transparan untuk balasan lawan
+— PV[1] dari baris MultiPV terkait, padanan "answerpv" PeshkaChess saat
+hover — lewat prop `panahBalasan` pada papan yang sama. Baris hanya
+memberi panah bila hasil pencarian adalah posisi yang sedang tampil (baris
+berasal dari posisi lain yang kedaluwarsa tidak pernah digambar).
+
 ## Editor posisi
 
 Editor memakai draft terpisah: posisi yang belum lengkap tetap dapat disusun,
