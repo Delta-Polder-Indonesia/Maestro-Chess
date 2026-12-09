@@ -614,7 +614,7 @@ export default function PanelAnalisis({
                         </div>
                       )}
                       {analisa.baris.length > 0 ? (
-                        <div className="max-h-[320px] w-full overflow-auto px-3 py-2 text-left" data-uji="baris-analisis">
+                        <div className="max-h-[170px] w-full overflow-auto px-3 py-2 text-left" data-uji="baris-analisis">
                           <table className="w-full text-left text-[11.5px]" aria-label={label("analisis")}>
                             <thead><tr className="text-foregroundGrey"><th scope="col" className="sticky top-0 z-10 w-5 bg-backgroundBox" aria-hidden="true"></th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox pr-2 text-left">{label("langkahHdr")}</th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox pr-2 text-left">{label("evaluasiHdr")}</th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox pr-2 text-left">{label("balasan")}</th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox text-right">{label("kedalamanHdr")}</th></tr></thead>
                             <tbody>{analisa.baris.map((baris) => {
