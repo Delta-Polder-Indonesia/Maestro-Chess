@@ -81,6 +81,16 @@ export const ConfigContext = createContext({
   }],
   moveNotation: ["letters", () => {
   }],
+  // Papan analisis: nama "Panah Variasi" dan "Tujuan Bidak" mengikuti
+  // penamaan pengaturan En Croissant (VariationArrows/PieceDest). Perilaku
+  // tidak berubah: panahVariasi = rangkaian panah langkah terbaik searah,
+  // tujuanBidak = paket PeshkaChess (chip eval petak tujuan, tabel semua
+  // langkah legal, tooltip, panah balasan). Bawaan: variasi mati, Tujuan
+  // Bidak menyala. Dikonfigurasi di Pengaturan → Langkah dan tersimpan.
+  panahVariasi: [false, () => {
+  }],
+  tujuanBidak: [true, () => {
+  }],
   // Tier 3 adopsi En Croissant. Bawaan mempertahankan perilaku Maestro:
   // pratinjau hover & gulir langkah belum ada sebelumnya sehingga opt-in
   // (EC menyalakannya), koleksi suara standar, font 100%, aksen hijau asli.

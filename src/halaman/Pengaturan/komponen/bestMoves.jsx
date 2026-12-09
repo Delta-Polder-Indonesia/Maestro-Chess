@@ -11,8 +11,10 @@ import { PilihRingkas } from "../../../components/ui/index.js";
 const SETTER_KOSONG = () => {};
 const BAWAAN_HAPUS_PANAH = [true, SETTER_KOSONG];
 const BAWAAN_NOTASI = ["letters", SETTER_KOSONG];
+const BAWAAN_PANAH_VARIASI = [false, SETTER_KOSONG];
+const BAWAAN_TUJUAN_BIDAK = [true, SETTER_KOSONG];
 const OPSI_NOTASI = ["letters", "symbols", "lan"];
-const IsiBestMoves = memo(function IsiBestMoves({ boardTheme, showArrows, setShowArrows, arrowAfterMove, setArrowAfterMove, eraseArrowsOnClick, setEraseArrowsOnClick, moveNotation, setMoveNotation, cocok = () => true, deskripsi = () => null }) {
+const IsiBestMoves = memo(function IsiBestMoves({ boardTheme, showArrows, setShowArrows, arrowAfterMove, setArrowAfterMove, eraseArrowsOnClick, setEraseArrowsOnClick, moveNotation, setMoveNotation, panahVariasi, setPanahVariasi, tujuanBidak, setTujuanBidak, cocok = () => true, deskripsi = () => null }) {
   const { t } = useI18n();
   useEffect(() => {
     const showArrows2 = bacaTeks("showArrows");
@@ -62,7 +64,19 @@ const IsiBestMoves = memo(function IsiBestMoves({ boardTheme, showArrows, setSho
   const labelSetelah = t("analisa.pengaturan.panahSetelahLangkah");
   const labelHapusPanah = t("analisa.pengaturan.hapusPanahKlik");
   const labelNotasi = t("analisa.pengaturan.notasiLangkah");
+  const labelPanahVariasi = t("analisa.pengaturan.panahVariasi");
+  const labelTujuanBidak = t("analisa.pengaturan.tujuanBidak");
   const pilihanNotasi = OPSI_NOTASI.map((o) => ({ id: o, label: t(`analisa.pengaturan.notasi.${o === "letters" ? "huruf" : o === "symbols" ? "simbol" : "lan"}`) }));
+  function togglePanahVariasi() {
+    const baru = !panahVariasi;
+    tulis("panahVariasi", String(Number(baru)));
+    setPanahVariasi(baru);
+  }
+  function toggleTujuanBidak() {
+    const baru = !tujuanBidak;
+    tulis("tujuanBidak", String(Number(baru)));
+    setTujuanBidak(baru);
+  }
   return <section>
             {cocok("tampilPanah", labelPanah) ? <BarisPengaturan
       judul={<button onClick={toggleShowArrows} type="button" className="flex flex-1 flex-row gap-2 items-center text-left font-medium text-foreground">
@@ -116,6 +130,18 @@ const IsiBestMoves = memo(function IsiBestMoves({ boardTheme, showArrows, setSho
     >
       <PilihRingkas ariaLabel={labelNotasi} lebar="w-[160px]" nilai={OPSI_NOTASI.includes(moveNotation) ? moveNotation : "letters"} pilihan={pilihanNotasi} onChange={changeMoveNotation} labelNaik={t("analisa.pengaturan.opsiSebelumnya")} labelTurun={t("analisa.pengaturan.opsiBerikutnya")} />
     </BarisPengaturan> : null}
+    {cocok("panahVariasi", labelPanahVariasi) ? <BarisPengaturan
+      judul={<span className="text-[13.5px] font-medium text-foreground">{labelPanahVariasi}</span>}
+      deskripsi={deskripsi("panahVariasi")}
+    >
+      <SakelarPengaturan checked={panahVariasi} onCheckedChange={togglePanahVariasi} aria-label={labelPanahVariasi} />
+    </BarisPengaturan> : null}
+    {cocok("tujuanBidak", labelTujuanBidak) ? <BarisPengaturan
+      judul={<span className="text-[13.5px] font-medium text-foreground">{labelTujuanBidak}</span>}
+      deskripsi={deskripsi("tujuanBidak")}
+    >
+      <SakelarPengaturan checked={tujuanBidak} onCheckedChange={toggleTujuanBidak} aria-label={labelTujuanBidak} />
+    </BarisPengaturan> : null}
         </section>;
 });
 
@@ -126,6 +152,8 @@ function BestMoves({ cocok, deskripsi }) {
   const [arrowAfterMove, setArrowAfterMove] = config.arrowAfterMove;
   const [eraseArrowsOnClick, setEraseArrowsOnClick] = config.eraseArrowsOnClick ?? BAWAAN_HAPUS_PANAH;
   const [moveNotation, setMoveNotation] = config.moveNotation ?? BAWAAN_NOTASI;
-  return <IsiBestMoves boardTheme={boardTheme} showArrows={showArrows} setShowArrows={setShowArrows} arrowAfterMove={arrowAfterMove} setArrowAfterMove={setArrowAfterMove} eraseArrowsOnClick={eraseArrowsOnClick} setEraseArrowsOnClick={setEraseArrowsOnClick} moveNotation={moveNotation} setMoveNotation={setMoveNotation} cocok={cocok} deskripsi={deskripsi} />;
+  const [panahVariasi, setPanahVariasi] = config.panahVariasi ?? BAWAAN_PANAH_VARIASI;
+  const [tujuanBidak, setTujuanBidak] = config.tujuanBidak ?? BAWAAN_TUJUAN_BIDAK;
+  return <IsiBestMoves boardTheme={boardTheme} showArrows={showArrows} setShowArrows={setShowArrows} arrowAfterMove={arrowAfterMove} setArrowAfterMove={setArrowAfterMove} eraseArrowsOnClick={eraseArrowsOnClick} setEraseArrowsOnClick={setEraseArrowsOnClick} moveNotation={moveNotation} setMoveNotation={setMoveNotation} panahVariasi={panahVariasi} setPanahVariasi={setPanahVariasi} tujuanBidak={tujuanBidak} setTujuanBidak={setTujuanBidak} cocok={cocok} deskripsi={deskripsi} />;
 }
 export default memo(BestMoves);

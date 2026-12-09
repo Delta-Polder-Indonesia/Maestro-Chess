@@ -49,8 +49,9 @@ Report Analisa — komponen `Evaluation` di
 `src/halaman/Analisa/komponen/game/evaluation.jsx` dipakai ulang lewat kontrak
 `size`/`white`/`whiteMoving`/`advantage`, jadi angka dan tampilannya identik,
 bukan komponen kedua — dan panah jalur terbaik. Baris pertama MultiPV digambar sebagai satu panah; opsi
-**Panah berantai** di pengaturan engine (adopsi "Consecutive Arrows")
-menyambung langkah milik pihak yang sama (0, 2, 4 …) sampai tiga panah. Panah
+**Panah Variasi** di Pengaturan → tab Langkah (nama mengikuti En Croissant
+"Variation Arrows"; sakelar tersimpan sebagai preferensi global) menyambung
+langkah milik pihak yang sama (0, 2, 4 …) sampai tiga panah. Panah
 digambar oleh lapisan panah `PapanInteraktif` yang sudah dipakai Teka-Teki,
 mewarisi token `--bestArrow`, dan ikut hilang saat engine dimatikan atau posisi
 berubah.
@@ -61,6 +62,11 @@ baris tabel engine menggambar satu panah gelap transparan untuk balasan lawan
 hover — lewat prop `panahBalasan` pada papan yang sama. Baris hanya
 memberi panah bila hasil pencarian adalah posisi yang sedang tampil (baris
 berasal dari posisi lain yang kedaluwarsa tidak pernah digambar).
+
+**Tujuan Bidak** di Pengaturan → tab Langkah (nama mengikuti En Croissant
+"Piece Destinations"; sakelar tersimpan sebagai preferensi global, bawaan
+menyala) mengendalikan paket PeshkaChess penuh ini. Mematikannya mengembalikan
+tabel MultiPV dan menyembunyikan chip eval/panah balasan.
 
 **Satu paket PeshkaChess untuk klik DAN seret**: bidak yang dipilih (klik)
 maupun diangkat (seret) sama-sama mendapat chip eval pada petak tujuan sah,

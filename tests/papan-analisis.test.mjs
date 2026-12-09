@@ -264,32 +264,27 @@ test("mode PeshkaChess (bawaan) membuka fitur paritas; mematikan kembali ke Mult
   });
   await act(async () => { await new Promise((selesai) => setTimeout(selesai, 700)); });
   const jumlahBarisTabel = () => view.root.findAllByType("tr").filter((node) => typeof node.props.onMouseEnter === "function").length;
-  // Bawaan: Mode PeshkaChess menyala — semua langkah legal tampil.
+  // Bawaan: Tujuan Bidak menyala — semua langkah legal tampil.
   assert.equal(jumlahBarisTabel(), 20);
   assert.notEqual(view.root.findByType(Board).props.chips, null);
-  // Buka pengaturan engine, matikan Mode PeshkaChess → tabel kembali MultiPV (2 baris), chip hilang.
+  // Sub "setting" (strip) berisi Baris/Utas/Hash; toggle Tujuan Bidak dipindah ke Pengaturan → tab Langkah.
   const bukaPengaturan = view.root.findAllByType("button").find((n) => n.props["aria-label"] === "analisa.papanAnalisis.pengaturanEngine");
   act(() => bukaPengaturan.props.onClick());
-  // Gear langsung melompat ke sub "setting" di strip (pengaturan tidak lagi inline di engine).
   const tekanStrip = (kunci) => view.root.findAllByType("button").find((n) => n.children.includes(`analisa.papanAnalisis.${kunci}`));
   assert.equal(tekanStrip("setting").props["aria-pressed"], true);
   assert.equal(tekanStrip("engine").props["aria-pressed"], false);
-  const modePeshka = view.root.findAllByType("input").find((n) => n.props["aria-label"] === "analisa.papanAnalisis.modePeshka");
-  assert.equal(modePeshka.props.checked, true);
-  act(() => modePeshka.props.onChange({ target: { checked: false } }));
-  await act(async () => { await new Promise((selesai) => setTimeout(selesai, 100)); });
-  // Tabel semua langkah hanya dirender di sub Engine — kembali lewat strip.
-  act(() => tekanStrip("engine").props.onClick());
-  assert.equal(jumlahBarisTabel(), 2);
-  assert.equal(view.root.findByType(Board).props.chips, null);
-  // Nyalakan lagi lewat sub Setting → tabel semua langkah kembali tampil.
-  act(() => tekanStrip("setting").props.onClick());
-  const modePeshkaLagi = view.root.findAllByType("input").find((n) => n.props["aria-label"] === "analisa.papanAnalisis.modePeshka");
-  act(() => modePeshkaLagi.props.onChange({ target: { checked: true } }));
-  await act(async () => { await new Promise((selesai) => setTimeout(selesai, 700)); });
+  assert.equal(view.root.findAllByType("input").some((n) => n.props["aria-label"]?.startsWith("analisa.papanAnalisis.tujuanBidak")), false);
   act(() => tekanStrip("engine").props.onClick());
   assert.equal(jumlahBarisTabel(), 20);
-  assert.notEqual(view.root.findByType(Board).props.chips, null);
+  act(() => view.unmount());
+  // Tujuan Bidak mati (Pengaturan → Langkah): tabel kembali MultiPV (2 baris), chip hilang.
+  view = TestRenderer.create(
+    React.createElement(ConfigContext.Provider, { value: { boardSounds: [false], tujuanBidak: [false, () => {}] } },
+      React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true }))),
+  );
+  await act(async () => { await new Promise((selesai) => setTimeout(selesai, 700)); });
+  assert.equal(jumlahBarisTabel(), 2);
+  assert.equal(view.root.findByType(Board).props.chips, null);
   act(() => view.unmount());
 });
 

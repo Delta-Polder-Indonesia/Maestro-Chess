@@ -38,10 +38,12 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   const multiPv = mesin?.opsi?.multiPv ?? 3;
   const opsi = mesin?.opsi;
   const kunciPengaturan = JSON.stringify([mesin?.idEngine, kedalaman, opsi?.mode, opsi?.movetime, opsi?.nodes, opsi?.hash, opsi?.threads, opsi?.skill, opsi?.limitStrength, opsi?.elo, multiPv]);
-  const [panahBerantai, setPanahBerantai] = useState(false);
-  // Mode PeshkaChess (chip eval petak tujuan, tooltip, tabel semua langkah,
-  // panah balasan semua langkah) vs Mode Normal (MultiPV saja, bawaan lama).
-  const [modePeshka, setModePeshka] = useState(true);
+  // Panah Variasi & Tujuan Bidak: dikonfigurasi di Pengaturan → tab Langkah
+  // (tersimpan di localStorage). panahVariasi = rangkaian panah jalur terbaik;
+  // tujuanBidak = paket PeshkaChess (chip eval petak tujuan, tooltip, tabel semua
+  // langkah legal, panah balasan) vs Mode Normal (MultiPV saja, perilaku lama).
+  const panahVariasi = config?.panahVariasi?.[0] ?? false;
+  const tujuanBidak = config?.tujuanBidak?.[0] ?? true;
   const [tampilPanah, setTampilPanah] = useState(true);
   const [tampilkanBidak, setTampilkanBidak] = useState(true);
   const refPapan = useRef(null);
@@ -58,7 +60,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   // kedua, menilai setiap posisi anak satu per satu. Dasar chip angka eval di
   // petak tujuan (saat bidak dipilih), tooltip SAN+eval+titik mutu, panah
   // balasan untuk semua langkah, dan tabel semua langkah di panel.
-  const penilaian = usePenilaianAnak({ fen: posisi.fen, aktif: aktif && engineSiap && !editor && modePeshka, kedalaman, idEngine: mesin?.idEngine });
+  const penilaian = usePenilaianAnak({ fen: posisi.fen, aktif: aktif && engineSiap && !editor && tujuanBidak, kedalaman, idEngine: mesin?.idEngine });
   const [evaluasiLive, setEvaluasiLive] = useState({});
   const [evaluasiStabil, setEvaluasiStabil] = useState({});
   const [pilihanNag, setPilihanNag] = useState({});
@@ -92,7 +94,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   // Panel analisa menampilkan SEMUA langkah legal (tabel semua langkah ala
   // PeshkaChess), terurut terbaik dulu. Objek `analisa` yang dikirim ke panel
   // mempertahankan statistik/menghitung/galat/kedalaman dari hook MultiPV.
-  const analisaTampil = useMemo(() => (modePeshka ? { ...analisa, baris: barisSemua } : analisa), [modePeshka, analisa, barisSemua]);
+  const analisaTampil = useMemo(() => (tujuanBidak ? { ...analisa, baris: barisSemua } : analisa), [tujuanBidak, analisa, barisSemua]);
   // Panah jalur terbaik: utamakan baris semua-langkah (PV relatif akar) bila
   // sudah dinilai; selagi menunggu, jatuh balik ke baris MultiPV.
   const terbaikLegacy = analisa.baris[0];
@@ -100,8 +102,8 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   const terbaik = terbaikMapped?.pv?.length ? terbaikMapped : terbaikLegacy;
   const evaluasiBilah = terbaikMapped?.selesai && terbaikMapped?.evaluasi ? terbaikMapped.evaluasi : terbaikLegacy?.evaluasi;
   const panah = useMemo(
-    () => (terbaik && tampilPanah ? panahPv(terbaik.pv, panahBerantai) : []),
-    [terbaik, panahBerantai, tampilPanah],
+    () => (terbaik && tampilPanah ? panahPv(terbaik.pv, panahVariasi) : []),
+    [terbaik, panahVariasi, tampilPanah],
   );
   // Panah balasan lawan (gaya PeshkaChess answerpv): muncul saat hover petak
   // sasaran langkah sah di papan atau baris tabel engine. Hanya dari hasil
@@ -111,7 +113,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
     if (!info || analisa.fenStatistik !== posisi.fen) { setBalasanHover(null); return; }
     // Mode PeshkaChess: semua langkah legal (bukan hanya MultiPV) — balasan
     // dari PV posisi anak, gaya answerpv PeshkaChess. Promosi non-ratu → ratu.
-    if (modePeshka && penilaian.fenAkar === posisi.fen) {
+    if (tujuanBidak && penilaian.fenAkar === posisi.fen) {
       const kandidat = penilaian.baris.filter((b) => b.from === info.from && b.to === info.to);
       const pilih = kandidat.find((b) => !b.promosi || b.promosi === "q") ?? kandidat[0];
       if (pilih?.selesai && Array.isArray(pilih.pv) && pilih.pv[0]) {
@@ -122,7 +124,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
     }
     const baris = analisa.baris.find((b) => Array.isArray(b?.pv) && b.pv[0]?.startsWith(info.from + info.to));
     setBalasanHover(baris ? panahBalasan(baris) : null);
-  }, [analisa.baris, analisa.fenStatistik, penilaian.baris, penilaian.fenAkar, posisi.fen, modePeshka]);
+  }, [analisa.baris, analisa.fenStatistik, penilaian.baris, penilaian.fenAkar, posisi.fen, tujuanBidak]);
   const handleHoverBaris = useCallback((baris) => {
     if (baris && analisa.fenStatistik !== posisi.fen) { setBalasanHover(null); return; }
     setBalasanHover(baris ? panahBalasan(baris) : null);
@@ -199,7 +201,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
                 />
               </div>
             )}
-            <PapanTekaTeki fen={editor ? fenDraft(editor.draft) : posisi.fen} pihak={orientasi} ukuran={ukuran} onLangkah={jalan} langkahAkhir={!editor && indeks ? posisi : null} langkahLuncur={!editor && indeks ? posisi : null} terkunci={false} panahAnalisis={editor ? [] : panah} panahBalasan={editor ? [] : panahBalasanArr} onHoverSasaran={handleHoverSasaran} chips={editor || !modePeshka ? null : chipsPeta} tampilkanBidak={editor ? true : tampilkanBidak}
+            <PapanTekaTeki fen={editor ? fenDraft(editor.draft) : posisi.fen} pihak={orientasi} ukuran={ukuran} onLangkah={jalan} langkahAkhir={!editor && indeks ? posisi : null} langkahLuncur={!editor && indeks ? posisi : null} terkunci={false} panahAnalisis={editor ? [] : panah} panahBalasan={editor ? [] : panahBalasanArr} onHoverSasaran={handleHoverSasaran} chips={editor || !tujuanBidak ? null : chipsPeta} tampilkanBidak={editor ? true : tampilkanBidak}
               editor={editor ? { bidak: editor.bidak, onLetak: (sq, bidak) => aturDraft(ubahPetak(editor.draft, null, sq, bidak)), onPindah: (from, to) => aturDraft(ubahPetak(editor.draft, from, to)) } : null} />
           </div>
         </div>
@@ -235,16 +237,12 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
       laporan={laporan}
       onUbahLangkah={ubahAnotasi}
       multiPv={multiPv}
-      panahBerantai={panahBerantai}
-      onPanahBerantai={setPanahBerantai}
       orientasi={orientasi}
       panah={panah}
       tampilPanah={tampilPanah}
       onTampilPanah={setTampilPanah}
       tampilkanBidak={tampilkanBidak}
       onTampilkanBidak={setTampilkanBidak}
-      modePeshka={modePeshka}
-      onModePeshka={setModePeshka}
     />
   </div>
   </PanelLayar>;

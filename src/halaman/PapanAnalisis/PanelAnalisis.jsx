@@ -250,16 +250,12 @@ export default function PanelAnalisis({
   onKelolaEngine,
   analisa = { baris: [], kedalaman: 0, menghitung: false, galat: "" },
   multiPv = 3,
-  panahBerantai = false,
-  onPanahBerantai,
   orientasi = "w",
   panah = [],
   tampilPanah = true,
   onTampilPanah,
   tampilkanBidak = true,
   onTampilkanBidak,
-  modePeshka = true,
-  onModePeshka,
   laporan,
   grafikLive = [],
   akurasiLive,
@@ -699,43 +695,6 @@ export default function PanelAnalisis({
                           <label className="flex min-w-0 flex-col gap-1 text-foregroundGrey">
                             {label("hash")}
                             <input type="number" readOnly value={mesin?.opsi?.hash ?? 16} className={`${input} w-full py-1`} aria-label={label("hash")} />
-                          </label>
-                          <label
-                            className="col-span-3 flex items-start gap-2 text-foregroundGrey"
-                            title={label("panahBerantaiKet")}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={panahBerantai}
-                              onChange={(e) => onPanahBerantai?.(e.target.checked)}
-                              disabled={!mesin}
-                              className="mt-0.5 accent-backgroundBoxBoxHighlighted"
-                              aria-label={label("panahBerantai")}
-                            />
-                            <span className="min-w-0">
-                              <span className="block text-foreground">{label("panahBerantai")}</span>
-                              <span className="block text-[10.5px] leading-snug">{label("panahBerantaiKet")}</span>
-                            </span>
-                          </label>
-                          <label
-                            className="col-span-3 flex items-start gap-2 border-t border-border pt-2 text-foregroundGrey"
-                            title={label("modePeshkaKet")}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={modePeshka}
-                              onChange={(e) => onModePeshka?.(e.target.checked)}
-                              disabled={!mesin}
-                              className="mt-0.5 accent-backgroundBoxBoxHighlighted"
-                              aria-label={label("modePeshka")}
-                            />
-                            <span className="min-w-0">
-                              <span className="block text-foreground">{label("modePeshka")}</span>
-                              <span className="block text-[10.5px] leading-snug">{label("modePeshkaKet")}</span>
-                              {modePeshka && (
-                                <span className="mt-0.5 block text-[10.5px] leading-snug text-foregroundGrey">{label("modePeshkaHit")}</span>
-                              )}
-                            </span>
                           </label>
                         </div>
                 )}

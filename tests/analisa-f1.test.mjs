@@ -255,10 +255,10 @@ test("FormatEval falls back to mate text even in WDL mode (no WDL for mate)", as
 
 /* ------------------------------ Katalog & i18n & CSP ------------------------------ */
 
-test("catalog registers formatSkor and tablebase rows in the evaluation group (29 general rows)", () => {
+test("catalog registers formatSkor, tablebase and the two analysis rows (31 general rows)", () => {
   // Katalog hanya memuat pengaturan UMUM. Preferensi latihan teka-teki bersifat
   // personal untuk fitur itu dan tinggal di dalam layarnya, bukan di sini.
-  assert.equal(BARIS_STATIS.length, 29);
+  assert.equal(BARIS_STATIS.length, 31);
   for (const kunci of ["puzzleRentangRating", "puzzleTema", "puzzleProgresif", "puzzleSembunyiRating", "puzzleLompatCepat", "puzzleCatatWaktu"]) {
     assert.equal(BARIS_STATIS.find((b) => b.kunci === kunci), undefined, `${kunci} tidak terdaftar di katalog umum`);
   }
@@ -267,14 +267,22 @@ test("catalog registers formatSkor and tablebase rows in the evaluation group (2
     assert.ok(baris, kunci);
     assert.equal(baris.grup, "penilaian");
   }
+  for (const kunci of ["panahVariasi", "tujuanBidak"]) {
+    const baris = BARIS_STATIS.find((b) => b.kunci === kunci);
+    assert.ok(baris, kunci);
+    assert.equal(baris.grup, "langkah");
+  }
   assert.ok(GRUP_META.some((g) => g.id === "penilaian"));
 });
 
 test("F1 labels exist in both languages (score format, tablebase, Elo limit)", () => {
   for (const kamus of [analisaId, analisaEn]) {
     const p = kamus.pengaturan;
-    for (const kunci of ["formatSkor", "klikEval", "tablebase", "batasiElo"]) {
+    for (const kunci of ["formatSkor", "klikEval", "tablebase", "batasiElo", "panahVariasi", "tujuanBidak"]) {
       assert.equal(typeof p[kunci], "string", kunci);
+    }
+    for (const kunci of ["panahVariasi", "tujuanBidak"]) {
+      assert.equal(typeof p.deskripsi[kunci], "string", `deskripsi.${kunci}`);
     }
     assert.equal(typeof p.opsiEval.cp, "string");
     assert.equal(typeof p.opsiEval.wdl, "string");
