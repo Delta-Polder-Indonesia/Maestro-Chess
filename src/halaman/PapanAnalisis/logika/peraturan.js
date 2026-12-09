@@ -58,3 +58,15 @@ export function evaluasiTerminal(riwayat, indeks) {
 export function evaluasiTerminalJalur(riwayat) {
   return Array.isArray(riwayat) && riwayat.length ? statusJalur(riwayat, riwayat.length - 1).map(skorTerminal) : [];
 }
+
+/**
+ * Hasil akhir permainan untuk ditampilkan langsung di bawah notasi (gaya en-croissant:
+ * skor + label, tanpa kalimat klaim). Draw yang masih bisa diklaim bukan hasil; tiga
+ * kali pengulangan baru berakhir setelah diklaim (atau otomatis pada lima kali).
+ */
+export function hasilPermainan(status) {
+  if (!status) return null;
+  if (status.skakmat) return status.giliran === "w" ? { skor: "0-1", kunci: "menangHitam" } : { skor: "1-0", kunci: "menangPutih" };
+  if (status.otomatis || status.diklaim) return { skor: "1/2-1/2", kunci: "seri" };
+  return null;
+}

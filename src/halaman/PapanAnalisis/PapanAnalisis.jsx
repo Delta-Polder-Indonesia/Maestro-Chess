@@ -11,7 +11,7 @@ import { PanelLayar } from "../../components/ui/index.js";
 import useUkuranPapan from "../../components/chess/useUkuranPapan.js";
 import PapanTekaTeki from "../TekaTeki/papan/papanTekaTeki.jsx";
 import { posisiAwal, riwayatDariPgn, tambahLangkah, ubahLangkah } from "./posisi.js";
-import { statusPeraturan, klaimDraw, evaluasiTerminalJalur } from "./logika/peraturan.js";
+import { statusPeraturan, evaluasiTerminalJalur } from "./logika/peraturan.js";
 import { bacaDraft, fenDraft, fenValid, ubahPetak, FEN_KOSONG } from "./logika/editorPosisi.js";
 import { panahPv, panahBalasan, useAnalisaPapan } from "./logika/analisaPapan.js";
 import { usePenilaianAnak, petaChip, barisUntukPanel } from "./logika/penilaianAnak.js";
@@ -224,7 +224,6 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
         if (petak && refPapan.current?.contains(petak)) aturDraft(ubahPetak(editor.draft, null, petak.dataset.petak, bidak));
       }}
       peraturan={peraturan}
-      onKlaimDraw={() => setRiwayat((kini) => klaimDraw(kini, indeks))}
       riwayat={riwayatTampil}
       grafikLive={grafikLive}
       akurasiLive={akurasiLive}

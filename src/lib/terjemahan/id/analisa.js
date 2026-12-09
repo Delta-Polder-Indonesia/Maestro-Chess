@@ -5,10 +5,7 @@
 
 export const analisa = {
     papanAnalisis: {
-      hakKlaimPutih: "Putih berhak mengklaim draw.", hakKlaimHitam: "Hitam berhak mengklaim draw.",
-      matPutihKalah: "Skakmat: Hitam menang, Putih kalah.", matHitamKalah: "Skakmat: Putih menang, Hitam kalah.", skakPutih: "Putih dalam skak.", skakHitam: "Hitam dalam skak.",
-      drawStalemate: "Draw: stalemate (pat).", drawMateri: "Draw: materi tidak cukup.", drawLimaKali: "Draw otomatis: posisi berulang lima kali.", drawTujuhPuluhLima: "Draw otomatis: 75 langkah tanpa gerak pion atau tangkapan.", drawLain: "Draw menurut chess.js.", drawDiklaim: "Draw diklaim pada posisi ini.",
-      klaimTigaKali: "Draw dapat diklaim: posisi berulang tiga kali.", klaimLimaPuluh: "Draw dapat diklaim: 50 langkah tanpa gerak pion atau tangkapan.", mintaDraw: "Klaim draw", permainanBerlanjut: "Permainan berlanjut.",
+      menangPutih: "Putih menang", menangHitam: "Hitam menang",
       kelolaEngine: "Kelola Engine", buatReport: "Buat report", pilihDatabase: "pilih database", tulisKomentar: "Tulis di sini...", posisiAwal: "Posisi Awal", editPosisi: "Editor posisi",
       papan: "Papan analisis", panel: "Panel analisis",
       balik: "Balik papan", analisis: "Analisis", database: "Database", anotasi: "Anotasi", info: "Info",

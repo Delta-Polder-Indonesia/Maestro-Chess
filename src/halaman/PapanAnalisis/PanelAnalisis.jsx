@@ -37,6 +37,7 @@ import { KATEGORI_REPORT, kategoriReport, hitungPenilaianReport } from "./logika
 import { pgnPadaPosisi, saringPgn } from "./posisi.js";
 import { gambarPapan, unduhKanvas, unduhTeks } from "./logika/tangkapanPapan.js";
 import { NAG_LANJUTAN, NAG_TAMBAHAN, NAG_UTAMA, beriPrefiks, hapusMarkah, sisipkanMarkah, toggleNag } from "./logika/anotasi.js";
+import { hasilPermainan } from "./logika/peraturan.js";
 import GrafikLaporan from "./komponen/grafikLaporan.jsx";
 import { useDatabaseLokal } from "./database/useDatabaseLokal.js";
 import { useDatabaseLichess, KECEPATAN_LICHESS, RATING_LICHESS } from "./database/useDatabaseLichess.js";
@@ -245,7 +246,7 @@ export default function PanelAnalisis({
   indeks,
   navigasi,
   balik,
-  peraturan, onKlaimDraw,
+  peraturan,
   onKelolaEngine,
   analisa = { baris: [], kedalaman: 0, menghitung: false, galat: "" },
   multiPv = 3,
@@ -418,31 +419,12 @@ export default function PanelAnalisis({
   ];
   const disabled = { disabled: true, title: unavailable };
   const judulNotasi = label("posisiAwal");
+  const hasil = hasilPermainan(peraturan);
   return (
     <aside
       className="flex w-full min-w-0 flex-col gap-2.5 lg:min-h-0 lg:w-[560px] lg:flex-none xl:w-[600px]"
       aria-label={label("panel")}
     >
-      {!editor && peraturan && (
-        <div className="rounded border border-border bg-backgroundBox px-3 py-2 text-xs text-foreground" data-uji="peraturan-papan" role="status">
-          {peraturan.skakmat ? <p>{label(peraturan.giliran === "w" ? "matPutihKalah" : "matHitamKalah")}</p> : (
-            <>
-              {peraturan.skak && <p>{label(peraturan.giliran === "w" ? "skakPutih" : "skakHitam")}</p>}
-              {peraturan.stalemate && <p>{label("drawStalemate")}</p>}
-              {peraturan.materi && <p>{label("drawMateri")}</p>}
-              {peraturan.limaKali && <p>{label("drawLimaKali")}</p>}
-              {peraturan.tujuhPuluhLima && <p>{label("drawTujuhPuluhLima")}</p>}
-              {peraturan.lain && <p>{label("drawLain")}</p>}
-              {peraturan.diklaim && <p>{label("drawDiklaim")}</p>}
-              {peraturan.bisaKlaim && <p>{label(peraturan.giliran === "w" ? "hakKlaimPutih" : "hakKlaimHitam")}</p>}
-              {!peraturan.otomatis && !peraturan.diklaim && peraturan.tigaKali && <p>{label("klaimTigaKali")}</p>}
-              {!peraturan.otomatis && !peraturan.diklaim && peraturan.limaPuluh && <p>{label("klaimLimaPuluh")}</p>}
-              {peraturan.bisaKlaim && <button type="button" className={`${tombol} mt-1`} onClick={onKlaimDraw}>{label("mintaDraw")}</button>}
-              {!peraturan.skak && !peraturan.otomatis && !peraturan.diklaim && !peraturan.bisaKlaim && <p>{label("permainanBerlanjut")}</p>}
-            </>
-          )}
-        </div>
-      )}
       <section className={`flex min-h-[300px] flex-col lg:min-h-0 lg:flex-1 ${kartu}`}>
         <div
           role="tablist"
@@ -1423,6 +1405,12 @@ export default function PanelAnalisis({
               <div className="min-h-0 flex-1 overflow-y-auto p-2.5">
                 <Notasi riwayat={riwayat} indeks={indeks} navigasi={navigasi} duaKolom={duaKolom} pohon={pohon} label={label} labelPenilaian={labelPenilaian} />
               </div>
+              {hasil && (
+                <div data-uji="hasil-papan" role="status" className="shrink-0 border-t border-border px-3 py-1.5 text-center">
+                  <div className="text-[15px] font-semibold leading-snug text-foreground">{hasil.skor}</div>
+                  <div className="text-[12px] italic leading-snug text-foregroundGrey">{label(hasil.kunci)}</div>
+                </div>
+              )}
             </div>
           </section>
 

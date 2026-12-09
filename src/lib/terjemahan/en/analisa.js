@@ -5,10 +5,7 @@
 
 export const analisa = {
     papanAnalisis: {
-      hakKlaimPutih: "White can claim a draw.", hakKlaimHitam: "Black can claim a draw.",
-      matPutihKalah: "Checkmate: Black wins, White loses.", matHitamKalah: "Checkmate: White wins, Black loses.", skakPutih: "White is in check.", skakHitam: "Black is in check.",
-      drawStalemate: "Draw: stalemate.", drawMateri: "Draw: insufficient material.", drawLimaKali: "Automatic draw: fivefold repetition.", drawTujuhPuluhLima: "Automatic draw: 75 moves without a pawn move or capture.", drawLain: "Draw according to chess.js.", drawDiklaim: "Draw claimed at this position.",
-      klaimTigaKali: "Draw can be claimed: threefold repetition.", klaimLimaPuluh: "Draw can be claimed: 50 moves without a pawn move or capture.", mintaDraw: "Claim draw", permainanBerlanjut: "Game continues.",
+      menangPutih: "White wins", menangHitam: "Black wins",
       kelolaEngine: "Manage Engines", buatReport: "Generate report", pilihDatabase: "add a database", tulisKomentar: "Write here...", posisiAwal: "Starting Position", editPosisi: "Edit position",
       papan: "Analysis board", panel: "Analysis panel",
       balik: "Flip board", analisis: "Analysis", database: "Database", anotasi: "Annotate", info: "Info",
