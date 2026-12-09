@@ -67,6 +67,11 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   // Terminal bergantung pada jalur/rekam klaim, bukan hanya FEN; jangan
   // menyimpannya dalam cache FEN yang dapat dipakai oleh posisi lain.
   const terminal = useMemo(() => evaluasiTerminalJalur(riwayat), [riwayat]);
+  // Satu handler untuk menerapkan SAN ke papan (dipakai baris engine dan tabel database).
+  const terapkanSanKePapan = (san) => {
+    if (editor) return;
+    try { const m = new Chess(posisi.fen).move(san); if (m) jalan({ from: m.from, to: m.to, promotion: m.promotion }); } catch { /* posisi telah berubah */ }
+  };
   const grafikLive = useMemo(() => susunGrafik(riwayat, riwayat.map((entri, i) => terminal[i] ?? evaluasiLive[entri.fen])), [riwayat, terminal, evaluasiLive]);
   const evaluasiAkurasi = useMemo(() => gabungEvaluasi(riwayat, evaluasiStabil, laporan.keadaan.data?.evaluasi).map((skor, i) => terminal[i] ?? skor), [riwayat, terminal, evaluasiStabil, laporan.keadaan.data]);
   const akurasiLive = useMemo(() => engineSiap ? ringkasAkurasiPapan(riwayat, evaluasiAkurasi) : null, [engineSiap, riwayat, evaluasiAkurasi]);
@@ -153,10 +158,8 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
       label={label}
       labelPenilaian={(key) => t(`analisa.penilaian.${key}`)}
       onBukaPartaiDatabase={onBukaPartaiDatabase}
-      onLangkahDatabase={(san) => {
-        if (editor) return;
-        try { const m = new Chess(posisi.fen).move(san); if (m) jalan({ from: m.from, to: m.to, promotion: m.promotion }); } catch { /* posisi telah berubah */ }
-      }}
+      onLangkahDatabase={terapkanSanKePapan}
+      onLangkahAnalisis={terapkanSanKePapan}
       editor={editor}
       onMulaiEditor={mulaiEditor}
       onTutupEditor={tutupEditor}

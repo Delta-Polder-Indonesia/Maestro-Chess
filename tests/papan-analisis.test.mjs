@@ -31,7 +31,7 @@ const muat = buatPemuatJsx({
   ResponsiveContainer: ({ children }) => React.createElement("div", null, children), XAxis: () => null, YAxis: () => null,
 }, "lucide-react": Object.fromEntries(["ArrowDownUp", "Camera", "ChevronDown", "ChevronLeft", "ChevronRight", "ChevronsLeft", "ChevronsRight", "Copy", "Database", "ExternalLink", "Eye", "FileText", "GripVertical", "Info", "List", "Pin", "Play", "RefreshCw", "RotateCcw", "Save", "Search", "Settings", "Share2", "SquarePen", "Target", "Terminal", "X"].map((key) => [key, key === "Play" ? IkonPlay : key === "RefreshCw" ? IkonMemuat : () => null])) });
 const PapanAnalisis = muat("src/halaman/PapanAnalisis/PapanAnalisis.jsx").default;
-const { susunBaris, panahPv } = muat("src/halaman/PapanAnalisis/logika/analisaPapan.js");
+const { susunBaris, panahPv, kualitasBaris, nilaiCpBaris } = muat("src/halaman/PapanAnalisis/logika/analisaPapan.js");
 
 test("baris analisa menyiapkan evaluasi mentah untuk bilah evaluasi bersama", () => {
   const putih = susunBaris(new Chess().fen(), [{ peringkat: 1, cp: 34, pv: ["e2e4", "e7e5"] }]);
@@ -44,6 +44,29 @@ test("baris analisa menyiapkan evaluasi mentah untuk bilah evaluasi bersama", ()
   assert.equal(hitam[0].skor, "M3");
   const fallback = susunBaris(new Chess().fen(), null, { cp: 12, mate: null, pv: ["d2d4"] });
   assert.deepEqual(fallback[0].evaluasi, ["cp", "12"]);
+});
+
+test("susunBaris menyiapkan langkah SAN, balasan lawan dan kedalaman (kolom tabel engine)", () => {
+  const putih = susunBaris(new Chess().fen(), [{ peringkat: 1, cp: 34, pv: ["e2e4", "e7e5", "g1f3"] }], { kedalaman: 14 });
+  assert.equal(putih[0].langkah, "e4");
+  assert.equal(putih[0].balasan, "e5");
+  assert.equal(putih[0].kedalaman, 14);
+  const hitam = susunBaris("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", [
+    { peringkat: 1, cp: 20, pv: ["c7c5"] },
+  ]);
+  assert.equal(hitam[0].langkah, "c5");
+  assert.equal(hitam[0].balasan, "");
+  assert.equal(hitam[0].kedalaman, 0);
+});
+
+test("kualitasBaris mengikuti ambang PeshkaChess (1 dan 3 pion)", () => {
+  assert.equal(kualitasBaris(nilaiCpBaris({ cp: 250 }), nilaiCpBaris({ cp: 250 })), "ok");
+  assert.equal(kualitasBaris(nilaiCpBaris({ cp: 150 }), nilaiCpBaris({ cp: 250 })), "ok");
+  assert.equal(kualitasBaris(nilaiCpBaris({ cp: -50 }), nilaiCpBaris({ cp: 250 })), "mi");
+  assert.equal(kualitasBaris(nilaiCpBaris({ cp: -80 }), nilaiCpBaris({ cp: 250 })), "bl");
+  assert.equal(nilaiCpBaris({ mate: 3 }) > nilaiCpBaris({ mate: 6 }), true);
+  assert.equal(nilaiCpBaris({ mate: 1 }) > nilaiCpBaris({ mate: -1 }), true);
+  assert.equal(kualitasBaris(nilaiCpBaris({ mate: -2 }), nilaiCpBaris({ mate: 1 })), "bl");
 });
 
 test("panah jalur engine: satu langkah terbaik atau rantai sampai tiga panah", () => {

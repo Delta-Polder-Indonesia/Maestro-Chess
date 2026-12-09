@@ -32,8 +32,13 @@ Analisa live berada di `logika/analisaPapan.js`: hook memakai worker engine
 bersama dari `MesinProvider` (tidak membuat worker kedua), membatasi pencarian
 sesuai pengaturan Engine (`mode`, kedalaman, waktu atau nodes), lalu
 menormalkan skor ke sudut pandang Putih dan mengubah PV UCI menjadi SAN dengan
-chess.js. Jumlah 1–5 baris MultiPV diatur di nav Engine, ditampilkan di panel,
-dan baris terbaik disorot. Mengubah
+chess.js. Jumlah 1–5 baris MultiPV diatur di nav Engine dan ditampilkan sebagai
+tabel bergaya PeshkaChess: kolom **Langkah** (SAN PV[0], tombol yang menerapkan
+langkah ke papan), **Evaluasi** (skor Putih), **Balasan** (SAN PV[1], respon
+lawan yang diantisipasi engine), dan **Kedalaman**; titik warna sebelum langkah
+mengikuti mutu baris dibanding baris terbaik (selisih ≤1 pion `ok`, ≤3 pion
+`mi`, selebihnya `bl`), sedangkan baris pertama tetap dianggap terbaik
+(urutan MultiPV). Tooltip tiap baris berisi PV bernomor penuh. Mengubah
 posisi atau jumlah baris membatalkan pencarian lama sebelum yang baru dimulai,
 dan mematikan engine membersihkan hasil posisi aktif. Report menggunakan worker
 terpisah agar analisa live tetap berjalan. Tombol sematkan engine sudah

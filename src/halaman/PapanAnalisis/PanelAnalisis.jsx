@@ -32,7 +32,7 @@ import { tekanPanahTab } from "../../components/ui/navigasi/index.js";
 import { DAFTAR_ENGINE, cariEngine } from "../../modul/analisis/mesin.js";
 import { KonteksMesin } from "../../modul/sesi/mesin.js";
 import { ConfigContext } from "../../modul/sesi/preferensi.js";
-import { skorPutih } from "./logika/analisaPapan.js";
+import { skorPutih, kualitasBaris } from "./logika/analisaPapan.js";
 import { KATEGORI_REPORT, kategoriReport, hitungPenilaianReport } from "./logika/penilaianReport.js";
 import { pgnPadaPosisi, saringPgn } from "./posisi.js";
 import { gambarPapan, unduhKanvas, unduhTeks } from "./logika/tangkapanPapan.js";
@@ -214,7 +214,7 @@ export default function PanelAnalisis({
   akurasiLive,
   onUbahLangkah,
   editor, onMulaiEditor, onTutupEditor, onTeksEditor, onDraftEditor, onPilihBidakEditor, onResetEditor, onJatuhBidakEditor,
-  onBukaPartaiDatabase, onLangkahDatabase,
+  onBukaPartaiDatabase, onLangkahDatabase, onLangkahAnalisis,
 }) {
   const [tab, setTab] = useState("analisis");
   const [sub, setSub] = useState("engine");
@@ -591,28 +591,23 @@ export default function PanelAnalisis({
                         </div>
                       )}
                       {analisa.baris.length > 0 ? (
-                        <ul
-                          className="w-full space-y-1 px-3 py-2 text-left"
-                          aria-label={label("analisis")}
-                          data-uji="baris-analisis"
-                        >
-                          {analisa.baris.map((baris) => (
-                            <li key={baris.peringkat} className="flex items-start gap-2">
-                              <span
-                                className={`w-14 shrink-0 rounded border border-border px-1 py-0.5 text-center font-mono text-[11.5px] font-semibold ${
-                                  baris.peringkat === 1
-                                    ? "bg-backgroundBoxBoxHighlighted text-backgroundBoxDarker"
-                                    : "bg-backgroundBoxBox text-foreground"
-                                }`}
-                              >
-                                {baris.skor || "—"}
-                              </span>
-                              <span className="min-w-0 flex-1 break-words font-mono text-[11.5px] leading-snug text-foreground">
-                                {baris.teks}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
+                        <div className="w-full overflow-x-auto px-3 py-2 text-left" data-uji="baris-analisis">
+                          <table className="w-full text-left text-[11.5px]" aria-label={label("analisis")}>
+                            <thead><tr className="text-foregroundGrey"><th className="w-5" aria-hidden="true"></th><th className="pr-2">{label("langkahHdr")}</th><th className="pr-2">{label("evaluasiHdr")}</th><th className="pr-2">{label("balasan")}</th><th className="text-right">{label("kedalamanHdr")}</th></tr></thead>
+                            <tbody>{analisa.baris.map((baris) => {
+                              const mutu = kualitasBaris(baris.nilaiCp ?? 0, analisa.baris[0]?.nilaiCp ?? 0);
+                              return (
+                                <tr key={baris.peringkat} className="border-t border-border" title={baris.teks}>
+                                  <td><span role="img" aria-label={label(`kualitas_${mutu}`)} title={label(`kualitas_${mutu}`)} className={`inline-block size-2.5 rounded-full align-middle ${mutu === "ok" ? "bg-green-500" : mutu === "mi" ? "bg-yellow-500" : "bg-red-500"}`} /></td>
+                                  <td><button type="button" className="py-1 font-mono font-semibold text-foreground disabled:cursor-default disabled:opacity-70" disabled={!onLangkahAnalisis || !!editor || !baris.langkah} onClick={() => onLangkahAnalisis?.(baris.langkah)}>{baris.langkah || "—"}</button></td>
+                                  <td className="pr-2 font-mono text-foreground">{baris.skor || "—"}</td>
+                                  <td className="pr-2 font-mono text-foregroundGrey">{baris.balasan || "—"}</td>
+                                  <td className="text-right font-mono text-foregroundGrey">{baris.kedalaman || analisa.kedalaman || "?"}</td>
+                                </tr>
+                              );
+                            })}</tbody>
+                          </table>
+                        </div>
                       ) : (
                         <div
                           className="grid min-h-[88px] place-items-center px-3 text-center text-[13px] text-foregroundGrey"

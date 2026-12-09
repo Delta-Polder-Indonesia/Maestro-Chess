@@ -142,8 +142,39 @@ export function teksPv(fen, daftarSan) {
 }
 
 /**
+ * Nilai cp yang setara untuk membandingkan baris (mate disarankan sebagai
+ * sentinel besar; jarak mate makin kecil makin baik).
+ */
+export function nilaiCpBaris({ cp, mate } = {}) {
+  const adaMate = mate !== null && mate !== undefined && mate !== "";
+  if (adaMate) {
+    const n = Number(mate);
+    if (Number.isFinite(n) && n !== 0) {
+      return Math.sign(n) * (10000 - Math.min(999, Math.abs(Math.trunc(n))));
+    }
+  }
+  const n = Number(cp);
+  return Number.isFinite(n) ? n : 0;
+}
+
+/**
+ * Mutu baris dibanding baris terbaik (gaya PeshkaChess): selisih evaluasi
+ * dalam pion — ≤ 1 pion = "ok", ≤ 3 pion = "mi", selebihnya = "bl".
+ * Dibandingkan dari sudut pandang pihak yang sama (baris satu posisi
+ * selalu sepihak), jadi cp bertanda langsung bisa dipakai.
+ */
+export function kualitasBaris(nilaiBaris, nilaiTerbaik) {
+  const lost = Math.abs(nilaiTerbaik - nilaiBaris);
+  if (lost <= 100) return "ok";
+  if (lost <= 300) return "mi";
+  return "bl";
+}
+
+/**
  * Daftar PV engine → baris siap tampil (skor Putih + SAN bernomor).
  * MultiPV 1 tidak mengisi `daftarPv` (null); barisnya diambil dari `info`.
+ * Kolom `langkah`/`balasan` mengikuti tabel PeshkaChess: langkah = SAN PV[0],
+ * balasan = SAN PV[1] (respon lawan yang diantisipasi engine).
  */
 export function susunBaris(fen, daftarPv, info) {
   const giliran = giliranDariFen(fen);
@@ -153,15 +184,23 @@ export function susunBaris(fen, daftarPv, info) {
       : info
         ? [{ peringkat: 1, cp: info.cp, mate: info.mate, pv: info.pv }]
         : [];
+  const kedalaman = Number(info?.kedalaman) || 0;
   return sumber
     .filter((baris) => Array.isArray(baris?.pv) && baris.pv.length > 0)
-    .map((baris) => ({
-      peringkat: baris.peringkat ?? 1,
-      skor: skorPutih(baris, giliran),
-      evaluasi: evaluasiMentah(baris),
-      pv: [...baris.pv],
-      teks: teksPv(fen, pvKeSan(fen, baris.pv)),
-    }))
+    .map((baris) => {
+      const san = pvKeSan(fen, baris.pv);
+      return {
+        peringkat: baris.peringkat ?? 1,
+        skor: skorPutih(baris, giliran),
+        evaluasi: evaluasiMentah(baris),
+        pv: [...baris.pv],
+        teks: teksPv(fen, san),
+        langkah: san[0] ?? "",
+        balasan: san[1] ?? "",
+        kedalaman,
+        nilaiCp: nilaiCpBaris(baris),
+      };
+    })
     .sort((a, b) => a.peringkat - b.peringkat);
 }
 
