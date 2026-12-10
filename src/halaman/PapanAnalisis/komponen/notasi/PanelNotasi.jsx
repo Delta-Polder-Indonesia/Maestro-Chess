@@ -106,7 +106,7 @@ export default function PanelNotasi({
         className="flex h-[176px] shrink-0 overflow-hidden rounded border border-border bg-backgroundBox"
         aria-label={label("notasi")}
       >
-        <div className="flex w-[38px] shrink-0 flex-col items-center justify-between border-r border-border py-2">
+        <div className="flex min-h-0 w-[38px] shrink-0 flex-col items-center gap-1 overflow-y-auto overflow-x-hidden border-r border-border py-2 [scrollbar-width:thin]">
           {[
             [Camera, "ambilSnapshot", ambilTangkapan],
             [Target, "tandaiLangkah", () => onTampilPanah?.(!tampilPanah)],
@@ -119,7 +119,7 @@ export default function PanelNotasi({
             <button
               key={kunci}
               type="button"
-              className={`${ikon} !h-5 !w-7 ${kunci === "tandaiLangkah" && tampilPanah ? "text-backgroundBoxBoxHighlighted" : ""}`}
+              className={`${ikon} ${kunci === "tandaiLangkah" && tampilPanah ? "text-backgroundBoxBoxHighlighted" : ""}`}
               onClick={aksi}
               aria-label={label(kunci)}
               aria-pressed={kunci === "tandaiLangkah" ? tampilPanah : undefined}
