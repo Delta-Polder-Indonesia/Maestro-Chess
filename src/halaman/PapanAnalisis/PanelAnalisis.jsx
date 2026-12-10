@@ -105,6 +105,7 @@ export default function PanelAnalisis({
   riwayat,
   indeks,
   navigasi,
+  onResetPapan,
   balik,
   peraturan,
   onKelolaEngine,
@@ -441,6 +442,8 @@ export default function PanelAnalisis({
                     dataLaporan={dataLaporan}
                     indeks={indeks}
                     navigasi={navigasi}
+          onResetPapan={onResetPapan}
+          salinPgn={bagikan}
                     statistikReport={statistikReport}
                     labelPenilaian={labelPenilaian}
                     gaya={{ tombol, kartu }}
@@ -554,6 +557,8 @@ export default function PanelAnalisis({
           riwayat={riwayat}
           indeks={indeks}
           navigasi={navigasi}
+          onResetPapan={onResetPapan}
+          salinPgn={bagikan}
           duaKolom={duaKolom}
           pohon={pohon}
           label={label}

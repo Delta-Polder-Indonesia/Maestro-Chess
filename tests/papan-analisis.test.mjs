@@ -366,7 +366,7 @@ test("tab Info menyalin PGN sesuai filter yang ditampilkan", async (t) => {
   const labelKomentar = view.root.findAllByType("label").find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.komentar")));
   act(() => labelKomentar.findByType("input").props.onChange({ target: { checked: false } }));
   const pratinjau = view.root.findByProps({ "aria-label": "PGN" }).props.value;
-  await act(async () => { await view.root.findByProps({ "aria-label": "analisa.papanAnalisis.salinPgn" }).props.onClick(); });
+  await act(async () => { await view.root.findByType(muat("src/halaman/PapanAnalisis/komponen/info/PanelInfo.jsx").default).findByProps({ "aria-label": "analisa.papanAnalisis.salinPgn" }).props.onClick(); });
   assert.equal(salinan, pratinjau);
   assert.doesNotMatch(salinan, /rahasia/);
   act(() => view.unmount());
@@ -1698,4 +1698,30 @@ test("refactor Notasi: pintasan tidak merebut input/tab dan navigasi diblokir da
   act(() => view.update(React.createElement(PapanAnalisis, { aktif: false })));
   tekan("ArrowRight");
   assert.equal(panel().props.indeks, 0);
+});
+
+test("toolbar Notasi menyalin PGN dan mereset partai tanpa menggandakan state", async (t) => {
+  const dokumen = globalThis.document;
+  const navigatorAsli = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  let salinan; let view;
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { clipboard: { writeText: async (teks) => { salinan = teks; } } } });
+  t.after(() => {
+    act(() => view?.unmount());
+    if (dokumen === undefined) delete globalThis.document; else globalThis.document = dokumen;
+    if (navigatorAsli) Object.defineProperty(globalThis, "navigator", navigatorAsli); else delete globalThis.navigator;
+  });
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false, pgnAwal: '[White "Uji"]\n\n1. e4 e5 *' })); });
+  const Notasi = muat("src/halaman/PapanAnalisis/komponen/notasi/PanelNotasi.jsx").default;
+  const tombol = (k) => view.root.findByType(Notasi).findByProps({ "aria-label": `analisa.papanAnalisis.${k}` });
+  await act(async () => { await tombol("salinPgn").props.onClick(); });
+  assert.match(salinan, /e4 e5/);
+  assert.match(salinan, /White "Uji"/);
+  act(() => tombol("resetPapan").props.onClick());
+  const Panel = muat("src/halaman/PapanAnalisis/PanelAnalisis.jsx").default;
+  assert.equal(view.root.findByType(Panel).props.indeks, 0);
+  assert.equal(view.root.findByType(Panel).props.riwayat.length, 1);
+  assert.deepEqual(view.root.findByType(Panel).props.headers, {});
+  assert.equal(view.root.findByType(Board).props.fen, new Chess().fen());
+  for (const k of ["awal", "sebelum", "sesudah", "akhir"]) assert.equal(tombol(k).props.disabled, true);
 });

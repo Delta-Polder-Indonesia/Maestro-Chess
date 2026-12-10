@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { ArrowDownUp, Camera, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Eye, FileText, List, Save, Share2, SquarePen, Target } from "lucide-react";
+import { ArrowDownUp, Camera, Copy, RotateCcw, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Eye, FileText, List, Save, Share2, SquarePen, Target } from "lucide-react";
 import { kategoriReport } from "../../logika/penilaianReport.js";
 
 function Notasi({ riwayat, indeks, navigasi, duaKolom, pohon, label, labelPenilaian }) {
@@ -75,6 +75,8 @@ export default function PanelNotasi({
   riwayat,
   indeks,
   navigasi,
+  onResetPapan,
+  salinPgn,
   duaKolom,
   pohon,
   label,
@@ -110,12 +112,14 @@ export default function PanelNotasi({
             [Target, "tandaiLangkah", () => onTampilPanah?.(!tampilPanah)],
             [SquarePen, "editPosisi", onMulaiEditor],
             [Save, "simpanPgn", simpanPgn],
+            [Copy, "salinPgn", salinPgn],
+            [RotateCcw, "resetPapan", onResetPapan],
             [ArrowDownUp, "balik", balik],
           ].map(([Icon, kunci, aksi]) => (
             <button
               key={kunci}
               type="button"
-              className={`${ikon} ${kunci === "tandaiLangkah" && tampilPanah ? "text-backgroundBoxBoxHighlighted" : ""}`}
+              className={`${ikon} !h-5 !w-7 ${kunci === "tandaiLangkah" && tampilPanah ? "text-backgroundBoxBoxHighlighted" : ""}`}
               onClick={aksi}
               aria-label={label(kunci)}
               aria-pressed={kunci === "tandaiLangkah" ? tampilPanah : undefined}
