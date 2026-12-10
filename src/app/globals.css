@@ -107,8 +107,9 @@ body {
 /* Radix tooltips are portaled outside the analysis root. */
 .aegov-tooltip {
   --tooltip-bg: #2e333a;
+  width: max-content;
   max-width: min(24rem, calc(100vw - 1.5rem));
-  padding: 0.625rem 1.5rem;
+  padding: 0.375rem 0.5rem;
   overflow-wrap: anywhere;
   border-radius: 4px;
   background: var(--tooltip-bg);

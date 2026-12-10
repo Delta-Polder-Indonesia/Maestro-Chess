@@ -55,6 +55,7 @@ class MesinPalsu {
   tamat() {}
 }
 const muat = buatPemuatJsx({
+  "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
   "src/modul/analisis/mesin.js": {
     EngineCatur: MesinPalsu,
     ENGINE_BAKU: "stockfish-18-lite",
@@ -1711,6 +1712,22 @@ test("toolbar Notasi menyalin PGN dan mereset partai tanpa menggandakan state", 
   act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false, pgnAwal: '[White "Uji"]\n\n1. e4 e5 *' })); });
   const Notasi = muat("src/halaman/PapanAnalisis/komponen/notasi/PanelNotasi.jsx").default;
   const tombol = (k) => view.root.findByType(Notasi).findByProps({ "aria-label": `analisa.papanAnalisis.${k}` });
+  const tooltipToolbar = view.root.findByType(Notasi).findAll((n) => typeof n.type === "function" && ["right", "top"].includes(n.props.side) && n.props.label);
+  assert.equal(tooltipToolbar.length, 7);
+  const headerAksi = view.root.findByProps({ "data-uji": "notasi-aksi-header" });
+  const toolbarKiri = view.root.findAllByType("div").find((n) => n.props.className?.includes("papan-notasi-toolbar"));
+  for (const kunci of ["ambilSnapshot", "tandaiLangkah", "simpanPgn", "salinPgn"]) {
+    assert.equal(headerAksi.findAllByProps({ "aria-label": `analisa.papanAnalisis.${kunci}` }).length, 1);
+    assert.equal(toolbarKiri.findAllByProps({ "aria-label": `analisa.papanAnalisis.${kunci}` }).length, 0);
+  }
+  for (const kunci of ["editPosisi", "resetPapan", "balik"]) {
+    assert.equal(toolbarKiri.findAllByProps({ "aria-label": `analisa.papanAnalisis.${kunci}` }).length, 1);
+  }
+  for (const tooltip of tooltipToolbar) {
+    const button = tooltip.findByType("button");
+    assert.equal(button.props.title, undefined);
+    assert.equal(button.props["aria-label"], tooltip.props.label);
+  }
   await act(async () => { await tombol("salinPgn").props.onClick(); });
   assert.match(salinan, /e4 e5/);
   assert.match(salinan, /White "Uji"/);

@@ -1,3 +1,4 @@
+import { TooltipLabel } from "../../../../components/ui/tooltip.jsx";
 import { Fragment } from "react";
 import { ArrowDownUp, Camera, Copy, RotateCcw, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Eye, FileText, List, Save, Share2, SquarePen, Target } from "lucide-react";
 import { kategoriReport } from "../../logika/penilaianReport.js";
@@ -108,25 +109,21 @@ export default function PanelNotasi({
       >
         <div className="papan-notasi-toolbar flex min-h-0 w-[38px] shrink-0 flex-col items-center gap-1 overflow-y-auto overflow-x-hidden border-r border-border py-2">
           {[
-            [Camera, "ambilSnapshot", ambilTangkapan],
-            [Target, "tandaiLangkah", () => onTampilPanah?.(!tampilPanah)],
             [SquarePen, "editPosisi", onMulaiEditor],
-            [Save, "simpanPgn", simpanPgn],
-            [Copy, "salinPgn", salinPgn],
             [RotateCcw, "resetPapan", onResetPapan],
             [ArrowDownUp, "balik", balik],
           ].map(([Icon, kunci, aksi]) => (
-            <button
-              key={kunci}
-              type="button"
-              className={`${ikon} ${kunci === "tandaiLangkah" && tampilPanah ? "text-backgroundBoxBoxHighlighted" : ""}`}
-              onClick={aksi}
-              aria-label={label(kunci)}
-              aria-pressed={kunci === "tandaiLangkah" ? tampilPanah : undefined}
-              title={label(kunci)}
-            >
-              <Icon size={16} />
-            </button>
+            <TooltipLabel key={kunci} label={label(kunci)} side="right">
+              <button
+                type="button"
+                className={`${ikon} ${kunci === "tandaiLangkah" && tampilPanah ? "text-backgroundBoxBoxHighlighted" : ""}`}
+                onClick={aksi}
+                aria-label={label(kunci)}
+                aria-pressed={kunci === "tandaiLangkah" ? tampilPanah : undefined}
+              >
+                <Icon size={16} />
+              </button>
+            </TooltipLabel>
           ))}
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
@@ -134,7 +131,25 @@ export default function PanelNotasi({
             <span className="min-w-0 truncate text-[12.5px] font-medium text-foreground">
               {pesan || judulNotasi}
             </span>
-            <div className="flex shrink-0 items-center gap-1 text-foregroundGrey">
+            <div className="flex min-w-0 items-center gap-1 overflow-x-auto text-foregroundGrey" data-uji="notasi-aksi-header">
+              {[
+                [Camera, "ambilSnapshot", ambilTangkapan],
+                [Target, "tandaiLangkah", () => onTampilPanah?.(!tampilPanah)],
+                [Save, "simpanPgn", simpanPgn],
+                [Copy, "salinPgn", salinPgn],
+              ].map(([Icon, kunci, aksi]) => (
+                <TooltipLabel key={kunci} label={label(kunci)} side="top">
+                  <button
+                    type="button"
+                    className={`${ikon} ${kunci === "tandaiLangkah" && tampilPanah ? "text-backgroundBoxBoxHighlighted" : ""}`}
+                    onClick={aksi}
+                    aria-label={label(kunci)}
+                    aria-pressed={kunci === "tandaiLangkah" ? tampilPanah : undefined}
+                  >
+                    <Icon size={16} />
+                  </button>
+                </TooltipLabel>
+              ))}
               <button
                 type="button"
                 className={`${ikon} ${!tampilkanBidak ? "bg-backgroundBoxBoxHover text-foreground" : ""}`}

@@ -55,8 +55,6 @@ function TooltipContent({
         {...props}
       >
         {props.children}
-        {/* Radix mengukur Arrow dengan ResizeObserver tanpa fallback. */}
-        {typeof ResizeObserver === "function" ? <TooltipPrimitive.Arrow data-slot="tooltip-arrow" width={8} height={8} /> : null}
       </TooltipPrimitive.Content>
     </TooltipPrimitive.Portal>
   )
