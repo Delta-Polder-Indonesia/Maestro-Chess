@@ -726,7 +726,7 @@ export const analisa = {
           tanpaKeranjangSulitMudah: "Posisi sulit dan mudah belum keduanya terwakili, jadi perbandingannya belum bisa dipakai.",
           cakupanTerbatas: "Sinyal yang tersedia masih sedikit, jadi tingkatnya ditandai sementara.",
         },
-        catatan:
+        catatanPenutup:
           "PGN tidak pernah memuat bukti bahwa ekstensi terpasang — alat overlay menyuntik ke tampilan, bukan ke notasi. Angka di atas adalah indikasi statistik, bukan bukti atau tuduhan. Pemain cepat, premove, teori hafalan, lawan lemah, dan langkah buku juga dapat membentuk pola serupa. Konfirmasi hanya lewat bukti lain: rekaman layar, pemeriksaan perangkat saat turnamen, atau laporan platform.",
       },
       riwayat: {

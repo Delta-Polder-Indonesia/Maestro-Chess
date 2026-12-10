@@ -9,7 +9,7 @@ import { useI18n } from "../../../lib/i18n.jsx";
  * seperti Titan Chess. Kebijakan warna memakai token yang sama (hijau → kuning
  * → merah) supaya satu bahasa warna berlaku di seluruh halaman Analisa.
  *
- * WAJIB: kartu ini tidak boleh muncul tanpa `analisa.antiCheat.sidik.catatan`.
+ * WAJIB: kartu ini tidak boleh muncul tanpa `analisa.antiCheat.sidik.catatanPenutup`.
  * PGN tidak memuat bukti ekstensi terpasang, jadi setiap angka di sini adalah
  * indikasi statistik untuk ditinjau manusia — bukan bukti, bukan tuduhan.
  */
@@ -127,7 +127,7 @@ export default function RingkasanSidikAlat({ sidik }) {
         </div>
       ) : null}
 
-      <p className="text-xs leading-4 font-bold text-highlightBlunder">{t("analisa.antiCheat.sidik.catatan")}</p>
+      <p className="text-xs leading-4 font-bold text-highlightBlunder">{t("analisa.antiCheat.sidik.catatanPenutup")}</p>
     </div>
   );
 }

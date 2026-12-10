@@ -726,7 +726,7 @@ export const analisa = {
           tanpaKeranjangSulitMudah: "Hard and easy positions are not both represented yet, so the comparison cannot be used.",
           cakupanTerbatas: "Too few signals are available, so the level is marked provisional.",
         },
-        catatan:
+        catatanPenutup:
           "A PGN never carries proof that an extension was installed — an overlay injects into the display, not into the notation. These numbers are a statistical indication, not evidence or an accusation. Fast players, premoves, memorized theory, weak opponents, and book moves can produce a similar shape. Confirm only through other evidence: screen recordings, device checks during the event, or platform reports.",
       },
       riwayat: {
