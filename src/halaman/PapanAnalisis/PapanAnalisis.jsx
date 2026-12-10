@@ -271,6 +271,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
       akurasiLive={akurasiLive}
       indeks={indeks}
       navigasi={navigasi}
+      onResetPapan={() => perbaruiPgn("*")}
       balik={() => setOrientasi((v) => (v === "w" ? "b" : "w"))}
       onKelolaEngine={onKelolaEngine}
       analisa={analisaTampil}

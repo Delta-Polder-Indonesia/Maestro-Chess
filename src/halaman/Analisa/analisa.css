@@ -243,6 +243,18 @@
   background: transparent;
 }
 
+/* Toolbar sempit tetap bisa digulir tanpa gutter scrollbar.
+ * Lebih spesifik daripada aturan scrollbar global .analisa-root *. */
+.analisa-root .papan-notasi-toolbar {
+  scrollbar-width: none;
+}
+
+.analisa-root .papan-notasi-toolbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 /* Bidak & papan: upstream mengandalkan global `img { -webkit-user-drag }`. */
 .analisa-root img,
 .analisa-root svg {

@@ -252,7 +252,7 @@ test("a stable tooltip keeps its trigger mounted and only describes a visible la
   assert.equal(unmounts, 1);
 });
 
-test("tooltips remain usable without ResizeObserver by omitting the measured arrow", (t) => {
+test("tooltips remain arrowless with or without ResizeObserver", (t) => {
   const sebelumnya = globalThis.ResizeObserver;
   t.after(() => { if (sebelumnya === undefined) delete globalThis.ResizeObserver; else globalThis.ResizeObserver = sebelumnya; });
   const pembungkus = ({ children }) => children;
@@ -267,7 +267,7 @@ test("tooltips remain usable without ResizeObserver by omitting the measured arr
   assert.equal(renderer.root.findAllByType(Arrow).length, 0);
   globalThis.ResizeObserver = class {};
   TestRenderer.act(() => renderer.update(React.createElement(TooltipContent, null, "Akun")));
-  assert.equal(renderer.root.findAllByType(Arrow).length, 1);
+  assert.equal(renderer.root.findAllByType(Arrow).length, 0);
   TestRenderer.act(() => renderer.unmount());
 });
 

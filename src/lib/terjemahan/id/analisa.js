@@ -6,7 +6,7 @@
 export const analisa = {
     papanAnalisis: {
       menangPutih: "Putih menang", menangHitam: "Hitam menang",
-      kelolaEngine: "Kelola Engine", buatReport: "Buat report", pilihDatabase: "pilih database", tulisKomentar: "Tulis di sini...", posisiAwal: "Posisi Awal", editPosisi: "Editor posisi",
+      kelolaEngine: "Kelola Engine", buatReport: "Laporan analisa", pilihDatabase: "pilih database", tulisKomentar: "Tulis di sini...", posisiAwal: "Posisi Awal", editPosisi: "Editor posisi",
       papan: "Papan analisis", panel: "Panel analisis",
       balik: "Balik papan", analisis: "Analisis", database: "Database", anotasi: "Anotasi", info: "Info",
       engine: "Engine", report: "Report", log: "Log", belumTerhubung: "Belum terhubung",
@@ -45,7 +45,7 @@ export const analisa = {
       sumberLokal: "Lokal", lichessAll: "Lichess Semua", lichessMasters: "Lichess Masters", pertandingan: "pertandingan",
       pembukaan: "Pembukaan", pembukaanMemuat: "Memuat buku pembukaan…", pembukaanGalat: "Buku pembukaan gagal dimuat", pembukaanKosong: "Tidak ada garis buku — permainan sudah keluar dari teori.", pembukaanAwal: "Garis pembukaan terpopuler", pembukaanGaris: "garis cocok", pembukaanBuka: "Buka garis di tab baru",
       langkahHdr: "Langkah", evaluasiHdr: "Evaluasi", balasan: "Balasan", kedalamanHdr: "Kedalaman", kualitas_ok: "Selisih ≤ 1 pion dari langkah terbaik", kualitas_mi: "Selisih ≤ 3 pion dari langkah terbaik", kualitas_bl: "Selisih > 3 pion dari langkah terbaik",
-      kecepatan: "Kecepatan", rating: "Rating", filterMastersKet: "Lichess Masters hanya berisi partai master terpilih; filter kecepatan/rating tidak tersedia.", lichessPartaiHint: "Buka partai di lichess.org", sumberLichessKet: "Statistik dihitung langsung dari Lichess Opening Explorer (partai publik). Filter cepat/rating hanya tersedia untuk Lichess Semua.",
+      kecepatan: "Kecepatan", rating: "Rating", filterMastersKet: "Filter tidak tersedia untuk Masters.", lichessPartaiHint: "Buka partai di lichess.org", sumberLichessKet: "Statistik dihitung langsung dari Lichess Opening Explorer (partai publik). Filter cepat/rating hanya tersedia untuk Lichess Semua.",
       tokenLichess: "Token API Lichess (opsional, jika diminta server)", tokenLichessPlaceholder: "Tempel token API Lichess…", tokenLichessTerapkan: "Terapkan", tokenLichessHapus: "Hapus", tokenLichessBuat: "Buat token di lichess.org/account/oauth/token (tanpa scope)", tokenLichessHint: "Token tersimpan hanya di browser ini (localStorage) dan dikirim sebagai Bearer hanya ke explorer.lichess.ovh. Token tidak pernah masuk ke kode sumber dan bisa dihapus kapan pun. Jangan tempel token di perangkat bersama.", lichess401Token: "Akses ditolak (401/403). Periksa izin atau token; bila diperlukan, buat token tanpa scope di tab Opsi:",
       statistik: "Statistik", partai: "Partai", opsi: "Opsi", setting: "Setting",
       nagTambahan: "Simbol anotasi lain", tebal: "Tebal", miring: "Miring", garisBawah: "Garis bawah", coret: "Coret", hapusFormat: "Hapus format",
@@ -53,6 +53,7 @@ export const analisa = {
       seri: "Seri", putih: "Putih", hitam: "Hitam", tidakDiketahui: "Tidak diketahui", tidakDiketahuiElo: "ELO tidak diketahui", eventTidakDiketahui: "Event tidak diketahui", situsTidakDiketahui: "Situs tidak diketahui",
       komentar: "Komentar", glif: "Glif", variasi: "Variasi", markupTambahan: "Markup tambahan",
       salinGagal: "Gagal menyalin. Periksa izin clipboard browser.", simpanGagal: "Berkas gagal diunduh.",
+      resetPapan: "Reset papan",
       salinFen: "Salin FEN", salinPgn: "Salin PGN", ambilSnapshot: "Ambil tangkapan papan", simpanPgn: "Simpan PGN", bagikan: "Bagikan",
       tampilkanBidak: "Sembunyikan/tampilkan bidak", daftarDuaKolom: "Daftar langkah dua kolom", tampilanPohon: "Tampilan pohon sebaris",
       fenTidakValid: "Posisi atau FEN tidak valid. Perbaiki sebelum menutup editor.", petunjukEditor: "Pilih bidak lalu petak, atau pindahkan bidak. Seret bidak keluar untuk menghapus. Tutup untuk menerapkan posisi.", bidak_p: "pion", bidak_n: "kuda", bidak_b: "gajah", bidak_r: "benteng", bidak_q: "menteri", bidak_k: "raja",

@@ -9,6 +9,7 @@ const Board = () => null;
 const Context = React.createContext({ boardSounds: [true] });
 const ikon = () => null;
 const muat = buatPemuatJsx({
+  "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
   "src/halaman/TekaTeki/papan/papanTekaTeki.jsx": { default: Board },
   "src/components/svg/index.js": { IkonJeda: ikon, PieceSVG: ikon },
   "src/components/ui/index.js": { PilihRingkas: ikon, PanelLayar: ({ children }) => React.createElement("section", null, children) },

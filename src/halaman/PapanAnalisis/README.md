@@ -326,3 +326,109 @@ Tahap ini **tidak** mengubah `posisi.js`, state/UI papan, Database, parser atau
 serializer PGN. Impor PGN bercabang di editor tetap ditolak. Parser/ekspor
 rekursif adalah Tahap 1B, dan pemasangan state/UI memerlukan tahap integrasi
 tersendiri. Tes unit memeriksa pohon/adaptor; belum ada klaim integrasi UI pohon.
+
+## Pemisahan panel — Langkah 1 (Info)
+
+`komponen/info/PanelInfo.jsx` menyusun seluruh tampilan Info (metadata inline,
+editor FEN/PGN, opsi keluaran, statistik dan pesan galat); `MetadataPartai.jsx`
+berada di folder yang sama. Komponen Info terkontrol dan menerima nilai serta
+callback dari `PanelAnalisis.jsx`, termasuk kelas gaya bersama. Tidak ada
+perubahan markup/CSS atau parser/ekspor pada ekstraksi ini.
+
+State partai/header tetap di `PapanAnalisis.jsx`. Draft FEN/PGN, galat dan opsi
+PGN tetap di `PanelAnalisis.jsx` agar umur state tidak berubah ketika tab Info
+unmount, dan opsi tetap dipakai bersama oleh Simpan/Bagikan/menu Salin PGN.
+Jangan membuat salinan state partai/opsi ekspor di dalam komponen tampilan.
+Panel Anotasi, Engine/Report, dan Notasi belum diekstrak; Database dipisahkan
+pada Langkah 2 berikut.
+
+
+## Pemisahan panel — Langkah 2 (Database)
+
+`komponen/database/PanelDatabase.jsx` adalah satu unit tampilan untuk pemilih
+sumber, filter, statistik, pembukaan lokal, daftar partai/pagination dan opsi
+token Lichess. Helper TabelStatistik/TabelPembukaan berada di berkas yang sama,
+bukan dipecah per tombol. Markup, kelas CSS, ID token dan kondisi disabled tetap.
+
+State sumber/filter/database lokal/subtab/token dan ketiga hook Database tetap
+di `PanelAnalisis.jsx`; hasil, cache, worker, pembatalan serta aktivasi query
+saat berpindah tab tidak dipindahkan atau diubah. Komponen baru terkontrol
+melalui props. Strip subtab yang sama disuplai sebagai node React, dan kelas
+tombol bersama diteruskan melalui `gaya`. Tidak ada salinan state hasil/filter
+di dalam view. Handler SAN ke papan dan buka partai tetap milik induknya.
+
+Tes regresi memeriksa pilihan Grandmaster, hasil/halaman dan callback lokal,
+filter Lichess, subtab/hasil, serta draft token dan ID yang tetap setelah view
+Database unmount/remount. Ini tidak menambahkan uji jaringan Explorer nyata.
+
+## Pemisahan panel — Langkah 3 (Anotasi)
+
+`komponen/anotasi/PanelAnotasi.jsx` menyusun pemilih NAG utama/tambahan/lanjutan
+serta toolbar dan textarea komentar sebagai satu unit terkontrol. Markup dan
+kelas CSS dipertahankan. State perluasan simbol, ref textarea, guard dan handler
+penyuntingan/pemulihan seleksi tetap di `PanelAnalisis.jsx`; helper format di
+`logika/anotasi.js` tidak berubah. Komentar langsung memperbarui data langkah
+melalui callback yang sama, bukan draft lokal baru di view.
+
+`riwayat`, override NAG pengguna dan penggabungan NAG laporan tetap dimiliki
+`PapanAnalisis.jsx`. Unmount view saat berganti tab tidak mereset komentar atau
+perluasan simbol. Tes regresi memeriksa persistensi lintas tab, isolasi komentar
+per langkah, toggle simbol, kondisi akar nonaktif dan wiring toolbar komentar.
+Pemulihan fokus/seleksi DOM nyata belum diuji melalui browser dalam ekstraksi ini.
+Engine/Report dan Notasi/Navigasi masih belum diekstrak.
+
+## Pemisahan panel — Langkah 4 (Engine/Pengaturan/Report/Log)
+
+`komponen/analisis/PanelEngine.jsx`, `PanelPengaturanMesin.jsx`, `PanelReport.jsx`
+dan `PanelLog.jsx` menampung empat unit tampilan terkontrol, bukan komponen per
+slider/tombol. Helper ringkasan nodes dan SegKonsol ikut unit terkait; grafik
+Report tetap menggunakan `komponen/grafikLaporan.jsx`. Markup dan kelas CSS tetap.
+
+Context mesin, state subtab/menu/pin/grafik/filter log/draft hash serta handler
+on/off, perubahan opsi dan commit hash tetap di `PanelAnalisis.jsx`. Fasad mesin
+tetap diimpor dari induk; view menerima daftar/lookup yang sama lewat props.
+Hook live, penilaian anak, laporan dan state evaluasi tetap di `PapanAnalisis.jsx`;
+lifecycle worker di logika terkait tidak diubah. Pergantian tab panel bukan
+penonaktifan tab kerja (`aktif`) dan tidak menambah stop/reset laporan/analisis.
+
+Regresi tambahan memeriksa pencarian live yang masih tertunda saat view berganti,
+draft hash dan filter Log yang bertahan, serta worker laporan tertunda, mode
+WDL dan pembatalan eksplisit setelah Report unmount/remount. Tes ini memakai
+engine tiruan, bukan WASM/browser nyata. Log tetap placeholder dengan kontrol
+nonaktif seperti sebelumnya; utas tetap terkunci 1. Notasi/Navigasi masih tersisa.
+
+## Pemisahan panel — Langkah 5 (Notasi/Navigasi, terakhir)
+
+`komponen/notasi/PanelNotasi.jsx` menyatukan toolbar, daftar langkah (helper
+Notasi), baris engine tersemat, hasil partai dan empat tombol navigasi. Mode
+inline/dua kolom/“pohon” mempertahankan markup dan perilaku lama: “pohon” masih
+berupa daftar jalur linear, bukan UI pohon variasi bercabang. Langkah baru dari
+tengah tetap mengganti kelanjutan menurut `posisi.js`; model/parser variasi
+belum diintegrasikan dan tidak berubah dalam refactor ini.
+
+Tampilan alternatif editor dipisahkan sebagai unit terkontrol di
+`komponen/editor/PanelEditorPosisi.jsx`, termasuk palet bidak dan kontrol FEN.
+Ref drag/pencegah klik, state mode notasi/pin/pesan, efek dan handler tetap di
+`PanelAnalisis.jsx`. `PapanAnalisis.jsx` tetap memiliki riwayat/indeks, guard
+navigasi/editor dan pintasan keyboard; tidak ada salinan riwayat pada view.
+Header tab, ID/ARIA panel dan strip subtab tetap berada di shell koordinator.
+Impor/helper tampilan yang tidak lagi dipakai di shell sudah dipindah/dihapus.
+
+Tes tambahan memeriksa loncat SAN di tiap mode, batas awal/akhir, pergantian
+kelanjutan, guard pintasan, pembatasan indeks dan navigasi selama editor aktif.
+JSX editor/notasi dibandingkan secara mekanis setelah normalisasi whitespace;
+helper Notasi serta state/efek/handler shell tetap identik. Ini bukan pengganti
+uji visual, pointer/fokus/clipboard/download atau WASM di browser nyata.
+
+Ukuran `PanelAnalisis.jsx`: sebelum Langkah 1 (commit `345e4b3`) **1520 baris**,
+setelah Langkah 4 **814 baris**, setelah Langkah 5 **582 baris** (berkurang 938
+baris, sekitar 61,7%). Pengurangan ini merupakan pemindahan unit tampilan,
+bukan penghapusan fitur. Kelima tahap ekstraksi tampilan telah selesai;
+state tetap sengaja berada di induk untuk mempertahankan umur dan kepemilikannya.
+
+## Pembaruan UI setelah ekstraksi
+
+Tab Log dan `PanelLog.jsx` telah dihapus karena masih berupa placeholder, bukan
+log engine yang terhubung. State filter dan wiring khusus Log ikut dihapus.
+Strip analisis kini hanya Engine, Report dan Setting; lifecycle mesin/laporan
+tidak berubah. Catatan Log pada bagian sebelumnya adalah riwayat implementasi.
