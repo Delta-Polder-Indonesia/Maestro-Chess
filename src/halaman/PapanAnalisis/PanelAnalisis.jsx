@@ -1,6 +1,5 @@
 import PanelNotasi from "./komponen/notasi/PanelNotasi.jsx";
 import PanelEditorPosisi from "./komponen/editor/PanelEditorPosisi.jsx";
-import PanelLog from "./komponen/analisis/PanelLog.jsx";
 import PanelReport from "./komponen/analisis/PanelReport.jsx";
 import PanelPengaturanMesin from "./komponen/analisis/PanelPengaturanMesin.jsx";
 import PanelEngine from "./komponen/analisis/PanelEngine.jsx";
@@ -140,7 +139,6 @@ export default function PanelAnalisis({
     simpanTokenLichess(bersih);
   };
   const [grafik, setGrafik] = useState("cp");
-  const [filterLog, setFilterLog] = useState("all");
   const [nagTambahan, setNagTambahan] = useState(false);
   const [daftarEngine, setDaftarEngine] = useState(false);
   const [sematkan, setSematkan] = useState(false);
@@ -323,7 +321,6 @@ export default function PanelAnalisis({
     ["anotasi", FileText],
     ["info", Info],
   ];
-  const disabled = { disabled: true, title: unavailable };
   const judulNotasi = label("posisiAwal");
   const hasil = hasilPermainan(peraturan);
   return (
@@ -442,25 +439,15 @@ export default function PanelAnalisis({
                     dataLaporan={dataLaporan}
                     indeks={indeks}
                     navigasi={navigasi}
-          onResetPapan={onResetPapan}
-          salinPgn={bagikan}
                     statistikReport={statistikReport}
                     labelPenilaian={labelPenilaian}
                     gaya={{ tombol, kartu }}
                   />
                 )}
 
-                {sub === "log" && (
-                  <PanelLog
-                    disabled={disabled}
-                    label={label}
-                    setFilterLog={setFilterLog}
-                    filterLog={filterLog}
-                    gaya={{ ikon, input }}
-                  />
-                )}
+
               </div>
-              <Strip items={["engine", "report", "setting", "log"]} nilai={sub} pilih={setSub} label={label} />
+              <Strip items={["engine", "report", "setting"]} nilai={sub} pilih={setSub} label={label} />
             </div>
           )}
 

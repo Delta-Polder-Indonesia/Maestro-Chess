@@ -1,3 +1,4 @@
+import { PilihRingkas } from "../../../../components/ui/index.js";
 
 /*
  * Segmented control ala konsol engine referensi (Number of lines / Number of
@@ -39,25 +40,24 @@ export default function PanelPengaturanMesin({
 }) {
   return (
     <div className="flex shrink-0 flex-col gap-3.5 rounded-[6px] border border-borderKartu bg-backgroundKartuIsi p-3" data-uji="pengaturan-mesin-panel">
-      {/* Pilih mode pencarian — gaya select dengan border aksen */}
-      <label className="relative flex w-full items-center sm:w-[46%]">
-        <select
-          value={opsiMode}
-          onChange={(event) => gantiModeCari(event.target.value)}
-          disabled={!ubahOpsi}
-          aria-label={t("analisa.pengaturan.modeCari")}
-          title={!ubahOpsi ? unavailable : undefined}
-          className="h-8 w-full cursor-pointer appearance-none rounded-[4px] border border-backgroundBoxBoxHighlighted bg-backgroundBoxDarker pl-2 pr-7 text-[11px] text-foreground outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-backgroundBoxBoxHighlighted disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <option value="kedalaman">{t("analisa.pengaturan.modeKedalaman")}</option>
-          <option value="waktu">{t("analisa.pengaturan.modeWaktu")}</option>
-          <option value="node">{t("analisa.pengaturan.modeNode")}</option>
-        </select>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute right-2 size-3 text-foregroundGrey" aria-hidden="true">
-          <polyline points="7 15 12 20 17 15" />
-          <polyline points="7 9 12 4 17 9" />
-        </svg>
-      </label>
+      {/* Mode pencarian menggunakan dropdown bersama, seperti pengaturan lain. */}
+      <fieldset
+        disabled={!ubahOpsi}
+        title={!ubahOpsi ? unavailable : undefined}
+        className="min-w-0 w-full border-0 p-0 text-left disabled:cursor-not-allowed disabled:opacity-50 sm:w-[46%]"
+      >
+        <PilihRingkas
+          ariaLabel={t("analisa.pengaturan.modeCari")}
+          lebar="w-full"
+          nilai={opsiMode}
+          pilihan={[
+            { id: "kedalaman", label: t("analisa.pengaturan.modeKedalaman") },
+            { id: "waktu", label: t("analisa.pengaturan.modeWaktu") },
+            { id: "node", label: t("analisa.pengaturan.modeNode") },
+          ]}
+          onChange={(nilai) => { if (ubahOpsi) gantiModeCari(nilai); }}
+        />
+      </fieldset>
       {/* Number of lines */}
       <div className="flex items-center justify-between gap-3">
         <span className="min-w-0 text-[12px] font-semibold leading-4 text-foregroundMuted">{label("baris")}</span>

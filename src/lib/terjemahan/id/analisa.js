@@ -6,7 +6,7 @@
 export const analisa = {
     papanAnalisis: {
       menangPutih: "Putih menang", menangHitam: "Hitam menang",
-      kelolaEngine: "Kelola Engine", buatReport: "Buat report", pilihDatabase: "pilih database", tulisKomentar: "Tulis di sini...", posisiAwal: "Posisi Awal", editPosisi: "Editor posisi",
+      kelolaEngine: "Kelola Engine", buatReport: "Laporan analisa", pilihDatabase: "pilih database", tulisKomentar: "Tulis di sini...", posisiAwal: "Posisi Awal", editPosisi: "Editor posisi",
       papan: "Papan analisis", panel: "Panel analisis",
       balik: "Balik papan", analisis: "Analisis", database: "Database", anotasi: "Anotasi", info: "Info",
       engine: "Engine", report: "Report", log: "Log", belumTerhubung: "Belum terhubung",

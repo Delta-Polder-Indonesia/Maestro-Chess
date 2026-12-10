@@ -425,3 +425,10 @@ setelah Langkah 4 **814 baris**, setelah Langkah 5 **582 baris** (berkurang 938
 baris, sekitar 61,7%). Pengurangan ini merupakan pemindahan unit tampilan,
 bukan penghapusan fitur. Kelima tahap ekstraksi tampilan telah selesai;
 state tetap sengaja berada di induk untuk mempertahankan umur dan kepemilikannya.
+
+## Pembaruan UI setelah ekstraksi
+
+Tab Log dan `PanelLog.jsx` telah dihapus karena masih berupa placeholder, bukan
+log engine yang terhubung. State filter dan wiring khusus Log ikut dihapus.
+Strip analisis kini hanya Engine, Report dan Setting; lifecycle mesin/laporan
+tidak berubah. Catatan Log pada bagian sebelumnya adalah riwayat implementasi.

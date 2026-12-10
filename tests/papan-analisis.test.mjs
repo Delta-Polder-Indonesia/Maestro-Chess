@@ -1212,9 +1212,10 @@ test("konsol engine di strip Pengaturan: lines/hash fungsional, threads terkunci
   act(() => slider.props.onPointerUp());
   assert.deepEqual(calls.at(-1), { hash: 96 });
   // Mode select: kedalaman → waktu memberi movetime default 4000 (bukan node).
-  const selectMode = view.root.findAllByType("select")[0];
-  assert.equal(selectMode.props.value, "kedalaman");
-  act(() => selectMode.props.onChange({ target: { value: "waktu" } }));
+  const selectMode = view.root.findByProps({ "aria-label": "analisa.pengaturan.modeCari" });
+  assert.equal(selectMode.props["aria-haspopup"], "listbox");
+  act(() => selectMode.props.onClick());
+  act(() => view.root.findAllByProps({ role: "option" }).find((n) => n.children.some((c) => typeof c !== "string" && c.children?.includes("analisa.pengaturan.modeWaktu"))).props.onClick());
   assert.deepEqual(calls.at(-1), { mode: "waktu", movetime: 4000 });
   act(() => view.unmount());
 });
@@ -1558,11 +1559,7 @@ test("refactor analisis: pencarian live tidak dihentikan atau diulang saat view 
   assert.deepEqual(calls, []);
   act(() => slider().props.onPointerUp());
   assert.deepEqual(calls, [{ hash: 96 }]);
-  act(() => strip("log").props.onClick());
-  const gui = () => view.root.findAllByType("button").find((n) => n.children.includes("GUI"));
-  act(() => gui().props.onClick());
-  for (const nama of ["info", "analisis"]) act(() => tab(nama).props.onClick());
-  assert.equal(gui().props["aria-pressed"], true);
+  assert.equal(strip("log"), undefined);
   act(() => strip("engine").props.onClick());
   await act(async () => { await new Promise((r) => setTimeout(r, 200)); });
   assert.equal(cari, 1);
