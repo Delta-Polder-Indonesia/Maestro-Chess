@@ -1279,7 +1279,7 @@ test("Database: statistik lama tersembunyi saat loading/galat dan coba ulang ter
 });
 
 test("Info: metadata ringkas bisa diedit via keyboard, dibatalkan, dan tidak menyimpan placeholder", () => {
-  const MetadataPartai = muat("src/halaman/PapanAnalisis/komponen/MetadataPartai.jsx").default;
+  const MetadataPartai = muat("src/halaman/PapanAnalisis/komponen/info/MetadataPartai.jsx").default;
   let headers = {}; let simpan = 0; let view;
   function Wrapper() {
     const [value, setValue] = React.useState({});
@@ -1349,4 +1349,49 @@ test("audit: FEN draft survives annotation rerenders; board editor resets stale 
   act(() => view.root.findByType(Panel).props.onTutupEditor());
   assert.equal(view.root.findByType(Board).props.fen, new Chess().fen());
   assert.match(view.root.findByProps({ "aria-label": "PGN" }).props.value, /\[Result "\*"\]/);
+});
+
+test("refactor Info: drafts and validation errors survive tab unmount/remount", (t) => {
+  const oldDoc = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  let view;
+  t.after(() => { act(() => view.unmount()); if (oldDoc === undefined) delete globalThis.document; else globalThis.document = oldDoc; });
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false })); });
+  const tab = (key) => view.root.findAllByProps({ role: "tab" }).find((n) => n.findAllByType("span").some((s) => s.children.includes(`analisa.papanAnalisis.${key}`)));
+  act(() => tab("info").props.onClick());
+  const Info = muat("src/halaman/PapanAnalisis/komponen/info/PanelInfo.jsx").default;
+  assert.equal(view.root.findByType(Info).findByType("div").props.className, "flex h-full min-h-[260px] flex-col gap-3 overflow-y-auto p-3");
+  act(() => view.root.findByProps({ "aria-label": "FEN" }).props.onChange({ target: { value: "invalid draft FEN" } }));
+  act(() => view.root.findByProps({ "aria-label": "PGN" }).props.onChange({ target: { value: "pending PGN draft" } }));
+  act(() => view.root.findByType(Info).findAllByType("button").find((n) => n.children.includes("analisa.papanAnalisis.perbarui")).props.onClick());
+  assert.ok(view.root.findByProps({ role: "alert" }));
+  act(() => tab("database").props.onClick());
+  assert.equal(view.root.findAllByType(Info).length, 0);
+  act(() => tab("info").props.onClick());
+  assert.equal(view.root.findByProps({ "aria-label": "FEN" }).props.value, "invalid draft FEN");
+  assert.equal(view.root.findByProps({ "aria-label": "PGN" }).props.value, "pending PGN draft");
+  assert.ok(view.root.findByProps({ role: "alert" }));
+  assert.equal(view.root.findByType(Board).props.fen, new Chess().fen());
+});
+
+test("refactor Info: export filters stay shared with Share outside Info", async (t) => {
+  const oldDoc = globalThis.document;
+  const oldNav = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  let copied; let view;
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { clipboard: { writeText: async (text) => { copied = text; } } } });
+  t.after(() => { act(() => view.unmount()); if (oldDoc === undefined) delete globalThis.document; else globalThis.document = oldDoc; if (oldNav) Object.defineProperty(globalThis, "navigator", oldNav); else delete globalThis.navigator; });
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false, pgnAwal: '1. e4 {shared comment} e5 *' })); });
+  const tab = (key) => view.root.findAllByProps({ role: "tab" }).find((n) => n.findAllByType("span").some((s) => s.children.includes(`analisa.papanAnalisis.${key}`)));
+  const comments = () => view.root.findAllByType("label").find((n) => n.findAllByType("span").some((s) => s.children.includes("analisa.papanAnalisis.komentar"))).findByType("input");
+  act(() => tab("info").props.onClick());
+  assert.match(view.root.findByProps({ "aria-label": "PGN" }).props.value, /shared comment/);
+  act(() => comments().props.onChange({ target: { checked: false } }));
+  act(() => tab("analisis").props.onClick());
+  await act(async () => { await view.root.findByProps({ "aria-label": "analisa.papanAnalisis.bagikan" }).props.onClick(); });
+  assert.doesNotMatch(copied, /shared comment/);
+  assert.match(copied, /e5/);
+  act(() => tab("info").props.onClick());
+  assert.equal(comments().props.checked, false);
+  assert.equal(view.root.findByProps({ "aria-label": "PGN" }).props.value, copied);
 });

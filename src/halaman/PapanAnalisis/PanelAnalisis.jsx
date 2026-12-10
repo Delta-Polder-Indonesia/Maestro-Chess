@@ -1,4 +1,4 @@
-import MetadataPartai from "./komponen/MetadataPartai.jsx";
+import PanelInfo from "./komponen/info/PanelInfo.jsx";
 import { Fragment, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   ArrowDownUp,
@@ -1274,48 +1274,24 @@ export default function PanelAnalisis({
           )}
 
           {tab === "info" && (
-            <div className="flex h-full min-h-[260px] flex-col gap-3 overflow-y-auto p-3">
-              <MetadataPartai headers={headers} onHeaders={onHeaders} label={label} />
-              <label className="flex flex-col gap-1 text-xs text-foregroundGrey">FEN
-                <input aria-label="FEN" className={`${input} w-full font-mono`} value={fenDraftInfo} onChange={(e) => setFenDraftInfo(e.target.value)} />
-              </label>
-              <div className="flex gap-2">
-                <button type="button" className={tombol} disabled={fenDraftInfo === posisi.fen} onClick={() => terapkanInfo("fen")}>{label("perbarui")}</button>
-                <button type="button" className={ikon} onClick={() => salinDenganPesan(fenDraftInfo)} aria-label={label("salinFen")}><Copy size={14} /></button>
-              </div>
-              {galatInfo && <p role="alert" className="text-xs text-foreground">{galatInfo}</p>}
-              <div className="flex flex-1 flex-col gap-2">
-                <h3 className="text-[13px] font-bold text-foreground">PGN</h3>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-                  {["komentar", "glif", "markupTambahan"].map((kunci) => (
-                    <label key={kunci} className="flex items-center gap-1.5">
-                      <input
-                        type="checkbox"
-                        checked={opsiPgn[kunci]}
-                        onChange={(e) => setOpsiPgn((kini) => ({ ...kini, [kunci]: e.target.checked }))}
-                        className="accent-backgroundBoxBoxHighlighted"
-                      />
-                      <span className="text-foreground">{label(kunci)}</span>
-                    </label>
-                  ))}
-                </div>
-                <div className="relative flex-1">
-                  <button
-                    type="button"
-                    className={`${ikon} absolute right-2 top-2 h-7 w-7`}
-                    onClick={() => salinDenganPesan(pgnDraftInfo)}
-                    aria-label={label("salinPgn")}
-                    title={label("salinPgn")}
-                  >
-                    <Copy size={14} />
-                  </button>
-                  <textarea aria-label="PGN" className={`${input} min-h-[160px] w-full resize-y whitespace-pre-wrap pr-10 font-mono text-xs`} value={pgnDraftInfo} onChange={(e) => setPgnDraftInfo(e.target.value)} />
-                  <button type="button" className={tombol} disabled={pgnDraftInfo === pgnInfo} onClick={() => terapkanInfo("pgn")}>{label("perbarui")}</button>
-                  <p className="mt-2 text-xs text-foregroundGrey">{label("totalLangkah")}: {riwayat.length - 1} · {label("kedalamanMaks")}: {riwayat.length - 1}</p>
-                  <p className="text-xs text-foregroundGrey">{label("infoJalurTunggal")}</p>
-                </div>
-              </div>
-            </div>
+            <PanelInfo
+              headers={headers}
+              onHeaders={onHeaders}
+              label={label}
+              fenAktual={posisi.fen}
+              jumlahLangkah={riwayat.length - 1}
+              fenDraftInfo={fenDraftInfo}
+              setFenDraftInfo={setFenDraftInfo}
+              pgnDraftInfo={pgnDraftInfo}
+              setPgnDraftInfo={setPgnDraftInfo}
+              pgnInfo={pgnInfo}
+              opsiPgn={opsiPgn}
+              setOpsiPgn={setOpsiPgn}
+              galatInfo={galatInfo}
+              terapkanInfo={terapkanInfo}
+              salinDenganPesan={salinDenganPesan}
+              gaya={{ input, tombol, ikon }}
+            />
           )}
         </div>
       </section>

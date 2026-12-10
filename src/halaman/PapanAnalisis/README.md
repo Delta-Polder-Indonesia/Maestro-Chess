@@ -326,3 +326,17 @@ Tahap ini **tidak** mengubah `posisi.js`, state/UI papan, Database, parser atau
 serializer PGN. Impor PGN bercabang di editor tetap ditolak. Parser/ekspor
 rekursif adalah Tahap 1B, dan pemasangan state/UI memerlukan tahap integrasi
 tersendiri. Tes unit memeriksa pohon/adaptor; belum ada klaim integrasi UI pohon.
+
+## Pemisahan panel — Langkah 1 (Info)
+
+`komponen/info/PanelInfo.jsx` menyusun seluruh tampilan Info (metadata inline,
+editor FEN/PGN, opsi keluaran, statistik dan pesan galat); `MetadataPartai.jsx`
+berada di folder yang sama. Komponen Info terkontrol dan menerima nilai serta
+callback dari `PanelAnalisis.jsx`, termasuk kelas gaya bersama. Tidak ada
+perubahan markup/CSS atau parser/ekspor pada ekstraksi ini.
+
+State partai/header tetap di `PapanAnalisis.jsx`. Draft FEN/PGN, galat dan opsi
+PGN tetap di `PanelAnalisis.jsx` agar umur state tidak berubah ketika tab Info
+unmount, dan opsi tetap dipakai bersama oleh Simpan/Bagikan/menu Salin PGN.
+Jangan membuat salinan state partai/opsi ekspor di dalam komponen tampilan.
+Panel Database, Anotasi, Engine/Report, dan Notasi belum diekstrak.
