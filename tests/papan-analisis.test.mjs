@@ -16,6 +16,8 @@ const IkonPlay = () => null;
 const IkonMemuat = () => null;
 const PilihRingkas = buatPemuatJsx()("src/components/ui/pilihRingkas.jsx").default;
 let databaseAktif = false;
+let databaseLokalKeadaan = { status: "kosong" };
+let databaseLichessMasukan = null;
 let databaseLichessKeadaan = { status: "kosong", galat: "", data: null, daftar: [] };
 let pembukaanAktif = false;
 let pembukaanKeadaan = { status: "siap", galat: "", terbaik: { eco: "B20", nama: "Sicilian Defense", moves: "e2e4 c7c5", san: "1.e4 c5", games: 2055, putih: 0.51, seri: 0.05, hitam: 0.44, rating: 1650 }, lanjutan: [
@@ -65,8 +67,8 @@ const muat = buatPemuatJsx({
   "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
   "src/modul/sesi/preferensi.js": { ConfigContext },
   "src/lib/suara.js": { mainkanSuaraLangkah: () => {} },
-  "src/halaman/PapanAnalisis/database/useDatabaseLokal.js": { useDatabaseLokal: ({ aktif }) => { databaseAktif = aktif; return { status: "kosong" }; } },
-  "src/halaman/PapanAnalisis/database/useDatabaseLichess.js": { useDatabaseLichess: () => databaseLichessKeadaan, KECEPATAN_LICHESS: ["", "bullet", "blitz", "rapid", "classical", "correspondence"], RATING_LICHESS: ["", "1600", "1800", "2000", "2200", "2500"] },
+  "src/halaman/PapanAnalisis/database/useDatabaseLokal.js": { useDatabaseLokal: ({ aktif }) => { databaseAktif = aktif; return databaseLokalKeadaan; } },
+  "src/halaman/PapanAnalisis/database/useDatabaseLichess.js": { useDatabaseLichess: (masukan) => { databaseLichessMasukan = masukan; return databaseLichessKeadaan; }, KECEPATAN_LICHESS: ["", "bullet", "blitz", "rapid", "classical", "correspondence"], RATING_LICHESS: ["", "1600", "1800", "2000", "2200", "2500"] },
   "src/halaman/PapanAnalisis/database/useDatabasePembukaan.js": { useDatabasePembukaan: ({ aktif }) => { pembukaanAktif = aktif; return pembukaanKeadaan; } },
 }, { "recharts": {
   Area: () => null, AreaChart: ({ children }) => React.createElement("div", null, children),
@@ -1394,4 +1396,81 @@ test("refactor Info: export filters stay shared with Share outside Info", async 
   act(() => tab("info").props.onClick());
   assert.equal(comments().props.checked, false);
   assert.equal(view.root.findByProps({ "aria-label": "PGN" }).props.value, copied);
+});
+
+test("refactor Database: Grandmaster selection, result and page survive view remount", (t) => {
+  const oldDoc = globalThis.document;
+  const oldState = databaseLokalKeadaan;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  let nextPage; let opened;
+  databaseLokalKeadaan = {
+    status: "siap", halaman: 2, data: { ids: Array.from({ length: 45 }, (_, i) => i), langkah: [] },
+    daftar: [{ id: 20, putih: "Local White", hitam: "Local Black", tanggal: "2026", hasil: "1-0" }],
+    ubahHalaman: (page) => { nextPage = page; }, buka: (id) => { opened = id; },
+  };
+  let view;
+  t.after(() => { act(() => view.unmount()); databaseLokalKeadaan = oldState; if (oldDoc === undefined) delete globalThis.document; else globalThis.document = oldDoc; });
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false })); });
+  const PanelDatabase = muat("src/halaman/PapanAnalisis/komponen/database/PanelDatabase.jsx").default;
+  const tab = (key) => view.root.findAllByProps({ role: "tab" }).find((n) => n.findAllByType("span").some((s) => s.children.includes(`analisa.papanAnalisis.${key}`)));
+  const button = (key) => view.root.findAllByType("button").find((n) => n.children.includes(`analisa.papanAnalisis.${key}`));
+  act(() => tab("database").props.onClick());
+  assert.equal(view.root.findByType(PanelDatabase).findByType("div").props.className, "flex h-full min-h-[260px]");
+  act(() => view.root.findByType(PilihRingkas).props.onChange("grandmaster"));
+  act(() => button("partai").props.onClick());
+  const data = view.root.findByType(PanelDatabase).props.database;
+  act(() => tab("info").props.onClick());
+  assert.equal(view.root.findAllByType(PanelDatabase).length, 0);
+  assert.equal(databaseAktif, true); // preserves existing local-hook lifecycle
+  act(() => tab("database").props.onClick());
+  assert.equal(view.root.findByType(PilihRingkas).props.nilai, "grandmaster");
+  assert.equal(button("partai").props["aria-pressed"], true);
+  assert.equal(view.root.findByType(PanelDatabase).props.database, data);
+  assert.ok(view.root.findAllByType("span").some((n) => n.children.join("") === "2 / 3"));
+  act(() => button("sesudah").props.onClick());
+  assert.equal(nextPage, 3);
+  act(() => view.root.findAllByType("button").find((n) => n.children.includes("Local White")).props.onClick());
+  assert.equal(opened, 20);
+});
+
+test("refactor Database: Lichess filters, subtab and token draft keep parent ownership", (t) => {
+  const oldDoc = globalThis.document;
+  const oldState = databaseLichessKeadaan;
+  const oldInput = databaseLichessMasukan;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  databaseLichessKeadaan = { status: "siap", galat: "", data: { total: 12, langkah: [], daftar: [{ id: "testgame", putih: "Remote White", hitam: "Remote Black" }] } };
+  let view;
+  t.after(() => { act(() => view.unmount()); databaseLichessKeadaan = oldState; databaseLichessMasukan = oldInput; if (oldDoc === undefined) delete globalThis.document; else globalThis.document = oldDoc; });
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false })); });
+  const PanelDatabase = muat("src/halaman/PapanAnalisis/komponen/database/PanelDatabase.jsx").default;
+  const tab = (key) => view.root.findAllByProps({ role: "tab" }).find((n) => n.findAllByType("span").some((s) => s.children.includes(`analisa.papanAnalisis.${key}`)));
+  const button = (key) => view.root.findAllByType("button").find((n) => n.children.includes(`analisa.papanAnalisis.${key}`));
+  const filter = (key) => view.root.findAllByType(PilihRingkas).find((n) => n.props.ariaLabel === `analisa.papanAnalisis.${key}`);
+  act(() => tab("database").props.onClick());
+  act(() => button("lichessAll").props.onClick());
+  act(() => filter("kecepatan").props.onChange("blitz"));
+  act(() => filter("rating").props.onChange("1800"));
+  act(() => button("partai").props.onClick());
+  const data = view.root.findByType(PanelDatabase).props.databaseLichess;
+  act(() => tab("analisis").props.onClick());
+  assert.equal(databaseLichessMasukan.aktif, false);
+  assert.equal(databaseLichessMasukan.kecepatan, "blitz");
+  assert.equal(databaseLichessMasukan.rating, "1800");
+  act(() => tab("database").props.onClick());
+  assert.equal(databaseLichessMasukan.aktif, true);
+  assert.equal(button("lichessAll").props["aria-pressed"], true);
+  assert.equal(button("partai").props["aria-pressed"], true);
+  assert.equal(filter("kecepatan").props.nilai, "blitz");
+  assert.equal(filter("rating").props.nilai, "1800");
+  assert.equal(view.root.findByType(PanelDatabase).props.databaseLichess, data);
+  assert.ok(view.root.findByProps({ "data-uji": "database-partai" }));
+  act(() => button("opsi").props.onClick());
+  const input = () => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.tokenLichess" });
+  const id = input().props.id;
+  act(() => input().props.onChange({ target: { value: "test-only-draft" } }));
+  act(() => tab("info").props.onClick());
+  act(() => tab("database").props.onClick());
+  assert.equal(button("opsi").props["aria-pressed"], true);
+  assert.equal(input().props.value, "test-only-draft");
+  assert.equal(input().props.id, id);
 });

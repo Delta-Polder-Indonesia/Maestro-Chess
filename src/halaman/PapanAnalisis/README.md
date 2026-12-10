@@ -339,4 +339,24 @@ State partai/header tetap di `PapanAnalisis.jsx`. Draft FEN/PGN, galat dan opsi
 PGN tetap di `PanelAnalisis.jsx` agar umur state tidak berubah ketika tab Info
 unmount, dan opsi tetap dipakai bersama oleh Simpan/Bagikan/menu Salin PGN.
 Jangan membuat salinan state partai/opsi ekspor di dalam komponen tampilan.
-Panel Database, Anotasi, Engine/Report, dan Notasi belum diekstrak.
+Panel Anotasi, Engine/Report, dan Notasi belum diekstrak; Database dipisahkan
+pada Langkah 2 berikut.
+
+
+## Pemisahan panel — Langkah 2 (Database)
+
+`komponen/database/PanelDatabase.jsx` adalah satu unit tampilan untuk pemilih
+sumber, filter, statistik, pembukaan lokal, daftar partai/pagination dan opsi
+token Lichess. Helper TabelStatistik/TabelPembukaan berada di berkas yang sama,
+bukan dipecah per tombol. Markup, kelas CSS, ID token dan kondisi disabled tetap.
+
+State sumber/filter/database lokal/subtab/token dan ketiga hook Database tetap
+di `PanelAnalisis.jsx`; hasil, cache, worker, pembatalan serta aktivasi query
+saat berpindah tab tidak dipindahkan atau diubah. Komponen baru terkontrol
+melalui props. Strip subtab yang sama disuplai sebagai node React, dan kelas
+tombol bersama diteruskan melalui `gaya`. Tidak ada salinan state hasil/filter
+di dalam view. Handler SAN ke papan dan buka partai tetap milik induknya.
+
+Tes regresi memeriksa pilihan Grandmaster, hasil/halaman dan callback lokal,
+filter Lichess, subtab/hasil, serta draft token dan ID yang tetap setelah view
+Database unmount/remount. Ini tidak menambahkan uji jaringan Explorer nyata.
