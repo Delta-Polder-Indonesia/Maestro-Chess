@@ -275,3 +275,54 @@ bukan pohon RAV. Impor variasi ditolak secara eksplisit untuk mencegah kehilanga
 cabang. Belum ada pemilih berkas multi-partai, reload berkas lokal, pencarian
 nama pembukaan pada input FEN, atau impor gambar. Statistik kedalaman/jumlah
 langkah hanya merujuk jalur tunggal; tidak ditampilkan angka variasi palsu.
+
+## Tahap 1A — model pohon variasi (belum dihubungkan ke UI)
+
+`logika/pohonPosisi.js` adalah modul murni, tanpa React/storage/engine/parser.
+Dokumen `GameTree` berisi `rootId`, `currentNodeId`, `nodes` dan `headers`.
+Setiap `MoveNode` memiliki `id`, `parentId`, `san`, `fen`, `comment`, `nags`,
+`children`; koordinat langkah dan `klaimDraw` bersifat opsional. Root menyimpan
+FEN kanonis, SAN/parent null. `children[0]` adalah kelanjutan utama di simpul
+itu, sisanya variasi dari posisi yang sama. Header dicopy; nilai harus string.
+
+Kontrak API:
+
+- `buatPohon(fen?, headers?)` membuat root; default posisi standar.
+- `tambahLangkahPohon(tree, nodeId, langkah)` menerima SAN atau objek
+  `{from,to,promotion}`. Mengembalikan tree dengan anak aktif; alternatif baru
+  ditambahkan tanpa memotong subtree. Langkah yang sama memilih ID anak lama.
+  Melanjutkan simpul dengan klaim remis membersihkan klaim induk tersebut.
+- `pilihSimpul(tree, nodeId)` hanya mengganti penunjuk aktif.
+- `ubahAnotasiSimpul(tree, nodeId, {comment?, nags?})` menyalin array NAG;
+  tidak mengizinkan perubahan topologi/FEN lewat patch anotasi.
+- `promosikanVariasi(tree, childId)` memindahkan anak ke indeks 0 di induknya
+  saja. Urutan saudara lain, semua ID, anotasi, subtree dan penunjuk aktif tetap.
+- `jalurKeSimpul(tree, nodeId?)` menghasilkan root sampai simpul (default aktif).
+- `jalurUtama(tree)` menghasilkan root lalu semua anak indeks 0 sampai daun.
+- `validasiPohon(tree)` mengembalikan `true` atau melempar Error: bentuk data,
+  identitas, induk-anak dua arah, keunikan anak/langkah, keterjangkauan, siklus,
+  FEN kanonis, SAN legal dan kecocokan koordinat/FEN diperiksa. Traversal
+  iteratif. Mutasi/selector publik memvalidasi input; belum dioptimalkan untuk
+  pemanggilan hot-path UI pada dokumen besar.
+
+Semua operasi immutable dan melempar Error pada input salah tanpa perubahan
+parsial. ID deterministik lokal dokumen, bukan FEN/indeks langkah. Posisi yang
+sama lewat dua jalur tetap dua simpul. Subobjek yang tidak berubah boleh dibagi
+referensinya; keluaran selector simpul adalah view read-only, bukan deep clone.
+
+`adaptasiJalurTunggal(tree)` menghasilkan:
+
+- `riwayat`: leluhur simpul aktif, lalu kelanjutan utama dari simpul itu;
+- `indeks`: posisi simpul aktif di `riwayat`;
+- `riwayatLeluhur`: root sampai aktif saja, untuk aturan pengulangan/repetisi.
+
+Entri adaptor memakai `komentar`, `nag`, koordinat, `klaimDraw` bila ada,
+serta `nodeId`. Koordinat diturunkan kembali dari langkah legal sehingga model
+minimal tanpa koordinat tetap kompatibel. Entri adaptor merupakan objek baru,
+bukan state kedua yang dimutasi bersama pohon. Jangan gunakan masa depan pada
+`riwayat` tampilan untuk menghitung repetisi.
+
+Tahap ini **tidak** mengubah `posisi.js`, state/UI papan, Database, parser atau
+serializer PGN. Impor PGN bercabang di editor tetap ditolak. Parser/ekspor
+rekursif adalah Tahap 1B, dan pemasangan state/UI memerlukan tahap integrasi
+tersendiri. Tes unit memeriksa pohon/adaptor; belum ada klaim integrasi UI pohon.
