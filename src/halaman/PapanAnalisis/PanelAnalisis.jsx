@@ -1,3 +1,4 @@
+import MetadataPartai from "./komponen/MetadataPartai.jsx";
 import { Fragment, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   ArrowDownUp,
@@ -1262,19 +1263,7 @@ export default function PanelAnalisis({
 
           {tab === "info" && (
             <div className="flex h-full min-h-[260px] flex-col gap-3 overflow-y-auto p-3">
-              <div className="grid grid-cols-2 gap-2">
-                {["White", "Black", "WhiteElo", "BlackElo", "Event", "Site", "Date", "Round"].map((key) => (
-                  <label key={key} className="flex min-w-0 flex-col gap-1 text-xs text-foregroundGrey">
-                    {label(`info${key}`)}
-                    <input className={`${input} w-full`} value={headers[key] ?? ""} onChange={(e) => onHeaders?.({ ...headers, [key]: e.target.value })} />
-                  </label>
-                ))}
-                <label className="flex flex-col gap-1 text-xs text-foregroundGrey">{label("infoResult")}
-                  <select className={input} value={headers.Result ?? "*"} onChange={(e) => onHeaders?.({ ...headers, Result: e.target.value })}>
-                    {["*", "1-0", "0-1", "1/2-1/2"].map((v) => <option key={v} value={v}>{v}</option>)}
-                  </select>
-                </label>
-              </div>
+              <MetadataPartai headers={headers} onHeaders={onHeaders} label={label} />
               <label className="flex flex-col gap-1 text-xs text-foregroundGrey">FEN
                 <input aria-label="FEN" className={`${input} w-full font-mono`} value={fenDraftInfo} onChange={(e) => setFenDraftInfo(e.target.value)} />
               </label>

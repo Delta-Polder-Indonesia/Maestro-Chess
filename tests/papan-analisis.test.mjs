@@ -1227,8 +1227,10 @@ test("Info: metadata, PGN dan FEN memperbarui sumber data papan secara atomik", 
   const champ = (nom) => view.root.findByProps({ "aria-label": nom });
   const appliquer = (index) => view.root.findAllByType("button").filter((n) => n.children.includes("analisa.papanAnalisis.perbarui"))[index];
   assert.match(champ("PGN").props.value, /Alice/);
-  const inputNama = view.root.findAllByType("input").find((n) => n.props.value === "Alice");
+  act(() => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.infoWhite" }).props.onClick());
+  const inputNama = view.root.findByProps({ "aria-label": "analisa.papanAnalisis.infoWhite" });
   act(() => inputNama.props.onChange({ target: { value: "Alicia" } }));
+  act(() => inputNama.props.onBlur());
   assert.match(champ("PGN").props.value, /Alicia/);
   assert.match(champ("PGN").props.value, /e5/); // full game even at root
   act(() => champ("FEN").props.onChange({ target: { value: "invalid" } }));
@@ -1273,5 +1275,46 @@ test("Database: statistik lama tersembunyi saat loading/galat dan coba ulang ter
   assert.ok(view.root.findByProps({ role: "alert" }));
   act(() => view.root.findAllByType("button").find((n) => n.children.includes("analisa.papanAnalisis.databaseCobaUlang")).props.onClick());
   assert.equal(retry, 1);
+  act(() => view.unmount());
+});
+
+test("Info: metadata ringkas bisa diedit via keyboard, dibatalkan, dan tidak menyimpan placeholder", () => {
+  const MetadataPartai = muat("src/halaman/PapanAnalisis/komponen/MetadataPartai.jsx").default;
+  let headers = {}; let simpan = 0; let view;
+  function Wrapper() {
+    const [value, setValue] = React.useState({});
+    return React.createElement(MetadataPartai, { headers: value, label: (key) => key, onHeaders: (next) => { headers = next; simpan++; setValue(next); } });
+  }
+  const keydown = (key) => ({ key, preventDefault() {}, stopPropagation() {} });
+  act(() => { view = TestRenderer.create(React.createElement(Wrapper)); });
+  const field = (key) => view.root.findByProps({ "aria-label": `info${key}` });
+  assert.equal(view.root.findAllByType("input").length, 0);
+  assert.equal(view.root.findAllByType("button").length, 9);
+  for (const key of ["White", "Black", "WhiteElo", "BlackElo", "Event", "Site", "Date", "Round"]) {
+    act(() => field(key).props.onClick());
+    assert.equal(field(key).props.value, "");
+    act(() => field(key).props.onChange({ target: { value: `test ${key}` } }));
+    const blur = field(key).props.onBlur;
+    act(() => field(key).props.onKeyDown(keydown("Enter")));
+    act(() => blur()); // blur after Enter must not commit twice
+    assert.equal(headers[key], `test ${key}`);
+  }
+  assert.equal(simpan, 8);
+  act(() => field("White").props.onClick());
+  act(() => field("White").props.onChange({ target: { value: "discard" } }));
+  const blur = field("White").props.onBlur;
+  act(() => field("White").props.onKeyDown(keydown("Escape")));
+  act(() => blur());
+  assert.equal(headers.White, "test White");
+  assert.equal(simpan, 8);
+  act(() => field("White").props.onClick());
+  act(() => field("White").props.onChange({ target: { value: "" } }));
+  act(() => field("White").props.onBlur());
+  assert.equal(headers.White, "");
+  assert.ok(field("White").children.includes("tidakDiketahui"));
+  act(() => field("Result").props.onClick());
+  assert.equal(field("Result").props.value, "*");
+  act(() => field("Result").props.onChange({ target: { value: "1/2-1/2" } }));
+  assert.equal(headers.Result, "1/2-1/2");
   act(() => view.unmount());
 });
