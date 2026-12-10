@@ -2,8 +2,6 @@ import { TooltipLabel } from "../../../../components/ui/tooltip.jsx";
 import { Pin, Play, RefreshCw, Settings, Target } from "lucide-react";
 import { IkonJeda } from "../../../../components/svg/index.js";
 import { kualitasBaris } from "../../logika/analisaPapan.js";
-import { saringPgn } from "../../posisi.js";
-import { eksporInfoPgn } from "../../logika/infoPartai.js";
 
 function ringkasNodes(nodes) {
   if (nodes < 1000) return String(nodes);
@@ -13,13 +11,13 @@ function ringkasNodes(nodes) {
 
 /** Controlled view; state and engine/report lifecycles remain in the existing owners. */
 export default function PanelEngine({
-  tampilPanah, onTampilPanah, analisa, daftarEngine, editor, engineLabel, engineMemuat, engineSiap, jalankanEngine, label, menuOpsi, mesin, onHoverBaris, onKelolaEngine, onLangkahAnalisis, opsiPgn, headers, posisi, riwayat, salinDenganPesan, salinJalur, sematkan, setDaftarEngine, setMenuOpsi, setSematkan, setSub, skor, statistik, statusEngine, sub, unavailable, DAFTAR_ENGINE, cariEngine, gaya
+  tampilPanah, onTampilPanah, analisa, daftarEngine, editor, engineLabel, engineMemuat, engineSiap, jalankanEngine, label, mesin, onHoverBaris, onKelolaEngine, onLangkahAnalisis, sematkan, setDaftarEngine, setSematkan, setSub, skor, statistik, statusEngine, sub, unavailable, DAFTAR_ENGINE, cariEngine, gaya
 }) {
   const { kartu, ikon, tombol } = gaya;
   return (
-    <>
-      <div className={kartu}>
-        <div className="relative flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5">
+    <div className="flex min-h-[236px] flex-1 flex-col gap-3" data-uji="panel-engine-stabil">
+      <div className={`${kartu} flex min-h-0 flex-1 flex-col`} data-uji="kartu-engine">
+        <div className="relative flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5">
           <div className="flex min-w-[140px] max-w-full flex-1 flex-wrap items-center gap-x-3 gap-y-2">
             <div className="flex min-w-0 max-w-full items-center gap-2">
               <TooltipLabel stabil label={
@@ -104,43 +102,12 @@ export default function PanelEngine({
             >
               <Settings size={14} />
             </button></TooltipLabel>
-            <TooltipLabel stabil label={label("opsiLain")}><button
-              type="button"
-              className={`${ikon} !h-7 !w-7`}
-              onClick={() => setMenuOpsi((v) => !v)}
-              aria-expanded={menuOpsi}
-              aria-label={label("opsiLain")}
-            >
-              <span className="text-base leading-none">⋮</span>
-            </button></TooltipLabel>
+
           </div>
-          {menuOpsi && (
-            <div
-              role="menu"
-              aria-label={label("opsiLain")}
-              className="absolute right-2 top-full z-20 w-48 rounded border border-border bg-backgroundDropdown p-1 text-[12px] shadow-lg"
-            >
-              {[
-                ["salinFen", async () => { await salinDenganPesan(posisi.fen); }],
-                ["salinJalur", salinJalur],
-                ["salinPgn", async () => { await salinDenganPesan(saringPgn(eksporInfoPgn(riwayat, headers), opsiPgn)); }],
-              ].map(([kunci, aksi]) => (
-                <button
-                  key={kunci}
-                  type="button"
-                  role="menuitem"
-                  disabled={kunci === "salinJalur" && !analisa.baris.length}
-                  onClick={async () => { setMenuOpsi(false); await aksi(); }}
-                  className="flex w-full items-center rounded px-2 py-1.5 text-left text-foreground transition-colors hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {label(kunci)}
-                </button>
-              ))}
-            </div>
-          )}
+
         </div>
         {analisa.baris.length > 0 ? (
-          <div className="max-h-[170px] w-full overflow-auto px-3 py-2 text-left" data-uji="baris-analisis">
+          <div className="min-h-0 w-full flex-1 overflow-y-auto overflow-x-auto px-3 py-2 text-left" data-uji="baris-analisis">
             <table className="w-full text-left text-[11.5px]" aria-label={label("analisis")}>
               <thead><tr className="text-foregroundGrey"><th scope="col" className="sticky top-0 z-10 w-5 bg-backgroundBox" aria-hidden="true"></th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox pr-2 text-left">{label("langkahHdr")}</th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox pr-2 text-left">{label("evaluasiHdr")}</th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox pr-2 text-left">{label("balasan")}</th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox text-right">{label("kedalamanHdr")}</th></tr></thead>
               <tbody>{analisa.baris.map((baris) => {
@@ -165,7 +132,7 @@ export default function PanelEngine({
           </div>
         ) : (
           <TooltipLabel stabil label={analisa.galat || undefined}><div
-            className="grid min-h-[88px] place-items-center px-3 text-center text-[13px] text-foregroundGrey"
+            className="grid min-h-0 flex-1 place-items-center px-3 text-center text-[13px] text-foregroundGrey"
           >
             {engineMemuat
               ? label("engineMemuat")
@@ -179,6 +146,7 @@ export default function PanelEngine({
           </div></TooltipLabel>
         )}
       </div>
+      <div className="relative shrink-0" data-uji="engine-kontrol-bawah">
       <div className="flex items-center gap-2">
         <TooltipLabel stabil label={onKelolaEngine ? label("kelolaEngine") : unavailable}><button
           type="button"
@@ -202,7 +170,7 @@ export default function PanelEngine({
         </button></TooltipLabel>
       </div>
       {daftarEngine && (
-        <div role="menu" aria-label={label("pilihEngine")} className="max-h-40 shrink-0 overflow-y-auto rounded-[6px] border border-border bg-backgroundDropdown py-1 shadow-lg">
+        <div role="menu" aria-label={label("pilihEngine")} className="absolute inset-x-0 bottom-full z-20 mb-2 max-h-40 overflow-y-auto rounded-[6px] border border-border bg-backgroundDropdown py-1 shadow-lg">
           {DAFTAR_ENGINE.map((entri) => {
             const aktif = entri.id === (mesin?.idEngine ?? cariEngine().id);
             return (
@@ -227,6 +195,7 @@ export default function PanelEngine({
           })}
         </div>
       )}
-    </>
+      </div>
+    </div>
   );
 }

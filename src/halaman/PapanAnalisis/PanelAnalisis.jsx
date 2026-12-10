@@ -142,7 +142,6 @@ export default function PanelAnalisis({
   const [nagTambahan, setNagTambahan] = useState(false);
   const [daftarEngine, setDaftarEngine] = useState(false);
   const [sematkan, setSematkan] = useState(false);
-  const [menuOpsi, setMenuOpsi] = useState(false);
   const [duaKolom, setDuaKolom] = useState(false);
   const [pohon, setPohon] = useState(false);
   const [opsiPgn, setOpsiPgn] = useState({ komentar: true, glif: true, variasi: true, markupTambahan: true });
@@ -296,10 +295,6 @@ export default function PanelAnalisis({
   async function bagikan() {
     await salinDenganPesan(saringPgn(eksporInfoPgn(riwayat, headers), opsiPgn));
   }
-  async function salinJalur() {
-    const terbaik = analisa.baris[0];
-    await salinDenganPesan(terbaik ? `${terbaik.skor} ${terbaik.teks}` : "");
-  }
 
   function jalankanEngine() {
     if (!mesin || engineMemuat) return;
@@ -366,7 +361,7 @@ export default function PanelAnalisis({
         >
           {tab === "analisis" && (
             <div className="flex h-full min-h-[260px]">
-              <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
                 {sub === "engine" && (
                   <PanelEngine
                     tampilPanah={tampilPanah}
@@ -379,20 +374,12 @@ export default function PanelAnalisis({
                     engineSiap={engineSiap}
                     jalankanEngine={jalankanEngine}
                     label={label}
-                    menuOpsi={menuOpsi}
                     mesin={mesin}
                     onHoverBaris={onHoverBaris}
                     onKelolaEngine={onKelolaEngine}
                     onLangkahAnalisis={onLangkahAnalisis}
-                    opsiPgn={opsiPgn}
-                    headers={headers}
-                    posisi={posisi}
-                    riwayat={riwayat}
-                    salinDenganPesan={salinDenganPesan}
-                    salinJalur={salinJalur}
                     sematkan={sematkan}
                     setDaftarEngine={setDaftarEngine}
-                    setMenuOpsi={setMenuOpsi}
                     setSematkan={setSematkan}
                     setSub={setSub}
                     skor={skor}

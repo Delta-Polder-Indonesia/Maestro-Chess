@@ -1714,6 +1714,7 @@ test("toolbar Notasi menyalin PGN dan mereset partai tanpa menggandakan state", 
   act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false, pgnAwal: '[White "Uji"]\n\n1. e4 e5 *' })); });
   const Notasi = muat("src/halaman/PapanAnalisis/komponen/notasi/PanelNotasi.jsx").default;
   const tombol = (k) => view.root.findByType(Notasi).findByProps({ "aria-label": `analisa.papanAnalisis.${k}` });
+  assert.equal(view.root.findAllByProps({ "aria-label": "analisa.papanAnalisis.opsiLain" }).length, 0);
   const tooltipToolbar = view.root.findByType(Notasi).findAll((n) => typeof n.type === "function" && ["right", "top"].includes(n.props.side) && n.props.label);
   assert.equal(tooltipToolbar.length, 7);
   const headerAksi = view.root.findByProps({ "data-uji": "notasi-aksi-header" });
@@ -1763,4 +1764,27 @@ test("Papan Analisis hanya mempertahankan title native pada grafik CP/WDL", asyn
   }
   periksa(akar);
   assert.deepEqual(native, ["grafikLaporan.jsx"]);
+});
+
+test("kartu Engine memakai ruang tetap dengan hasil scroll dan kontrol bawah terpisah", () => {
+  const Engine = muat("src/halaman/PapanAnalisis/komponen/analisis/PanelEngine.jsx").default;
+  const props = {
+    label: (k) => k, engineLabel: "Stockfish", DAFTAR_ENGINE: [],
+    gaya: { kartu: "kartu", ikon: "ikon", tombol: "tombol" },
+  };
+  let view;
+  try {
+    for (const jumlah of [0, 1, 80]) {
+      const analisa = { kedalaman: 12, baris: Array.from({ length: jumlah }, (_, i) => ({ peringkat: i + 1, teks: "1. e4 e5", langkah: "e4", nilaiCp: i })) };
+      act(() => {
+        const element = React.createElement(Engine, { ...props, analisa, daftarEngine: jumlah === 80 });
+        if (view) view.update(element); else view = TestRenderer.create(element);
+      });
+      assert.match(view.root.findByProps({ "data-uji": "panel-engine-stabil" }).props.className, /flex-1/);
+      assert.match(view.root.findByProps({ "data-uji": "kartu-engine" }).props.className, /min-h-0 flex-1 flex-col/);
+      assert.match(view.root.findByProps({ "data-uji": "engine-kontrol-bawah" }).props.className, /shrink-0/);
+      if (jumlah) assert.match(view.root.findByProps({ "data-uji": "baris-analisis" }).props.className, /flex-1 overflow-y-auto/);
+      if (jumlah === 80) assert.match(view.root.findByProps({ role: "menu" }).props.className, /absolute.*bottom-full/);
+    }
+  } finally { if (view) act(() => view.unmount()); }
 });
