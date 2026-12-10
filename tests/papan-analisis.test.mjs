@@ -1533,3 +1533,76 @@ test("toolbar Anotasi tetap menyunting komentar kanonis dengan ref seleksi milik
   tekan("daftarPoin");
   assert.equal(komentar().props.value, "- pilihan");
 });
+
+test("refactor analisis: pencarian live tidak dihentikan atau diulang saat view berganti", async (t) => {
+  const dokumen = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  let cari = 0; let stop = 0;
+  const engine = { cari: () => { cari++; return new Promise(() => {}); }, setop: () => { stop++; } };
+  const calls = [];
+  const mesin = { status: "siap", opsi: { hash: 16 }, ubahOpsi: (p) => calls.push(p), ambilMesin: () => ({ engine }) };
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true }))); });
+  t.after(() => act(() => view.unmount()));
+  t.after(() => { if (dokumen === undefined) delete globalThis.document; else globalThis.document = dokumen; });
+  await act(async () => { await new Promise((r) => setTimeout(r, 200)); });
+  assert.equal(cari, 1);
+  const tab = (nama) => view.root.findAllByProps({ role: "tab" }).find((n) => n.findAllByType("span").some((s) => s.children.includes(`analisa.papanAnalisis.${nama}`)));
+  const strip = (nama) => view.root.findAllByType("button").find((n) => n.children.includes(`analisa.papanAnalisis.${nama}`));
+  act(() => strip("setting").props.onClick());
+  const slider = () => view.root.findByProps({ type: "range", "aria-label": "analisa.papanAnalisis.hash" });
+  act(() => slider().props.onChange({ target: { value: "96" } }));
+  for (const nama of ["info", "database", "anotasi", "analisis"]) act(() => tab(nama).props.onClick());
+  assert.equal(slider().props.value, 96);
+  assert.deepEqual(calls, []);
+  act(() => slider().props.onPointerUp());
+  assert.deepEqual(calls, [{ hash: 96 }]);
+  act(() => strip("log").props.onClick());
+  const gui = () => view.root.findAllByType("button").find((n) => n.children.includes("GUI"));
+  act(() => gui().props.onClick());
+  for (const nama of ["info", "analisis"]) act(() => tab(nama).props.onClick());
+  assert.equal(gui().props["aria-pressed"], true);
+  act(() => strip("engine").props.onClick());
+  await act(async () => { await new Promise((r) => setTimeout(r, 200)); });
+  assert.equal(cari, 1);
+  assert.equal(stop, 0);
+});
+
+test("refactor analisis: worker report tetap berjalan saat Report dan tab analisis unmount", async (t) => {
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  const { useLaporanPapan } = muat("src/halaman/PapanAnalisis/logika/laporan.js");
+  const Panel = muat("src/halaman/PapanAnalisis/PanelAnalisis.jsx").default;
+  const riwayat = tambahLangkah(posisiAwal(), 0, { from: "e2", to: "e4" }).riwayat;
+  let tamat = 0; let cari = 0; let laporan;
+  const worker = { mulai: async () => {}, cari: () => { cari++; return new Promise(() => {}); }, tamat: () => { tamat++; } };
+  const mesin = { status: "siap", opsi: {} };
+  function Harness() {
+    laporan = useLaporanPapan({ riwayat, mesin, aktif: true, buatEngine: () => worker });
+    return React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(Panel, {
+      riwayat, indeks: 1, laporan, label: (k) => k, labelPenilaian: (k) => k, navigasi() {}, balik() {},
+    }));
+  }
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(Harness)); });
+  t.after(() => act(() => view.unmount()));
+  const strip = (nama) => view.root.findAllByType("button").find((n) => n.children.includes(nama));
+  const tab = (nama) => view.root.findAllByProps({ role: "tab" }).find((n) => n.findAllByType("span").some((s) => s.children.includes(nama)));
+  act(() => strip("report").props.onClick());
+  await act(async () => { view.root.findByProps({ "data-uji": "buat-report" }).props.onClick(); await Promise.resolve(); });
+  assert.equal(laporan.keadaan.status, "jalan");
+  assert.equal(cari, 1);
+  const Grafik = muat("src/halaman/PapanAnalisis/komponen/grafikLaporan.jsx").default;
+  act(() => view.root.findAllByType("button").find((n) => n.children.includes("WDL")).props.onClick());
+  act(() => strip("engine").props.onClick());
+  for (const nama of ["info", "anotasi", "database", "analisis"]) act(() => tab(nama).props.onClick());
+  act(() => strip("report").props.onClick());
+  assert.equal(view.root.findByType(Grafik).props.mode, "wdl");
+  assert.equal(laporan.keadaan.status, "jalan");
+  assert.equal(view.root.findByProps({ "data-uji": "buat-report" }).props["aria-label"], "batalLaporan");
+  assert.equal(cari, 1);
+  assert.equal(tamat, 0);
+  act(() => view.root.findByProps({ "data-uji": "buat-report" }).props.onClick());
+  assert.equal(tamat, 1);
+  assert.equal(laporan.keadaan.status, "kosong");
+});

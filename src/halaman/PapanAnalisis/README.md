@@ -376,3 +376,23 @@ perluasan simbol. Tes regresi memeriksa persistensi lintas tab, isolasi komentar
 per langkah, toggle simbol, kondisi akar nonaktif dan wiring toolbar komentar.
 Pemulihan fokus/seleksi DOM nyata belum diuji melalui browser dalam ekstraksi ini.
 Engine/Report dan Notasi/Navigasi masih belum diekstrak.
+
+## Pemisahan panel — Langkah 4 (Engine/Pengaturan/Report/Log)
+
+`komponen/analisis/PanelEngine.jsx`, `PanelPengaturanMesin.jsx`, `PanelReport.jsx`
+dan `PanelLog.jsx` menampung empat unit tampilan terkontrol, bukan komponen per
+slider/tombol. Helper ringkasan nodes dan SegKonsol ikut unit terkait; grafik
+Report tetap menggunakan `komponen/grafikLaporan.jsx`. Markup dan kelas CSS tetap.
+
+Context mesin, state subtab/menu/pin/grafik/filter log/draft hash serta handler
+on/off, perubahan opsi dan commit hash tetap di `PanelAnalisis.jsx`. Fasad mesin
+tetap diimpor dari induk; view menerima daftar/lookup yang sama lewat props.
+Hook live, penilaian anak, laporan dan state evaluasi tetap di `PapanAnalisis.jsx`;
+lifecycle worker di logika terkait tidak diubah. Pergantian tab panel bukan
+penonaktifan tab kerja (`aktif`) dan tidak menambah stop/reset laporan/analisis.
+
+Regresi tambahan memeriksa pencarian live yang masih tertunda saat view berganti,
+draft hash dan filter Log yang bertahan, serta worker laporan tertunda, mode
+WDL dan pembatalan eksplisit setelah Report unmount/remount. Tes ini memakai
+engine tiruan, bukan WASM/browser nyata. Log tetap placeholder dengan kontrol
+nonaktif seperti sebelumnya; utas tetap terkunci 1. Notasi/Navigasi masih tersisa.
