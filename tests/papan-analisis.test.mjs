@@ -1190,15 +1190,17 @@ test("konsol engine di strip Pengaturan: lines/hash fungsional, threads terkunci
   assert.equal(tombolBaris[2].props["aria-pressed"], true);
   act(() => tombolBaris[4].props.onClick());
   assert.deepEqual(calls.at(-1), { multiPv: 5 });
-  // Number of threads: hanya 1 yang bisa dipilih; sel "2" disabled + judul lock.
+  // Number of threads: terkunci di 1; semua sel disabled + judul lock.
   const tombolUtas = grup("analisa.papanAnalisis.utas").findAllByType("button");
   assert.equal(tombolUtas.length, 2);
   assert.equal(tombolUtas[0].props["aria-pressed"], true);
+  assert.equal(tombolUtas[0].props.disabled, true);
   assert.equal(tombolUtas[1].props.disabled, true);
   assert.ok(tombolUtas[1].props.title);
   // Size of Hash: drag mengubah tampilan tapi belum commit; lepas → commit sekali.
   const slider = view.root.findByProps({ type: "range", "aria-label": "analisa.papanAnalisis.hash" });
   assert.equal(slider.props.value, 64);
+  assert.equal(slider.props.step, 16);
   act(() => slider.props.onChange({ target: { value: "96" } }));
   assert.notDeepEqual(calls.at(-1), { hash: 96 });
   act(() => slider.props.onPointerUp());

@@ -779,7 +779,7 @@ export default function PanelAnalisis({
                         nilai={1}
                         aria={label("utas")}
                         pilihan={[
-                          { nilai: 1, teks: "1", nonaktif: !ubahOpsi },
+                          { nilai: 1, teks: "1", nonaktif: true, judul: t("analisa.papanAnalisis.utasTerkunci") },
                           { nilai: 2, teks: "2", nonaktif: true, judul: t("analisa.papanAnalisis.utasTerkunci") },
                         ]}
                       />
@@ -792,7 +792,7 @@ export default function PanelAnalisis({
                           type="range"
                           min={HASH_MIN}
                           max={HASH_MAKS}
-                          step={2}
+                          step={16}
                           value={hashGeser}
                           disabled={!ubahOpsi}
                           aria-label={label("hash")}
