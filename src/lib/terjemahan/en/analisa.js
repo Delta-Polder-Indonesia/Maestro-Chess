@@ -52,6 +52,7 @@ export const analisa = {
       kutipan: "Quote", pemisah: "Divider", daftarPoin: "Bullet list", daftarNomor: "Numbered list", tautan: "Insert link", lepasTautan: "Remove link",
       seri: "Draw", putih: "White", hitam: "Black", tidakDiketahui: "Unknown", tidakDiketahuiElo: "Unknown ELO", eventTidakDiketahui: "Unknown Event", situsTidakDiketahui: "Unknown Site",
       komentar: "Comments", glif: "Glyphs", variasi: "Variations", markupTambahan: "Extra Markups",
+      salinGagal: "Copy failed. Check browser clipboard permissions.", simpanGagal: "File download failed.",
       salinFen: "Copy FEN", salinPgn: "Copy PGN", ambilSnapshot: "Take board snapshot", simpanPgn: "Save PGN", bagikan: "Share",
       tampilkanBidak: "Hide/show pieces", daftarDuaKolom: "Two-column move list", tampilanPohon: "Inline tree view",
       fenTidakValid: "Invalid position or FEN. Correct it before closing the editor.", petunjukEditor: "Select a piece and square, or move a piece. Drag a piece off the board to remove it. Close to apply the position.", bidak_p: "pawn", bidak_n: "knight", bidak_b: "bishop", bidak_r: "rook", bidak_q: "queen", bidak_k: "king",

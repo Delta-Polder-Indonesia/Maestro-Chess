@@ -38,7 +38,7 @@ import { KATEGORI_REPORT, kategoriReport, hitungPenilaianReport } from "./logika
 import { saringPgn } from "./posisi.js";
 import { eksporInfoPgn } from "./logika/infoPartai.js";
 import { gambarPapan, unduhKanvas, unduhTeks } from "./logika/tangkapanPapan.js";
-import { NAG_LANJUTAN, NAG_TAMBAHAN, NAG_UTAMA, beriPrefiks, hapusMarkah, sisipkanMarkah, toggleNag } from "./logika/anotasi.js";
+import { NAG_LANJUTAN, NAG_TAMBAHAN, NAG_UTAMA, beriPrefiks, hapusMarkah, hapusTautan, sisipkanMarkah, toggleNag } from "./logika/anotasi.js";
 import { hasilPermainan } from "./logika/peraturan.js";
 import GrafikLaporan from "./komponen/grafikLaporan.jsx";
 import { useDatabaseLokal } from "./database/useDatabaseLokal.js";
@@ -106,9 +106,11 @@ function ringkasNodes(nodes) {
 
 async function salinTeks(teks) {
   try {
-    await globalThis.navigator?.clipboard?.writeText(teks);
+    if (!globalThis.navigator?.clipboard?.writeText) return false;
+    await globalThis.navigator.clipboard.writeText(teks);
+    return true;
   } catch {
-    // Clipboard tidak wajib tersedia; tombol tetap aman ditekan.
+    return false;
   }
 }
 
@@ -328,10 +330,11 @@ export default function PanelAnalisis({
   const [opsiPgn, setOpsiPgn] = useState({ komentar: true, glif: true, variasi: true, markupTambahan: true });
   const pgnInfo = useMemo(() => saringPgn(eksporInfoPgn(riwayat, headers), opsiPgn), [riwayat, headers, opsiPgn]);
   const [pgnDraftInfo, setPgnDraftInfo] = useState(pgnInfo);
-  const [fenDraftInfo, setFenDraftInfo] = useState(riwayat[indeks].fen);
+  const fenInfo = riwayat[indeks].fen;
+  const [fenDraftInfo, setFenDraftInfo] = useState(fenInfo);
   const [galatInfo, setGalatInfo] = useState("");
   useEffect(() => { setPgnDraftInfo(pgnInfo); }, [pgnInfo]);
-  useEffect(() => { setFenDraftInfo(riwayat[indeks].fen); }, [riwayat, indeks]);
+  useEffect(() => { setFenDraftInfo(fenInfo); }, [fenInfo]);
   function terapkanInfo(jenis) {
     try {
       if (jenis === "fen") onPerbaruiFen(fenDraftInfo);
@@ -400,9 +403,20 @@ export default function PanelAnalisis({
     if (!ubahOpsi || hashGeser === hashMb) return;
     ubahOpsi({ hash: hashGeser });
   }
+  const timerPesan = useRef(null);
+  const terpasang = useRef(true);
+  useEffect(() => {
+    terpasang.current = true;
+    return () => { terpasang.current = false; clearTimeout(timerPesan.current); };
+  }, []);
   function beriPesan(teks) {
+    if (!terpasang.current) return;
+    clearTimeout(timerPesan.current);
     setPesan(teks);
-    setTimeout(() => setPesan((kini) => (kini === teks ? "" : kini)), 2200);
+    timerPesan.current = setTimeout(() => setPesan(""), 2200);
+  }
+  async function salinDenganPesan(teks) {
+    beriPesan(label(await salinTeks(teks) ? "tersalin" : "salinGagal"));
   }
   function ubah(patch) {
     if (!bisaAnotasi) return;
@@ -434,11 +448,11 @@ export default function PanelAnalisis({
     onUbahLangkah?.({ komentar: hasil.teks });
     pulihkanSeleksi(hasil.mulai, hasil.akhir);
   }
-  function buangFormat() {
+  function buangFormat(hanyaTautan = false) {
     if (!bisaAnotasi) return;
     const el = refKomentar.current;
     const teks = posisi?.komentar ?? "";
-    const hasil = hapusMarkah(teks, el?.selectionStart ?? 0, el?.selectionEnd ?? teks.length);
+    const hasil = (hanyaTautan === true ? hapusTautan : hapusMarkah)(teks, el?.selectionStart ?? 0, el?.selectionEnd ?? teks.length);
     onUbahLangkah?.({ komentar: hasil.teks });
     pulihkanSeleksi(hasil.mulai, hasil.akhir);
   }
@@ -451,24 +465,22 @@ export default function PanelAnalisis({
         setBidak,
         panah: tampilPanah ? panah : [],
       });
-      beriPesan(unduhKanvas(kanvas) ? label("tersimpan") : label("tangkapGagal"));
+      beriPesan(await unduhKanvas(kanvas) ? label("tersimpan") : label("tangkapGagal"));
     } catch {
       beriPesan(label("tangkapGagal"));
     }
   }
   function simpanPgn() {
     const isi = saringPgn(eksporInfoPgn(riwayat, headers), opsiPgn);
-    unduhTeks(`${isi}\n`, "papan-analisis.pgn");
-    beriPesan(label("tersimpan"));
+    try { beriPesan(label(unduhTeks(`${isi}\n`, "papan-analisis.pgn") ? "tersimpan" : "simpanGagal")); }
+    catch { beriPesan(label("simpanGagal")); }
   }
   async function bagikan() {
-    await salinTeks(saringPgn(eksporInfoPgn(riwayat, headers), opsiPgn));
-    beriPesan(label("tersalin"));
+    await salinDenganPesan(saringPgn(eksporInfoPgn(riwayat, headers), opsiPgn));
   }
   async function salinJalur() {
     const terbaik = analisa.baris[0];
-    await salinTeks(terbaik ? `${terbaik.skor} ${terbaik.teks}` : "");
-    beriPesan(label("tersalin"));
+    await salinDenganPesan(terbaik ? `${terbaik.skor} ${terbaik.teks}` : "");
   }
 
   function jalankanEngine() {
@@ -648,9 +660,9 @@ export default function PanelAnalisis({
                             className="absolute right-2 top-full z-20 w-48 rounded border border-border bg-backgroundDropdown p-1 text-[12px] shadow-lg"
                           >
                             {[
-                              ["salinFen", async () => { await salinTeks(posisi.fen); beriPesan(label("tersalin")); }],
+                              ["salinFen", async () => { await salinDenganPesan(posisi.fen); }],
                               ["salinJalur", salinJalur],
-                              ["salinPgn", async () => { await salinTeks(saringPgn(eksporInfoPgn(riwayat, headers), opsiPgn)); beriPesan(label("tersalin")); }],
+                              ["salinPgn", async () => { await salinDenganPesan(saringPgn(eksporInfoPgn(riwayat, headers), opsiPgn)); }],
                             ].map(([kunci, aksi]) => (
                               <button
                                 key={kunci}
@@ -1244,7 +1256,7 @@ export default function PanelAnalisis({
                   </div>
                   <div className="flex overflow-hidden rounded border border-border">
                     <button type="button" onClick={() => sisip("[", "](https://)")} disabled={!bisaAnotasi} className="grid h-6 w-6 place-items-center text-foreground hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50" aria-label={label("tautan")} title={label("tautan")}><Share2 size={12} /></button>
-                    <button type="button" onClick={buangFormat} disabled={!bisaAnotasi} className="grid h-6 w-6 place-items-center border-l border-border text-foreground hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50" aria-label={label("lepasTautan")} title={label("lepasTautan")}><X size={12} /></button>
+                    <button type="button" onClick={() => buangFormat(true)} disabled={!bisaAnotasi} className="grid h-6 w-6 place-items-center border-l border-border text-foreground hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50" aria-label={label("lepasTautan")} title={label("lepasTautan")}><X size={12} /></button>
                   </div>
                 </div>
                 <textarea
@@ -1269,7 +1281,7 @@ export default function PanelAnalisis({
               </label>
               <div className="flex gap-2">
                 <button type="button" className={tombol} disabled={fenDraftInfo === posisi.fen} onClick={() => terapkanInfo("fen")}>{label("perbarui")}</button>
-                <button type="button" className={ikon} onClick={() => salinTeks(fenDraftInfo)} aria-label={label("salinFen")}><Copy size={14} /></button>
+                <button type="button" className={ikon} onClick={() => salinDenganPesan(fenDraftInfo)} aria-label={label("salinFen")}><Copy size={14} /></button>
               </div>
               {galatInfo && <p role="alert" className="text-xs text-foreground">{galatInfo}</p>}
               <div className="flex flex-1 flex-col gap-2">
@@ -1291,7 +1303,7 @@ export default function PanelAnalisis({
                   <button
                     type="button"
                     className={`${ikon} absolute right-2 top-2 h-7 w-7`}
-                    onClick={() => salinTeks(pgnDraftInfo)}
+                    onClick={() => salinDenganPesan(pgnDraftInfo)}
                     aria-label={label("salinPgn")}
                     title={label("salinPgn")}
                   >
@@ -1324,7 +1336,7 @@ export default function PanelAnalisis({
                 <button
                   type="button"
                   className={`${ikon} absolute right-1 h-6 w-6`}
-                  onClick={() => salinTeks(editor.teks)}
+                  onClick={() => salinDenganPesan(editor.teks)}
                   aria-label={label("salinFen")}
                   title={label("salinFen")}
                 >

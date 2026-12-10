@@ -93,3 +93,26 @@ export function hapusMarkah(teks, awal, akhir) {
     akhir: mulai + bersih.length,
   };
 }
+
+/** Remove a Markdown link at the caret or fully inside the selection only.
+ * Unlike clear-format, preserve bold/italic and never leave the URL suffix.
+ */
+export function hapusTautan(teks, awal, akhir) {
+  const { isi, mulai, selesai } = rentang(teks, awal, akhir);
+  let hasil = "";
+  let cursor = 0;
+  let awalHasil = mulai;
+  let akhirHasil = selesai;
+  for (const match of isi.matchAll(/\[([^\]\n]*)\]\([^\n)]*\)/g)) {
+    const end = match.index + match[0].length;
+    const dipilih = mulai === selesai ? match.index <= mulai && mulai <= end : match.index >= mulai && end <= selesai;
+    if (!dipilih) continue;
+    hasil += isi.slice(cursor, match.index) + match[1];
+    cursor = end;
+    if (mulai === selesai) {
+      awalHasil = match.index;
+      akhirHasil = match.index + match[1].length;
+    } else akhirHasil -= match[0].length - match[1].length;
+  }
+  return { teks: hasil + isi.slice(cursor), mulai: awalHasil, akhir: akhirHasil };
+}

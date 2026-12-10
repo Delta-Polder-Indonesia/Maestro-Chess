@@ -13,7 +13,7 @@
  *
  * Semua fungsi di bawah murni kecuali hook; tidak ada yang menyentuh layout.
  */
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { KonteksMesin } from "../../../modul/sesi/mesin.js";
 
@@ -252,21 +252,23 @@ export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU, kedalaman, k
   const movetime = mesin?.opsi?.movetime ?? null;
   const nodes = mesin?.opsi?.nodes ?? null;
 
+  const identitas = useMemo(() => ({ aktif, fen, multiPv, idEngine, status, mode, movetime, nodes, kedalaman, kunciPengaturan }), [aktif, fen, multiPv, idEngine, status, mode, movetime, nodes, kedalaman, kunciPengaturan]);
   useEffect(() => {
+    const tulis = (nilai) => setKeadaan((lama) => ({ ...(typeof nilai === "function" ? nilai(lama) : nilai), identitas }));
     const nomor = urutan.current + 1;
     urutan.current = nomor;
     const saatIni = mesinRef.current;
     if (!aktif || !saatIni || !fen) {
-      setKeadaan({ ...KEADAAN_AWAL });
+      tulis({ ...KEADAAN_AWAL });
       return undefined;
     }
     const engine = saatIni.ambilMesin?.()?.engine;
     if (!engine) {
-      setKeadaan({ ...KEADAAN_AWAL });
+      tulis({ ...KEADAAN_AWAL });
       return undefined;
     }
 
-    setKeadaan((sebelum) => ({ ...sebelum, statistik: null, fenStatistik: null, menghitung: true, galat: "" }));
+    tulis({ ...KEADAAN_AWAL, menghitung: true });
     let hidup = true;
     let mulai = false;
     const batas = batasPencarian({ mode, movetime, nodes, kedalaman });
@@ -274,18 +276,20 @@ export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU, kedalaman, k
     const timer = setTimeout(() => {
       if (!hidup) return;
       mulai = true;
-      engine
-        .cari({
+      Promise.resolve().then(() => {
+        if (!hidup) return null;
+        return engine.cari({
           fen, multiPv, ...batas, statistikInfo: true,
           padaInfo: (info) => {
             if (!hidup || urutan.current !== nomor) return;
-            setKeadaan((sebelum) => ({ ...sebelum, statistik: info, fenStatistik: fen, kunciPengaturan }));
+            tulis((sebelum) => ({ ...sebelum, statistik: info, fenStatistik: fen, kunciPengaturan }));
           },
-        })
+        });
+      })
         .then((hasil) => {
           mulai = false;
           if (!hidup || urutan.current !== nomor) return;
-          setKeadaan({
+          tulis({
             baris: susunBaris(fen, hasil?.daftarPv, hasil?.info),
             kedalaman: hasil?.info?.kedalaman ?? 0,
             statistik: hasil?.info ?? null,
@@ -298,7 +302,7 @@ export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU, kedalaman, k
         .catch((galat) => {
           mulai = false;
           if (!hidup || urutan.current !== nomor) return;
-          setKeadaan({
+          tulis({
             baris: [],
             kedalaman: 0,
             statistik: null,
@@ -316,7 +320,7 @@ export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU, kedalaman, k
       // pekerjaan lain (mis. Report) yang memakai worker yang sama.
       if (mulai && urutan.current === nomor) engine.setop();
     };
-  }, [aktif, fen, multiPv, idEngine, status, mode, movetime, nodes, kedalaman, kunciPengaturan]);
+  }, [aktif, fen, multiPv, idEngine, status, mode, movetime, nodes, kedalaman, kunciPengaturan, identitas]);
 
-  return keadaan;
+  return !aktif ? KEADAAN_AWAL : keadaan.identitas === identitas ? keadaan : { ...KEADAAN_AWAL, menghitung: true };
 }

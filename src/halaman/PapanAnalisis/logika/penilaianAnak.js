@@ -12,7 +12,7 @@
  * Semua fungsi murni di bagian atas supaya bisa dikunci uji Node; hook
  * `usePenilaianAnak` di bagian bawah yang menyambungkannya ke engine.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { EngineCatur, cariEngine } from "../../../modul/analisis/mesin.js";
 import { pvKeSan, teksPv, kualitasBaris, skorPutih } from "./analisaPapan.js";
@@ -190,7 +190,10 @@ export function usePenilaianAnak({ fen, aktif = true, kedalaman = 8, idEngine })
   const giliranAkar = String(fen ?? "").split(" ")[1] === "b" ? "b" : "w";
   const batas = Math.max(1, Math.min(24, Math.trunc(Number(kedalaman)) || 8));
 
+  const identitas = useMemo(() => ({ aktif, fen, batas, idEngine }), [aktif, fen, batas, idEngine]);
+  const [hasilUntuk, setHasilUntuk] = useState(null);
   useEffect(() => {
+    setHasilUntuk(identitas);
     const langkah = aktif && fen ? susunLangkah(fen) : [];
     setBaris(langkah.map((l) => ({ ...l, nilaiCp: null, depth: 0, pv: [], pvtext: "", balasan: "", teks: "", selesai: false })));
     if (!aktif || !fen) {
@@ -211,8 +214,9 @@ export function usePenilaianAnak({ fen, aktif = true, kedalaman = 8, idEngine })
       await new Promise((selesai) => setTimeout(selesai, 150));
       if (batal || nomorRef.current !== nomor) return;
       const pilihan = cariEngine(idEngine);
-      const engine = (engineRef.current ||= new EngineCatur({ url: pilihan.url, hash: 16, threads: 1 }));
+      let engine;
       try {
+        engine = (engineRef.current ||= new EngineCatur({ url: pilihan.url, hash: 16, threads: 1 }));
         await engine.mulai();
       } catch {
         if (!batal && nomorRef.current === nomor) setStatus("gagal");
@@ -275,15 +279,16 @@ export function usePenilaianAnak({ fen, aktif = true, kedalaman = 8, idEngine })
       engineRef.current?.setop();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aktif, fen, batas, idEngine]);
+  }, [aktif, fen, batas, idEngine, identitas]);
 
   useEffect(
     () => () => {
       engineRef.current?.tamat();
       engineRef.current = null;
     },
-    [],
+    [idEngine],
   );
 
-  return { baris, status, giliranAkar, fenAkar: fen ?? "" };
+  const cocok = aktif && hasilUntuk === identitas;
+  return { baris: cocok ? baris : [], status: cocok ? status : aktif ? "menghitung" : "idle", giliranAkar, fenAkar: cocok ? fen ?? "" : "" };
 }

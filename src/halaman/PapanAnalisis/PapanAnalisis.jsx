@@ -51,6 +51,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
     const game = new Chess(teks);
     setRiwayat([{ fen: game.fen(), san: null, from: null, to: null, nag: "", komentar: "" }]);
     setHeaders((lama) => ({ ...lama, Result: "*" }));
+    setGalatImpor("");
     setIndeks(0);
     setPilihanNag({});
     setEvaluasiLive({});
@@ -187,11 +188,8 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
     if (!editor || !fenValid(editor.teks)) { setEditor((e) => e && ({ ...e, galat: true })); return; }
     const fen = editor.teks.trim().replace(/\s+/g, " ");
     if (fen !== posisi.fen) {
-      setRiwayat([{ fen, san: null, from: null, to: null, nag: "", komentar: "" }]);
-      setIndeks(0);
-      setEvaluasiLive({});
-      setEvaluasiStabil({});
-      setPilihanNag({});
+      perbaruiFen(fen);
+      return;
     }
     setEditor(null);
   }

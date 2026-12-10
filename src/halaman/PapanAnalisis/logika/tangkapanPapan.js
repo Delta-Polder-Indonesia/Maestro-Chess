@@ -149,29 +149,33 @@ export async function gambarPapan({
   return kanvas;
 }
 
-/** Unduh kanvas sebagai PNG. */
-export function unduhKanvas(kanvas, nama = "papan-analisis.png") {
-  if (typeof document === "undefined" || typeof kanvas?.toBlob !== "function") return false;
-  kanvas.toBlob((blob) => {
-    if (!blob) return;
-    const url = URL.createObjectURL(blob);
+/** Dispatch a browser download and always release the temporary object URL.
+ * Success means dispatch succeeded, not that the user saved the file to disk.
+ */
+function unduhBlob(blob, nama) {
+  if (typeof document === "undefined" || typeof globalThis.URL?.createObjectURL !== "function") return false;
+  let url;
+  try {
+    url = URL.createObjectURL(blob);
     const tautan = document.createElement("a");
     tautan.href = url;
     tautan.download = nama;
     tautan.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }, "image/png");
-  return true;
+    return true;
+  } catch { return false; }
+  finally { if (url) setTimeout(() => URL.revokeObjectURL(url), 1000); }
 }
 
-/** Unduh teks (mis. PGN) sebagai berkas. */
+/** Await asynchronous PNG encoding; a null blob must not report success. */
+export async function unduhKanvas(kanvas, nama = "papan-analisis.png") {
+  if (typeof kanvas?.toBlob !== "function") return false;
+  return new Promise((resolve) => {
+    try { kanvas.toBlob((blob) => resolve(blob ? unduhBlob(blob, nama) : false), "image/png"); }
+    catch { resolve(false); }
+  });
+}
+
 export function unduhTeks(isi, nama, tipe = "application/x-chess-pgn") {
-  if (typeof document === "undefined" || typeof globalThis.URL?.createObjectURL !== "function") return false;
-  const url = URL.createObjectURL(new Blob([isi], { type: tipe }));
-  const tautan = document.createElement("a");
-  tautan.href = url;
-  tautan.download = nama;
-  tautan.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return true;
+  try { return unduhBlob(new Blob([isi], { type: tipe }), nama); }
+  catch { return false; }
 }

@@ -1318,3 +1318,35 @@ test("Info: metadata ringkas bisa diedit via keyboard, dibatalkan, dan tidak men
   assert.equal(headers.Result, "1/2-1/2");
   act(() => view.unmount());
 });
+
+test("audit: clipboard denial reports failure instead of copied", async (t) => {
+  const oldDoc = globalThis.document;
+  const oldNav = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { clipboard: { writeText: async () => { throw new Error("denied"); } } } });
+  let view;
+  t.after(() => { act(() => view.unmount()); if (oldDoc === undefined) delete globalThis.document; else globalThis.document = oldDoc; if (oldNav) Object.defineProperty(globalThis, "navigator", oldNav); else delete globalThis.navigator; });
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false })); });
+  await act(async () => { await view.root.findByProps({ "aria-label": "analisa.papanAnalisis.bagikan" }).props.onClick(); });
+  assert.match(JSON.stringify(view.toJSON()), /analisa.papanAnalisis.salinGagal/);
+  assert.doesNotMatch(JSON.stringify(view.toJSON()), /analisa.papanAnalisis.tersalin/);
+});
+
+test("audit: FEN draft survives annotation rerenders; board editor resets stale result", (t) => {
+  const oldDoc = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  const Panel = muat("src/halaman/PapanAnalisis/PanelAnalisis.jsx").default;
+  let view;
+  t.after(() => { act(() => view.unmount()); if (oldDoc === undefined) delete globalThis.document; else globalThis.document = oldDoc; });
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false, pgnAwal: '[Result "1-0"]\n\n1. e4 1-0' })); });
+  act(() => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.akhir" }).props.onClick());
+  act(() => view.root.findAllByProps({ role: "tab" }).find((n) => n.findAllByType("span").some((s) => s.children.includes("analisa.papanAnalisis.info"))).props.onClick());
+  act(() => view.root.findByProps({ "aria-label": "FEN" }).props.onChange({ target: { value: "pending FEN draft" } }));
+  act(() => view.root.findByType(Panel).props.onUbahLangkah({ komentar: "annotation changed" }));
+  assert.equal(view.root.findByProps({ "aria-label": "FEN" }).props.value, "pending FEN draft");
+  act(() => view.root.findByType(Panel).props.onMulaiEditor());
+  act(() => view.root.findByType(Panel).props.onTeksEditor(new Chess().fen()));
+  act(() => view.root.findByType(Panel).props.onTutupEditor());
+  assert.equal(view.root.findByType(Board).props.fen, new Chess().fen());
+  assert.match(view.root.findByProps({ "aria-label": "PGN" }).props.value, /\[Result "\*"\]/);
+});
