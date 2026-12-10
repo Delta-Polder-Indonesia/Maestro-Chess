@@ -245,3 +245,20 @@ Report Analisa. Angka `dinilai/total` menunjukkan bila skor engine tidak cukup
 untuk menilai semua langkah. Hasil mengikuti engine dan batas pencarian yang
 dipilih; ini tidak menjamin hasil identik jika konfigurasi atau hasil engine
 berbeda. Mengubah jalur atau pengaturan membatalkan hasil lama.
+
+## Editor Info partai
+
+Header PGN disimpan di pemilik state papan, bukan sebagai placeholder panel.
+Nama pemain, Elo, event, lokasi, tanggal, babak dan hasil dapat diedit. FEN
+mengikuti posisi aktif; menerapkan FEN valid mereset jalur. PGN memakai seluruh
+jalur (navigasi tidak memotong ekspor), metadata, komentar, dan NAG. Tombol
+Perbarui memvalidasi sebelum mengganti state, sehingga kegagalan tidak mengubah
+partai. Salin PGN di Info menyalin isi editor; ekspor berkas memakai data yang
+sudah diterapkan beserta filter. Filter mengubah keluaran PGN, bukan data papan.
+Perubahan masih bersifat sesi: unduh PGN untuk menyimpan secara permanen.
+
+Belum setara penuh dengan InfoPanel En Croissant: model posisi masih satu jalur,
+bukan pohon RAV. Impor variasi ditolak secara eksplisit untuk mencegah kehilangan
+cabang. Belum ada pemilih berkas multi-partai, reload berkas lokal, pencarian
+nama pembukaan pada input FEN, atau impor gambar. Statistik kedalaman/jumlah
+langkah hanya merujuk jalur tunggal; tidak ditampilkan angka variasi palsu.

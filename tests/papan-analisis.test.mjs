@@ -309,8 +309,8 @@ test("panel dan papan menggunakan posisi sama, navigasi langkah dan tab tersedia
   act(() => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.akhir" }).props.onClick());
   assert.equal(new Chess(papan().props.fen).get("e4").type, "p");
   act(() => view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.info"))).props.onClick());
-  assert.equal(view.root.findAllByType("input").find((node) => node.props.readOnly).props.value, papan().props.fen);
-  assert.match(view.root.findByType("pre").children.join(""), /e4/);
+  assert.equal(view.root.findByProps({ "aria-label": "FEN" }).props.value, papan().props.fen);
+  assert.match(view.root.findByProps({ "aria-label": "PGN" }).props.value, /e4/);
   for (const tab of ["database", "anotasi", "analisis"]) {
     act(() => view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes(`analisa.papanAnalisis.${tab}`))).props.onClick());
     assert.equal(view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes(`analisa.papanAnalisis.${tab}`))).props["aria-selected"], true);
@@ -363,7 +363,7 @@ test("tab Info menyalin PGN sesuai filter yang ditampilkan", async (t) => {
   act(() => tab("info").props.onClick());
   const labelKomentar = view.root.findAllByType("label").find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.komentar")));
   act(() => labelKomentar.findByType("input").props.onChange({ target: { checked: false } }));
-  const pratinjau = view.root.findByType("pre").children.join("");
+  const pratinjau = view.root.findByProps({ "aria-label": "PGN" }).props.value;
   await act(async () => { await view.root.findByProps({ "aria-label": "analisa.papanAnalisis.salinPgn" }).props.onClick(); });
   assert.equal(salinan, pratinjau);
   assert.doesNotMatch(salinan, /rahasia/);
@@ -1210,5 +1210,42 @@ test("konsol engine di strip Pengaturan: lines/hash fungsional, threads terkunci
   assert.equal(selectMode.props.value, "kedalaman");
   act(() => selectMode.props.onChange({ target: { value: "waktu" } }));
   assert.deepEqual(calls.at(-1), { mode: "waktu", movetime: 4000 });
+  act(() => view.unmount());
+});
+
+test("Info: metadata, PGN dan FEN memperbarui sumber data papan secara atomik", (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false, pgnAwal: '[White "Alice"]\n[Black "Bob"]\n\n1. e4 e5 *' })); });
+  act(() => view.root.findAllByProps({ role: "tab" }).find((n) => n.findAllByType("span").some((s) => s.children.includes("analisa.papanAnalisis.info"))).props.onClick());
+  const champ = (nom) => view.root.findByProps({ "aria-label": nom });
+  const appliquer = (index) => view.root.findAllByType("button").filter((n) => n.children.includes("analisa.papanAnalisis.perbarui"))[index];
+  assert.match(champ("PGN").props.value, /Alice/);
+  const inputNama = view.root.findAllByType("input").find((n) => n.props.value === "Alice");
+  act(() => inputNama.props.onChange({ target: { value: "Alicia" } }));
+  assert.match(champ("PGN").props.value, /Alicia/);
+  assert.match(champ("PGN").props.value, /e5/); // full game even at root
+  act(() => champ("FEN").props.onChange({ target: { value: "invalid" } }));
+  const fenSebelum = view.root.findByType(Board).props.fen;
+  act(() => appliquer(0).props.onClick());
+  assert.equal(view.root.findByType(Board).props.fen, fenSebelum);
+  assert.ok(view.root.findByProps({ role: "alert" }));
+
+  act(() => champ("PGN").props.onChange({ target: { value: '[White "Carol"]\n\n1. d4 d5 *' } }));
+  act(() => appliquer(1).props.onClick());
+  assert.match(champ("PGN").props.value, /Carol/);
+  act(() => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.akhir" }).props.onClick());
+  assert.equal(new Chess(view.root.findByType(Board).props.fen).get("d5").type, "p");
+  const sebelum = view.root.findByType(Board).props.fen;
+  act(() => champ("PGN").props.onChange({ target: { value: '1. e4 (1. d4) e5 *' } }));
+  act(() => appliquer(1).props.onClick());
+  assert.equal(view.root.findByType(Board).props.fen, sebelum);
+  assert.ok(view.root.findByProps({ role: "alert" }));
+  act(() => champ("FEN").props.onChange({ target: { value: new Chess().fen() } }));
+  act(() => appliquer(0).props.onClick());
+  assert.equal(view.root.findByType(Board).props.fen, new Chess().fen());
+  assert.doesNotMatch(champ("PGN").props.value, /d4/);
   act(() => view.unmount());
 });

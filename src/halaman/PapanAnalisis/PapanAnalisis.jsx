@@ -10,7 +10,7 @@ import { mainkanSuaraLangkah } from "../../lib/suara.js";
 import { PanelLayar } from "../../components/ui/index.js";
 import useUkuranPapan from "../../components/chess/useUkuranPapan.js";
 import PapanTekaTeki from "../TekaTeki/papan/papanTekaTeki.jsx";
-import { posisiAwal, riwayatDariPgn, tambahLangkah, ubahLangkah } from "./posisi.js";
+import { posisiAwal, tambahLangkah, ubahLangkah } from "./posisi.js";
 import { statusPeraturan, evaluasiTerminalJalur } from "./logika/peraturan.js";
 import { bacaDraft, fenDraft, fenValid, ubahPetak, FEN_KOSONG } from "./logika/editorPosisi.js";
 import { panahPv, panahBalasan, useAnalisaPapan } from "./logika/analisaPapan.js";
@@ -20,6 +20,7 @@ import { gabungEvaluasi, ringkasAkurasiPapan, susunGrafik, useLaporanPapan } fro
 // ulang, supaya tampilan dan arti angkanya identik di kedua layar.
 import Evaluation from "../Analisa/komponen/game/evaluation.jsx";
 import PanelAnalisis from "./PanelAnalisis.jsx";
+import { bacaInfoPgn } from "./logika/infoPartai.js";
 
 export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, onBukaPartaiDatabase }) {
   const { t } = useI18n();
@@ -27,10 +28,35 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   const mesin = useContext(KonteksMesin);
   const statusEngine = mesin?.status ?? "mati";
   const engineSiap = statusEngine === "siap";
-  const [riwayat, setRiwayat] = useState(() => {
-    if (!pgnAwal) return posisiAwal();
-    try { return riwayatDariPgn(pgnAwal); } catch { return posisiAwal(); }
+  const [imporAwal] = useState(() => {
+    if (!pgnAwal) return { riwayat: posisiAwal(), headers: {}, galat: "" };
+    try { return { ...bacaInfoPgn(pgnAwal), galat: "" }; }
+    catch (e) { return { riwayat: posisiAwal(), headers: {}, galat: e.message === "variasiBelumDidukung" ? e.message : "infoTidakValid" }; }
   });
+  const [riwayat, setRiwayat] = useState(imporAwal.riwayat);
+  const [headers, setHeaders] = useState(imporAwal.headers);
+  const [galatImpor, setGalatImpor] = useState(imporAwal.galat);
+  function perbaruiPgn(teks) {
+    const data = bacaInfoPgn(teks);
+    setRiwayat(data.riwayat);
+    setHeaders(data.headers);
+    setIndeks(0);
+    setPilihanNag({});
+    setEvaluasiLive({});
+    setEvaluasiStabil({});
+    setEditor(null);
+    setGalatImpor("");
+  }
+  function perbaruiFen(teks) {
+    const game = new Chess(teks);
+    setRiwayat([{ fen: game.fen(), san: null, from: null, to: null, nag: "", komentar: "" }]);
+    setHeaders((lama) => ({ ...lama, Result: "*" }));
+    setIndeks(0);
+    setPilihanNag({});
+    setEvaluasiLive({});
+    setEvaluasiStabil({});
+    setEditor(null);
+  }
   const [indeks, setIndeks] = useState(0);
   const [orientasi, setOrientasi] = useState("w");
   const [editor, setEditor] = useState(null);
@@ -193,6 +219,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   }, [aktif, riwayat.length, editor]);
 
   return <PanelLayar>
+  {galatImpor && <p role="alert" className="p-2 text-sm text-foreground">{label(galatImpor)}</p>}
   <div className="flex min-h-0 w-full flex-1 flex-col gap-3 overflow-y-auto lg:flex-row lg:overflow-hidden" data-uji="papan-analisis">
     <section aria-label={label("papan")} className="flex min-w-0 flex-col items-center justify-center gap-3 lg:min-h-0 lg:flex-1">
       <div
@@ -219,6 +246,10 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
       </div>
     </section>
     <PanelAnalisis
+      headers={headers}
+      onHeaders={setHeaders}
+      onPerbaruiPgn={perbaruiPgn}
+      onPerbaruiFen={perbaruiFen}
       label={label}
       labelPenilaian={(key) => t(`analisa.penilaian.${key}`)}
       onBukaPartaiDatabase={onBukaPartaiDatabase}

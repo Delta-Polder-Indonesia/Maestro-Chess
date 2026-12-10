@@ -34,7 +34,8 @@ import { KonteksMesin } from "../../modul/sesi/mesin.js";
 import { ConfigContext } from "../../modul/sesi/preferensi.js";
 import { skorPutih, kualitasBaris } from "./logika/analisaPapan.js";
 import { KATEGORI_REPORT, kategoriReport, hitungPenilaianReport } from "./logika/penilaianReport.js";
-import { pgnPadaPosisi, saringPgn } from "./posisi.js";
+import { saringPgn } from "./posisi.js";
+import { eksporInfoPgn } from "./logika/infoPartai.js";
 import { gambarPapan, unduhKanvas, unduhTeks } from "./logika/tangkapanPapan.js";
 import { NAG_LANJUTAN, NAG_TAMBAHAN, NAG_UTAMA, beriPrefiks, hapusMarkah, sisipkanMarkah, toggleNag } from "./logika/anotasi.js";
 import { hasilPermainan } from "./logika/peraturan.js";
@@ -276,6 +277,7 @@ function Strip({ items, nilai, pilih, label }) {
 }
 
 export default function PanelAnalisis({
+  headers = {}, onHeaders, onPerbaruiPgn, onPerbaruiFen,
   label,
   labelPenilaian,
   riwayat,
@@ -323,6 +325,22 @@ export default function PanelAnalisis({
   const [duaKolom, setDuaKolom] = useState(false);
   const [pohon, setPohon] = useState(false);
   const [opsiPgn, setOpsiPgn] = useState({ komentar: true, glif: true, variasi: true, markupTambahan: true });
+  const pgnInfo = useMemo(() => saringPgn(eksporInfoPgn(riwayat, headers), opsiPgn), [riwayat, headers, opsiPgn]);
+  const [pgnDraftInfo, setPgnDraftInfo] = useState(pgnInfo);
+  const [fenDraftInfo, setFenDraftInfo] = useState(riwayat[indeks].fen);
+  const [galatInfo, setGalatInfo] = useState("");
+  useEffect(() => { setPgnDraftInfo(pgnInfo); }, [pgnInfo]);
+  useEffect(() => { setFenDraftInfo(riwayat[indeks].fen); }, [riwayat, indeks]);
+  function terapkanInfo(jenis) {
+    try {
+      if (jenis === "fen") onPerbaruiFen(fenDraftInfo);
+      else onPerbaruiPgn(pgnDraftInfo);
+      setGalatInfo("");
+    } catch (e) {
+      setGalatInfo(label(e.message === "variasiBelumDidukung" ? e.message : "infoTidakValid"));
+    }
+  }
+
   const [pesan, setPesan] = useState("");
   const config = useContext(ConfigContext);
   const temaPapan = config?.boardTheme?.[0] ?? 0;
@@ -438,12 +456,12 @@ export default function PanelAnalisis({
     }
   }
   function simpanPgn() {
-    const isi = saringPgn(pgnPadaPosisi(riwayat, indeks), opsiPgn);
+    const isi = saringPgn(eksporInfoPgn(riwayat, headers), opsiPgn);
     unduhTeks(`${isi}\n`, "papan-analisis.pgn");
     beriPesan(label("tersimpan"));
   }
   async function bagikan() {
-    await salinTeks(saringPgn(pgnPadaPosisi(riwayat, indeks), opsiPgn));
+    await salinTeks(saringPgn(eksporInfoPgn(riwayat, headers), opsiPgn));
     beriPesan(label("tersalin"));
   }
   async function salinJalur() {
@@ -631,7 +649,7 @@ export default function PanelAnalisis({
                             {[
                               ["salinFen", async () => { await salinTeks(posisi.fen); beriPesan(label("tersalin")); }],
                               ["salinJalur", salinJalur],
-                              ["salinPgn", async () => { await salinTeks(saringPgn(pgnPadaPosisi(riwayat, indeks), opsiPgn)); beriPesan(label("tersalin")); }],
+                              ["salinPgn", async () => { await salinTeks(saringPgn(eksporInfoPgn(riwayat, headers), opsiPgn)); beriPesan(label("tersalin")); }],
                             ].map(([kunci, aksi]) => (
                               <button
                                 key={kunci}
@@ -1242,47 +1260,31 @@ export default function PanelAnalisis({
 
           {tab === "info" && (
             <div className="flex h-full min-h-[260px] flex-col gap-3 overflow-y-auto p-3">
-              <div className="grid grid-cols-3 gap-y-1 text-xs">
-                <div className="text-left">
-                  <div className="font-bold uppercase tracking-wide text-foreground">{label("putih")}</div>
-                  <div className="text-foregroundGrey">{label("tidakDiketahui")}</div>
-                  <div className="text-[11px] text-foregroundGrey">{label("tidakDiketahuiElo")}</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-foregroundGrey">{label("eventTidakDiketahui")}</div>
-                  <div className="text-[11px] text-foregroundGrey">{label("situsTidakDiketahui")} &nbsp; ????.??.??</div>
-                  <div className="mt-0.5 font-bold text-foreground">*</div>
-                </div>
-                <div className="text-right">
-                  <div className="font-bold uppercase tracking-wide text-foreground">{label("hitam")}</div>
-                  <div className="text-foregroundGrey">{label("tidakDiketahui")}</div>
-                  <div className="text-[11px] text-foregroundGrey">{label("tidakDiketahuiElo")}</div>
-                </div>
+              <div className="grid grid-cols-2 gap-2">
+                {["White", "Black", "WhiteElo", "BlackElo", "Event", "Site", "Date", "Round"].map((key) => (
+                  <label key={key} className="flex min-w-0 flex-col gap-1 text-xs text-foregroundGrey">
+                    {label(`info${key}`)}
+                    <input className={`${input} w-full`} value={headers[key] ?? ""} onChange={(e) => onHeaders?.({ ...headers, [key]: e.target.value })} />
+                  </label>
+                ))}
+                <label className="flex flex-col gap-1 text-xs text-foregroundGrey">{label("infoResult")}
+                  <select className={input} value={headers.Result ?? "*"} onChange={(e) => onHeaders?.({ ...headers, Result: e.target.value })}>
+                    {["*", "1-0", "0-1", "1/2-1/2"].map((v) => <option key={v} value={v}>{v}</option>)}
+                  </select>
+                </label>
               </div>
-
-              <div className="relative flex items-center">
-                <input
-                  id={`${id}-fen`}
-                  readOnly
-                  value={posisi.fen}
-                  aria-label="FEN"
-                  className={`${input} h-8 w-full py-0 pr-9 font-mono text-[11.5px]`}
-                />
-                <button
-                  type="button"
-                  className={`${ikon} absolute right-1 h-6 w-6`}
-                  onClick={() => salinTeks(posisi.fen)}
-                  aria-label={label("salinFen")}
-                  title={label("salinFen")}
-                >
-                  <Copy size={14} />
-                </button>
+              <label className="flex flex-col gap-1 text-xs text-foregroundGrey">FEN
+                <input aria-label="FEN" className={`${input} w-full font-mono`} value={fenDraftInfo} onChange={(e) => setFenDraftInfo(e.target.value)} />
+              </label>
+              <div className="flex gap-2">
+                <button type="button" className={tombol} disabled={fenDraftInfo === posisi.fen} onClick={() => terapkanInfo("fen")}>{label("perbarui")}</button>
+                <button type="button" className={ikon} onClick={() => salinTeks(fenDraftInfo)} aria-label={label("salinFen")}><Copy size={14} /></button>
               </div>
-
+              {galatInfo && <p role="alert" className="text-xs text-foreground">{galatInfo}</p>}
               <div className="flex flex-1 flex-col gap-2">
                 <h3 className="text-[13px] font-bold text-foreground">PGN</h3>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-                  {["komentar", "glif", "variasi", "markupTambahan"].map((kunci) => (
+                  {["komentar", "glif", "markupTambahan"].map((kunci) => (
                     <label key={kunci} className="flex items-center gap-1.5">
                       <input
                         type="checkbox"
@@ -1298,15 +1300,16 @@ export default function PanelAnalisis({
                   <button
                     type="button"
                     className={`${ikon} absolute right-2 top-2 h-7 w-7`}
-                    onClick={() => salinTeks(saringPgn(pgnPadaPosisi(riwayat, indeks), opsiPgn))}
+                    onClick={() => salinTeks(pgnDraftInfo)}
                     aria-label={label("salinPgn")}
                     title={label("salinPgn")}
                   >
                     <Copy size={14} />
                   </button>
-                  <pre className="min-h-[115px] whitespace-pre-wrap break-words rounded border border-border bg-backgroundBoxDarker p-2.5 pr-10 font-mono text-[11.5px] leading-relaxed text-foreground select-text">
-                    {saringPgn(pgnPadaPosisi(riwayat, indeks), opsiPgn) || label("belumLangkah")}
-                  </pre>
+                  <textarea aria-label="PGN" className={`${input} min-h-[160px] w-full resize-y whitespace-pre-wrap pr-10 font-mono text-xs`} value={pgnDraftInfo} onChange={(e) => setPgnDraftInfo(e.target.value)} />
+                  <button type="button" className={tombol} disabled={pgnDraftInfo === pgnInfo} onClick={() => terapkanInfo("pgn")}>{label("perbarui")}</button>
+                  <p className="mt-2 text-xs text-foregroundGrey">{label("totalLangkah")}: {riwayat.length - 1} · {label("kedalamanMaks")}: {riwayat.length - 1}</p>
+                  <p className="text-xs text-foregroundGrey">{label("infoJalurTunggal")}</p>
                 </div>
               </div>
             </div>
