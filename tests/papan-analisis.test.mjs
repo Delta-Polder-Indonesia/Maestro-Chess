@@ -1606,3 +1606,96 @@ test("refactor analisis: worker report tetap berjalan saat Report dan tab analis
   assert.equal(tamat, 1);
   assert.equal(laporan.keadaan.status, "kosong");
 });
+
+test("refactor Notasi: loncat langkah, batas tombol dan penggantian kelanjutan tetap memakai riwayat papan", (t) => {
+  const dokumen = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  let view;
+  t.after(() => {
+    act(() => view?.unmount());
+    if (dokumen === undefined) delete globalThis.document; else globalThis.document = dokumen;
+  });
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false })); });
+  const tombol = (k) => view.root.findByProps({ "aria-label": `analisa.papanAnalisis.${k}` });
+  const tekan = (k) => act(() => tombol(k).props.onClick());
+  const papan = () => view.root.findByType(Board);
+  for (const k of ["awal", "sebelum", "sesudah", "akhir"]) assert.equal(tombol(k).props.disabled, true);
+  for (const langkah of [{ from: "e2", to: "e4" }, { from: "e7", to: "e5" }, { from: "g1", to: "f3" }]) act(() => papan().props.onLangkah(langkah));
+  const akhir = papan().props.fen;
+  assert.equal(tombol("akhir").props.disabled, true);
+  assert.equal(tombol("awal").props.disabled, false);
+  const pilihSan = (san) => act(() => view.root.findAllByType("button").find((n) => n.findAllByType("span").some((s) => s.children.includes(san))).props.onClick());
+  const aktif = () => view.root.findByProps({ "aria-current": "step" });
+  pilihSan("e4");
+  assert.ok(aktif().findAllByType("span").some((s) => s.children.includes("e4")));
+  tekan("daftarDuaKolom");
+  assert.equal(view.root.findAllByProps({ "data-uji": "notasi-dua-kolom" }).length, 1);
+  pilihSan("e5");
+  tekan("tampilanPohon");
+  assert.equal(tombol("daftarDuaKolom").props["aria-pressed"], false);
+  assert.equal(view.root.findAllByProps({ "data-uji": "notasi-pohon" }).length, 1);
+  pilihSan("Nf3");
+  assert.equal(papan().props.fen, akhir);
+  tekan("awal");
+  assert.equal(papan().props.fen, new Chess().fen());
+  assert.equal(tombol("sebelum").props.disabled, true);
+  assert.equal(view.root.findAllByProps({ "aria-current": "step" }).length, 0);
+  tekan("sesudah");
+  const setelahE4 = papan().props.fen;
+  tekan("akhir");
+  tekan("sebelum");
+  tekan("sebelum");
+  assert.equal(papan().props.fen, setelahE4);
+  act(() => papan().props.onLangkah({ from: "c7", to: "c5" }));
+  const Panel = muat("src/halaman/PapanAnalisis/PanelAnalisis.jsx").default;
+  assert.deepEqual(view.root.findByType(Panel).props.riwayat.map((e) => e.san), [null, "e4", "c5"]);
+  assert.equal(tombol("akhir").props.disabled, true);
+  assert.equal(tombol("tampilanPohon").props["aria-pressed"], true);
+});
+
+test("refactor Notasi: pintasan tidak merebut input/tab dan navigasi diblokir dalam editor", (t) => {
+  const dokumen = globalThis.document;
+  const pendengar = new Set();
+  globalThis.document = {
+    addEventListener(jenis, fn) { if (jenis === "keydown") pendengar.add(fn); },
+    removeEventListener(jenis, fn) { if (jenis === "keydown") pendengar.delete(fn); },
+  };
+  let view;
+  t.after(() => {
+    act(() => view?.unmount());
+    if (dokumen === undefined) delete globalThis.document; else globalThis.document = dokumen;
+  });
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: true, pgnAwal: "1. e4 e5 2. Nf3 *" })); });
+  const Panel = muat("src/halaman/PapanAnalisis/PanelAnalisis.jsx").default;
+  const panel = () => view.root.findByType(Panel);
+  let dicegah = 0;
+  const tekan = (key, terlindung = false, defaultPrevented = false) => act(() => {
+    for (const fn of [...pendengar]) fn({ key, defaultPrevented, target: { closest: () => terlindung }, preventDefault: () => { dicegah++; } });
+  });
+  tekan("ArrowRight");
+  assert.equal(panel().props.indeks, 1);
+  tekan("ArrowRight", true); // input/textarea/select/contenteditable/dialog/petak/tablist guard
+  tekan("ArrowRight", false, true);
+  assert.equal(panel().props.indeks, 1);
+  assert.equal(dicegah, 1);
+  tekan("ArrowLeft");
+  tekan("ArrowLeft");
+  assert.equal(panel().props.indeks, 0);
+  act(() => panel().props.navigasi(999));
+  assert.equal(panel().props.indeks, 3);
+  tekan("ArrowRight");
+  assert.equal(panel().props.indeks, 3);
+  act(() => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.editPosisi" }).props.onClick());
+  assert.equal(view.root.findAllByProps({ "aria-label": "analisa.papanAnalisis.navigasi" }).length, 0);
+  act(() => panel().props.navigasi(0));
+  tekan("ArrowLeft");
+  assert.equal(panel().props.indeks, 3);
+  act(() => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.tutupEditor" }).props.onClick());
+  tekan("ArrowLeft");
+  assert.equal(panel().props.indeks, 2);
+  act(() => panel().props.navigasi(-999));
+  assert.equal(panel().props.indeks, 0);
+  act(() => view.update(React.createElement(PapanAnalisis, { aktif: false })));
+  tekan("ArrowRight");
+  assert.equal(panel().props.indeks, 0);
+});

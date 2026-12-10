@@ -396,3 +396,32 @@ draft hash dan filter Log yang bertahan, serta worker laporan tertunda, mode
 WDL dan pembatalan eksplisit setelah Report unmount/remount. Tes ini memakai
 engine tiruan, bukan WASM/browser nyata. Log tetap placeholder dengan kontrol
 nonaktif seperti sebelumnya; utas tetap terkunci 1. Notasi/Navigasi masih tersisa.
+
+## Pemisahan panel — Langkah 5 (Notasi/Navigasi, terakhir)
+
+`komponen/notasi/PanelNotasi.jsx` menyatukan toolbar, daftar langkah (helper
+Notasi), baris engine tersemat, hasil partai dan empat tombol navigasi. Mode
+inline/dua kolom/“pohon” mempertahankan markup dan perilaku lama: “pohon” masih
+berupa daftar jalur linear, bukan UI pohon variasi bercabang. Langkah baru dari
+tengah tetap mengganti kelanjutan menurut `posisi.js`; model/parser variasi
+belum diintegrasikan dan tidak berubah dalam refactor ini.
+
+Tampilan alternatif editor dipisahkan sebagai unit terkontrol di
+`komponen/editor/PanelEditorPosisi.jsx`, termasuk palet bidak dan kontrol FEN.
+Ref drag/pencegah klik, state mode notasi/pin/pesan, efek dan handler tetap di
+`PanelAnalisis.jsx`. `PapanAnalisis.jsx` tetap memiliki riwayat/indeks, guard
+navigasi/editor dan pintasan keyboard; tidak ada salinan riwayat pada view.
+Header tab, ID/ARIA panel dan strip subtab tetap berada di shell koordinator.
+Impor/helper tampilan yang tidak lagi dipakai di shell sudah dipindah/dihapus.
+
+Tes tambahan memeriksa loncat SAN di tiap mode, batas awal/akhir, pergantian
+kelanjutan, guard pintasan, pembatasan indeks dan navigasi selama editor aktif.
+JSX editor/notasi dibandingkan secara mekanis setelah normalisasi whitespace;
+helper Notasi serta state/efek/handler shell tetap identik. Ini bukan pengganti
+uji visual, pointer/fokus/clipboard/download atau WASM di browser nyata.
+
+Ukuran `PanelAnalisis.jsx`: sebelum Langkah 1 (commit `345e4b3`) **1520 baris**,
+setelah Langkah 4 **814 baris**, setelah Langkah 5 **582 baris** (berkurang 938
+baris, sekitar 61,7%). Pengurangan ini merupakan pemindahan unit tampilan,
+bukan penghapusan fitur. Kelima tahap ekstraksi tampilan telah selesai;
+state tetap sengaja berada di induk untuk mempertahankan umur dan kepemilikannya.
