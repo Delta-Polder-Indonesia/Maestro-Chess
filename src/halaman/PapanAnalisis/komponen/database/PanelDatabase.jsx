@@ -74,8 +74,8 @@ export default function PanelDatabase({
   return (
     <div className="flex h-full min-h-[260px]">
       <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded border border-border bg-backgroundBox p-0.5 text-[11.5px]">
+        <div className="flex shrink-0 items-center gap-2 overflow-x-auto" data-uji="database-kontrol">
+          <div className="inline-flex shrink-0 whitespace-nowrap rounded border border-border bg-backgroundBox p-0.5 text-[11px]">
             {[
               ["lokal", "sumberLokal"],
               ["lichessAll", "lichessAll"],
@@ -86,7 +86,7 @@ export default function PanelDatabase({
                 type="button"
                 onClick={() => setSumber(v)}
                 aria-pressed={sumber === v}
-                className={`rounded px-2.5 py-1 transition-colors ${
+                className={`rounded px-1.5 py-1 transition-colors ${
                   sumber === v
                     ? "bg-backgroundBoxBox text-foreground"
                     : "text-foregroundGrey hover:text-foreground"
@@ -98,28 +98,28 @@ export default function PanelDatabase({
           </div>
           <TooltipLabel stabil label={sumber === "lichessMasters" ? label("filterMastersKet") : undefined} key={sumber}><fieldset
             disabled={sumber === "lichessMasters"}
-            className="min-w-0 disabled:opacity-50"
+            className="min-w-[168px] flex-1 disabled:opacity-50"
           >
             {sumber === "lokal" ? (
               <PilihRingkas
                 ariaLabel={label("pilihDatabase")}
-                lebar="w-[160px]"
+                lebar="w-full"
                 nilai={databaseDipilih}
                 pilihan={[{ id: "", label: label("pilihDatabase") }, { id: "grandmaster", label: "Grandmaster" }, { id: "pembukaan", label: label("pembukaan") }]}
                 onChange={setDatabaseDipilih}
               />
             ) : (
-              <span className="flex items-center gap-1.5">
+              <span className="flex items-center gap-1">
                 <PilihRingkas
                   ariaLabel={label("kecepatan")}
-                  lebar="w-[118px]"
+                  lebar="min-w-0 flex-1"
                   nilai={kecepatan}
                   pilihan={pilihanKecepatan}
                   onChange={setKecepatan}
                 />
                 <PilihRingkas
                   ariaLabel={label("rating")}
-                  lebar="w-[118px]"
+                  lebar="min-w-0 flex-1"
                   nilai={ratingFilter}
                   pilihan={pilihanRating}
                   onChange={setRatingFilter}
@@ -127,10 +127,8 @@ export default function PanelDatabase({
               </span>
             )}
           </fieldset></TooltipLabel>
-          <span className="text-xs text-foregroundGrey">{pembukaanMode ? `${pembukaan.totalGaris} ${label("pembukaanGaris")}` : `${sumber === "lokal" ? (database.data ? `${database.data.ids.length.toLocaleString()} ` : "— ") : (databaseLichess.status === "siap" && databaseLichess.data ? `${databaseLichess.data.total.toLocaleString()} ` : "— ")}${label("pertandingan")}`}</span>
         </div>
-        {sumber === "lichessMasters" && <p className="text-xs text-foregroundGrey">{label("filterMastersKet")}</p>}
-        {sumber === "lichessAll" && <p className="text-xs text-foregroundGrey">{label("ratingBucketKet")}</p>}
+        <span className="text-right text-[11px] leading-none text-foregroundGrey">{pembukaanMode ? `${pembukaan.totalGaris} ${label("pembukaanGaris")}` : `${sumber === "lokal" ? (database.data ? `${database.data.ids.length.toLocaleString()} ` : "— ") : (databaseLichess.status === "siap" && databaseLichess.data ? `${databaseLichess.data.total.toLocaleString()} ` : "— ")}${label("pertandingan")}`}</span>
         {sumber === "lokal" && !databaseDipilih ? (
           <div className="space-y-1 text-[12.5px] text-foreground"><p>{label("databaseIsi")}</p></div>
         ) : sumber === "lokal" && pembukaanMode ? (

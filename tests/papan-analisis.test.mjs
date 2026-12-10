@@ -826,7 +826,12 @@ test("pemilih database memakai PilihRingkas bersama dan hanya aktif untuk sumber
   act(() => masters.props.onClick());
   // Filter tidak berlaku untuk Masters; pilihan Grandmaster lokal tidak dirender
   assert.equal(view.root.findByType("fieldset").props.disabled, true);
-  assert.ok(view.root.findAllByType("p").some((n) => n.children.includes("analisa.papanAnalisis.filterMastersKet")));
+  assert.equal(view.root.findAllByType("p").some((n) => n.children.includes("analisa.papanAnalisis.filterMastersKet")), false);
+  assert.ok(view.root.findAll((n) => typeof n.type === "function" && n.props.label === "analisa.papanAnalisis.filterMastersKet").length);
+  const kontrolDatabase = view.root.findByProps({ "data-uji": "database-kontrol" });
+  assert.equal(kontrolDatabase.props.className.includes("flex-wrap"), false);
+  assert.ok(kontrolDatabase.props.className.includes("overflow-x-auto"));
+  assert.equal(view.root.findAllByType("p").some((n) => n.children.includes("analisa.papanAnalisis.ratingBucketKet")), false);
   assert.equal(view.root.findAllByType(PilihRingkas).length, 2);
   const lokal = view.root.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.sumberLokal"));
   act(() => lokal.props.onClick());
