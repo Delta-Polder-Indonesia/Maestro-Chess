@@ -8,12 +8,10 @@ function Notasi({ riwayat, indeks, navigasi, duaKolom, pohon, label, labelPenila
     return <p className="text-xs italic text-foregroundGrey">{label("petunjuk")}</p>;
   }
   const tombolLangkah = (gerak, i) => (
-    <button
-      key={i}
+    <TooltipLabel stabil label={gerak.komentar || undefined} key={i}><button
       type="button"
       onClick={() => navigasi(i + 1)}
       aria-current={indeks === i + 1 ? "step" : undefined}
-      title={gerak.komentar || undefined}
       className={`rounded px-1.5 py-0.5 text-left font-mono text-xs transition-colors ${
         indeks === i + 1
           ? "bg-backgroundBoxBoxHighlighted text-backgroundBoxDarker"
@@ -23,7 +21,7 @@ function Notasi({ riwayat, indeks, navigasi, duaKolom, pohon, label, labelPenila
       <span>{gerak.san}</span>
       {gerak.nag ? <span className="ml-0.5 text-backgroundBoxBoxHighlighted">{gerak.nag}</span> : null}
       {kategoriReport(gerak.penilaianReport) && <span className="ml-1 text-foregroundGrey">({labelPenilaian(kategoriReport(gerak.penilaianReport))})</span>}
-    </button>
+    </button></TooltipLabel>
   );
   const langkah = riwayat.slice(1).map((gerak, i) => {
     const [, giliran, , , , nomor] = riwayat[i].fen.split(" ");
@@ -150,39 +148,36 @@ export default function PanelNotasi({
                   </button>
                 </TooltipLabel>
               ))}
-              <button
+              <TooltipLabel stabil label={label("tampilkanBidak")}><button
                 type="button"
                 className={`${ikon} ${!tampilkanBidak ? "bg-backgroundBoxBoxHover text-foreground" : ""}`}
                 onClick={() => onTampilkanBidak?.(!tampilkanBidak)}
                 aria-pressed={!tampilkanBidak}
                 aria-label={label("tampilkanBidak")}
-                title={label("tampilkanBidak")}
               >
                 <Eye size={14} />
-              </button>
-              <button
+              </button></TooltipLabel>
+              <TooltipLabel stabil label={label("daftarDuaKolom")}><button
                 type="button"
                 className={`${ikon} ${duaKolom ? "bg-backgroundBoxBoxHover text-foreground" : ""}`}
                 onClick={() => { setDuaKolom((v) => !v); setPohon(false); }}
                 aria-pressed={duaKolom}
                 aria-label={label("daftarDuaKolom")}
-                title={label("daftarDuaKolom")}
               >
                 <List size={14} />
-              </button>
-              <button
+              </button></TooltipLabel>
+              <TooltipLabel stabil label={label("tampilanPohon")}><button
                 type="button"
                 className={`${ikon} ${pohon ? "bg-backgroundBoxBoxHover text-foreground" : ""}`}
                 onClick={() => { setPohon((v) => !v); setDuaKolom(false); }}
                 aria-pressed={pohon}
                 aria-label={label("tampilanPohon")}
-                title={label("tampilanPohon")}
               >
                 <FileText size={14} />
-              </button>
-              <button type="button" className={ikon} onClick={bagikan} aria-label={label("bagikan")} title={label("bagikan")}>
+              </button></TooltipLabel>
+              <TooltipLabel stabil label={label("bagikan")}><button type="button" className={ikon} onClick={bagikan} aria-label={label("bagikan")}>
                 <Share2 size={14} />
-              </button>
+              </button></TooltipLabel>
             </div>
           </div>
           {sematkan && analisa.baris.length > 0 && (
@@ -216,11 +211,9 @@ export default function PanelNotasi({
           [ChevronRight, "sesudah", indeks + 1],
           [ChevronsRight, "akhir", riwayat.length - 1],
         ].map(([Icon, nama, ke]) => (
-          <button
-            key={nama}
+          <TooltipLabel stabil label={label(nama)} key={nama}><button
             type="button"
             aria-label={label(nama)}
-            title={label(nama)}
             disabled={
               nama === "awal" || nama === "sebelum"
                 ? indeks === 0
@@ -230,7 +223,7 @@ export default function PanelNotasi({
             className={navTombol}
           >
             <Icon size={17} />
-          </button>
+          </button></TooltipLabel>
         ))}
       </nav>
     </>

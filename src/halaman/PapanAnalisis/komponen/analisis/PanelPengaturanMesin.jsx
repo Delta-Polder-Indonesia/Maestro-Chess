@@ -1,3 +1,4 @@
+import { TooltipLabel } from "../../../../components/ui/tooltip.jsx";
 import { PilihRingkas } from "../../../../components/ui/index.js";
 
 /*
@@ -12,12 +13,10 @@ function SegKonsol({ nilai, pilihan, onPilih, aria }) {
         const aktif = o.nilai === nilai;
         const nonaktif = Boolean(o.nonaktif);
         return (
-          <button
-            key={o.nilai}
+          <TooltipLabel stabil label={o.judul} key={o.nilai}><button
             type="button"
             disabled={nonaktif}
             aria-pressed={aktif}
-            title={o.judul}
             onClick={() => { if (!nonaktif) onPilih?.(o.nilai); }}
             className={`rounded-[3px] border-r border-border px-1 py-1 text-center transition-colors last:border-r-0 ${
               aktif
@@ -28,7 +27,7 @@ function SegKonsol({ nilai, pilihan, onPilih, aria }) {
             }`}
           >
             {o.teks}
-          </button>
+          </button></TooltipLabel>
         );
       })}
     </div>
@@ -41,9 +40,8 @@ export default function PanelPengaturanMesin({
   return (
     <div className="flex shrink-0 flex-col gap-3.5 rounded-[6px] border border-borderKartu bg-backgroundKartuIsi p-3" data-uji="pengaturan-mesin-panel">
       {/* Mode pencarian menggunakan dropdown bersama, seperti pengaturan lain. */}
-      <fieldset
+      <TooltipLabel stabil label={!ubahOpsi ? unavailable : undefined}><fieldset
         disabled={!ubahOpsi}
-        title={!ubahOpsi ? unavailable : undefined}
         className="min-w-0 w-full border-0 p-0 text-left disabled:cursor-not-allowed disabled:opacity-50 sm:w-[46%]"
       >
         <PilihRingkas
@@ -57,7 +55,7 @@ export default function PanelPengaturanMesin({
           ]}
           onChange={(nilai) => { if (ubahOpsi) gantiModeCari(nilai); }}
         />
-      </fieldset>
+      </fieldset></TooltipLabel>
       {/* Number of lines */}
       <div className="flex items-center justify-between gap-3">
         <span className="min-w-0 text-[12px] font-semibold leading-4 text-foregroundMuted">{label("baris")}</span>

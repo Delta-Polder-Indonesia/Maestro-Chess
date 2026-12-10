@@ -1,3 +1,4 @@
+import { TooltipLabel } from "../../../../components/ui/tooltip.jsx";
 import { Copy } from "lucide-react";
 import MetadataPartai from "./MetadataPartai.jsx";
 
@@ -38,15 +39,14 @@ export default function PanelInfo({
           ))}
         </div>
         <div className="relative flex-1">
-          <button
+          <TooltipLabel stabil label={label("salinPgn")}><button
             type="button"
             className={`${ikon} absolute right-2 top-2 h-7 w-7`}
             onClick={() => salinDenganPesan(pgnDraftInfo)}
             aria-label={label("salinPgn")}
-            title={label("salinPgn")}
           >
             <Copy size={14} />
-          </button>
+          </button></TooltipLabel>
           <textarea aria-label="PGN" className={`${input} min-h-[160px] w-full resize-y whitespace-pre-wrap pr-10 font-mono text-xs`} value={pgnDraftInfo} onChange={(e) => setPgnDraftInfo(e.target.value)} />
           <button type="button" className={tombol} disabled={pgnDraftInfo === pgnInfo} onClick={() => terapkanInfo("pgn")}>{label("perbarui")}</button>
           <p className="mt-2 text-xs text-foregroundGrey">{label("totalLangkah")}: {jumlahLangkah} · {label("kedalamanMaks")}: {jumlahLangkah}</p>

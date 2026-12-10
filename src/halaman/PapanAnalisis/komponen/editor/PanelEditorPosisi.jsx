@@ -1,3 +1,4 @@
+import { TooltipLabel } from "../../../../components/ui/tooltip.jsx";
 import { Copy, X } from "lucide-react";
 import { PieceSVG } from "../../../../components/svg/index.js";
 import { PilihRingkas } from "../../../../components/ui/index.js";
@@ -33,15 +34,14 @@ export default function PanelEditorPosisi({
               aria-label="FEN"
               className={`${input} h-[30px] w-full py-0 pr-8 font-mono text-[11.5px]`}
             />
-            <button
+            <TooltipLabel stabil label={label("salinFen")}><button
               type="button"
               className={`${ikon} absolute right-1 h-6 w-6`}
               onClick={() => salinDenganPesan(editor.teks)}
               aria-label={label("salinFen")}
-              title={label("salinFen")}
             >
               <Copy size={14} />
-            </button>
+            </button></TooltipLabel>
           </div>
           <div className="flex items-center gap-2">
             <button type="button" className={`${tombol} h-[30px]`} onClick={() => onResetEditor(false)}>{label("mulai")}</button>
@@ -56,15 +56,14 @@ export default function PanelEditorPosisi({
           </div>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
-          <button
+          <TooltipLabel stabil label={label("tutupEditor")}><button
             type="button"
             className={ikon}
             onClick={onTutupEditor}
             aria-label={label("tutupEditor")}
-            title={label("tutupEditor")}
           >
             <X size={16} />
-          </button>
+          </button></TooltipLabel>
           <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
             <span className="font-semibold text-foreground">{label("putih")}</span>
             <span className="font-semibold text-foreground">{label("hitam")}</span>

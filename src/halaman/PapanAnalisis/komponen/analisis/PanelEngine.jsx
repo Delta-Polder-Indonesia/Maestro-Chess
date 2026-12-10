@@ -1,3 +1,4 @@
+import { TooltipLabel } from "../../../../components/ui/tooltip.jsx";
 import { Pin, Play, RefreshCw, Settings, Target } from "lucide-react";
 import { IkonJeda } from "../../../../components/svg/index.js";
 import { kualitasBaris } from "../../logika/analisaPapan.js";
@@ -21,7 +22,13 @@ export default function PanelEngine({
         <div className="relative flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5">
           <div className="flex min-w-[140px] max-w-full flex-1 flex-wrap items-center gap-x-3 gap-y-2">
             <div className="flex min-w-0 max-w-full items-center gap-2">
-              <button
+              <TooltipLabel stabil label={
+                  !mesin
+                    ? label("belumTerhubung")
+                    : engineSiap
+                      ? label("hentikanEngine")
+                      : label("mulaiEngine")
+                }><button
                 type="button"
                 className={`${ikon} ${engineSiap ? "text-backgroundBoxBoxHighlighted" : ""}`}
                 onClick={jalankanEngine}
@@ -29,13 +36,6 @@ export default function PanelEngine({
                 aria-label={engineSiap ? label("hentikanEngine") : label("mulaiEngine")}
                 aria-pressed={engineSiap}
                 data-status={statusEngine}
-                title={
-                  !mesin
-                    ? label("belumTerhubung")
-                    : engineSiap
-                      ? label("hentikanEngine")
-                      : label("mulaiEngine")
-                }
               >
                 {engineMemuat ? (
                   <RefreshCw size={15} className="animate-spin" />
@@ -44,14 +44,14 @@ export default function PanelEngine({
                 ) : (
                   <Play size={15} />
                 )}
-              </button>
+              </button></TooltipLabel>
               <div className="flex min-w-0 flex-col gap-0.5">
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-                  <strong className="min-w-0 max-w-[98px] truncate text-sm font-semibold text-foreground" title={engineLabel}>{engineLabel}</strong>
+                  <TooltipLabel stabil label={engineLabel}><strong className="min-w-0 max-w-[98px] truncate text-sm font-semibold text-foreground">{engineLabel}</strong></TooltipLabel>
                   {Number.isFinite(statistik?.nps) && statistik.nps >= 0 && (
-                    <span className="whitespace-nowrap text-[10px] font-medium text-foregroundGrey tabular-nums" title={`${statistik.nps} nodes/s`}>
+                    <TooltipLabel stabil label={`${statistik.nps} nodes/s`}><span className="whitespace-nowrap text-[10px] font-medium text-foregroundGrey tabular-nums">
                       {(statistik.nps / 1000).toFixed(1)} kn/s
-                    </span>
+                    </span></TooltipLabel>
                   )}
                 </div>
                 {Number.isFinite(statistik?.waktuMs) && statistik.waktuMs >= 0 && (
@@ -66,57 +66,53 @@ export default function PanelEngine({
                   ["DEPTH", Number.isFinite(statistik.kedalaman) && statistik.kedalaman > 0 ? statistik.kedalaman : null],
                   ["NODES", Number.isFinite(statistik.nodes) && statistik.nodes >= 0 ? ringkasNodes(statistik.nodes) : null],
                 ].map(([judul, nilai]) => (
-                  <div key={judul} className="flex min-w-0 flex-col items-center gap-0.5" title={judul === "NODES" && nilai !== null ? String(statistik.nodes) : undefined}>
+                  <TooltipLabel stabil label={judul === "NODES" && nilai !== null ? String(statistik.nodes) : undefined} key={judul}><div className="flex min-w-0 flex-col items-center gap-0.5">
                     <span className="text-[9px] font-bold uppercase leading-none tracking-wide text-foregroundGrey">{judul}</span>
                     <span className="text-xs font-semibold leading-tight text-foreground">{nilai || "—"}</span>
-                  </div>
+                  </div></TooltipLabel>
                 ))}
               </div>
             )}
           </div>
           <div className="flex shrink-0 items-center gap-0.5 text-foregroundGrey">
-            <button
+            <TooltipLabel stabil label={label("tandaiLangkah")}><button
               type="button"
               className={`${ikon} !h-7 !w-7 ${tampilPanah ? "text-backgroundBoxBoxHighlighted" : ""}`}
               onClick={() => onTampilPanah?.(!tampilPanah)}
               disabled={!analisa.baris.length}
               aria-pressed={tampilPanah}
               aria-label={label("tandaiLangkah")}
-              title={label("tandaiLangkah")}
             >
               <Target size={14} />
-            </button>
-            <button
+            </button></TooltipLabel>
+            <TooltipLabel stabil label={label("sematkanEngine")}><button
               type="button"
               className={`${ikon} !h-7 !w-7 ${sematkan ? "bg-backgroundBoxBoxHover text-foreground" : ""}`}
               onClick={() => setSematkan((v) => !v)}
               disabled={!analisa.baris.length}
               aria-pressed={sematkan}
               aria-label={label("sematkanEngine")}
-              title={label("sematkanEngine")}
             >
               <Pin size={14} />
-            </button>
-            <button
+            </button></TooltipLabel>
+            <TooltipLabel stabil label={label("pengaturanEngine")}><button
               type="button"
               className={`${ikon} !h-7 !w-7 ${sub === "setting" ? "bg-backgroundBoxBoxHover text-foreground" : ""}`}
               onClick={() => setSub("setting")}
               aria-pressed={sub === "setting"}
               aria-label={label("pengaturanEngine")}
-              title={label("pengaturanEngine")}
             >
               <Settings size={14} />
-            </button>
-            <button
+            </button></TooltipLabel>
+            <TooltipLabel stabil label={label("opsiLain")}><button
               type="button"
               className={`${ikon} !h-7 !w-7`}
               onClick={() => setMenuOpsi((v) => !v)}
               aria-expanded={menuOpsi}
               aria-label={label("opsiLain")}
-              title={label("opsiLain")}
             >
               <span className="text-base leading-none">⋮</span>
-            </button>
+            </button></TooltipLabel>
           </div>
           {menuOpsi && (
             <div
@@ -154,23 +150,22 @@ export default function PanelEngine({
                   ? "mi"
                   : kualitasBaris(baris.nilaiCp, analisa.baris[0].nilaiCp);
                 return (
-                  <tr key={baris.peringkat} className="border-t border-border" title={baris.teks}
+                  <TooltipLabel stabil label={baris.teks} key={baris.peringkat}><tr className="border-t border-border"
                     onMouseEnter={() => onHoverBaris?.(baris)}
                     onMouseLeave={() => onHoverBaris?.(null)}>
-                    <td><span role="img" aria-label={label(`kualitas_${mutu}`)} title={label(`kualitas_${mutu}`)} className={`inline-block size-2.5 rounded-full align-middle ${mutu === "ok" ? "bg-green-500" : mutu === "mi" ? "bg-yellow-500" : "bg-red-500"}`} /></td>
+                    <td><TooltipLabel stabil label={label(`kualitas_${mutu}`)}><span role="img" aria-label={label(`kualitas_${mutu}`)} className={`inline-block size-2.5 rounded-full align-middle ${mutu === "ok" ? "bg-green-500" : mutu === "mi" ? "bg-yellow-500" : "bg-red-500"}`} /></TooltipLabel></td>
                     <td><button type="button" className="py-1 font-mono font-semibold text-foreground disabled:cursor-default disabled:opacity-70" disabled={!onLangkahAnalisis || !!editor || !baris.langkah} onClick={() => onLangkahAnalisis?.(baris.langkah)} onFocus={() => onHoverBaris?.(baris)} onBlur={() => onHoverBaris?.(null)}>{baris.langkah || "—"}</button></td>
                     <td className="pr-2 font-mono text-foreground">{baris.skor || "—"}</td>
                     <td className="pr-2 font-mono text-foregroundGrey">{baris.balasan || "—"}</td>
                     <td className="text-right font-mono text-foregroundGrey">{baris.kedalaman || analisa.kedalaman || "?"}</td>
-                  </tr>
+                  </tr></TooltipLabel>
                 );
               })}</tbody>
             </table>
           </div>
         ) : (
-          <div
+          <TooltipLabel stabil label={analisa.galat || undefined}><div
             className="grid min-h-[88px] place-items-center px-3 text-center text-[13px] text-foregroundGrey"
-            title={analisa.galat || undefined}
           >
             {engineMemuat
               ? label("engineMemuat")
@@ -181,32 +176,30 @@ export default function PanelEngine({
                   : analisa.galat
                     ? label("galatAnalisis")
                     : label("belumLangkah")}
-          </div>
+          </div></TooltipLabel>
         )}
       </div>
       <div className="flex items-center gap-2">
-        <button
+        <TooltipLabel stabil label={onKelolaEngine ? label("kelolaEngine") : unavailable}><button
           type="button"
           className={`${tombol} h-[34px] flex-1 gap-2`}
           onClick={onKelolaEngine}
           disabled={!onKelolaEngine}
-          title={onKelolaEngine ? label("kelolaEngine") : unavailable}
         >
           <Settings size={14} />
           {label("kelolaEngine")}
-        </button>
-        <button
+        </button></TooltipLabel>
+        <TooltipLabel stabil label={label("pilihEngine")}><button
           type="button"
           className="m-px flex h-[32px] w-6 shrink-0 flex-col overflow-hidden rounded-[3px] border border-border bg-backgroundBoxBox text-foregroundGrey transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-backgroundBoxBoxHighlighted [@media(pointer:coarse)]:h-14 [@media(pointer:coarse)]:w-9"
           onClick={() => setDaftarEngine((v) => !v)}
           aria-haspopup="menu"
           aria-expanded={daftarEngine}
           aria-label={label("pilihEngine")}
-          title={label("pilihEngine")}
         >
           <span className="flex flex-1 items-center justify-center border-b border-border hover:bg-backgroundBoxBoxHover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="size-3 [@media(pointer:coarse)]:size-4" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg></span>
           <span className="flex flex-1 items-center justify-center hover:bg-backgroundBoxBoxHover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="size-3 [@media(pointer:coarse)]:size-4" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></span>
-        </button>
+        </button></TooltipLabel>
       </div>
       {daftarEngine && (
         <div role="menu" aria-label={label("pilihEngine")} className="max-h-40 shrink-0 overflow-y-auto rounded-[6px] border border-border bg-backgroundDropdown py-1 shadow-lg">

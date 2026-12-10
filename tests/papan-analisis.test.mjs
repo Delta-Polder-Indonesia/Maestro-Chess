@@ -1151,7 +1151,7 @@ test("sumber lokal › Pembukaan menampilkan garis buku dan membuka garis di tab
   // Garis terbaik ditampilkan sebagai kartu
   assert.ok(view.root.findAllByType("p").some((p) => /2[.,]055/.test(p.children.join(""))));
   // Klik garis membuka tab analisis baru berisi PGN garis buku
-  const tombolGaris = view.root.findAllByType("button").filter((node) => node.props.title === "analisa.papanAnalisis.pembukaanBuka");
+  const tombolGaris = view.root.findAll((node) => typeof node.type === "function" && node.props.label === "analisa.papanAnalisis.pembukaanBuka").map((node) => node.findByType("button"));
   assert.equal(tombolGaris.length, 2);
   act(() => tombolGaris[0].props.onClick());
   assert.equal(dibuka.length, 1);
@@ -1203,7 +1203,9 @@ test("konsol engine di strip Pengaturan: lines/hash fungsional, threads terkunci
   assert.equal(tombolUtas[0].props["aria-pressed"], true);
   assert.equal(tombolUtas[0].props.disabled, true);
   assert.equal(tombolUtas[1].props.disabled, true);
-  assert.ok(tombolUtas[1].props.title);
+  assert.equal(tombolUtas[1].props.title, undefined);
+  const tooltipUtas = grup("analisa.papanAnalisis.utas").findAll((n) => typeof n.type === "function" && n.props.label === "analisa.papanAnalisis.utasTerkunci");
+  assert.equal(tooltipUtas.length, 2);
   // Size of Hash: drag mengubah tampilan tapi belum commit; lepas → commit sekali.
   const slider = view.root.findByProps({ type: "range", "aria-label": "analisa.papanAnalisis.hash" });
   assert.equal(slider.props.value, 64);
@@ -1738,4 +1740,27 @@ test("toolbar Notasi menyalin PGN dan mereset partai tanpa menggandakan state", 
   assert.deepEqual(view.root.findByType(Panel).props.headers, {});
   assert.equal(view.root.findByType(Board).props.fen, new Chess().fen());
   for (const k of ["awal", "sebelum", "sesudah", "akhir"]) assert.equal(tombol(k).props.disabled, true);
+});
+
+
+test("Papan Analisis hanya mempertahankan title native pada grafik CP/WDL", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const ts = await import("typescript");
+  const akar = new URL("../src/halaman/PapanAnalisis/", import.meta.url);
+  const native = [];
+  function periksa(folder) {
+    for (const entri of readdirSync(folder, { withFileTypes: true })) {
+      const url = new URL(entri.name + (entri.isDirectory() ? "/" : ""), folder);
+      if (entri.isDirectory()) { periksa(url); continue; }
+      if (!entri.name.endsWith(".jsx")) continue;
+      const source = ts.createSourceFile(url.pathname, readFileSync(url, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.JSX);
+      function kunjungi(node) {
+        if (ts.isJsxAttribute(node) && node.name.getText(source) === "title") native.push(entri.name);
+        ts.forEachChild(node, kunjungi);
+      }
+      kunjungi(source);
+    }
+  }
+  periksa(akar);
+  assert.deepEqual(native, ["grafikLaporan.jsx"]);
 });

@@ -1,3 +1,4 @@
+import { TooltipLabel } from "../../../../components/ui/tooltip.jsx";
 import { useEffect, useRef, useState } from "react";
 
 /** Compact metadata keeps placeholders visual only, never writes them to PGN. */
@@ -41,11 +42,11 @@ function MetadataInline({ nilai = "", placeholder, label, onUbah, rata = "text-c
   }
   const teks = !nilai || nilai === "?" ? placeholder : nilai;
   return (
-    <button ref={tombol} type="button" aria-label={label} title={`${label}: ${teks}`}
+    <TooltipLabel stabil label={`${label}: ${teks}`}><button ref={tombol} type="button" aria-label={label}
       className={`${kelas} truncate border border-transparent text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foreground focus-visible:outline focus-visible:outline-1 focus-visible:outline-backgroundBoxBoxHighlighted`}
       onClick={() => { selesai.current = false; setDraft(pilihan ? (pilihan.includes(nilai) ? nilai : "*") : nilai === "?" ? "" : nilai); setEdit(true); }}>
       {teks}
-    </button>
+    </button></TooltipLabel>
   );
 }
 

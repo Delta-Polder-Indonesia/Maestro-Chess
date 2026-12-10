@@ -1,3 +1,4 @@
+import { TooltipLabel } from "../../../../components/ui/tooltip.jsx";
 import { Search, X } from "lucide-react";
 import GrafikLaporan from "../grafikLaporan.jsx";
 import { KATEGORI_REPORT, kategoriReport } from "../../logika/penilaianReport.js";
@@ -10,24 +11,23 @@ export default function PanelReport({
   return (
     <>
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          className={`${tombol} h-[34px] min-w-0 flex-1 gap-2`}
-          onClick={() => (laporanJalan ? laporan?.batal?.() : laporan?.jalankan?.())}
-          disabled={!laporan || (!laporanJalan && (!engineSiap || riwayat.length < 2))}
-          title={
+        <TooltipLabel stabil label={
             engineSiap
               ? riwayat.length < 2
                 ? label("belumLangkah")
                 : label("buatReport")
               : label("engineIsi")
-          }
+          }><button
+          type="button"
+          className={`${tombol} h-[34px] min-w-0 flex-1 gap-2`}
+          onClick={() => (laporanJalan ? laporan?.batal?.() : laporan?.jalankan?.())}
+          disabled={!laporan || (!laporanJalan && (!engineSiap || riwayat.length < 2))}
           aria-label={laporanJalan ? label("batalLaporan") : label("buatReport")}
           data-uji="buat-report"
         >
           {laporanJalan ? <X size={14} /> : <Search size={14} />}
           {laporanJalan ? label("batalLaporan") : label("buatReport")}
-        </button>
+        </button></TooltipLabel>
         {laporanJalan && (
           <span role="status" className="shrink-0 font-mono text-[11px] text-foregroundGrey">
             {keadaanLaporan.selesai}/{keadaanLaporan.total}
