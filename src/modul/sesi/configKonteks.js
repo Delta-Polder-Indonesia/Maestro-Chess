@@ -92,6 +92,10 @@ export const ConfigContext = createContext({
   }],
   tujuanBidak: [true, () => {
   }],
+  // Panah balasan lawan saat hover petak tujuan langkah sah / baris tabel
+  // engine (gaya answerpv PeshkaChess). Bawaan menyala — perilaku sekarang.
+  panahBalasan: [true, () => {
+  }],
   // Tier 3 adopsi En Croissant. Bawaan mempertahankan perilaku Maestro:
   // pratinjau hover & gulir langkah belum ada sebelumnya sehingga opt-in
   // (EC menyalakannya), koleksi suara standar, font 100%, aksen hijau asli.

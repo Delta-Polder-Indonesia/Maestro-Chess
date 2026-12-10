@@ -3,7 +3,7 @@
 import { useContext, useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { Chess } from "chess.js";
 import { useI18n } from "../../lib/i18n.jsx";
-import { ConfigContext } from "../../modul/sesi/preferensi.js";
+import { ConfigContext, tulis } from "../../modul/sesi/preferensi.js";
 import { KonteksMesin } from "../../modul/sesi/mesin.js";
 import { useBoard } from "../../modul/sesi/papan.js";
 import { mainkanSuaraLangkah } from "../../lib/suara.js";
@@ -38,14 +38,24 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   const multiPv = mesin?.opsi?.multiPv ?? 3;
   const opsi = mesin?.opsi;
   const kunciPengaturan = JSON.stringify([mesin?.idEngine, kedalaman, opsi?.mode, opsi?.movetime, opsi?.nodes, opsi?.hash, opsi?.threads, opsi?.skill, opsi?.limitStrength, opsi?.elo, multiPv]);
-  // Panah Berantai & Tujuan Bidak: dikonfigurasi di Pengaturan → tab Langkah
-  // (tersimpan di localStorage). panahBerantai = rantai panah jalur engine
-  // terbaik bila bidak yang sama bergerak lagi (gaya En Croissant Consecutive
-  // Arrows); tujuanBidak = paket PeshkaChess (chip eval petak tujuan, tooltip,
-  // tabel semua langkah legal, panah balasan) vs Mode Normal (MultiPV saja).
+  // Panah Berantai & sakelar panah lain: tab Pengaturan → Panah; Tujuan Bidak:
+  // tab Pengaturan → Langkah (semuanya tersimpan di localStorage). panahBerantai
+  // = rantai panah jalur engine terbaik bila bidak yang sama bergerak lagi
+  // (gaya En Croissant Consecutive Arrows); tujuanBidak = paket PeshkaChess
+  // (chip eval petak tujuan, tooltip, tabel semua langkah legal, panah
+  // balasan) vs Mode Normal (MultiPV saja).
+  // Tampil/sembunyikannya panah saran DAN sakelar panah balasan saat hover
+  // memakai preferensi tersimpan yang sama dengan tab Panah — tombol panel
+  // "Tandai Langkah" menulis showArrows, bukan state sesi yang terpisah.
   const panahBerantai = config?.panahBerantai?.[0] ?? false;
   const tujuanBidak = config?.tujuanBidak?.[0] ?? true;
-  const [tampilPanah, setTampilPanah] = useState(true);
+  const panahBalasanAktif = config?.panahBalasan?.[0] ?? true;
+  const tampilPanah = config?.showArrows?.[0] ?? true;
+  const setTampilPanah = useCallback((baru) => {
+    const nilai = typeof baru === "boolean" ? baru : !tampilPanah;
+    tulis("showArrows", String(Number(nilai)));
+    config?.showArrows?.[1]?.(nilai);
+  }, [config, tampilPanah]);
   const [tampilkanBidak, setTampilkanBidak] = useState(true);
   const refPapan = useRef(null);
   const ukuran = useUkuranPapan(refPapan, aktif, 0);
@@ -111,7 +121,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   // pencarian posisi yang sedang tampil, bukan baris kedaluwarsa.
   const [balasanHover, setBalasanHover] = useState(null);
   const handleHoverSasaran = useCallback((info) => {
-    if (!info || analisa.fenStatistik !== posisi.fen) { setBalasanHover(null); return; }
+    if (!panahBalasanAktif || !info || analisa.fenStatistik !== posisi.fen) { setBalasanHover(null); return; }
     // Mode PeshkaChess: semua langkah legal (bukan hanya MultiPV) — balasan
     // dari PV posisi anak, gaya answerpv PeshkaChess. Promosi non-ratu → ratu.
     if (tujuanBidak && penilaian.fenAkar === posisi.fen) {
@@ -125,13 +135,13 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
     }
     const baris = analisa.baris.find((b) => Array.isArray(b?.pv) && b.pv[0]?.startsWith(info.from + info.to));
     setBalasanHover(baris ? panahBalasan(baris) : null);
-  }, [analisa.baris, analisa.fenStatistik, penilaian.baris, penilaian.fenAkar, posisi.fen, tujuanBidak]);
+  }, [analisa.baris, analisa.fenStatistik, penilaian.baris, penilaian.fenAkar, posisi.fen, tujuanBidak, panahBalasanAktif]);
   const handleHoverBaris = useCallback((baris) => {
-    if (baris && analisa.fenStatistik !== posisi.fen) { setBalasanHover(null); return; }
+    if (!panahBalasanAktif || (baris && analisa.fenStatistik !== posisi.fen)) { setBalasanHover(null); return; }
     setBalasanHover(baris ? panahBalasan(baris) : null);
-  }, [analisa.fenStatistik, posisi.fen]);
-  useEffect(() => { setBalasanHover(null); }, [posisi.fen]);
-  const panahBalasanArr = useMemo(() => (balasanHover ? [balasanHover] : []), [balasanHover]);
+  }, [analisa.fenStatistik, posisi.fen, panahBalasanAktif]);
+  useEffect(() => { setBalasanHover(null); }, [posisi.fen, panahBalasanAktif]);
+  const panahBalasanArr = useMemo(() => (panahBalasanAktif && balasanHover ? [balasanHover] : []), [panahBalasanAktif, balasanHover]);
 
   // PeshkaChess sebagai satu paket untuk klik DAN seret: chip eval + titik
   // sasaran (chips/sasaran di papan) aktif saat bidak dipilih maupun diseret,

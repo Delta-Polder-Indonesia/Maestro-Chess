@@ -130,7 +130,7 @@ test("all settings dropdowns and the engine config selects use PilihRingkas (no 
   assert.ok(!/<select/.test(mesin), "select native mesin dikonversi ke PilihRingkas");
   assert.equal((mesin.match(/<PilihRingkas/g) || []).length, 6, "mode/waktu/node/hash/skill/MultiPV");
   assert.ok(mesin.includes('import { Gambar, PilihRingkas } from "../../../../components/ui/index.js";'));
-  for (const berkas of ["bestMoves.jsx", "moves.jsx", "ratings.jsx", "themes.jsx"]) {
+  for (const berkas of ["langkah.jsx", "moves.jsx", "ratings.jsx", "themes.jsx"]) {
     const isi = baca(`../src/halaman/Pengaturan/komponen/${berkas}`);
     assert.ok(isi.includes('labelNaik={t("analisa.pengaturan.opsiSebelumnya")}'), `${berkas} label naik`);
     assert.ok(isi.includes('labelTurun={t("analisa.pengaturan.opsiBerikutnya")}'), `${berkas} label turun`);

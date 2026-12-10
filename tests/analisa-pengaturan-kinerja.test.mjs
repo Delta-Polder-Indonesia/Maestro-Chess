@@ -35,7 +35,7 @@ function kompilasi(path, dependencies) {
     };
     if (id === "../../../components/ui/index.js" && "./pilihRingkas.jsx" in dependencies) return { PilihRingkas: dependencies["./pilihRingkas.jsx"].default };
     if (id === "../../../components/svg/index.js" && ("../svg/piece.jsx" in dependencies || "../svg/rating.jsx" in dependencies || "../svg/sound-mute.jsx" in dependencies || "../svg/soundMax.jsx" in dependencies)) return { PieceSVG: dependencies["../svg/piece.jsx"]?.default, RatingSVG: dependencies["../svg/rating.jsx"]?.default, SoundMute: dependencies["../svg/sound-mute.jsx"]?.default, SoundMax: dependencies["../svg/soundMax.jsx"]?.default };
-    if (id === "../../../components/chess/index.js" && filename.pathname.endsWith("/bestMoves.jsx") && "../game/board.jsx" in dependencies) return dependencies["../game/board.jsx"];
+    if (id === "../../../components/chess/index.js" && filename.pathname.endsWith("/panah.jsx") && "../game/board.jsx" in dependencies) return dependencies["../game/board.jsx"];
     if (filename.pathname.includes("/halaman/Pengaturan/komponen/")) {
       const lama = {"../../../modul/sesi/preferensi.js": "../../../../modul/sesi/preferensi.js", "../../../lib/i18n.jsx": "../../../../lib/i18n.jsx", "../../Analisa/komponen/pengaturan/pilihRingkas.jsx": "./pilihRingkas.jsx", "../../../components/chess/index.js": "./setBidak.js", "../../Analisa/komponen/svg/piece.jsx": "../svg/piece.jsx", "../../Analisa/komponen/svg/rating.jsx": "../svg/rating.jsx", "../../Analisa/komponen/svg/soundMax.jsx": "../svg/soundMax.jsx", "../../Analisa/komponen/svg/sound-mute.jsx": "../svg/sound-mute.jsx", "../../Analisa/komponen/game/board.jsx": "../game/board.jsx"}[id];
       if (lama && lama in dependencies) return dependencies[lama];
@@ -80,7 +80,7 @@ test("a setting updates only the relevant panels while theme changes reach every
     "./sakelarPengaturan.jsx": { default: saklar("moves") },
     "./pilihRingkas.jsx": { default: pilih("moves") }, "./geserPengaturan.jsx": { default: kosong },
   });
-  const BestMoves = kompilasi("../src/halaman/Pengaturan/komponen/bestMoves.jsx", {
+  const Panah = kompilasi("../src/halaman/Pengaturan/komponen/panah.jsx", {
     ...umum, "../game/board.jsx": { Arrow: kosong },
     "./sakelarPengaturan.jsx": { default: saklar("best") }, "./pilihRingkas.jsx": { default: pilih("best") },
   });
@@ -96,7 +96,7 @@ test("a setting updates only the relevant panels while theme changes reach every
     const boardSounds = React.useState(true);
     const value = { boardTheme, pieceSet, usedRatings, highlightByRating, showArrows, arrowAfterMove, showLegalMoves, animateMoves, boardSounds };
     return React.createElement(configContext.ConfigContext.Provider, { value },
-      React.createElement(Themes), React.createElement(Ratings), React.createElement(Moves, { aktif: false }), React.createElement(BestMoves));
+      React.createElement(Themes), React.createElement(Ratings), React.createElement(Moves, { aktif: false }), React.createElement(Panah));
   }
   let renderer;
   await act(async () => { renderer = TestRenderer.create(React.createElement(Harness)); });

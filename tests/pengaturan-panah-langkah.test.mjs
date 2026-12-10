@@ -1,6 +1,5 @@
-// Pengunci penyatuan "Panah Berantai" (Consecutive Arrows) dan "Tujuan Bidak"
-// (Piece Destinations) ke tab Pengaturan → Langkah: baris tampil, sakelar
-// menulis localStorage lewat tulis() dan mengubah konteks preferensi.
+// Pengunci tab Pengaturan → Panah & Langkah: baris tampil, sakelar menulis
+// localStorage lewat tulis() dan mengubah konteks preferensi.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -34,10 +33,10 @@ function kompilasi(path, dependencies) {
 const BarisPengaturan = kompilasi("../src/halaman/Pengaturan/komponen/barisPengaturan.jsx", {}).default;
 const SakelarPengaturan = kompilasi("../src/halaman/Pengaturan/komponen/sakelarPengaturan.jsx", {}).default;
 
-test("tab Langkah menampilkan Panah Berantai & Tujuan Bidak dengan sakelar tersimpan", async () => {
+test("tab Panah menampilkan lima perilaku panah dengan sakelar tersimpan", async () => {
   const tulisan = [];
-  let ubahPanahBerantai, ubahTujuanBidak;
-  const BestMoves = kompilasi("../src/halaman/Pengaturan/komponen/bestMoves.jsx", {
+  let ubahPanahBerantai, ubahPanahBalasan, ubahHapusPanah;
+  const Panah = kompilasi("../src/halaman/Pengaturan/komponen/panah.jsx", {
     "../../../components/svg/index.js": { PieceSVG: () => null },
     "../../../modul/sesi/preferensi.js": {
       ConfigContext,
@@ -49,31 +48,58 @@ test("tab Langkah menampilkan Panah Berantai & Tujuan Bidak dengan sakelar tersi
     "chess.js": { QUEEN: "q", WHITE: "w" },
     "../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
     "./index.js": { BarisPengaturan, SakelarPengaturan },
-    "../../../components/ui/index.js": { PilihRingkas: () => null },
   }).default;
   const nilai = {
     boardTheme: [0, noop],
     showArrows: [true, noop],
     arrowAfterMove: [true, noop],
-    eraseArrowsOnClick: [true, noop],
-    moveNotation: ["letters", noop],
+    eraseArrowsOnClick: [true, (v) => { ubahHapusPanah = v; }],
     panahBerantai: [false, (v) => { ubahPanahBerantai = v; }],
+    panahBalasan: [true, (v) => { ubahPanahBalasan = v; }],
+  };
+  let renderer;
+  await act(async () => {
+    renderer = TestRenderer.create(React.createElement(ConfigContext.Provider, { value: nilai }, React.createElement(Panah, {})));
+  });
+  const sakelar = (label) => renderer.root.findAllByProps({ role: "switch", "aria-label": label });
+  for (const label of ["analisa.pengaturan.tampilPanah", "analisa.pengaturan.panahSetelahLangkah", "analisa.pengaturan.hapusPanahKlik", "analisa.pengaturan.panahBerantai", "analisa.pengaturan.panahBalasan"]) {
+    assert.equal(sakelar(label).length, 1, label);
+  }
+  await act(async () => { sakelar("analisa.pengaturan.hapusPanahKlik")[0].props.onClick(); });
+  assert.deepEqual(tulisan.at(-1), ["eraseArrowsOnClick", "0"]);
+  assert.equal(ubahHapusPanah, false);
+  await act(async () => { sakelar("analisa.pengaturan.panahBerantai")[0].props.onClick(); });
+  assert.deepEqual(tulisan.at(-1), ["panahBerantai", "1"]);
+  assert.equal(ubahPanahBerantai, true);
+  await act(async () => { sakelar("analisa.pengaturan.panahBalasan")[0].props.onClick(); });
+  assert.deepEqual(tulisan.at(-1), ["panahBalasan", "0"]);
+  assert.equal(ubahPanahBalasan, false);
+  await act(async () => { renderer.unmount(); });
+});
+
+test("tab Langkah menampilkan notasi & Tujuan Bidak dengan sakelar tersimpan", async () => {
+  const tulisan = [];
+  let ubahTujuanBidak;
+  const Langkah = kompilasi("../src/halaman/Pengaturan/komponen/langkah.jsx", {
+    "../../../modul/sesi/preferensi.js": {
+      ConfigContext,
+      tulis: (k, v) => tulisan.push([k, v]),
+    },
+    "../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
+    "./index.js": { BarisPengaturan, SakelarPengaturan },
+    "../../../components/ui/index.js": { PilihRingkas: () => null },
+  }).default;
+  const nilai = {
+    moveNotation: ["letters", noop],
     tujuanBidak: [true, (v) => { ubahTujuanBidak = v; }],
   };
   let renderer;
   await act(async () => {
-    renderer = TestRenderer.create(React.createElement(ConfigContext.Provider, { value: nilai }, React.createElement(BestMoves, {})));
+    renderer = TestRenderer.create(React.createElement(ConfigContext.Provider, { value: nilai }, React.createElement(Langkah, {})));
   });
-  const sakelar = (label) => renderer.root.findAllByProps({ role: "switch", "aria-label": label });
-  const panah = sakelar("analisa.pengaturan.panahBerantai");
-  const tujuan = sakelar("analisa.pengaturan.tujuanBidak");
-  assert.equal(panah.length, 1);
+  const tujuan = renderer.root.findAllByProps({ role: "switch", "aria-label": "analisa.pengaturan.tujuanBidak" });
   assert.equal(tujuan.length, 1);
-  assert.equal(panah[0].props["aria-checked"], false);
   assert.equal(tujuan[0].props["aria-checked"], true);
-  await act(async () => { panah[0].props.onClick(); });
-  assert.deepEqual(tulisan.at(-1), ["panahBerantai", "1"]);
-  assert.equal(ubahPanahBerantai, true);
   await act(async () => { tujuan[0].props.onClick(); });
   assert.deepEqual(tulisan.at(-1), ["tujuanBidak", "0"]);
   assert.equal(ubahTujuanBidak, false);

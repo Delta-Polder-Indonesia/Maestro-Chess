@@ -326,9 +326,9 @@ test("theme, accent and font size compose on the analisa root and clean up toget
   assert.equal(akar.style.props.size, 0, "aksen pulih");
 });
 
-test("settings catalog registers the theme row in the appearance group (31 static rows)", async () => {
+test("settings catalog registers the theme row in the appearance group (32 static rows)", async () => {
   const { BARIS_STATIS, GRUP_META } = await import("../src/halaman/Analisa/komponen/pengaturan/katalogPengaturan.js");
-  assert.equal(BARIS_STATIS.length, 31);
+  assert.equal(BARIS_STATIS.length, 32);
   const baris = BARIS_STATIS.find((b) => b.kunci === "tema");
   assert.ok(baris, "baris tema terdaftar");
   assert.equal(baris.grup, "tampilan");

@@ -219,7 +219,7 @@ test("the pure facade has no JSX or outgoing feature imports, and the preference
   assert.deepEqual(definisi.map((path) => relative(akar, path)), ["src/modul/sesi/penyimpanan.js"]);
 });
 
-test("all fourteen mapped consumers, including the relocated board provider, use the correct preference exports", () => {
+test("all fifteen mapped consumers, including the relocated board provider, use the correct preference exports", () => {
   const konsumen = new Map([
     ["src/halaman/Analisa/Analisa.jsx", [api, ["ConfigContextProvider"]]],
     ["src/halaman/Akun/komponen/FormulirAkun.jsx", [apiMurni, ["bacaTeks", "tulis"]]],
@@ -228,7 +228,8 @@ test("all fourteen mapped consumers, including the relocated board provider, use
     ["src/halaman/Pengaturan/Pengaturan.jsx", [apiMurni, ["boardThemes"]]],
     ["src/halaman/Analisa/komponen/game/board.jsx", [apiMurni, ["ConfigContext", "boardThemes"]]],
     ["src/halaman/Analisa/komponen/game/game.jsx", [apiMurni, ["ConfigContext"]]],
-    ["src/halaman/Pengaturan/komponen/bestMoves.jsx", [apiMurni, ["ConfigContext", "boardThemes", "bacaTeks", "tulis"]]],
+    ["src/halaman/Pengaturan/komponen/panah.jsx", [apiMurni, ["ConfigContext", "boardThemes", "bacaTeks", "tulis"]]],
+    ["src/halaman/Pengaturan/komponen/langkah.jsx", [apiMurni, ["ConfigContext", "tulis"]]],
     ["src/halaman/Analisa/komponen/pengaturan/mesin.jsx", [apiMurni, ["tulis"]]],
     ["src/halaman/Pengaturan/komponen/moves.jsx", [apiMurni, ["ConfigContext", "boardThemes", "bacaTeks", "tulis"]]],
     ["src/halaman/Pengaturan/komponen/ratings.jsx", [apiMurni, ["ConfigContext", "defaultUsedRatings", "boardThemes", "bacaTeks", "tulis"]]],
@@ -246,5 +247,5 @@ test("all fourteen mapped consumers, including the relocated board provider, use
     const aktual = binding.elements.map((element) => (element.propertyName ?? element.name).text);
     for (const nama of names) assert.ok(aktual.includes(nama), `${file}: ${nama}`);
   }
-  assert.equal(konsumen.size, 14);
+  assert.equal(konsumen.size, 15);
 });

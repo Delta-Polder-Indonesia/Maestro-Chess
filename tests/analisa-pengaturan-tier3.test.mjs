@@ -58,7 +58,7 @@ function kompilasi(path, dependencies) {
     };
     if (id === "../../../components/ui/index.js" && "./pilihRingkas.jsx" in dependencies) return { PilihRingkas: dependencies["./pilihRingkas.jsx"].default };
     if (id === "../../../components/svg/index.js" && ("../svg/piece.jsx" in dependencies || "../svg/rating.jsx" in dependencies || "../svg/sound-mute.jsx" in dependencies || "../svg/soundMax.jsx" in dependencies)) return { PieceSVG: dependencies["../svg/piece.jsx"]?.default, RatingSVG: dependencies["../svg/rating.jsx"]?.default, SoundMute: dependencies["../svg/sound-mute.jsx"]?.default, SoundMax: dependencies["../svg/soundMax.jsx"]?.default };
-    if (id === "../../../components/chess/index.js" && filename.pathname.endsWith("/bestMoves.jsx") && "../game/board.jsx" in dependencies) return dependencies["../game/board.jsx"];
+    if (id === "../../../components/chess/index.js" && filename.pathname.endsWith("/panah.jsx") && "../game/board.jsx" in dependencies) return dependencies["../game/board.jsx"];
     if (filename.pathname.includes("/halaman/Pengaturan/komponen/")) {
       const lama = {"../../../modul/sesi/preferensi.js": "../../../../modul/sesi/preferensi.js", "../../../lib/i18n.jsx": "../../../../lib/i18n.jsx", "../../Analisa/komponen/pengaturan/pilihRingkas.jsx": "./pilihRingkas.jsx", "../../../components/chess/index.js": "./setBidak.js", "../../Analisa/komponen/svg/piece.jsx": "../svg/piece.jsx", "../../Analisa/komponen/svg/rating.jsx": "../svg/rating.jsx", "../../Analisa/komponen/svg/soundMax.jsx": "../svg/soundMax.jsx", "../../Analisa/komponen/svg/sound-mute.jsx": "../svg/sound-mute.jsx", "../../Analisa/komponen/game/board.jsx": "../game/board.jsx"}[id];
       if (lama && lama in dependencies) return dependencies[lama];
@@ -647,5 +647,5 @@ test("catalog registers every Tier 3 row and the accent palette keeps the legacy
     for (const a of DAFTAR_AKSEN) assert.equal(typeof p.aksen[a.id], "string", a.id);
     for (const kunci of ["pratinjauHover", "gulirLangkah", "koleksiSuara", "tema", "ukuranFont", "warnaAksen", "tampilan"]) assert.equal(typeof p.deskripsi[kunci], "string", kunci);
   }
-  assert.ok(TAB_META.length === 5, "pengaturan umum: papan/penilaian/langkah/bahasa/dokumentasi");
+  assert.ok(TAB_META.length === 6, "pengaturan umum: papan/penilaian/langkah/panah/bahasa/dokumentasi");
 });

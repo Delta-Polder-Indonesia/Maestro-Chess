@@ -18,7 +18,8 @@ import Themes from "./komponen/themes.jsx";
 import Ratings from "./komponen/ratings.jsx";
 import Moves from "./komponen/moves.jsx";
 import Tampilan from "./komponen/tampilan.jsx";
-import BestMoves from "./komponen/bestMoves.jsx";
+import Langkah from "./komponen/langkah.jsx";
+import Panah from "./komponen/panah.jsx";
 import { BarisPengaturan } from "./komponen/index.js";
 import { TAB_META, GRUP_META, BARIS_STATIS } from "./komponen/katalogPengaturan.js";
 import { boardThemes } from "../../modul/sesi/preferensi.js";
@@ -48,6 +49,9 @@ function IkonPanah() {
       <path d="M6.6,18.33q0.47-0.45 1.09-1.11T8.88,15.8t0.95-1.54t0.38-1.51q0-1.63-1.01-2.69Q8.18,9 6.6,9T4.01,10.06T3,12.75q0,0.72 0.38,1.51T4.33,15.8t1.19,1.41q0.61,0.66 1.09,1.11ZM2,22V20H5.45q-0.7-0.65-1.48-1.48T2.55,16.75T1.45,14.8T1,12.75q0-2.45 1.6-4.1T6.6,7t4,1.65t1.6,4.1q0,1.05-0.45,2.05t-1.1,1.95T9.23,18.52T7.75,20H22v2H2ZM15.1,9.1ZM15,18l-1.88-3.03L14.25,13L15,14.23L15.75,13H20V4H10V5H8V4Q8,3.17 8.59,2.59T10,2H20q0.83,0 1.41,0.59T22,4v9q0,0.82-0.59,1.41T20,15H16.88L15,18Zm-1.92-7L15.1,9.77L17.13,11L16.6,8.7l1.8-1.57l-2.38-0.2L15.1,4.75L14.18,6.93L11.8,7.13L13.6,8.7L13.08,11ZM6.6,14q0.63,0 1.06-0.44T8.1,12.5T7.66,11.44T6.6,11T5.54,11.44T5.1,12.5t0.44,1.06T6.6,14Zm0-1.5Z" />
     </svg>
   );
+}
+function IkonNotasi() {
+  return <Ikon><path d="M8 6h13M8 12h13M8 18h13" /><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" strokeWidth={2.6} /></Ikon>;
 }
 function IkonBahasa() {
   return <Ikon><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a15 15 0 0 1 0 18" /><path d="M12 3a15 15 0 0 0 0 18" /></Ikon>;
@@ -127,7 +131,7 @@ export default function LayarPengaturan({ aktif = true }) {
   const labelBahasa = t("analisa.pengaturan.bahasa");
   // Metadata tab/grup/baris diturunkan dari katalog tunggal ("1 pintu");
   // ikon dan render kontrol tetap di sini karena berupa komponen React.
-  const IKON_TAB = { papan: IkonPapan, penilaian: IkonLabel, langkah: IkonPanah, bahasa: IkonBahasa, dokumentasi: IkonDokumentasi };
+  const IKON_TAB = { papan: IkonPapan, penilaian: IkonLabel, langkah: IkonNotasi, panah: IkonPanah, bahasa: IkonBahasa, dokumentasi: IkonDokumentasi };
   const daftarTab = TAB_META.map((meta) => ({ id: meta.id, judul: t(meta.judulKunci), deskripsi: t(meta.deskripsiKunci), Ikon: IKON_TAB[meta.id] }));
 
   const renderGrup = {
@@ -135,7 +139,8 @@ export default function LayarPengaturan({ aktif = true }) {
     perilaku: (props) => <Moves aktif={aktif} {...props} />,
     tampilan: (props) => <Tampilan {...props} />,
     penilaian: (props) => <Ratings {...props} />,
-    langkah: (props) => <BestMoves {...props} />,
+    langkah: (props) => <Langkah {...props} />,
+    panah: (props) => <Panah {...props} />,
     bahasa: (props) => <BarisBahasa bahasa={bahasa} setBahasa={setBahasa} label={labelBahasa} {...props} />,
     dokumentasi: (props) => (
       <>
