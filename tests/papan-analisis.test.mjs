@@ -823,6 +823,7 @@ test("pemilih database memakai PilihRingkas bersama dan hanya aktif untuk sumber
   act(() => masters.props.onClick());
   // Filter tidak berlaku untuk Masters; pilihan Grandmaster lokal tidak dirender
   assert.equal(view.root.findByType("fieldset").props.disabled, true);
+  assert.ok(view.root.findAllByType("p").some((n) => n.children.includes("analisa.papanAnalisis.filterMastersKet")));
   assert.equal(view.root.findAllByType(PilihRingkas).length, 2);
   const lokal = view.root.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.sumberLokal"));
   act(() => lokal.props.onClick());
@@ -878,6 +879,9 @@ test("sumber Lichess menampilkan statistik dan partai dari explorer tanpa PGN lo
   const statistik = view.root.findByProps({ "data-uji": "database-statistik" });
   assert.ok(statistik.findAllByType("button").some((node) => node.findAllByType("span").some((span) => span.children.includes("e4")) || node.children.includes("e4")));
   assert.ok(view.root.findAllByType("span").some((node) => node.children.join(" ").replace(/[.,]/g, "").includes("1234")));
+  assert.ok(statistik.findAllByType("td").some((n) => n.children.includes("900")));
+  act(() => statistik.findAllByType("button").find((n) => n.children.includes("e4")).props.onClick());
+  assert.equal(new Chess(view.root.findByType(Board).props.fen).get("e4").type, "p");
   const partaiTab = view.root.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.partai"));
   act(() => partaiTab.props.onClick());
   const bagian = view.root.findByProps({ "data-uji": "database-partai" });
@@ -1247,5 +1251,27 @@ test("Info: metadata, PGN dan FEN memperbarui sumber data papan secara atomik", 
   act(() => appliquer(0).props.onClick());
   assert.equal(view.root.findByType(Board).props.fen, new Chess().fen());
   assert.doesNotMatch(champ("PGN").props.value, /d4/);
+  act(() => view.unmount());
+});
+
+test("Database: statistik lama tersembunyi saat loading/galat dan coba ulang tersedia", (t) => {
+  const asli = globalThis.document;
+  const lama = databaseLichessKeadaan;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; databaseLichessKeadaan = lama; });
+  let retry = 0;
+  databaseLichessKeadaan = { status: "cari", galat: "", data: { total: 987654, langkah: [{ san: "e4" }], daftar: [] }, cobaUlang: () => retry++ };
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false })); });
+  act(() => view.root.findAllByProps({ role: "tab" }).find((n) => n.findAllByType("span").some((s) => s.children.includes("analisa.papanAnalisis.database"))).props.onClick());
+  act(() => view.root.findAllByType("button").find((n) => n.children.includes("analisa.papanAnalisis.lichessAll")).props.onClick());
+  assert.equal(view.root.findAllByProps({ "data-uji": "database-statistik" }).length, 0);
+  assert.equal(view.root.findAllByType("span").some((n) => n.children.join("").replace(/[.,]/g, "").includes("987654")), false);
+  databaseLichessKeadaan = { ...databaseLichessKeadaan, status: "galat", galat: "HTTP 429" };
+  act(() => view.update(React.createElement(PapanAnalisis, { aktif: false })));
+  assert.equal(view.root.findAllByProps({ "data-uji": "database-statistik" }).length, 0);
+  assert.ok(view.root.findByProps({ role: "alert" }));
+  act(() => view.root.findAllByType("button").find((n) => n.children.includes("analisa.papanAnalisis.databaseCobaUlang")).props.onClick());
+  assert.equal(retry, 1);
   act(() => view.unmount());
 });

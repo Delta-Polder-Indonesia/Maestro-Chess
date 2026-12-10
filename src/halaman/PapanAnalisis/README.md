@@ -185,11 +185,13 @@ statistik langsung dari Lichess Opening Explorer
 
 - `lichess` (seluruh partai lichess.org) mendukung filter **kecepatan**
   (bullet, blitz, rapid, classical, correspondence) dan **rating**
-  (≥1600, ≥1800, ≥2000, ≥2200, ≥2500) sebagai daftar dipisah koma; keduanya
+  (0–999, 1000–1199, 1200–1399, 1400–1599, 1600–1799, 1800–1999,
+  2000–2199, 2200–2499, 2500+). Pilihan adalah bucket rata-rata rating kedua
+  pemain, bukan batas minimum. Keduanya
   opsional dan hanya berlaku untuk Lichess Semua.
 - `masters` (partai catur elite over-the-board) tidak mengenal filter
   kecepatan/rating, sehingga kedua pilihan dinonaktifkan (dengan keterangan
-  di tooltip) saat Masters dipilih; sumber ini menampilkan partai master
+  di UI dan tooltip) saat Masters dipilih; sumber ini menampilkan partai master
   teratas untuk posisi aktif.
 
 Tabel Statistik merender langkah, total, putih, seri, hitam dari respons
@@ -199,21 +201,32 @@ bilang toolbar adalah total putih + seri + hitam. Tab Partai menampilkan
 partai teratas/terbaru dari respons (hingga 15 partai master untuk Masters;
 4 partai terbaru untuk Lichess Semua, sesuai batas maksimum API) dan membuka
 partai di lichess.org pada tab baru. Permintaan dibatalkan saat posisi berubah, hasil di-cache di memori
-tab (maksimal 30 entri, tidak persisten), dan kegagalan tidak di-cache. Domain
+tab (maksimal 30 entri, TTL 5 menit, tidak persisten) untuk query anonim;
+permintaan bertoken tidak memakai cache bersama. Kegagalan tidak di-cache.
+Hasil dari permintaan yang dibatalkan tidak boleh menulis state/cache.
+Statistik dan jumlah lama disembunyikan saat query berubah atau gagal.
+Galat HTTP, jaringan, atau respons tidak valid menyediakan Coba ulang di
+area status yang sama. Respons memvalidasi hitungan serta SAN/UCI terhadap FEN. Domain
 `explorer.lichess.ovh` tercantum di `connect-src` pada `vercel.json`.
 
-### Token API (wajib sejak Opening Explorer menolak akses anonim)
+### Token API opsional dan batas verifikasi
 
-Sejak pertengahan 2026, endpoint Explorer menjawab HTTP 401 tanpa kredensial.
+Tanpa token, permintaan dicoba secara anonim. HTTP 401/403 ditampilkan sebagai
+penolakan akses; bukan bukti bahwa semua pengguna selalu memerlukan token.
 Di sub-tab **Opsi** (khusus sumber Lichess) terdapat kolom **Token API
 Lichess** yang disimpan hanya di `localStorage` peramban Anda — tidak pernah
 masuk kode sumber, tidak dikirim ke pihak lain selain `explorer.lichess.ovh`,
 dan bisa dihapus kapan pun lewat tombol Hapus. Token dibuat di
 <https://lichess.org/account/oauth/token> **tanpa scope** (biarkan semua
 sakelar mati), lalu diterapkan dengan tombol Terapkan (atau Enter / pindah
-dari kolom). Setiap permintaan Explorer menyertakan
+dari kolom). Hanya permintaan dengan token terisi yang menyertakan
 `Authorization: Bearer <token>`; token hanya berlaku di browser dan asal
 situs ini. Jangan tempel token di perangkat bersama.
+
+Tes otomatis memakai fetch mock, termasuk respons terlambat yang mengabaikan
+abort. Koneksi nyata/CORS dari browser ke Explorer belum diverifikasi dalam
+lingkungan pengerjaan yang membatasi host keluar. CSP sudah mengizinkan host,
+tetapi kelolosan build dan tes mock tidak membuktikan API dapat diakses langsung.
 
 ## Rambu peraturan dan klaim draw
 

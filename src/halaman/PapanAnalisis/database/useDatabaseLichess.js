@@ -4,11 +4,9 @@
  * (mendukung filter kecepatan & rating) dan `masters` untuk partai
  * over-the-board elite (filter tidak berlaku).
  *
- * Sejak pertengahan 2026 endpoint explorer menolak akses anonim dengan
- * HTTP 401; setiap pemanggil harus menyertakan Personal API Token Lichess
- * (tanpa scope) sebagai `Authorization: Bearer`. Token dibuat di
- * https://lichess.org/account/oauth/token, disimpan pemanggil (aplikasi
- * menyimpannya di localStorage peramban) dan tidak pernah masuk ke repositori.
+ * Akses anonim dicoba bila token kosong. Kebutuhan autentikasi mengikuti
+ * respons server, bukan asumsi tanggal. Token opsional hanya dikirim ke host
+ * Explorer; hasil terautentikasi tidak dibagi melalui cache modul.
  *
  * Permintaan dikirim langsung dari peramban — pola yang sama dengan panggilan
  * API Lichess lain di aplikasi — sehingga memuat memerlukan internet dan CORS
@@ -16,18 +14,22 @@
  * (vercel.json). Hasil di-cache di modul (in-memory, dibagi antar pemakaian
  * selama kunjungan); kegagalan tidak di-cache agar bisa dicoba lagi.
  */
-import { useEffect, useRef, useState } from "react";
+import { Chess } from "chess.js";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const AWAL = { status: "kosong", galat: "", data: null, daftar: [] };
 const cache = new Map();
 const CACHE_MAKS = 30;
+const CACHE_UMUR = 5 * 60 * 1000;
 
 export const SUMBER_LICHESS = ["lichessAll", "lichessMasters"];
 export const KECEPATAN_LICHESS = ["", "bullet", "blitz", "rapid", "classical", "correspondence"];
-export const RATING_LICHESS = ["", "1600", "1800", "2000", "2200", "2500"];
+export const RATING_LICHESS = ["", "0", "1000", "1200", "1400", "1600", "1800", "2000", "2200", "2500"];
 
 /** Bangun URL Opening Explorer untuk FEN aktif (ekspor untuk tes). */
 export function buatUrlExplorer(sumber, fen, kecepatan = "", rating = "") {
+  if (!SUMBER_LICHESS.includes(sumber)) throw new Error("filterInvalid");
+  if (sumber === "lichessAll" && (!KECEPATAN_LICHESS.includes(kecepatan) || !RATING_LICHESS.includes(rating))) throw new Error("filterInvalid");
   const params = new URLSearchParams();
   params.set("fen", String(fen));
   params.set("moves", "50");
@@ -47,7 +49,7 @@ export function buatUrlExplorer(sumber, fen, kecepatan = "", rating = "") {
 function petakanPermainan(p, masters) {
   const putih = p?.white ?? {};
   const hitam = p?.black ?? {};
-  const hasil = p?.winner === "white" ? "1-0" : p?.winner === "black" ? "0-1" : p?.winner === "draw" ? "1/2-1/2" : "*";
+  const hasil = p?.winner === "white" ? "1-0" : p?.winner === "black" ? "0-1" : p?.winner === "draw" || p?.winner == null ? "1/2-1/2" : "*";
   return {
     id: String(p?.id ?? ""),
     putih: putih?.name ?? "?",
@@ -61,7 +63,26 @@ function petakanPermainan(p, masters) {
 }
 
 /** Normalisasi respons Opening Explorer ke bentuk yang dipakai UI (ekspor untuk tes). */
-export function normalisasiExplorer(json, sumber) {
+export function normalisasiExplorer(json, sumber, fen) {
+  const hitungan = (o) => o && [o.white, o.draws, o.black].every((v) => Number.isSafeInteger(v) && v >= 0) && Number.isSafeInteger(o.white + o.draws + o.black);
+  if (!hitungan(json) || !Array.isArray(json.moves) || json.moves.some((m) => !hitungan(m) || typeof m.san !== "string" || !m.san || typeof m.uci !== "string" || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m.uci))) throw new Error("responsInvalid");
+  for (const key of ["topGames", "recentGames"]) {
+    if (json[key] != null && (!Array.isArray(json[key]) || json[key].some((p) => !p || typeof p.id !== "string" || !/^[a-zA-Z0-9]+$/.test(p.id)))) throw new Error("responsInvalid");
+  }
+  const ucis = new Set(json.moves.map((m) => m.uci));
+  if (ucis.size !== json.moves.length || json.moves.some((m) => m.white > json.white || m.draws > json.draws || m.black > json.black)) throw new Error("responsInvalid");
+  if (json.opening != null && (typeof json.opening.name !== "string" || typeof json.opening.eco !== "string")) throw new Error("responsInvalid");
+  for (const p of [...(json.topGames ?? []), ...(json.recentGames ?? [])]) {
+    if (![undefined, null, "white", "black", "draw"].includes(p.winner) || [p.white, p.black].some((v) => v != null && (typeof v !== "object" || (v.name != null && typeof v.name !== "string")))) throw new Error("responsInvalid");
+  }
+  if (fen) {
+    for (const m of json.moves) {
+      const game = new Chess(fen);
+      let hasil;
+      try { hasil = game.move(m.san); } catch { throw new Error("responsInvalid"); }
+      if (`${hasil.from}${hasil.to}${hasil.promotion ?? ""}` !== m.uci) throw new Error("responsInvalid");
+    }
+  }
   const masters = sumber === "lichessMasters";
   const mentahLangkah = Array.isArray(json?.moves) ? json.moves : [];
   const langkah = mentahLangkah
@@ -99,47 +120,59 @@ export function normalisasiExplorer(json, sumber) {
   };
 }
 
-/**
- * Ambil statistik Lichess untuk posisi aktif. `token` adalah Personal API
- * Token Lichess (tanpa scope) milik pengguna; kosong artinya tidak ada
- * kredensial yang dikirim (endpoint akan menjawab HTTP 401). Mengembalikan
- * objek status bergaya `useDatabaseLokal` (`status`, `data`, `daftar`)
- * sehingga panel bisa memakai keduanya simetris. Dipanggil hanya untuk
- * sumber lichess.
+/** Query identity gates render as well as async completion (including cache hits).
+ * Abort is best-effort: a disposed request may never write state OR cache.
  */
 export function useDatabaseLichess({ aktif, sumber, fen, kecepatan = "", rating = "", token = "" }) {
   const [state, setState] = useState(AWAL);
-  const terakhir = useRef(0);
+  const [percobaan, setPercobaan] = useState(0);
+  const percobaanTerakhir = useRef(0);
+  const tokenBersih = String(token ?? "").trim();
+  const masters = sumber === "lichessMasters";
+  const speed = masters ? "" : kecepatan;
+  const bucket = masters ? "" : rating;
+  const identitas = useMemo(() => ({ aktif: Boolean(aktif && fen && SUMBER_LICHESS.includes(sumber)), sumber, fen, speed, bucket, tokenBersih, percobaan }), [aktif, sumber, fen, speed, bucket, tokenBersih, percobaan]);
+  const cobaUlang = useCallback(() => setPercobaan((n) => n + 1), []);
   useEffect(() => {
-    if (!aktif || !fen || !SUMBER_LICHESS.includes(sumber)) { setState(AWAL); return undefined; }
-    const masters = sumber === "lichessMasters";
-    const lapisan = masters ? "" : `${kecepatan}|${rating}`;
-    const kunci = `${sumber}|${String(fen).split(" ").slice(0, 4).join(" ")}|${lapisan}`;
-    const tersimpan = cache.get(kunci);
-    if (tersimpan) { setState(tersimpan); return undefined; }
-    const tiket = ++terakhir.current;
+    if (!identitas.aktif) { setState(AWAL); return undefined; }
+    const paksa = percobaanTerakhir.current !== percobaan;
+    percobaanTerakhir.current = percobaan;
+    let hidup = true;
     const kontrol = new AbortController();
-    setState((s) => ({ ...AWAL, status: "cari", data: s.data }));
-    const tokenBersih = String(token ?? "").trim();
-    const headers = { Accept: "application/json" };
-    if (tokenBersih) headers.Authorization = `Bearer ${tokenBersih}`;
-    fetch(buatUrlExplorer(sumber, fen, masters ? "" : kecepatan, masters ? "" : rating), {
-      signal: kontrol.signal,
-      headers,
-    })
-      .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); })
-      .then((json) => {
-        const data = normalisasiExplorer(json, sumber);
+    setState({ ...AWAL, identitas, status: "cari" });
+    (async () => {
+      try {
+        const url = buatUrlExplorer(sumber, fen, speed, bucket);
+        const tersimpan = !tokenBersih && !paksa ? cache.get(url) : null;
+        if (tersimpan && Date.now() - tersimpan.waktu < CACHE_UMUR) {
+          setState({ ...tersimpan.state, identitas });
+          return;
+        }
+        const headers = { Accept: "application/json" };
+        if (tokenBersih) headers.Authorization = `Bearer ${tokenBersih}`;
+        const res = await fetch(url, { signal: kontrol.signal, headers });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        let json;
+        try { json = await res.json(); } catch { throw new Error("responsInvalid"); }
+        if (!hidup) return;
+        const data = normalisasiExplorer(json, sumber, fen);
         const selesai = { status: "siap", galat: "", data, daftar: data.daftar };
-        cache.set(kunci, selesai);
-        if (cache.size > CACHE_MAKS) cache.delete(cache.keys().next().value);
-        if (terakhir.current === tiket) setState(selesai);
-      })
-      .catch((error) => {
-        if (error?.name === "AbortError" || terakhir.current !== tiket) return;
-        setState({ ...AWAL, status: "galat", galat: String(error?.message ?? error) });
-      });
-    return () => kontrol.abort();
-  }, [aktif, sumber, fen, kecepatan, rating, token]);
-  return state;
+        if (!hidup) return;
+        if (!tokenBersih) {
+          cache.delete(url);
+          cache.set(url, { waktu: Date.now(), state: selesai });
+          if (cache.size > CACHE_MAKS) cache.delete(cache.keys().next().value);
+        }
+        setState({ ...selesai, identitas });
+      } catch (error) {
+        if (!hidup) return;
+        const pesan = String(error?.message ?? "");
+        const galat = /^(HTTP \d{3}|responsInvalid|filterInvalid)$/.test(pesan) ? pesan : "jaringanGagal";
+        setState({ ...AWAL, identitas, status: "galat", galat });
+      }
+    })();
+    return () => { hidup = false; kontrol.abort(); };
+  }, [identitas, sumber, fen, speed, bucket, tokenBersih, percobaan]);
+  const tampilan = !identitas.aktif ? AWAL : state.identitas === identitas ? state : { ...AWAL, status: "cari" };
+  return { status: tampilan.status, galat: tampilan.galat, data: tampilan.data, daftar: tampilan.daftar, cobaUlang };
 }

@@ -348,13 +348,13 @@ export default function PanelAnalisis({
   const id = useId();
   const posisi = riwayat[indeks];
   const database = useDatabaseLokal({ aktif: sumber === "lokal" && databaseDipilih === "grandmaster", fen: posisi.fen, onBuka: onBukaPartaiDatabase });
-  const databaseLichess = useDatabaseLichess({ aktif: sumber !== "lokal", sumber, fen: posisi.fen, kecepatan, rating: ratingFilter, token: tokenTerpakai });
+  const databaseLichess = useDatabaseLichess({ aktif: tab === "database" && sumber !== "lokal", sumber, fen: posisi.fen, kecepatan, rating: ratingFilter, token: tokenTerpakai });
   const pembukaanMode = sumber === "lokal" && databaseDipilih === "pembukaan";
   const movesUci = useMemo(() => riwayat.slice(1, indeks + 1).filter((e) => e?.from).map((e) => e.from + e.to + (e.promotion ?? "")), [riwayat, indeks]);
   const pembukaan = useDatabasePembukaan({ aktif: pembukaanMode, moves: movesUci });
   const bukaGaris = (garis) => onBukaPartaiDatabase?.(pgnGaris(garis));
   const pilihanKecepatan = [{ id: "", label: label("semua") }, ...KECEPATAN_LICHESS.slice(1).map((k) => ({ id: k, label: k[0].toUpperCase() + k.slice(1) }))];
-  const pilihanRating = [{ id: "", label: label("semua") }, ...RATING_LICHESS.slice(1).map((r) => ({ id: r, label: r }))];
+  const pilihanRating = [{ id: "", label: label("semua") }, ...RATING_LICHESS.slice(1).map((r, i, daftar) => ({ id: r, label: i === daftar.length - 1 ? `${r}+` : `${r}–${Number(daftar[i + 1]) - 1}` }))];
   const bisaAnotasi = indeks > 0;
   const nagAktif = posisi?.nag ?? "";
   const statistikReport = useMemo(() => hitungPenilaianReport(laporan?.keadaan?.data?.penilaian), [laporan?.keadaan?.data?.penilaian]);
@@ -1060,7 +1060,7 @@ export default function PanelAnalisis({
                         />
                         <PilihRingkas
                           ariaLabel={label("rating")}
-                          lebar="w-[88px]"
+                          lebar="w-[118px]"
                           nilai={ratingFilter}
                           pilihan={pilihanRating}
                           onChange={setRatingFilter}
@@ -1068,8 +1068,10 @@ export default function PanelAnalisis({
                       </span>
                     )}
                   </fieldset>
-                  <span className="text-xs text-foregroundGrey">{pembukaanMode ? `${pembukaan.totalGaris} ${label("pembukaanGaris")}` : `${sumber === "lokal" ? (database.data ? `${database.data.ids.length.toLocaleString()} ` : "— ") : (databaseLichess.data ? `${databaseLichess.data.total.toLocaleString()} ` : "— ")}${label("pertandingan")}`}</span>
+                  <span className="text-xs text-foregroundGrey">{pembukaanMode ? `${pembukaan.totalGaris} ${label("pembukaanGaris")}` : `${sumber === "lokal" ? (database.data ? `${database.data.ids.length.toLocaleString()} ` : "— ") : (databaseLichess.status === "siap" && databaseLichess.data ? `${databaseLichess.data.total.toLocaleString()} ` : "— ")}${label("pertandingan")}`}</span>
                 </div>
+                {sumber === "lichessMasters" && <p className="text-xs text-foregroundGrey">{label("filterMastersKet")}</p>}
+                {sumber === "lichessAll" && <p className="text-xs text-foregroundGrey">{label("ratingBucketKet")}</p>}
                 {sumber === "lokal" && !databaseDipilih ? (
                   <div className="space-y-1 text-[12.5px] text-foreground"><p>{label("databaseIsi")}</p></div>
                 ) : sumber === "lokal" && pembukaanMode ? (
@@ -1097,12 +1099,12 @@ export default function PanelAnalisis({
                 ) : (
                   <>
                     {databaseLichess.status === "cari" && <p role="status" className="text-xs text-foregroundGrey">{label("databaseCari")}…</p>}
-                    {databaseLichess.status === "galat" && <p role="alert" className="text-xs text-foregroundGrey">{label("databaseGalat")}: {databaseLichess.galat}</p>}
+                    {databaseLichess.status === "galat" && <p role="alert" className="text-xs text-foregroundGrey">{label("databaseGalat")}: {label(databaseLichess.galat === "HTTP 429" ? "lichessBatas" : /^(responsInvalid|filterInvalid|jaringanGagal)$/.test(databaseLichess.galat) ? databaseLichess.galat : "lichessHttpGagal")} {/^HTTP \d{3}$/.test(databaseLichess.galat) ? `(${databaseLichess.galat})` : ""} <button type="button" className={tombol} onClick={databaseLichess.cobaUlang}>{label("databaseCobaUlang")}</button></p>}
                     {/401|403/.test(databaseLichess.galat) && <p role="alert" className="text-xs text-foregroundGrey">{label("lichess401Token")} <a href="https://lichess.org/account/oauth/token" target="_blank" rel="noreferrer" className="underline">lichess.org/account/oauth/token</a></p>}
-                    {databaseLichess.data && dbSub === "statistik" && (
+                    {databaseLichess.status === "siap" && databaseLichess.data && dbSub === "statistik" && (
                       <TabelStatistik langkah={databaseLichess.data.langkah} editor={editor} onLangkah={onLangkahDatabase} label={label} />
                     )}
-                    {databaseLichess.data && dbSub === "partai" && (
+                    {databaseLichess.status === "siap" && databaseLichess.data && dbSub === "partai" && (
                       <div data-uji="database-partai" className="space-y-2">
                         <table className="w-full text-left text-xs"><thead><tr><th>{label("putih")}</th><th>{label("hitam")}</th><th>{label("databaseTanggal")}</th><th>{label("databaseHasil")}</th></tr></thead>
                           <tbody>{databaseLichess.data.daftar.map((p) => <tr key={p.id} className="border-t border-border"><td><a href={`https://lichess.org/${p.id}`} target="_blank" rel="noreferrer" title={label("lichessPartaiHint")} className="inline-flex items-center gap-1 py-1.5 text-left text-foreground underline">{p.putih}{p.putihElo ? ` (${p.putihElo})` : ""}<ExternalLink size={11} className="shrink-0 text-foregroundGrey" /></a></td><td className="py-1.5 text-foreground">{p.hitam}{p.hitamElo ? ` (${p.hitamElo})` : ""}</td><td className="py-1.5 text-foregroundGrey">{p.tanggal}</td><td className="py-1.5 text-foregroundGrey">{p.hasil}</td></tr>)}</tbody>
