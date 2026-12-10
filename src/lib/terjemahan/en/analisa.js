@@ -16,7 +16,7 @@ export const analisa = {
       navigasi: "Move navigation", awal: "First move", sebelum: "Previous move", sesudah: "Next move", akhir: "Last move",
       sementara: "Position and moves are kept only during this page session; reloading clears them.",
       mulaiEngine: "Turn on engine", hentikanEngine: "Turn off engine", engineMati: "Engine not running", engineMemuat: "Loading engine…", engineSiap: "Engine ready", tandaiLangkah: "Show best move arrow", sematkanEngine: "Pin engine", pengaturanEngine: "Engine settings", opsiLain: "More options", urutkanEngine: "Reorder engines",
-      baris: "Lines (MultiPV)", utas: "Threads", hash: "Hash (MB)",
+      baris: "Lines (MultiPV)", utas: "Threads", utasTerkunci: "Only 1 thread — this build is single-threaded", hash: "Hash (MB)",
       brilian: "Brilliant", bagus: "Good", menarik: "Interesting", meragukan: "Dubious", kesalahan: "Mistake", blunder: "Blunder",
       segarkanLog: "Refresh logs", salinLog: "Copy logs", semua: "All", filterLog: "Filter logs...", pilihEngine: "Select engine",
       databaseCache: "Cached result", databaseIndeks: "Indexing PGN", databaseCari: "Searching position", databaseGalat: "Could not load database", databaseDilewati: "Invalid games skipped", databaseLangkah: "Move", databaseAkhir: "Game end", databaseTanggal: "Date", databaseHasil: "Result", databaseKosong: "No games for this position.",

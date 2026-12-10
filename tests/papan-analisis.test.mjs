@@ -1152,3 +1152,61 @@ test("sumber lokal › Pembukaan menampilkan garis buku dan membuka garis di tab
   assert.match(dibuka[0], /1\.e4 c5/);
   act(() => view.unmount());
 });
+
+test("konsol engine di strip Pengaturan: lines/hash fungsional, threads terkunci", async (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  const calls = [];
+  const mesin = {
+    status: "siap",
+    idEngine: "stockfish-19-lite",
+    opsi: { threads: 1, hash: 64, multiPv: 3, mode: "kedalaman" },
+    ubahOpsi: (u) => calls.push(u),
+    ambilMesin: () => ({
+      engine: {
+        setop() {},
+        cari: async () => ({
+          info: { kedalaman: 16, cp: 34, mate: null, pv: ["e2e4"] },
+          daftarPv: [{ peringkat: 1, cp: 34, mate: null, pv: ["e2e4", "e7e5"] }],
+        }),
+      },
+    }),
+  };
+  let view;
+  act(() => {
+    view = TestRenderer.create(
+      React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true })),
+    );
+  });
+  await act(async () => { await new Promise((selesai) => setTimeout(selesai, 300)); });
+  const tombolPengaturan = view.root.findAllByType("button").find((n) => n.props["aria-label"] === "analisa.papanAnalisis.pengaturanEngine");
+  act(() => tombolPengaturan.props.onClick());
+  const grup = (label) => view.root.findAllByProps({ role: "group", "aria-label": label })[0];
+  // Number of lines: 5 sel, aktif = multiPv dari opsi (3); klik 5 → ubahOpsi multiPv 5.
+  const tombolBaris = grup("analisa.papanAnalisis.baris").findAllByType("button");
+  assert.equal(tombolBaris.length, 5);
+  assert.equal(tombolBaris[2].props["aria-pressed"], true);
+  act(() => tombolBaris[4].props.onClick());
+  assert.deepEqual(calls.at(-1), { multiPv: 5 });
+  // Number of threads: hanya 1 yang bisa dipilih; sel "2" disabled + judul lock.
+  const tombolUtas = grup("analisa.papanAnalisis.utas").findAllByType("button");
+  assert.equal(tombolUtas.length, 2);
+  assert.equal(tombolUtas[0].props["aria-pressed"], true);
+  assert.equal(tombolUtas[1].props.disabled, true);
+  assert.ok(tombolUtas[1].props.title);
+  // Size of Hash: drag mengubah tampilan tapi belum commit; lepas → commit sekali.
+  const slider = view.root.findByProps({ type: "range", "aria-label": "analisa.papanAnalisis.hash" });
+  assert.equal(slider.props.value, 64);
+  act(() => slider.props.onChange({ target: { value: "96" } }));
+  assert.notDeepEqual(calls.at(-1), { hash: 96 });
+  act(() => slider.props.onPointerUp());
+  assert.deepEqual(calls.at(-1), { hash: 96 });
+  // Mode select: kedalaman → waktu memberi movetime default 4000 (bukan node).
+  const selectMode = view.root.findAllByType("select")[0];
+  assert.equal(selectMode.props.value, "kedalaman");
+  act(() => selectMode.props.onChange({ target: { value: "waktu" } }));
+  assert.deepEqual(calls.at(-1), { mode: "waktu", movetime: 4000 });
+  act(() => view.unmount());
+});

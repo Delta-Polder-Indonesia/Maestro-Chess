@@ -16,7 +16,7 @@ export const analisa = {
       navigasi: "Navigasi langkah", awal: "Langkah pertama", sebelum: "Langkah sebelumnya", sesudah: "Langkah berikutnya", akhir: "Langkah terakhir",
       sementara: "Posisi dan langkah hanya tersimpan selama halaman ini aktif; memuat ulang akan menghapusnya.",
       mulaiEngine: "Nyalakan engine", hentikanEngine: "Matikan engine", engineMati: "Engine belum berjalan", engineMemuat: "Memuat engine…", engineSiap: "Engine siap", tandaiLangkah: "Tampilkan panah langkah terbaik", sematkanEngine: "Sematkan engine", pengaturanEngine: "Pengaturan engine", opsiLain: "Opsi lain", urutkanEngine: "Urutkan engine",
-      baris: "Baris (MultiPV)", utas: "Utas", hash: "Hash (MB)",
+      baris: "Baris (MultiPV)", utas: "Utas", utasTerkunci: "Hanya 1 thread — build ini single-thread", hash: "Hash (MB)",
       brilian: "Brilian", bagus: "Bagus", menarik: "Menarik", meragukan: "Meragukan", kesalahan: "Kesalahan", blunder: "Blunder",
       segarkanLog: "Segarkan log", salinLog: "Salin log", semua: "Semua", filterLog: "Filter log...", pilihEngine: "Pilih engine",
       databaseCache: "Hasil dari cache", databaseIndeks: "Mengindeks PGN", databaseCari: "Mencari posisi", databaseGalat: "Database gagal dimuat", databaseDilewati: "Partai tidak valid dilewati", databaseLangkah: "Langkah", databaseAkhir: "Akhir partai", databaseTanggal: "Tanggal", databaseHasil: "Hasil", databaseKosong: "Tidak ada partai untuk posisi ini.",

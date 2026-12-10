@@ -1,4 +1,4 @@
-import { Fragment, useContext, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   ArrowDownUp,
   Camera,
@@ -42,6 +42,7 @@ import GrafikLaporan from "./komponen/grafikLaporan.jsx";
 import { useDatabaseLokal } from "./database/useDatabaseLokal.js";
 import { useDatabaseLichess, KECEPATAN_LICHESS, RATING_LICHESS } from "./database/useDatabaseLichess.js";
 import { useDatabasePembukaan } from "./database/useDatabasePembukaan.js";
+import { useI18n } from "../../lib/i18n.jsx";
 import { pgnGaris } from "./database/pembukaan.js";
 
 const tombol =
@@ -53,6 +54,41 @@ const navTombol =
 const input =
   "min-w-0 rounded border border-border bg-backgroundBoxBox px-3 py-2 text-xs text-foreground placeholder:text-foregroundGrey focus-visible:outline focus-visible:outline-1 focus-visible:outline-backgroundBoxBoxHighlighted";
 const kartu = "overflow-hidden rounded border border-border bg-backgroundBox";
+
+/*
+ * Segmented control ala konsol engine referensi (Number of lines / Number of
+ * threads): sel aktif terisi aksen, sel lain muted; sel terkunci pudar dan
+ * tidak bisa difokus. `pilihan`: [{ nilai, teks, nonaktif?, judul? }].
+ */
+function SegKonsol({ nilai, pilihan, onPilih, aria }) {
+  return (
+    <div role="group" aria-label={aria} className="grid w-[46%] min-w-0 shrink-0 overflow-hidden rounded-[4px] border border-border bg-backgroundBoxDarker p-[2px] text-[11px] font-semibold" style={{ gridTemplateColumns: `repeat(${pilihan.length}, minmax(0, 1fr))` }}>
+      {pilihan.map((o) => {
+        const aktif = o.nilai === nilai;
+        const nonaktif = Boolean(o.nonaktif);
+        return (
+          <button
+            key={o.nilai}
+            type="button"
+            disabled={nonaktif}
+            aria-pressed={aktif}
+            title={o.judul}
+            onClick={() => { if (!nonaktif) onPilih?.(o.nilai); }}
+            className={`rounded-[3px] border-r border-border px-1 py-1 text-center transition-colors last:border-r-0 ${
+              aktif
+                ? "bg-backgroundBoxBoxHighlighted text-backgroundBoxDarker"
+                : nonaktif
+                  ? "cursor-not-allowed text-foregroundMuted opacity-40"
+                  : "text-foregroundMuted hover:text-foreground"
+            }`}
+          >
+            {o.teks}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 const stripTombol = (aktif) =>
   `border-l-2 px-2 py-2.5 text-center text-xs font-medium transition-colors ${
     aktif
@@ -315,6 +351,18 @@ export default function PanelAnalisis({
   // Konteks engine bisa saja tidak tersedia (mis. pratinjau/test tanpa
   // <MesinProvider>); kontrol engine lalu tampil nonaktif, bukan melempar galat.
   const mesin = useContext(KonteksMesin);
+  const { t } = useI18n();
+  const opsiMesin = mesin?.opsi;
+  const ubahOpsi = mesin?.ubahOpsi;
+  const linesAktif = Number.isFinite(opsiMesin?.multiPv) ? opsiMesin.multiPv : multiPv;
+  const hashMb = Number.isFinite(opsiMesin?.hash) ? opsiMesin.hash : 16;
+  const HASH_MIN = 16;
+  const HASH_MAKS = 128;
+  const [hashGeser, setHashGeser] = useState(hashMb);
+  useEffect(() => { setHashGeser(hashMb); }, [hashMb]);
+  const persenHash = Math.round(((hashGeser - HASH_MIN) / (HASH_MAKS - HASH_MIN)) * 100);
+  const opsiMode = opsiMesin?.mode === "waktu" || opsiMesin?.mode === "node" ? opsiMesin.mode : "kedalaman";
+  const movetimeSaatIni = Number.isFinite(opsiMesin?.movetime) ? opsiMesin.movetime : null;
   const statusEngine = mesin?.status ?? "mati";
   const engineSiap = statusEngine === "siap";
   const engineMemuat = statusEngine === "memuat";
@@ -322,6 +370,17 @@ export default function PanelAnalisis({
   const statistik = engineSiap ? analisa.statistik : null;
   const skor = statistik ? skorPutih(statistik, giliran) : "";
 
+  function gantiModeCari(nilai) {
+    if (nilai !== "kedalaman" && nilai !== "waktu" && nilai !== "node") return;
+    ubahOpsi?.({ mode: nilai, movetime: nilai === "waktu" ? (movetimeSaatIni ?? 4000) : null });
+  }
+  // Slider hash: tampilan live, commit ke engine + localStorage saat lepas
+  // (Set Option Hash di Stockfish mengalokasikan tabel ulang, jadi jangan
+  // dipanggil di tiap event drag).
+  function terapkanHash() {
+    if (!ubahOpsi || hashGeser === hashMb) return;
+    ubahOpsi({ hash: hashGeser });
+  }
   function beriPesan(teks) {
     setPesan(teks);
     setTimeout(() => setPesan((kini) => (kini === teks ? "" : kini)), 2200);
@@ -683,20 +742,71 @@ export default function PanelAnalisis({
                 )}
 
                 {sub === "setting" && (
-                        <div className="grid shrink-0 grid-cols-3 gap-2 text-[11px]">
-                          <label className="flex min-w-0 flex-col gap-1 text-foregroundGrey">
-                            {label("baris")}
-                            <input type="number" readOnly value={multiPv} className={`${input} w-full py-1`} aria-label={label("baris")} />
-                          </label>
-                          <label className="flex min-w-0 flex-col gap-1 text-foregroundGrey">
-                            {label("utas")}
-                            <input type="number" readOnly value={mesin?.opsi?.threads ?? 1} className={`${input} w-full py-1`} aria-label={label("utas")} />
-                          </label>
-                          <label className="flex min-w-0 flex-col gap-1 text-foregroundGrey">
-                            {label("hash")}
-                            <input type="number" readOnly value={mesin?.opsi?.hash ?? 16} className={`${input} w-full py-1`} aria-label={label("hash")} />
-                          </label>
-                        </div>
+                  <div className="flex shrink-0 flex-col gap-3.5 rounded-[6px] border border-borderKartu bg-backgroundKartuIsi p-3" data-uji="pengaturan-mesin-panel">
+                    {/* Pilih mode pencarian — gaya select dengan border aksen */}
+                    <label className="relative flex w-full items-center sm:w-[46%]">
+                      <select
+                        value={opsiMode}
+                        onChange={(event) => gantiModeCari(event.target.value)}
+                        disabled={!ubahOpsi}
+                        aria-label={t("analisa.pengaturan.modeCari")}
+                        title={!ubahOpsi ? unavailable : undefined}
+                        className="h-8 w-full cursor-pointer appearance-none rounded-[4px] border border-backgroundBoxBoxHighlighted bg-backgroundBoxDarker pl-2 pr-7 text-[11px] text-foreground outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-backgroundBoxBoxHighlighted disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <option value="kedalaman">{t("analisa.pengaturan.modeKedalaman")}</option>
+                        <option value="waktu">{t("analisa.pengaturan.modeWaktu")}</option>
+                        <option value="node">{t("analisa.pengaturan.modeNode")}</option>
+                      </select>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute right-2 size-3 text-foregroundGrey" aria-hidden="true">
+                        <polyline points="7 15 12 20 17 15" />
+                        <polyline points="7 9 12 4 17 9" />
+                      </svg>
+                    </label>
+                    {/* Number of lines */}
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="min-w-0 text-[12px] font-semibold leading-4 text-foregroundMuted">{label("baris")}</span>
+                      <SegKonsol
+                        nilai={linesAktif}
+                        aria={label("baris")}
+                        onPilih={(n) => ubahOpsi?.({ multiPv: n })}
+                        pilihan={[1, 2, 3, 4, 5].map((n) => ({ nilai: n, teks: String(n), nonaktif: !ubahOpsi }))}
+                      />
+                    </div>
+                    {/* Number of threads — build ini single-thread, terkunci 1 */}
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="min-w-0 text-[12px] font-semibold leading-4 text-foregroundMuted">{label("utas")}</span>
+                      <SegKonsol
+                        nilai={1}
+                        aria={label("utas")}
+                        pilihan={[
+                          { nilai: 1, teks: "1", nonaktif: !ubahOpsi },
+                          { nilai: 2, teks: "2", nonaktif: true, judul: t("analisa.papanAnalisis.utasTerkunci") },
+                        ]}
+                      />
+                    </div>
+                    {/* Size of Hash — slider; commit ke engine saat lepas */}
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="min-w-0 text-[12px] font-semibold leading-4 text-foregroundMuted">{label("hash")}</span>
+                      <div className="flex w-[55%] min-w-0 shrink-0 items-center gap-2">
+                        <input
+                          type="range"
+                          min={HASH_MIN}
+                          max={HASH_MAKS}
+                          step={2}
+                          value={hashGeser}
+                          disabled={!ubahOpsi}
+                          aria-label={label("hash")}
+                          onChange={(event) => setHashGeser(Number(event.target.value))}
+                          onPointerUp={terapkanHash}
+                          onKeyUp={terapkanHash}
+                          onBlur={terapkanHash}
+                          className="hash-slider"
+                          style={{ "--isi-hash": `${persenHash}%` }}
+                        />
+                        <span className="w-7 shrink-0 text-right font-mono text-[11px] text-foregroundGrey tabular-nums">{hashGeser}</span>
+                      </div>
+                    </div>
+                  </div>
                 )}
 
                 {sub === "report" && (
