@@ -1474,3 +1474,62 @@ test("refactor Database: Lichess filters, subtab and token draft keep parent own
   assert.equal(input().props.value, "test-only-draft");
   assert.equal(input().props.id, id);
 });
+
+test("Anotasi mempertahankan komentar, NAG dan perluasan simbol lintas tab serta langkah", (t) => {
+  const dokumen = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (dokumen === undefined) delete globalThis.document; else globalThis.document = dokumen; });
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false })); });
+  t.after(() => act(() => view.unmount()));
+  const tab = (nama) => view.root.findAllByProps({ role: "tab" }).find((n) => n.findAllByType("span").some((s) => s.children.includes(`analisa.papanAnalisis.${nama}`)));
+  const tombol = (nama) => view.root.findByProps({ "aria-label": `analisa.papanAnalisis.${nama}` });
+  const komentar = () => view.root.findByProps({ "data-uji": "komentar-langkah" });
+  act(() => tab("anotasi").props.onClick());
+  assert.equal(komentar().props.disabled, true);
+  act(() => view.root.findByType(Board).props.onLangkah({ from: "e2", to: "e4" }));
+  act(() => komentar().props.onChange({ target: { value: "Catatan e4 belum selesai" } }));
+  act(() => tombol("bagus").props.onClick());
+  assert.equal(tombol("bagus").props["aria-pressed"], true);
+  act(() => tombol("nagTambahan").props.onClick());
+  act(() => tombol("nagLanjutan ↑").props.onClick());
+  for (const nama of ["database", "info", "analisis", "anotasi"]) act(() => tab(nama).props.onClick());
+  assert.equal(komentar().props.value, "Catatan e4 belum selesai");
+  assert.equal(tombol("nagTambahan").props["aria-expanded"], true);
+  assert.equal(tombol("nagLanjutan ↑").props["aria-pressed"], true);
+  act(() => tombol("nagLanjutan ↑").props.onClick());
+  assert.equal(tombol("nagLanjutan ↑").props["aria-pressed"], false);
+  act(() => view.root.findByType(Board).props.onLangkah({ from: "e7", to: "e5" }));
+  assert.equal(komentar().props.value, "");
+  act(() => komentar().props.onChange({ target: { value: "Balasan e5" } }));
+  const Panel = muat("src/halaman/PapanAnalisis/PanelAnalisis.jsx").default;
+  act(() => view.root.findByType(Panel).props.navigasi(1));
+  assert.equal(komentar().props.value, "Catatan e4 belum selesai");
+  act(() => view.root.findByType(Panel).props.navigasi(2));
+  assert.equal(komentar().props.value, "Balasan e5");
+});
+
+test("toolbar Anotasi tetap menyunting komentar kanonis dengan ref seleksi milik induk", (t) => {
+  const dokumen = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (dokumen === undefined) delete globalThis.document; else globalThis.document = dokumen; });
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false })); });
+  t.after(() => act(() => view.unmount()));
+  act(() => view.root.findByType(Board).props.onLangkah({ from: "e2", to: "e4" }));
+  const tab = () => view.root.findAllByProps({ role: "tab" }).find((n) => n.findAllByType("span").some((s) => s.children.includes("analisa.papanAnalisis.anotasi")));
+  act(() => tab().props.onClick());
+  const komentar = () => view.root.findByProps({ "data-uji": "komentar-langkah" });
+  const tekan = (nama) => act(() => view.root.findByProps({ "aria-label": `analisa.papanAnalisis.${nama}` }).props.onClick());
+  act(() => komentar().props.onChange({ target: { value: "pilihan" } }));
+  // Renderer has no DOM textarea: existing handlers use the same fallback range.
+  tekan("tebal");
+  assert.equal(komentar().props.value, "pilihan****");
+  tekan("hapusFormat");
+  assert.equal(komentar().props.value, "pilihan");
+  act(() => komentar().props.onChange({ target: { value: "[pilihan](https://example.test)" } }));
+  tekan("lepasTautan");
+  assert.equal(komentar().props.value, "pilihan");
+  tekan("daftarPoin");
+  assert.equal(komentar().props.value, "- pilihan");
+});

@@ -360,3 +360,19 @@ di dalam view. Handler SAN ke papan dan buka partai tetap milik induknya.
 Tes regresi memeriksa pilihan Grandmaster, hasil/halaman dan callback lokal,
 filter Lichess, subtab/hasil, serta draft token dan ID yang tetap setelah view
 Database unmount/remount. Ini tidak menambahkan uji jaringan Explorer nyata.
+
+## Pemisahan panel — Langkah 3 (Anotasi)
+
+`komponen/anotasi/PanelAnotasi.jsx` menyusun pemilih NAG utama/tambahan/lanjutan
+serta toolbar dan textarea komentar sebagai satu unit terkontrol. Markup dan
+kelas CSS dipertahankan. State perluasan simbol, ref textarea, guard dan handler
+penyuntingan/pemulihan seleksi tetap di `PanelAnalisis.jsx`; helper format di
+`logika/anotasi.js` tidak berubah. Komentar langsung memperbarui data langkah
+melalui callback yang sama, bukan draft lokal baru di view.
+
+`riwayat`, override NAG pengguna dan penggabungan NAG laporan tetap dimiliki
+`PapanAnalisis.jsx`. Unmount view saat berganti tab tidak mereset komentar atau
+perluasan simbol. Tes regresi memeriksa persistensi lintas tab, isolasi komentar
+per langkah, toggle simbol, kondisi akar nonaktif dan wiring toolbar komentar.
+Pemulihan fokus/seleksi DOM nyata belum diuji melalui browser dalam ekstraksi ini.
+Engine/Report dan Notasi/Navigasi masih belum diekstrak.
