@@ -25,7 +25,7 @@ test("adaptor kontrol khusus dan katalog mempertahankan identitas ekspor", async
   const baru = await import("../src/halaman/Pengaturan/komponen/katalogPengaturan.js");
   assert.deepEqual(Object.keys(lama).sort(), ["BARIS_STATIS", "GRUP_META", "TAB_META"]);
   for (const name of Object.keys(lama)) assert.equal(lama[name], baru[name], name);
-  for (const nama of ["themes", "ratings", "moves", "tampilan", "bestMoves"]) {
+  for (const nama of ["themes", "ratings", "moves", "tampilan", "langkah", "panah"]) {
     const teks = readFileSync(new URL(`../src/halaman/Analisa/komponen/pengaturan/${nama}.jsx`, import.meta.url), "utf8");
     const target = `../../../Pengaturan/komponen/${nama}.jsx`;
     const ekspor = nama === "ratings" ? "default, daftarRating" : "default";

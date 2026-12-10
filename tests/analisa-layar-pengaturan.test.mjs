@@ -38,7 +38,7 @@ function compile(path, dependencies) {
     };
     if (id === "../../../components/ui/index.js" && "./pilihRingkas.jsx" in dependencies) return { PilihRingkas: dependencies["./pilihRingkas.jsx"].default };
     if (id === "../../../components/svg/index.js" && ("../svg/piece.jsx" in dependencies || "../svg/rating.jsx" in dependencies || "../svg/sound-mute.jsx" in dependencies || "../svg/soundMax.jsx" in dependencies)) return { PieceSVG: dependencies["../svg/piece.jsx"]?.default, RatingSVG: dependencies["../svg/rating.jsx"]?.default, SoundMute: dependencies["../svg/sound-mute.jsx"]?.default, SoundMax: dependencies["../svg/soundMax.jsx"]?.default };
-    if (id === "../../../components/chess/index.js" && filename.pathname.endsWith("/bestMoves.jsx") && "../game/board.jsx" in dependencies) return dependencies["../game/board.jsx"];
+    if (id === "../../../components/chess/index.js" && filename.pathname.endsWith("/panah.jsx") && "../game/board.jsx" in dependencies) return dependencies["../game/board.jsx"];
     if (filename.pathname.includes("/halaman/Pengaturan/komponen/")) {
       const lama = {"../../../modul/sesi/preferensi.js": "../../../../modul/sesi/preferensi.js", "../../../lib/i18n.jsx": "../../../../lib/i18n.jsx", "../../Analisa/komponen/pengaturan/pilihRingkas.jsx": "./pilihRingkas.jsx", "../../../components/chess/index.js": "./setBidak.js", "../../Analisa/komponen/svg/piece.jsx": "../svg/piece.jsx", "../../Analisa/komponen/svg/rating.jsx": "../svg/rating.jsx", "../../Analisa/komponen/svg/soundMax.jsx": "../svg/soundMax.jsx", "../../Analisa/komponen/svg/sound-mute.jsx": "../svg/sound-mute.jsx", "../../Analisa/komponen/game/board.jsx": "../game/board.jsx"}[id];
       if (lama && lama in dependencies) return dependencies[lama];
@@ -88,7 +88,8 @@ function renderLayar() {
     "./komponen/ratings.jsx": modulRatings,
     "./komponen/moves.jsx": { default: compile("../src/halaman/Pengaturan/komponen/moves.jsx", denganBaris).default },
     "./komponen/tampilan.jsx": { default: compile("../src/halaman/Pengaturan/komponen/tampilan.jsx", denganBaris).default },
-    "./komponen/bestMoves.jsx": { default: compile("../src/halaman/Pengaturan/komponen/bestMoves.jsx", denganBaris).default },
+    "./komponen/panah.jsx": { default: compile("../src/halaman/Pengaturan/komponen/panah.jsx", denganBaris).default },
+    "./komponen/langkah.jsx": { default: compile("../src/halaman/Pengaturan/komponen/langkah.jsx", denganBaris).default },
     "./komponen/index.js": { BarisPengaturan: Baris },
     "./komponen/katalogPengaturan.js": katalog,
     "../../modul/sesi/preferensi.js": { boardThemes },
@@ -133,7 +134,7 @@ test("settings screen uses a search row, a vertical category nav, and only real 
   assert.equal(teks(renderer.root.findByType("h1")), "Settings");
   assert.equal(renderer.root.findByProps({ type: "search" }).props.placeholder, "Search settings");
   const tab = renderer.root.findByType("nav").findAllByType("button");
-  assert.deepEqual(tab.map(teks), ["Board", "Ratings", "Moves", "Language", "Documentation"]);
+  assert.deepEqual(tab.map(teks), ["Board", "Ratings", "Moves", "Arrows", "Language", "Documentation"]);
   assert.equal(tab[0].props["aria-current"], "page");
   assert.deepEqual(judulGrup(renderer), ["Board theme", "Board behaviour", "Appearance"]);
   renderer.unmount();
@@ -144,8 +145,8 @@ test("the selected sidebar category turns its name green without a green backgro
   const tab = () => renderer.root.findByType("nav").findAllByType("button");
   assert.match(tab()[0].props.className, /text-backgroundBoxBoxHighlighted/);
   assert.doesNotMatch(tab()[0].props.className, /bg-backgroundBoxBoxHighlighted/);
-  act(() => tab()[3].props.onClick());
-  assert.match(tab()[3].props.className, /text-backgroundBoxBoxHighlighted/);
+  act(() => tab()[4].props.onClick());
+  assert.match(tab()[4].props.className, /text-backgroundBoxBoxHighlighted/);
   assert.doesNotMatch(tab()[0].props.className, /text-backgroundBoxBoxHighlighted/);
   renderer.unmount();
 });
@@ -153,7 +154,7 @@ test("the selected sidebar category turns its name green without a green backgro
 test("each tab opens only its own settings groups", () => {
   const { renderer, keadaan } = renderLayar();
   const tab = () => renderer.root.findByType("nav").findAllByType("button");
-  act(() => tab()[3].props.onClick());
+  act(() => tab()[4].props.onClick());
   assert.deepEqual(judulGrup(renderer), ["Language"]);
   assert.deepEqual(saklar(renderer), []);
   const pilihBahasa = renderer.root.findByType("select");
@@ -162,8 +163,12 @@ test("each tab opens only its own settings groups", () => {
   assert.deepEqual(keadaan.bahasa, ["id"]);
 
   act(() => tab()[2].props.onClick());
-  assert.deepEqual(judulGrup(renderer), ["Best moves"]);
-  assert.deepEqual(saklar(renderer), ["Show arrows", "Arrow after opponent's move", "Erase arrows on click", "Move notation"]);
+  assert.deepEqual(judulGrup(renderer), ["Moves"]);
+  assert.deepEqual(saklar(renderer), ["Move notation", "Piece Destinations"]);
+
+  act(() => tab()[3].props.onClick());
+  assert.deepEqual(judulGrup(renderer), ["Arrows"]);
+  assert.deepEqual(saklar(renderer), ["Show arrows", "Arrow after opponent's move", "Erase arrows on click", "Consecutive Arrows", "Reply arrows on hover"]);
   renderer.unmount();
 });
 
@@ -192,7 +197,7 @@ test("search filters rows across tabs and clears when another tab is chosen", ()
 
 test("documentation tab holds the source and attribution links removed from the navigation", () => {
   const { renderer } = renderLayar();
-  act(() => renderer.root.findByType("nav").findAllByType("button")[4].props.onClick());
+  act(() => renderer.root.findByType("nav").findAllByType("button")[5].props.onClick());
   assert.deepEqual(judulGrup(renderer), ["Documentation"]);
   const tautan = renderer.root.findAllByType("a").filter((node) => node.props["aria-label"]);
   assert.deepEqual(tautan.map((node) => node.props["aria-label"]), ["Source Code", "Attributions"]);

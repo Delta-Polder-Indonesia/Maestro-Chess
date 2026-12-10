@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Chess } from "chess.js";
+import { bacaInfoPgn, eksporInfoPgn } from "../src/halaman/PapanAnalisis/logika/infoPartai.js";
+
+test("Info PGN round trip: metadata, comments, result and full line", () => {
+  const data = bacaInfoPgn('[White "Alice"]\n[Result "1-0"]\n\n1. e4 {hello} e5 2. Nf3 1-0');
+  assert.equal(data.riwayat[1].komentar, "hello");
+  const pgn = eksporInfoPgn(data.riwayat, data.headers);
+  const game = new Chess(); game.loadPgn(pgn);
+  assert.equal(game.getHeaders().White, "Alice");
+  assert.equal(game.getHeaders().Result, "1-0");
+  assert.equal(game.history().length, 3);
+  assert.match(pgn, /hello/);
+});
+test("Info rejects variations and preserves glyphs", () => {
+  assert.throws(() => bacaInfoPgn('1. e4 (1. d4) e5 *'), /variasiBelumDidukung/);
+  assert.equal(bacaInfoPgn('1. e4 $1 e5 *').riwayat[1].nag, "$1");
+  assert.equal(bacaInfoPgn('1. e4! e5 *').riwayat[1].nag, "!");
+  assert.throws(() => bacaInfoPgn('1. xyz *'));
+});
+test("Info preserves custom FEN and does not reuse stale imported root headers", () => {
+  const data = bacaInfoPgn('[SetUp "1"]\n[FEN "8/8/8/8/8/5k2/8/4K3 w - - 0 1"]\n\n1. Kd2 *');
+  const game = new Chess(); game.loadPgn(eksporInfoPgn(data.riwayat, data.headers));
+  assert.equal(game.fen(), data.riwayat.at(-1).fen);
+});
+
+test("Info preserves attached/multiple NAGs and root comments", () => {
+  const data = bacaInfoPgn('{root} 1. e4$1 $14 e5 *');
+  assert.equal(data.riwayat[1].nag, '$1 $14');
+  const pgn = eksporInfoPgn(data.riwayat, data.headers);
+  assert.match(pgn, /e4 \$1 \$14/);
+  assert.match(pgn, /\{root\}/);
+  const game = new Chess(); game.loadPgn(pgn);
+  assert.equal(game.history().length, 2);
+});
+
+test("Info header edits escape values, regenerate setup tags and retain draw claims", () => {
+  const data = bacaInfoPgn('1. e4 *');
+  const pgn = eksporInfoPgn(data.riwayat, { White: 'A "quoted" name', FEN: 'stale', SetUp: '1', Result: '*' });
+  assert.doesNotMatch(pgn, /stale|\[SetUp/);
+  assert.match(pgn, /\\"quoted\\"/);
+  data.riwayat.at(-1).klaimDraw = true;
+  const draw = eksporInfoPgn(data.riwayat, { Result: '*' });
+  assert.match(draw, /\[Result "1\/2-1\/2"\]/);
+  assert.match(draw, /1\/2-1\/2$/);
+});

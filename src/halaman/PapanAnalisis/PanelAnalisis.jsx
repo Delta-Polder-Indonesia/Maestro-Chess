@@ -1,4 +1,5 @@
-import { Fragment, useContext, useId, useMemo, useRef, useState } from "react";
+import MetadataPartai from "./komponen/MetadataPartai.jsx";
+import { Fragment, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   ArrowDownUp,
   Camera,
@@ -9,6 +10,7 @@ import {
   ChevronsRight,
   Copy,
   Database,
+  ExternalLink,
   Eye,
   FileText,
   Info,
@@ -31,13 +33,19 @@ import { tekanPanahTab } from "../../components/ui/navigasi/index.js";
 import { DAFTAR_ENGINE, cariEngine } from "../../modul/analisis/mesin.js";
 import { KonteksMesin } from "../../modul/sesi/mesin.js";
 import { ConfigContext } from "../../modul/sesi/preferensi.js";
-import { skorPutih } from "./logika/analisaPapan.js";
+import { skorPutih, kualitasBaris } from "./logika/analisaPapan.js";
 import { KATEGORI_REPORT, kategoriReport, hitungPenilaianReport } from "./logika/penilaianReport.js";
-import { pgnPadaPosisi, saringPgn } from "./posisi.js";
+import { saringPgn } from "./posisi.js";
+import { eksporInfoPgn } from "./logika/infoPartai.js";
 import { gambarPapan, unduhKanvas, unduhTeks } from "./logika/tangkapanPapan.js";
-import { NAG_LANJUTAN, NAG_TAMBAHAN, NAG_UTAMA, beriPrefiks, hapusMarkah, sisipkanMarkah, toggleNag } from "./logika/anotasi.js";
+import { NAG_LANJUTAN, NAG_TAMBAHAN, NAG_UTAMA, beriPrefiks, hapusMarkah, hapusTautan, sisipkanMarkah, toggleNag } from "./logika/anotasi.js";
+import { hasilPermainan } from "./logika/peraturan.js";
 import GrafikLaporan from "./komponen/grafikLaporan.jsx";
 import { useDatabaseLokal } from "./database/useDatabaseLokal.js";
+import { useDatabaseLichess, KECEPATAN_LICHESS, RATING_LICHESS } from "./database/useDatabaseLichess.js";
+import { useDatabasePembukaan } from "./database/useDatabasePembukaan.js";
+import { useI18n } from "../../lib/i18n.jsx";
+import { pgnGaris } from "./database/pembukaan.js";
 
 const tombol =
   "flex h-9 items-center justify-center rounded border border-border bg-backgroundBoxBox px-3 text-xs text-foreground transition-colors hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50";
@@ -48,6 +56,41 @@ const navTombol =
 const input =
   "min-w-0 rounded border border-border bg-backgroundBoxBox px-3 py-2 text-xs text-foreground placeholder:text-foregroundGrey focus-visible:outline focus-visible:outline-1 focus-visible:outline-backgroundBoxBoxHighlighted";
 const kartu = "overflow-hidden rounded border border-border bg-backgroundBox";
+
+/*
+ * Segmented control ala konsol engine referensi (Number of lines / Number of
+ * threads): sel aktif terisi aksen, sel lain muted; sel terkunci pudar dan
+ * tidak bisa difokus. `pilihan`: [{ nilai, teks, nonaktif?, judul? }].
+ */
+function SegKonsol({ nilai, pilihan, onPilih, aria }) {
+  return (
+    <div role="group" aria-label={aria} className="grid w-[46%] min-w-0 shrink-0 overflow-hidden rounded-[4px] border border-border bg-backgroundBoxDarker p-[2px] text-[11px] font-semibold" style={{ gridTemplateColumns: `repeat(${pilihan.length}, minmax(0, 1fr))` }}>
+      {pilihan.map((o) => {
+        const aktif = o.nilai === nilai;
+        const nonaktif = Boolean(o.nonaktif);
+        return (
+          <button
+            key={o.nilai}
+            type="button"
+            disabled={nonaktif}
+            aria-pressed={aktif}
+            title={o.judul}
+            onClick={() => { if (!nonaktif) onPilih?.(o.nilai); }}
+            className={`rounded-[3px] border-r border-border px-1 py-1 text-center transition-colors last:border-r-0 ${
+              aktif
+                ? "bg-backgroundBoxBoxHighlighted text-backgroundBoxDarker"
+                : nonaktif
+                  ? "cursor-not-allowed text-foregroundMuted opacity-40"
+                  : "text-foregroundMuted hover:text-foreground"
+            }`}
+          >
+            {o.teks}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 const stripTombol = (aktif) =>
   `border-l-2 px-2 py-2.5 text-center text-xs font-medium transition-colors ${
     aktif
@@ -63,10 +106,91 @@ function ringkasNodes(nodes) {
 
 async function salinTeks(teks) {
   try {
-    await globalThis.navigator?.clipboard?.writeText(teks);
+    if (!globalThis.navigator?.clipboard?.writeText) return false;
+    await globalThis.navigator.clipboard.writeText(teks);
+    return true;
   } catch {
-    // Clipboard tidak wajib tersedia; tombol tetap aman ditekan.
+    return false;
   }
+}
+
+const KUNCI_TOKEN_LICHESS = "maestro.lichess.apiToken";
+
+function bacaTokenLichess() {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return "";
+    return window.localStorage.getItem(KUNCI_TOKEN_LICHESS) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function simpanTokenLichess(nilai) {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    const bersih = String(nilai ?? "").trim();
+    if (bersih) window.localStorage.setItem(KUNCI_TOKEN_LICHESS, bersih);
+    else window.localStorage.removeItem(KUNCI_TOKEN_LICHESS);
+  } catch {
+    // Penyimpanan opsional; input tetap bekerja untuk sesi ini.
+  }
+}
+
+function TabelStatistik({ langkah, editor, onLangkah, label }) {
+  return (
+    <div className="overflow-x-auto" data-uji="database-statistik">
+      <table className="w-full text-left text-xs"><thead><tr><th>{label("databaseLangkah")}</th><th>{label("pertandingan")}</th><th>{label("putih")}</th><th>{label("seri")}</th><th>{label("hitam")}</th></tr></thead>
+        <tbody>{langkah.map((l) => <tr key={l.uci || l.san} className="border-t border-border"><td><button type="button" className="py-1.5 font-semibold text-foreground" disabled={l.san === "*" || !!editor} onClick={() => onLangkah?.(l.san)}>{l.san === "*" ? label("databaseAkhir") : l.san}</button></td><td>{l.total}</td><td>{l.putih}</td><td>{l.seri}</td><td>{l.hitam}</td></tr>)}</tbody>
+      </table>
+      {langkah.length === 0 && <p className="py-2 text-xs text-foregroundGrey">{label("databaseKosong")}</p>}
+    </div>
+  );
+}
+
+function TabelPembukaan({ data, adaLangkah, onBukaGaris, label }) {
+  const { status, galat, terbaik, lanjutan, totalGaris } = data;
+  const persen = (v) => `${(v * 100).toFixed(1)}%`;
+  if (status === "memuat") {
+    return <p role="status" className="text-xs text-foregroundGrey">{label("pembukaanMemuat")}</p>;
+  }
+  if (status === "galat") {
+    return <p role="alert" className="text-xs text-foregroundGrey">{label("pembukaanGalat")}: {galat}</p>;
+  }
+  if (status !== "siap") return null;
+  return (
+    <div className="space-y-2" data-uji="database-pembukaan">
+      {terbaik ? (
+        <div className="rounded border border-border bg-backgroundBox p-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="shrink-0 rounded bg-backgroundBoxBox px-1.5 py-0.5 text-[10px] font-semibold uppercase text-foregroundGrey">{terbaik.eco}</span>
+            <span className="truncate text-[13px] font-semibold text-foreground" title={terbaik.nama}>{terbaik.nama}</span>
+          </div>
+          <p className="mt-1 text-[11px] text-foregroundGrey">{persen(terbaik.putih)} {label("putih").toLowerCase()} · {persen(terbaik.seri)} {label("seri").toLowerCase()} · {persen(terbaik.hitam)} {label("hitam").toLowerCase()} · {terbaik.games.toLocaleString()} {label("pertandingan")} · Ø {terbaik.rating}</p>
+        </div>
+      ) : adaLangkah ? (
+        <p className="text-[12.5px] text-foregroundGrey">{label("pembukaanKosong")}</p>
+      ) : (
+        <p className="text-[12.5px] text-foregroundGrey">{label("pembukaanAwal")}</p>
+      )}
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-xs"><thead><tr><th>{label("pembukaan")}</th><th>{label("putih")}</th><th>{label("seri")}</th><th>{label("hitam")}</th><th>{label("pertandingan")}</th></tr></thead>
+          <tbody>{lanjutan.map((l) => (
+            <tr key={l.eco + l.moves} className="border-t border-border">
+              <td className="max-w-0 py-1.5 pr-2">
+                <button type="button" title={label("pembukaanBuka")} disabled={!onBukaGaris} onClick={() => onBukaGaris?.(l)} className="block w-full min-w-0 text-left disabled:cursor-default">
+                  <span className="flex min-w-0 items-center gap-1.5"><span className="shrink-0 rounded bg-backgroundBox px-1 text-[9px] font-semibold uppercase text-foregroundGrey">{l.eco}</span><span className="truncate font-semibold text-foreground">{l.nama}</span></span>
+                  <span className="mt-0.5 block truncate text-[10px] text-foregroundGrey">{l.san}</span>
+                </button>
+              </td>
+              <td>{persen(l.putih)}</td><td>{persen(l.seri)}</td><td>{persen(l.hitam)}</td><td>{l.games.toLocaleString()}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+        {lanjutan.length === 0 && <p className="py-2 text-xs text-foregroundGrey">{label("databaseKosong")}</p>}
+      </div>
+      <p className="text-[10px] text-foregroundGrey">{totalGaris} {label("pembukaanGaris")}</p>
+    </div>
+  );
 }
 
 function Notasi({ riwayat, indeks, navigasi, duaKolom, pohon, label, labelPenilaian }) {
@@ -156,18 +280,17 @@ function Strip({ items, nilai, pilih, label }) {
 }
 
 export default function PanelAnalisis({
+  headers = {}, onHeaders, onPerbaruiPgn, onPerbaruiFen,
   label,
   labelPenilaian,
   riwayat,
   indeks,
   navigasi,
   balik,
-  peraturan, onKlaimDraw,
+  peraturan,
   onKelolaEngine,
   analisa = { baris: [], kedalaman: 0, menghitung: false, galat: "" },
   multiPv = 3,
-  panahBerantai = false,
-  onPanahBerantai,
   orientasi = "w",
   panah = [],
   tampilPanah = true,
@@ -179,23 +302,49 @@ export default function PanelAnalisis({
   akurasiLive,
   onUbahLangkah,
   editor, onMulaiEditor, onTutupEditor, onTeksEditor, onDraftEditor, onPilihBidakEditor, onResetEditor, onJatuhBidakEditor,
-  onBukaPartaiDatabase, onLangkahDatabase,
+  onBukaPartaiDatabase, onLangkahDatabase, onLangkahAnalisis, onHoverBaris,
 }) {
   const [tab, setTab] = useState("analisis");
   const [sub, setSub] = useState("engine");
   const [dbSub, setDbSub] = useState("statistik");
   const [sumber, setSumber] = useState("lokal");
   const [databaseDipilih, setDatabaseDipilih] = useState("");
+  const [kecepatan, setKecepatan] = useState("");
+  const [ratingFilter, setRatingFilter] = useState("");
+  const [tokenInput, setTokenInput] = useState(bacaTokenLichess);
+  const [tokenTerpakai, setTokenTerpakai] = useState(bacaTokenLichess);
+  const terapkanToken = (nilai) => {
+    const bersih = String(nilai ?? "").trim();
+    setTokenInput(bersih);
+    setTokenTerpakai(bersih);
+    simpanTokenLichess(bersih);
+  };
   const [grafik, setGrafik] = useState("cp");
   const [filterLog, setFilterLog] = useState("all");
   const [nagTambahan, setNagTambahan] = useState(false);
-  const [pengaturanEngine, setPengaturanEngine] = useState(false);
   const [daftarEngine, setDaftarEngine] = useState(false);
   const [sematkan, setSematkan] = useState(false);
   const [menuOpsi, setMenuOpsi] = useState(false);
   const [duaKolom, setDuaKolom] = useState(false);
   const [pohon, setPohon] = useState(false);
   const [opsiPgn, setOpsiPgn] = useState({ komentar: true, glif: true, variasi: true, markupTambahan: true });
+  const pgnInfo = useMemo(() => saringPgn(eksporInfoPgn(riwayat, headers), opsiPgn), [riwayat, headers, opsiPgn]);
+  const [pgnDraftInfo, setPgnDraftInfo] = useState(pgnInfo);
+  const fenInfo = riwayat[indeks].fen;
+  const [fenDraftInfo, setFenDraftInfo] = useState(fenInfo);
+  const [galatInfo, setGalatInfo] = useState("");
+  useEffect(() => { setPgnDraftInfo(pgnInfo); }, [pgnInfo]);
+  useEffect(() => { setFenDraftInfo(fenInfo); }, [fenInfo]);
+  function terapkanInfo(jenis) {
+    try {
+      if (jenis === "fen") onPerbaruiFen(fenDraftInfo);
+      else onPerbaruiPgn(pgnDraftInfo);
+      setGalatInfo("");
+    } catch (e) {
+      setGalatInfo(label(e.message === "variasiBelumDidukung" ? e.message : "infoTidakValid"));
+    }
+  }
+
   const [pesan, setPesan] = useState("");
   const config = useContext(ConfigContext);
   const temaPapan = config?.boardTheme?.[0] ?? 0;
@@ -203,6 +352,13 @@ export default function PanelAnalisis({
   const id = useId();
   const posisi = riwayat[indeks];
   const database = useDatabaseLokal({ aktif: sumber === "lokal" && databaseDipilih === "grandmaster", fen: posisi.fen, onBuka: onBukaPartaiDatabase });
+  const databaseLichess = useDatabaseLichess({ aktif: tab === "database" && sumber !== "lokal", sumber, fen: posisi.fen, kecepatan, rating: ratingFilter, token: tokenTerpakai });
+  const pembukaanMode = sumber === "lokal" && databaseDipilih === "pembukaan";
+  const movesUci = useMemo(() => riwayat.slice(1, indeks + 1).filter((e) => e?.from).map((e) => e.from + e.to + (e.promotion ?? "")), [riwayat, indeks]);
+  const pembukaan = useDatabasePembukaan({ aktif: pembukaanMode, moves: movesUci });
+  const bukaGaris = (garis) => onBukaPartaiDatabase?.(pgnGaris(garis));
+  const pilihanKecepatan = [{ id: "", label: label("semua") }, ...KECEPATAN_LICHESS.slice(1).map((k) => ({ id: k, label: k[0].toUpperCase() + k.slice(1) }))];
+  const pilihanRating = [{ id: "", label: label("semua") }, ...RATING_LICHESS.slice(1).map((r, i, daftar) => ({ id: r, label: i === daftar.length - 1 ? `${r}+` : `${r}–${Number(daftar[i + 1]) - 1}` }))];
   const bisaAnotasi = indeks > 0;
   const nagAktif = posisi?.nag ?? "";
   const statistikReport = useMemo(() => hitungPenilaianReport(laporan?.keadaan?.data?.penilaian), [laporan?.keadaan?.data?.penilaian]);
@@ -217,6 +373,18 @@ export default function PanelAnalisis({
   // Konteks engine bisa saja tidak tersedia (mis. pratinjau/test tanpa
   // <MesinProvider>); kontrol engine lalu tampil nonaktif, bukan melempar galat.
   const mesin = useContext(KonteksMesin);
+  const { t } = useI18n();
+  const opsiMesin = mesin?.opsi;
+  const ubahOpsi = mesin?.ubahOpsi;
+  const linesAktif = Number.isFinite(opsiMesin?.multiPv) ? opsiMesin.multiPv : multiPv;
+  const hashMb = Number.isFinite(opsiMesin?.hash) ? opsiMesin.hash : 16;
+  const HASH_MIN = 16;
+  const HASH_MAKS = 128;
+  const [hashGeser, setHashGeser] = useState(hashMb);
+  useEffect(() => { setHashGeser(hashMb); }, [hashMb]);
+  const persenHash = Math.round(((hashGeser - HASH_MIN) / (HASH_MAKS - HASH_MIN)) * 100);
+  const opsiMode = opsiMesin?.mode === "waktu" || opsiMesin?.mode === "node" ? opsiMesin.mode : "kedalaman";
+  const movetimeSaatIni = Number.isFinite(opsiMesin?.movetime) ? opsiMesin.movetime : null;
   const statusEngine = mesin?.status ?? "mati";
   const engineSiap = statusEngine === "siap";
   const engineMemuat = statusEngine === "memuat";
@@ -224,9 +392,31 @@ export default function PanelAnalisis({
   const statistik = engineSiap ? analisa.statistik : null;
   const skor = statistik ? skorPutih(statistik, giliran) : "";
 
+  function gantiModeCari(nilai) {
+    if (nilai !== "kedalaman" && nilai !== "waktu" && nilai !== "node") return;
+    ubahOpsi?.({ mode: nilai, movetime: nilai === "waktu" ? (movetimeSaatIni ?? 4000) : null });
+  }
+  // Slider hash: tampilan live, commit ke engine + localStorage saat lepas
+  // (Set Option Hash di Stockfish mengalokasikan tabel ulang, jadi jangan
+  // dipanggil di tiap event drag).
+  function terapkanHash() {
+    if (!ubahOpsi || hashGeser === hashMb) return;
+    ubahOpsi({ hash: hashGeser });
+  }
+  const timerPesan = useRef(null);
+  const terpasang = useRef(true);
+  useEffect(() => {
+    terpasang.current = true;
+    return () => { terpasang.current = false; clearTimeout(timerPesan.current); };
+  }, []);
   function beriPesan(teks) {
+    if (!terpasang.current) return;
+    clearTimeout(timerPesan.current);
     setPesan(teks);
-    setTimeout(() => setPesan((kini) => (kini === teks ? "" : kini)), 2200);
+    timerPesan.current = setTimeout(() => setPesan(""), 2200);
+  }
+  async function salinDenganPesan(teks) {
+    beriPesan(label(await salinTeks(teks) ? "tersalin" : "salinGagal"));
   }
   function ubah(patch) {
     if (!bisaAnotasi) return;
@@ -258,11 +448,11 @@ export default function PanelAnalisis({
     onUbahLangkah?.({ komentar: hasil.teks });
     pulihkanSeleksi(hasil.mulai, hasil.akhir);
   }
-  function buangFormat() {
+  function buangFormat(hanyaTautan = false) {
     if (!bisaAnotasi) return;
     const el = refKomentar.current;
     const teks = posisi?.komentar ?? "";
-    const hasil = hapusMarkah(teks, el?.selectionStart ?? 0, el?.selectionEnd ?? teks.length);
+    const hasil = (hanyaTautan === true ? hapusTautan : hapusMarkah)(teks, el?.selectionStart ?? 0, el?.selectionEnd ?? teks.length);
     onUbahLangkah?.({ komentar: hasil.teks });
     pulihkanSeleksi(hasil.mulai, hasil.akhir);
   }
@@ -275,24 +465,22 @@ export default function PanelAnalisis({
         setBidak,
         panah: tampilPanah ? panah : [],
       });
-      beriPesan(unduhKanvas(kanvas) ? label("tersimpan") : label("tangkapGagal"));
+      beriPesan(await unduhKanvas(kanvas) ? label("tersimpan") : label("tangkapGagal"));
     } catch {
       beriPesan(label("tangkapGagal"));
     }
   }
   function simpanPgn() {
-    const isi = saringPgn(pgnPadaPosisi(riwayat, indeks), opsiPgn);
-    unduhTeks(`${isi}\n`, "papan-analisis.pgn");
-    beriPesan(label("tersimpan"));
+    const isi = saringPgn(eksporInfoPgn(riwayat, headers), opsiPgn);
+    try { beriPesan(label(unduhTeks(`${isi}\n`, "papan-analisis.pgn") ? "tersimpan" : "simpanGagal")); }
+    catch { beriPesan(label("simpanGagal")); }
   }
   async function bagikan() {
-    await salinTeks(saringPgn(pgnPadaPosisi(riwayat, indeks), opsiPgn));
-    beriPesan(label("tersalin"));
+    await salinDenganPesan(saringPgn(eksporInfoPgn(riwayat, headers), opsiPgn));
   }
   async function salinJalur() {
     const terbaik = analisa.baris[0];
-    await salinTeks(terbaik ? `${terbaik.skor} ${terbaik.teks}` : "");
-    beriPesan(label("tersalin"));
+    await salinDenganPesan(terbaik ? `${terbaik.skor} ${terbaik.teks}` : "");
   }
 
   function jalankanEngine() {
@@ -317,31 +505,12 @@ export default function PanelAnalisis({
   ];
   const disabled = { disabled: true, title: unavailable };
   const judulNotasi = label("posisiAwal");
+  const hasil = hasilPermainan(peraturan);
   return (
     <aside
       className="flex w-full min-w-0 flex-col gap-2.5 lg:min-h-0 lg:w-[560px] lg:flex-none xl:w-[600px]"
       aria-label={label("panel")}
     >
-      {!editor && peraturan && (
-        <div className="rounded border border-border bg-backgroundBox px-3 py-2 text-xs text-foreground" data-uji="peraturan-papan" role="status">
-          {peraturan.skakmat ? <p>{label(peraturan.giliran === "w" ? "matPutihKalah" : "matHitamKalah")}</p> : (
-            <>
-              {peraturan.skak && <p>{label(peraturan.giliran === "w" ? "skakPutih" : "skakHitam")}</p>}
-              {peraturan.stalemate && <p>{label("drawStalemate")}</p>}
-              {peraturan.materi && <p>{label("drawMateri")}</p>}
-              {peraturan.limaKali && <p>{label("drawLimaKali")}</p>}
-              {peraturan.tujuhPuluhLima && <p>{label("drawTujuhPuluhLima")}</p>}
-              {peraturan.lain && <p>{label("drawLain")}</p>}
-              {peraturan.diklaim && <p>{label("drawDiklaim")}</p>}
-              {peraturan.bisaKlaim && <p>{label(peraturan.giliran === "w" ? "hakKlaimPutih" : "hakKlaimHitam")}</p>}
-              {!peraturan.otomatis && !peraturan.diklaim && peraturan.tigaKali && <p>{label("klaimTigaKali")}</p>}
-              {!peraturan.otomatis && !peraturan.diklaim && peraturan.limaPuluh && <p>{label("klaimLimaPuluh")}</p>}
-              {peraturan.bisaKlaim && <button type="button" className={`${tombol} mt-1`} onClick={onKlaimDraw}>{label("mintaDraw")}</button>}
-              {!peraturan.skak && !peraturan.otomatis && !peraturan.diklaim && !peraturan.bisaKlaim && <p>{label("permainanBerlanjut")}</p>}
-            </>
-          )}
-        </div>
-      )}
       <section className={`flex min-h-[300px] flex-col lg:min-h-0 lg:flex-1 ${kartu}`}>
         <div
           role="tablist"
@@ -465,9 +634,9 @@ export default function PanelAnalisis({
                           </button>
                           <button
                             type="button"
-                            className={`${ikon} !h-7 !w-7 ${pengaturanEngine ? "bg-backgroundBoxBoxHover text-foreground" : ""}`}
-                            onClick={() => setPengaturanEngine((v) => !v)}
-                            aria-expanded={pengaturanEngine}
+                            className={`${ikon} !h-7 !w-7 ${sub === "setting" ? "bg-backgroundBoxBoxHover text-foreground" : ""}`}
+                            onClick={() => setSub("setting")}
+                            aria-pressed={sub === "setting"}
                             aria-label={label("pengaturanEngine")}
                             title={label("pengaturanEngine")}
                           >
@@ -491,9 +660,9 @@ export default function PanelAnalisis({
                             className="absolute right-2 top-full z-20 w-48 rounded border border-border bg-backgroundDropdown p-1 text-[12px] shadow-lg"
                           >
                             {[
-                              ["salinFen", async () => { await salinTeks(posisi.fen); beriPesan(label("tersalin")); }],
+                              ["salinFen", async () => { await salinDenganPesan(posisi.fen); }],
                               ["salinJalur", salinJalur],
-                              ["salinPgn", async () => { await salinTeks(saringPgn(pgnPadaPosisi(riwayat, indeks), opsiPgn)); beriPesan(label("tersalin")); }],
+                              ["salinPgn", async () => { await salinDenganPesan(saringPgn(eksporInfoPgn(riwayat, headers), opsiPgn)); }],
                             ].map(([kunci, aksi]) => (
                               <button
                                 key={kunci}
@@ -509,62 +678,30 @@ export default function PanelAnalisis({
                           </div>
                         )}
                       </div>
-                      {pengaturanEngine && (
-                        <div className="grid grid-cols-3 gap-2 border-b border-border bg-backgroundBox px-3 py-2 text-[11px]">
-                          <label className="flex min-w-0 flex-col gap-1 text-foregroundGrey">
-                            {label("baris")}
-                            <input type="number" readOnly value={multiPv} className={`${input} w-full py-1`} aria-label={label("baris")} />
-                          </label>
-                          <label className="flex min-w-0 flex-col gap-1 text-foregroundGrey">
-                            {label("utas")}
-                            <input type="number" readOnly value={mesin?.opsi?.threads ?? 1} className={`${input} w-full py-1`} aria-label={label("utas")} />
-                          </label>
-                          <label className="flex min-w-0 flex-col gap-1 text-foregroundGrey">
-                            {label("hash")}
-                            <input type="number" readOnly value={mesin?.opsi?.hash ?? 16} className={`${input} w-full py-1`} aria-label={label("hash")} />
-                          </label>
-                          <label
-                            className="col-span-3 flex items-start gap-2 text-foregroundGrey"
-                            title={label("panahBerantaiKet")}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={panahBerantai}
-                              onChange={(e) => onPanahBerantai?.(e.target.checked)}
-                              disabled={!mesin}
-                              className="mt-0.5 accent-backgroundBoxBoxHighlighted"
-                              aria-label={label("panahBerantai")}
-                            />
-                            <span className="min-w-0">
-                              <span className="block text-foreground">{label("panahBerantai")}</span>
-                              <span className="block text-[10.5px] leading-snug">{label("panahBerantaiKet")}</span>
-                            </span>
-                          </label>
-                        </div>
-                      )}
                       {analisa.baris.length > 0 ? (
-                        <ul
-                          className="w-full space-y-1 px-3 py-2 text-left"
-                          aria-label={label("analisis")}
-                          data-uji="baris-analisis"
-                        >
-                          {analisa.baris.map((baris) => (
-                            <li key={baris.peringkat} className="flex items-start gap-2">
-                              <span
-                                className={`w-14 shrink-0 rounded border border-border px-1 py-0.5 text-center font-mono text-[11.5px] font-semibold ${
-                                  baris.peringkat === 1
-                                    ? "bg-backgroundBoxBoxHighlighted text-backgroundBoxDarker"
-                                    : "bg-backgroundBoxBox text-foreground"
-                                }`}
-                              >
-                                {baris.skor || "—"}
-                              </span>
-                              <span className="min-w-0 flex-1 break-words font-mono text-[11.5px] leading-snug text-foreground">
-                                {baris.teks}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
+                        <div className="max-h-[170px] w-full overflow-auto px-3 py-2 text-left" data-uji="baris-analisis">
+                          <table className="w-full text-left text-[11.5px]" aria-label={label("analisis")}>
+                            <thead><tr className="text-foregroundGrey"><th scope="col" className="sticky top-0 z-10 w-5 bg-backgroundBox" aria-hidden="true"></th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox pr-2 text-left">{label("langkahHdr")}</th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox pr-2 text-left">{label("evaluasiHdr")}</th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox pr-2 text-left">{label("balasan")}</th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox text-right">{label("kedalamanHdr")}</th></tr></thead>
+                            <tbody>{analisa.baris.map((baris) => {
+                              // Baris belum dinilai (nilaiCp null) tidak boleh
+                              // tampil merah penuh — titik kuning netral.
+                              const mutu = baris.nilaiCp == null || analisa.baris[0]?.nilaiCp == null
+                                ? "mi"
+                                : kualitasBaris(baris.nilaiCp, analisa.baris[0].nilaiCp);
+                              return (
+                                <tr key={baris.peringkat} className="border-t border-border" title={baris.teks}
+                                  onMouseEnter={() => onHoverBaris?.(baris)}
+                                  onMouseLeave={() => onHoverBaris?.(null)}>
+                                  <td><span role="img" aria-label={label(`kualitas_${mutu}`)} title={label(`kualitas_${mutu}`)} className={`inline-block size-2.5 rounded-full align-middle ${mutu === "ok" ? "bg-green-500" : mutu === "mi" ? "bg-yellow-500" : "bg-red-500"}`} /></td>
+                                  <td><button type="button" className="py-1 font-mono font-semibold text-foreground disabled:cursor-default disabled:opacity-70" disabled={!onLangkahAnalisis || !!editor || !baris.langkah} onClick={() => onLangkahAnalisis?.(baris.langkah)} onFocus={() => onHoverBaris?.(baris)} onBlur={() => onHoverBaris?.(null)}>{baris.langkah || "—"}</button></td>
+                                  <td className="pr-2 font-mono text-foreground">{baris.skor || "—"}</td>
+                                  <td className="pr-2 font-mono text-foregroundGrey">{baris.balasan || "—"}</td>
+                                  <td className="text-right font-mono text-foregroundGrey">{baris.kedalaman || analisa.kedalaman || "?"}</td>
+                                </tr>
+                              );
+                            })}</tbody>
+                          </table>
+                        </div>
                       ) : (
                         <div
                           className="grid min-h-[88px] place-items-center px-3 text-center text-[13px] text-foregroundGrey"
@@ -633,6 +770,74 @@ export default function PanelAnalisis({
                       </div>
                     )}
                   </>
+                )}
+
+                {sub === "setting" && (
+                  <div className="flex shrink-0 flex-col gap-3.5 rounded-[6px] border border-borderKartu bg-backgroundKartuIsi p-3" data-uji="pengaturan-mesin-panel">
+                    {/* Pilih mode pencarian — gaya select dengan border aksen */}
+                    <label className="relative flex w-full items-center sm:w-[46%]">
+                      <select
+                        value={opsiMode}
+                        onChange={(event) => gantiModeCari(event.target.value)}
+                        disabled={!ubahOpsi}
+                        aria-label={t("analisa.pengaturan.modeCari")}
+                        title={!ubahOpsi ? unavailable : undefined}
+                        className="h-8 w-full cursor-pointer appearance-none rounded-[4px] border border-backgroundBoxBoxHighlighted bg-backgroundBoxDarker pl-2 pr-7 text-[11px] text-foreground outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-backgroundBoxBoxHighlighted disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <option value="kedalaman">{t("analisa.pengaturan.modeKedalaman")}</option>
+                        <option value="waktu">{t("analisa.pengaturan.modeWaktu")}</option>
+                        <option value="node">{t("analisa.pengaturan.modeNode")}</option>
+                      </select>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute right-2 size-3 text-foregroundGrey" aria-hidden="true">
+                        <polyline points="7 15 12 20 17 15" />
+                        <polyline points="7 9 12 4 17 9" />
+                      </svg>
+                    </label>
+                    {/* Number of lines */}
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="min-w-0 text-[12px] font-semibold leading-4 text-foregroundMuted">{label("baris")}</span>
+                      <SegKonsol
+                        nilai={linesAktif}
+                        aria={label("baris")}
+                        onPilih={(n) => ubahOpsi?.({ multiPv: n })}
+                        pilihan={[1, 2, 3, 4, 5].map((n) => ({ nilai: n, teks: String(n), nonaktif: !ubahOpsi }))}
+                      />
+                    </div>
+                    {/* Number of threads — build ini single-thread, terkunci 1 */}
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="min-w-0 text-[12px] font-semibold leading-4 text-foregroundMuted">{label("utas")}</span>
+                      <SegKonsol
+                        nilai={1}
+                        aria={label("utas")}
+                        pilihan={[
+                          { nilai: 1, teks: "1", nonaktif: true, judul: t("analisa.papanAnalisis.utasTerkunci") },
+                          { nilai: 2, teks: "2", nonaktif: true, judul: t("analisa.papanAnalisis.utasTerkunci") },
+                        ]}
+                      />
+                    </div>
+                    {/* Size of Hash — slider; commit ke engine saat lepas */}
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="min-w-0 text-[12px] font-semibold leading-4 text-foregroundMuted">{label("hash")}</span>
+                      <div className="flex w-[55%] min-w-0 shrink-0 items-center gap-2">
+                        <input
+                          type="range"
+                          min={HASH_MIN}
+                          max={HASH_MAKS}
+                          step={16}
+                          value={hashGeser}
+                          disabled={!ubahOpsi}
+                          aria-label={label("hash")}
+                          onChange={(event) => setHashGeser(Number(event.target.value))}
+                          onPointerUp={terapkanHash}
+                          onKeyUp={terapkanHash}
+                          onBlur={terapkanHash}
+                          className="hash-slider"
+                          style={{ "--isi-hash": `${persenHash}%` }}
+                        />
+                        <span className="w-7 shrink-0 text-right font-mono text-[11px] text-foregroundGrey tabular-nums">{hashGeser}</span>
+                      </div>
+                    </div>
+                  </div>
                 )}
 
                 {sub === "report" && (
@@ -814,7 +1019,7 @@ export default function PanelAnalisis({
                   </>
                 )}
               </div>
-              <Strip items={["engine", "report", "log"]} nilai={sub} pilih={setSub} label={label} />
+              <Strip items={["engine", "report", "setting", "log"]} nilai={sub} pilih={setSub} label={label} />
             </div>
           )}
 
@@ -843,32 +1048,55 @@ export default function PanelAnalisis({
                       </button>
                     ))}
                   </div>
-                  <fieldset key={sumber} disabled={sumber !== "lokal"} className="min-w-0 disabled:opacity-50">
-                    <PilihRingkas
-                      ariaLabel={label("pilihDatabase")}
-                      lebar="w-[160px]"
-                      nilai={databaseDipilih}
-                      pilihan={[{ id: "", label: label("pilihDatabase") }, { id: "grandmaster", label: "Grandmaster" }]}
-                      onChange={setDatabaseDipilih}
-                    />
+                  <fieldset
+                    key={sumber}
+                    disabled={sumber === "lichessMasters"}
+                    title={sumber === "lichessMasters" ? label("filterMastersKet") : undefined}
+                    className="min-w-0 disabled:opacity-50"
+                  >
+                    {sumber === "lokal" ? (
+                      <PilihRingkas
+                        ariaLabel={label("pilihDatabase")}
+                        lebar="w-[160px]"
+                        nilai={databaseDipilih}
+                        pilihan={[{ id: "", label: label("pilihDatabase") }, { id: "grandmaster", label: "Grandmaster" }, { id: "pembukaan", label: label("pembukaan") }]}
+                        onChange={setDatabaseDipilih}
+                      />
+                    ) : (
+                      <span className="flex items-center gap-1.5">
+                        <PilihRingkas
+                          ariaLabel={label("kecepatan")}
+                          lebar="w-[118px]"
+                          nilai={kecepatan}
+                          pilihan={pilihanKecepatan}
+                          onChange={setKecepatan}
+                        />
+                        <PilihRingkas
+                          ariaLabel={label("rating")}
+                          lebar="w-[118px]"
+                          nilai={ratingFilter}
+                          pilihan={pilihanRating}
+                          onChange={setRatingFilter}
+                        />
+                      </span>
+                    )}
                   </fieldset>
-                  <span className="text-xs text-foregroundGrey">{database.data && sumber === "lokal" ? database.data.ids.length.toLocaleString() : "—"} {label("pertandingan")}</span>
+                  <span className="text-xs text-foregroundGrey">{pembukaanMode ? `${pembukaan.totalGaris} ${label("pembukaanGaris")}` : `${sumber === "lokal" ? (database.data ? `${database.data.ids.length.toLocaleString()} ` : "— ") : (databaseLichess.status === "siap" && databaseLichess.data ? `${databaseLichess.data.total.toLocaleString()} ` : "— ")}${label("pertandingan")}`}</span>
                 </div>
-                {sumber !== "lokal" || !databaseDipilih ? (
+                {sumber === "lichessMasters" && <p className="text-xs text-foregroundGrey">{label("filterMastersKet")}</p>}
+                {sumber === "lichessAll" && <p className="text-xs text-foregroundGrey">{label("ratingBucketKet")}</p>}
+                {sumber === "lokal" && !databaseDipilih ? (
                   <div className="space-y-1 text-[12.5px] text-foreground"><p>{label("databaseIsi")}</p></div>
-                ) : (
+                ) : sumber === "lokal" && pembukaanMode ? (
+                  <TabelPembukaan data={pembukaan} adaLangkah={movesUci.length > 0} onBukaGaris={onBukaPartaiDatabase ? bukaGaris : null} label={label} />
+                ) : sumber === "lokal" ? (
                   <>
                     {(database.status === "impor" || database.status === "cari") && <p role="status" className="text-xs text-foregroundGrey">{label(database.status === "impor" ? "databaseIndeks" : "databaseCari")} {database.total ? `${database.selesai.toLocaleString()} / ${database.total.toLocaleString()}` : "…"}</p>}
                     {database.status === "galat" && <p role="alert" className="text-xs text-foregroundGrey">{label("databaseGalat")}: {database.galat}</p>}
                     {database.status === "siap" && database.data && database.cache && <p className="text-xs text-foregroundGrey">{label("databaseCache")}</p>}
                     {database.gagal > 0 && <p className="text-xs text-foregroundGrey">{label("databaseDilewati")}: {database.gagal}</p>}
                     {database.status === "siap" && database.data && dbSub === "statistik" && (
-                      <div className="overflow-x-auto" data-uji="database-statistik">
-                        <table className="w-full text-left text-xs"><thead><tr><th>{label("databaseLangkah")}</th><th>{label("pertandingan")}</th><th>{label("putih")}</th><th>{label("seri")}</th><th>{label("hitam")}</th></tr></thead>
-                          <tbody>{database.data.langkah.map((l) => <tr key={l.san} className="border-t border-border"><td><button type="button" className="py-1.5 font-semibold text-foreground" disabled={l.san === "*" || !!editor} onClick={() => onLangkahDatabase?.(l.san)}>{l.san === "*" ? label("databaseAkhir") : l.san}</button></td><td>{l.total}</td><td>{l.putih}</td><td>{l.seri}</td><td>{l.hitam}</td></tr>)}</tbody>
-                        </table>
-                        {database.data.langkah.length === 0 && <p className="py-2 text-xs text-foregroundGrey">{label("databaseKosong")}</p>}
-                      </div>
+                      <TabelStatistik langkah={database.data.langkah} editor={editor} onLangkah={onLangkahDatabase} label={label} />
                     )}
                     {database.status === "siap" && database.data && dbSub === "partai" && (
                       <div data-uji="database-partai" className="space-y-2">
@@ -881,9 +1109,51 @@ export default function PanelAnalisis({
                     )}
                     {dbSub === "opsi" && <p className="text-xs text-foregroundGrey">{unavailable}</p>}
                   </>
+                ) : (
+                  <>
+                    {databaseLichess.status === "cari" && <p role="status" className="text-xs text-foregroundGrey">{label("databaseCari")}…</p>}
+                    {databaseLichess.status === "galat" && <p role="alert" className="text-xs text-foregroundGrey">{label("databaseGalat")}: {label(databaseLichess.galat === "HTTP 429" ? "lichessBatas" : /^(responsInvalid|filterInvalid|jaringanGagal)$/.test(databaseLichess.galat) ? databaseLichess.galat : "lichessHttpGagal")} {/^HTTP \d{3}$/.test(databaseLichess.galat) ? `(${databaseLichess.galat})` : ""} <button type="button" className={tombol} onClick={databaseLichess.cobaUlang}>{label("databaseCobaUlang")}</button></p>}
+                    {/401|403/.test(databaseLichess.galat) && <p role="alert" className="text-xs text-foregroundGrey">{label("lichess401Token")} <a href="https://lichess.org/account/oauth/token" target="_blank" rel="noreferrer" className="underline">lichess.org/account/oauth/token</a></p>}
+                    {databaseLichess.status === "siap" && databaseLichess.data && dbSub === "statistik" && (
+                      <TabelStatistik langkah={databaseLichess.data.langkah} editor={editor} onLangkah={onLangkahDatabase} label={label} />
+                    )}
+                    {databaseLichess.status === "siap" && databaseLichess.data && dbSub === "partai" && (
+                      <div data-uji="database-partai" className="space-y-2">
+                        <table className="w-full text-left text-xs"><thead><tr><th>{label("putih")}</th><th>{label("hitam")}</th><th>{label("databaseTanggal")}</th><th>{label("databaseHasil")}</th></tr></thead>
+                          <tbody>{databaseLichess.data.daftar.map((p) => <tr key={p.id} className="border-t border-border"><td><a href={`https://lichess.org/${p.id}`} target="_blank" rel="noreferrer" title={label("lichessPartaiHint")} className="inline-flex items-center gap-1 py-1.5 text-left text-foreground underline">{p.putih}{p.putihElo ? ` (${p.putihElo})` : ""}<ExternalLink size={11} className="shrink-0 text-foregroundGrey" /></a></td><td className="py-1.5 text-foreground">{p.hitam}{p.hitamElo ? ` (${p.hitamElo})` : ""}</td><td className="py-1.5 text-foregroundGrey">{p.tanggal}</td><td className="py-1.5 text-foregroundGrey">{p.hasil}</td></tr>)}</tbody>
+                        </table>
+                        {!databaseLichess.data.daftar.length && <p className="text-xs text-foregroundGrey">{label("databaseKosong")}</p>}
+                        <p className="text-[11px] text-foregroundGrey">{label("lichessPartaiHint")}</p>
+                      </div>
+                    )}
+                    {dbSub === "opsi" && (
+                      <div className="space-y-2 text-[12.5px] text-foreground" data-uji="opsi-lichess">
+                        <p className="text-xs text-foregroundGrey">{label("sumberLichessKet")}</p>
+                        <label htmlFor={`${id}-token-lichess`} className="block text-xs font-medium text-foreground">{label("tokenLichess")}</label>
+                        <form className="flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); terapkanToken(tokenInput); }}>
+                          <input
+                            id={`${id}-token-lichess`}
+                            type="password"
+                            autoComplete="off"
+                            spellCheck={false}
+                            value={tokenInput}
+                            onChange={(e) => setTokenInput(e.target.value)}
+                            onBlur={() => terapkanToken(tokenInput)}
+                            placeholder={label("tokenLichessPlaceholder")}
+                            aria-label={label("tokenLichess")}
+                            className="h-8 min-w-0 flex-1 rounded border border-border bg-background px-2 text-xs text-foreground placeholder:text-foregroundGrey"
+                          />
+                          <button type="submit" className={tombol}>{label("tokenLichessTerapkan")}</button>
+                          {tokenInput && <button type="button" className={tombol} onClick={() => terapkanToken("")}>{label("tokenLichessHapus")}</button>}
+                        </form>
+                        <p className="text-[11px] leading-snug text-foregroundGrey">{label("tokenLichessHint")}</p>
+                        <a href="https://lichess.org/account/oauth/token" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] text-foreground underline">{label("tokenLichessBuat")}<ExternalLink size={11} className="shrink-0" /></a>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
-              <Strip items={["statistik", "partai", "opsi"]} nilai={dbSub} pilih={setDbSub} label={label} />
+              {!pembukaanMode && <Strip items={["statistik", "partai", "opsi"]} nilai={dbSub} pilih={setDbSub} label={label} />}
             </div>
           )}
 
@@ -986,7 +1256,7 @@ export default function PanelAnalisis({
                   </div>
                   <div className="flex overflow-hidden rounded border border-border">
                     <button type="button" onClick={() => sisip("[", "](https://)")} disabled={!bisaAnotasi} className="grid h-6 w-6 place-items-center text-foreground hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50" aria-label={label("tautan")} title={label("tautan")}><Share2 size={12} /></button>
-                    <button type="button" onClick={buangFormat} disabled={!bisaAnotasi} className="grid h-6 w-6 place-items-center border-l border-border text-foreground hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50" aria-label={label("lepasTautan")} title={label("lepasTautan")}><X size={12} /></button>
+                    <button type="button" onClick={() => buangFormat(true)} disabled={!bisaAnotasi} className="grid h-6 w-6 place-items-center border-l border-border text-foreground hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50" aria-label={label("lepasTautan")} title={label("lepasTautan")}><X size={12} /></button>
                   </div>
                 </div>
                 <textarea
@@ -1005,47 +1275,19 @@ export default function PanelAnalisis({
 
           {tab === "info" && (
             <div className="flex h-full min-h-[260px] flex-col gap-3 overflow-y-auto p-3">
-              <div className="grid grid-cols-3 gap-y-1 text-xs">
-                <div className="text-left">
-                  <div className="font-bold uppercase tracking-wide text-foreground">{label("putih")}</div>
-                  <div className="text-foregroundGrey">{label("tidakDiketahui")}</div>
-                  <div className="text-[11px] text-foregroundGrey">{label("tidakDiketahuiElo")}</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-foregroundGrey">{label("eventTidakDiketahui")}</div>
-                  <div className="text-[11px] text-foregroundGrey">{label("situsTidakDiketahui")} &nbsp; ????.??.??</div>
-                  <div className="mt-0.5 font-bold text-foreground">*</div>
-                </div>
-                <div className="text-right">
-                  <div className="font-bold uppercase tracking-wide text-foreground">{label("hitam")}</div>
-                  <div className="text-foregroundGrey">{label("tidakDiketahui")}</div>
-                  <div className="text-[11px] text-foregroundGrey">{label("tidakDiketahuiElo")}</div>
-                </div>
+              <MetadataPartai headers={headers} onHeaders={onHeaders} label={label} />
+              <label className="flex flex-col gap-1 text-xs text-foregroundGrey">FEN
+                <input aria-label="FEN" className={`${input} w-full font-mono`} value={fenDraftInfo} onChange={(e) => setFenDraftInfo(e.target.value)} />
+              </label>
+              <div className="flex gap-2">
+                <button type="button" className={tombol} disabled={fenDraftInfo === posisi.fen} onClick={() => terapkanInfo("fen")}>{label("perbarui")}</button>
+                <button type="button" className={ikon} onClick={() => salinDenganPesan(fenDraftInfo)} aria-label={label("salinFen")}><Copy size={14} /></button>
               </div>
-
-              <div className="relative flex items-center">
-                <input
-                  id={`${id}-fen`}
-                  readOnly
-                  value={posisi.fen}
-                  aria-label="FEN"
-                  className={`${input} h-8 w-full py-0 pr-9 font-mono text-[11.5px]`}
-                />
-                <button
-                  type="button"
-                  className={`${ikon} absolute right-1 h-6 w-6`}
-                  onClick={() => salinTeks(posisi.fen)}
-                  aria-label={label("salinFen")}
-                  title={label("salinFen")}
-                >
-                  <Copy size={14} />
-                </button>
-              </div>
-
+              {galatInfo && <p role="alert" className="text-xs text-foreground">{galatInfo}</p>}
               <div className="flex flex-1 flex-col gap-2">
                 <h3 className="text-[13px] font-bold text-foreground">PGN</h3>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-                  {["komentar", "glif", "variasi", "markupTambahan"].map((kunci) => (
+                  {["komentar", "glif", "markupTambahan"].map((kunci) => (
                     <label key={kunci} className="flex items-center gap-1.5">
                       <input
                         type="checkbox"
@@ -1061,15 +1303,16 @@ export default function PanelAnalisis({
                   <button
                     type="button"
                     className={`${ikon} absolute right-2 top-2 h-7 w-7`}
-                    onClick={() => salinTeks(saringPgn(pgnPadaPosisi(riwayat, indeks), opsiPgn))}
+                    onClick={() => salinDenganPesan(pgnDraftInfo)}
                     aria-label={label("salinPgn")}
                     title={label("salinPgn")}
                   >
                     <Copy size={14} />
                   </button>
-                  <pre className="min-h-[115px] whitespace-pre-wrap break-words rounded border border-border bg-backgroundBoxDarker p-2.5 pr-10 font-mono text-[11.5px] leading-relaxed text-foreground select-text">
-                    {saringPgn(pgnPadaPosisi(riwayat, indeks), opsiPgn) || label("belumLangkah")}
-                  </pre>
+                  <textarea aria-label="PGN" className={`${input} min-h-[160px] w-full resize-y whitespace-pre-wrap pr-10 font-mono text-xs`} value={pgnDraftInfo} onChange={(e) => setPgnDraftInfo(e.target.value)} />
+                  <button type="button" className={tombol} disabled={pgnDraftInfo === pgnInfo} onClick={() => terapkanInfo("pgn")}>{label("perbarui")}</button>
+                  <p className="mt-2 text-xs text-foregroundGrey">{label("totalLangkah")}: {riwayat.length - 1} · {label("kedalamanMaks")}: {riwayat.length - 1}</p>
+                  <p className="text-xs text-foregroundGrey">{label("infoJalurTunggal")}</p>
                 </div>
               </div>
             </div>
@@ -1093,7 +1336,7 @@ export default function PanelAnalisis({
                 <button
                   type="button"
                   className={`${ikon} absolute right-1 h-6 w-6`}
-                  onClick={() => salinTeks(editor.teks)}
+                  onClick={() => salinDenganPesan(editor.teks)}
                   aria-label={label("salinFen")}
                   title={label("salinFen")}
                 >
@@ -1237,6 +1480,12 @@ export default function PanelAnalisis({
               <div className="min-h-0 flex-1 overflow-y-auto p-2.5">
                 <Notasi riwayat={riwayat} indeks={indeks} navigasi={navigasi} duaKolom={duaKolom} pohon={pohon} label={label} labelPenilaian={labelPenilaian} />
               </div>
+              {hasil && (
+                <div data-uji="hasil-papan" role="status" className="shrink-0 border-t border-border px-3 py-1.5 text-center">
+                  <div className="text-[15px] font-semibold leading-snug text-foreground">{hasil.skor}</div>
+                  <div className="text-[12px] italic leading-snug text-foregroundGrey">{label(hasil.kunci)}</div>
+                </div>
+              )}
             </div>
           </section>
 

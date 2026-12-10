@@ -145,7 +145,7 @@ function kompilasi(path, dependencies) {
     };
     if (id === "../../../components/ui/index.js" && "./pilihRingkas.jsx" in dependencies) return { PilihRingkas: dependencies["./pilihRingkas.jsx"].default };
     if (id === "../../../components/svg/index.js" && ("../svg/piece.jsx" in dependencies || "../svg/rating.jsx" in dependencies || "../svg/sound-mute.jsx" in dependencies || "../svg/soundMax.jsx" in dependencies)) return { PieceSVG: dependencies["../svg/piece.jsx"]?.default, RatingSVG: dependencies["../svg/rating.jsx"]?.default, SoundMute: dependencies["../svg/sound-mute.jsx"]?.default, SoundMax: dependencies["../svg/soundMax.jsx"]?.default };
-    if (id === "../../../components/chess/index.js" && filename.pathname.endsWith("/bestMoves.jsx") && "../game/board.jsx" in dependencies) return dependencies["../game/board.jsx"];
+    if (id === "../../../components/chess/index.js" && filename.pathname.endsWith("/langkah.jsx") && "../game/board.jsx" in dependencies) return dependencies["../game/board.jsx"];
     if (filename.pathname.includes("/halaman/Pengaturan/komponen/")) {
       const lama = {"../../../modul/sesi/preferensi.js": "../../../../modul/sesi/preferensi.js", "../../../lib/i18n.jsx": "../../../../lib/i18n.jsx", "../../Analisa/komponen/pengaturan/pilihRingkas.jsx": "./pilihRingkas.jsx", "../../../components/chess/index.js": "./setBidak.js", "../../Analisa/komponen/svg/piece.jsx": "../svg/piece.jsx", "../../Analisa/komponen/svg/rating.jsx": "../svg/rating.jsx", "../../Analisa/komponen/svg/soundMax.jsx": "../svg/soundMax.jsx", "../../Analisa/komponen/svg/sound-mute.jsx": "../svg/sound-mute.jsx", "../../Analisa/komponen/game/board.jsx": "../game/board.jsx"}[id];
       if (lama && lama in dependencies) return dependencies[lama];
@@ -211,15 +211,15 @@ test("urutan dan pengelompokan bidak tertangkap mempertahankan warna dan jenis t
 /* ------------------------- Katalog & persistensi ------------------------- */
 
 test("the central catalog is the single source for tabs, groups and searchable rows", () => {
-  assert.deepEqual(TAB_META.map((t) => t.id), ["papan", "penilaian", "langkah", "bahasa", "dokumentasi"]);
-  assert.deepEqual(GRUP_META.map((g) => g.id), ["tema", "perilaku", "tampilan", "penilaian", "langkah", "bahasa", "dokumentasi"]);
+  assert.deepEqual(TAB_META.map((t) => t.id), ["papan", "penilaian", "langkah", "panah", "bahasa", "dokumentasi"]);
+  assert.deepEqual(GRUP_META.map((g) => g.id), ["tema", "perilaku", "tampilan", "penilaian", "langkah", "panah", "bahasa", "dokumentasi"]);
   // Semua grup merujuk tab yang sah; semua baris merujuk grup yang sah.
   const tabIds = new Set(TAB_META.map((t) => t.id));
   const grupIds = new Set(GRUP_META.map((g) => g.id));
   for (const g of GRUP_META) assert.ok(tabIds.has(g.tab), g.id);
   for (const b of BARIS_STATIS) assert.ok(grupIds.has(b.grup), b.kunci);
   // Preferensi Tier 1 & Tier 2 terdaftar di katalog (satu pintu).
-  for (const kunci of ["koordinatPapan", "sorotLangkah", "autoPromosi", "hapusPanahKlik", "volume", "kecepatanAnimasi", "tampilanMaterial", "notasiLangkah"]) {
+  for (const kunci of ["koordinatPapan", "sorotLangkah", "autoPromosi", "volume", "kecepatanAnimasi", "tampilanMaterial", "notasiLangkah", "tujuanBidak", "tampilPanah", "panahSetelahLangkah", "hapusPanahKlik", "panahBerantai", "panahBalasan"]) {
     assert.ok(BARIS_STATIS.some((b) => b.kunci === kunci), kunci);
   }
 });
@@ -240,7 +240,7 @@ test("Tier 2 controls persist volume, animation speed, material and notation", a
   const SoundMute = buatPemuatJsx()("src/components/svg/ikon/sound-mute.jsx").default;
   const SoundMax = buatPemuatJsx()("src/components/svg/ikon/soundMax.jsx").default;
   const Moves = kompilasi("../src/halaman/Pengaturan/komponen/moves.jsx", { ...umum, "./sakelarPengaturan.jsx": { default: Sakelar }, "./pilihRingkas.jsx": { default: Pilih }, "./geserPengaturan.jsx": { default: Geser }, "../svg/piece.jsx": { default: kosong }, "../svg/soundMax.jsx": { default: SoundMax }, "../svg/sound-mute.jsx": { default: SoundMute } });
-  const BestMoves = kompilasi("../src/halaman/Pengaturan/komponen/bestMoves.jsx", { ...umum, "./sakelarPengaturan.jsx": { default: Sakelar }, "./pilihRingkas.jsx": { default: Pilih }, "../svg/piece.jsx": { default: kosong }, "../game/board.jsx": { Arrow: kosong } });
+  const Langkah = kompilasi("../src/halaman/Pengaturan/komponen/langkah.jsx", { ...umum, "./sakelarPengaturan.jsx": { default: Sakelar }, "./pilihRingkas.jsx": { default: Pilih } });
   function Harness() {
     const value = {
       boardTheme: React.useState(0), pieceSet: React.useState("cburnett"), usedRatings: React.useState(configContext.defaultUsedRatings),
@@ -249,7 +249,7 @@ test("Tier 2 controls persist volume, animation speed, material and notation", a
       moveHighlight: React.useState(true), autoPromote: React.useState(false), eraseArrowsOnClick: React.useState(true),
       volume: React.useState(100), animationSpeed: React.useState("normal"), materialDisplay: React.useState("all"), moveNotation: React.useState("letters"),
     };
-    return React.createElement(configContext.ConfigContext.Provider, { value }, React.createElement(Moves, { aktif: false }), React.createElement(BestMoves));
+    return React.createElement(configContext.ConfigContext.Provider, { value }, React.createElement(Moves, { aktif: false }), React.createElement(Langkah));
   }
   let renderer;
   await act(async () => { renderer = TestRenderer.create(React.createElement(Harness)); });

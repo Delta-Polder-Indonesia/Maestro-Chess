@@ -4,6 +4,7 @@ import React from "react";
 import TestRenderer from "react-test-renderer";
 import { Chess } from "chess.js";
 import { posisiAwal, tambahLangkah, pgnPadaPosisi } from "../src/halaman/PapanAnalisis/posisi.js";
+import { cocokkanPembukaan, sanGaris, pgnGaris } from "../src/halaman/PapanAnalisis/database/pembukaan.js";
 import { sesiBaru, perbaruiTab, bacaSesiTab, simpanSesiTab } from "../src/modul/sesi/tabKerja.js";
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 
@@ -15,8 +16,49 @@ const IkonPlay = () => null;
 const IkonMemuat = () => null;
 const PilihRingkas = buatPemuatJsx()("src/components/ui/pilihRingkas.jsx").default;
 let databaseAktif = false;
+let databaseLichessKeadaan = { status: "kosong", galat: "", data: null, daftar: [] };
+let pembukaanAktif = false;
+let pembukaanKeadaan = { status: "siap", galat: "", terbaik: { eco: "B20", nama: "Sicilian Defense", moves: "e2e4 c7c5", san: "1.e4 c5", games: 2055, putih: 0.51, seri: 0.05, hitam: 0.44, rating: 1650 }, lanjutan: [
+  { eco: "B20", nama: "Sicilian Defense", moves: "e2e4 c7c5", san: "1.e4 c5", games: 2055, putih: 0.51, seri: 0.05, hitam: 0.44, rating: 1650 },
+  { eco: "C20", nama: "King's Pawn Game", moves: "e2e4 e7e5", san: "1.e4 e5", games: 1500, putih: 0.55, seri: 0.06, hitam: 0.39, rating: 1500 },
+], totalGaris: 2 };
 const ConfigContext = React.createContext({ boardSounds: [false] });
+const DAFTAR_PALSU = [
+  { id: "stockfish-16", label: "Stockfish 16", url: "palsu:stockfish-16", elo: "3.500" },
+  { id: "stockfish-16.1-lite", label: "Stockfish 16.1 Lite", url: "palsu:stockfish-16.1-lite", elo: "3.500" },
+  { id: "stockfish-17-lite", label: "Stockfish 17.1 Lite", url: "palsu:stockfish-17-lite", elo: "3.515" },
+  { id: "stockfish-18-lite", label: "Stockfish 18 Lite", url: "palsu:stockfish-18-lite", elo: "3.530", saran: true },
+  { id: "stockfish-18.0.8-lite", label: "Stockfish 18 Lite (JS 18.0.8)", url: "palsu:stockfish-18.0.8-lite", elo: "3.530" },
+  { id: "stockfish-19-lite", label: "Stockfish 19 Lite", url: "palsu:stockfish-19-lite", elo: "3.550" },
+];
+// Worker kedua penilaian semua-langkah (PeshkaChess evalNext): di Node tidak
+// ada Worker browser, jadi engine palsu bercabang dari FEN anak.
+const MASUKAN_ANAK = new Map(
+  new Chess().moves({ verbose: true }).map((m) => {
+    const c = new Chess();
+    c.move({ from: m.from, to: m.to, promotion: m.promotion });
+    return [c.fen(), m.from + m.to + (m.promotion ?? "")];
+  }),
+);
+class MesinPalsu {
+  constructor() {}
+  async mulai() { return true; }
+  async cari({ fen }) {
+    const uci = MASUKAN_ANAK.get(String(fen));
+    if (uci === "e2e4") return { uci: "e7e5", info: { kedalaman: 8, cp: -40, mate: null, pv: ["e7e5", "g1f3"] }, daftarPv: null };
+    if (uci === "d2d4") return { uci: "d7d5", info: { kedalaman: 8, cp: 10, mate: null, pv: ["d7d5", "g1f3"] }, daftarPv: null };
+    return { uci: "a7a6", info: { kedalaman: 8, cp: 50, mate: null, pv: ["a7a6"] }, daftarPv: null };
+  }
+  setop() {}
+  tamat() {}
+}
 const muat = buatPemuatJsx({
+  "src/modul/analisis/mesin.js": {
+    EngineCatur: MesinPalsu,
+    ENGINE_BAKU: "stockfish-18-lite",
+    DAFTAR_ENGINE: DAFTAR_PALSU,
+    cariEngine: (id) => DAFTAR_PALSU.find((e) => e.id === id) ?? DAFTAR_PALSU[3],
+  },
   "src/halaman/TekaTeki/papan/papanTekaTeki.jsx": { default: Board },
   "src/components/svg/index.js": { IkonJeda, PieceSVG },
   "src/components/ui/index.js": { PilihRingkas, PanelLayar: ({ children }) => React.createElement("section", null, children) },
@@ -24,12 +66,14 @@ const muat = buatPemuatJsx({
   "src/modul/sesi/preferensi.js": { ConfigContext },
   "src/lib/suara.js": { mainkanSuaraLangkah: () => {} },
   "src/halaman/PapanAnalisis/database/useDatabaseLokal.js": { useDatabaseLokal: ({ aktif }) => { databaseAktif = aktif; return { status: "kosong" }; } },
+  "src/halaman/PapanAnalisis/database/useDatabaseLichess.js": { useDatabaseLichess: () => databaseLichessKeadaan, KECEPATAN_LICHESS: ["", "bullet", "blitz", "rapid", "classical", "correspondence"], RATING_LICHESS: ["", "1600", "1800", "2000", "2200", "2500"] },
+  "src/halaman/PapanAnalisis/database/useDatabasePembukaan.js": { useDatabasePembukaan: ({ aktif }) => { pembukaanAktif = aktif; return pembukaanKeadaan; } },
 }, { "recharts": {
   Area: () => null, AreaChart: ({ children }) => React.createElement("div", null, children),
   ResponsiveContainer: ({ children }) => React.createElement("div", null, children), XAxis: () => null, YAxis: () => null,
-}, "lucide-react": Object.fromEntries(["ArrowDownUp", "Camera", "ChevronDown", "ChevronLeft", "ChevronRight", "ChevronsLeft", "ChevronsRight", "Copy", "Database", "Eye", "FileText", "GripVertical", "Info", "List", "Pin", "Play", "RefreshCw", "RotateCcw", "Save", "Search", "Settings", "Share2", "SquarePen", "Target", "Terminal", "X"].map((key) => [key, key === "Play" ? IkonPlay : key === "RefreshCw" ? IkonMemuat : () => null])) });
+}, "lucide-react": Object.fromEntries(["ArrowDownUp", "Camera", "ChevronDown", "ChevronLeft", "ChevronRight", "ChevronsLeft", "ChevronsRight", "Copy", "Database", "ExternalLink", "Eye", "FileText", "GripVertical", "Info", "List", "Pin", "Play", "RefreshCw", "RotateCcw", "Save", "Search", "Settings", "Share2", "SquarePen", "Target", "Terminal", "X"].map((key) => [key, key === "Play" ? IkonPlay : key === "RefreshCw" ? IkonMemuat : () => null])) });
 const PapanAnalisis = muat("src/halaman/PapanAnalisis/PapanAnalisis.jsx").default;
-const { susunBaris, panahPv } = muat("src/halaman/PapanAnalisis/logika/analisaPapan.js");
+const { susunBaris, panahPv, kualitasBaris, nilaiCpBaris, panahBalasan } = muat("src/halaman/PapanAnalisis/logika/analisaPapan.js");
 
 test("baris analisa menyiapkan evaluasi mentah untuk bilah evaluasi bersama", () => {
   const putih = susunBaris(new Chess().fen(), [{ peringkat: 1, cp: 34, pv: ["e2e4", "e7e5"] }]);
@@ -44,13 +88,50 @@ test("baris analisa menyiapkan evaluasi mentah untuk bilah evaluasi bersama", ()
   assert.deepEqual(fallback[0].evaluasi, ["cp", "12"]);
 });
 
-test("panah jalur engine: satu langkah terbaik atau rantai sampai tiga panah", () => {
+test("susunBaris menyiapkan langkah SAN, balasan lawan dan kedalaman (kolom tabel engine)", () => {
+  const putih = susunBaris(new Chess().fen(), [{ peringkat: 1, cp: 34, pv: ["e2e4", "e7e5", "g1f3"] }], { kedalaman: 14 });
+  assert.equal(putih[0].langkah, "e4");
+  assert.equal(putih[0].balasan, "e5");
+  assert.equal(putih[0].kedalaman, 14);
+  const hitam = susunBaris("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", [
+    { peringkat: 1, cp: 20, pv: ["c7c5"] },
+  ]);
+  assert.equal(hitam[0].langkah, "c5");
+  assert.equal(hitam[0].balasan, "");
+  assert.equal(hitam[0].kedalaman, 0);
+});
+
+test("kualitasBaris mengikuti ambang PeshkaChess (1 dan 3 pion)", () => {
+  assert.equal(kualitasBaris(nilaiCpBaris({ cp: 250 }), nilaiCpBaris({ cp: 250 })), "ok");
+  assert.equal(kualitasBaris(nilaiCpBaris({ cp: 150 }), nilaiCpBaris({ cp: 250 })), "ok");
+  assert.equal(kualitasBaris(nilaiCpBaris({ cp: -50 }), nilaiCpBaris({ cp: 250 })), "mi");
+  assert.equal(kualitasBaris(nilaiCpBaris({ cp: -80 }), nilaiCpBaris({ cp: 250 })), "bl");
+  assert.equal(nilaiCpBaris({ mate: 3 }) > nilaiCpBaris({ mate: 6 }), true);
+  assert.equal(nilaiCpBaris({ mate: 1 }) > nilaiCpBaris({ mate: -1 }), true);
+  assert.equal(kualitasBaris(nilaiCpBaris({ mate: -2 }), nilaiCpBaris({ mate: 1 })), "bl");
+});
+
+test("panahBalasan mengambil PV[1] (balasan lawan) atau null bila tidak ada", () => {
+  assert.deepEqual(panahBalasan({ pv: ["e2e4", "e7e5", "g1f3"] }), { from: "e7", to: "e5" });
+  assert.deepEqual(panahBalasan({ pv: ["e7e8q", "a1h8"] }), { from: "a1", to: "h8" });
+  assert.equal(panahBalasan({ pv: ["e2e4"] }), null);
+  assert.equal(panahBalasan({}), null);
+  assert.equal(panahBalasan(null), null);
+});
+
+test("panah jalur engine: satu langkah terbaik atau rantai bidak yang sama (Consecutive Arrows)", () => {
   const pv = ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4"];
   assert.deepEqual(panahPv(pv), [{ from: "e2", to: "e4" }]);
-  assert.deepEqual(panahPv(pv, true), [
-    { from: "e2", to: "e4" },
+  // Hanya ply genap (0, 2, 4) dan hanya bila bidak yang sama bergerak lagi.
+  assert.deepEqual(panahPv(["g1f3", "e7e5", "f3g5", "d7d5", "g5e4"], true), [
     { from: "g1", to: "f3" },
-    { from: "f1", to: "c4" },
+    { from: "f3", to: "g5" },
+    { from: "g5", to: "e4" },
+  ]);
+  assert.deepEqual(panahPv(pv, true), [{ from: "e2", to: "e4" }]);
+  assert.deepEqual(panahPv(["d1h5", "d7d6", "h5f7"], true), [
+    { from: "d1", to: "h5" },
+    { from: "h5", to: "f7" },
   ]);
   assert.deepEqual(panahPv([], true), []);
   assert.deepEqual(panahPv(["e2e4"], true), [{ from: "e2", to: "e4" }]);
@@ -104,11 +185,112 @@ test("bilah evaluasi memakai komponen Evaluation milik Report Analisa", async (t
       React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true })),
     );
   });
-  await act(async () => { await new Promise((selesai) => setTimeout(selesai, 400)); });
+  await act(async () => { await new Promise((selesai) => setTimeout(selesai, 700)); });
   const kelas = (node) => (typeof node.props.className === "string" ? node.props.className : "");
   assert.equal(view.root.findAll((n) => kelas(n).includes("bg-evaluationBarBlack")).length, 1);
   assert.equal(view.root.findAll((n) => kelas(n).includes("bg-evaluationBarWhite")).length, 1);
-  assert.ok(view.root.findAll((n) => Array.isArray(n.children) && n.children.includes("0.3")).length >= 1);
+  assert.ok(view.root.findAll((n) => Array.isArray(n.children) && n.children.includes("0.4")).length >= 1);
+  act(() => view.unmount());
+});
+
+test("hover baris tabel engine melapor panah balasan ke papan (gaya PeshkaChess)", async (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  const mesin = {
+    status: "siap",
+    idEngine: "stockfish",
+    opsi: { threads: 1, hash: 16 },
+    ambilMesin: () => ({
+      engine: {
+        setop() {},
+        cari: async () => ({
+          info: { kedalaman: 16, cp: 34, mate: null, pv: ["e2e4"] },
+          daftarPv: [
+            { peringkat: 1, cp: 34, mate: null, pv: ["e2e4", "e7e5", "g1f3"] },
+            { peringkat: 2, cp: 10, mate: null, pv: ["d2d4", "d7d5"] },
+          ],
+        }),
+      },
+    }),
+  };
+  let view;
+  act(() => {
+    view = TestRenderer.create(
+      React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true })),
+    );
+  });
+  await act(async () => { await new Promise((selesai) => setTimeout(selesai, 400)); });
+  const baris = () => view.root.findByType(Board).props.panahBalasan;
+  assert.deepEqual(baris(), []);
+  // Tabel semua-langkah ala PeshkaChess: 20 baris (vs MultiPV 2 baris lama),
+  // terurut terbaik dulu (cp 40 = e4, cp −10 = d4, sisanya −50).
+  const barisTabel = view.root.findAllByType("tr").filter((node) => typeof node.props.onMouseEnter === "function");
+  assert.equal(barisTabel.length, 20);
+  const sanBaris = (node) => node.findAllByType("button").map((b) => String(b.children[0] ?? ""))[0];
+  assert.equal(sanBaris(barisTabel[0]), "e4");
+  assert.equal(sanBaris(barisTabel[1]), "d4");
+  act(() => barisTabel[0].props.onMouseEnter());
+  assert.deepEqual(baris(), [{ from: "e7", to: "e5" }]);
+  act(() => barisTabel[1].props.onMouseEnter());
+  assert.deepEqual(baris(), [{ from: "d7", to: "d5" }]);
+  act(() => barisTabel[1].props.onMouseLeave());
+  assert.deepEqual(baris(), []);
+  act(() => view.unmount());
+});
+
+test("mode PeshkaChess (bawaan) membuka fitur paritas; mematikan kembali ke MultiPV", async (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  const mesin = {
+    status: "siap",
+    idEngine: "stockfish-18-lite",
+    opsi: { threads: 1, hash: 16, multiPv: 3 },
+    ambilMesin: () => ({
+      engine: {
+        setop() {},
+        cari: async () => ({
+          info: { kedalaman: 16, cp: 34, mate: null, pv: ["e2e4"] },
+          daftarPv: [
+            { peringkat: 1, cp: 34, mate: null, pv: ["e2e4", "e7e5"] },
+            { peringkat: 2, cp: 10, mate: null, pv: ["d2d4", "d7d5"] },
+          ],
+        }),
+      },
+    }),
+  };
+  let view;
+  act(() => {
+    view = TestRenderer.create(
+      React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true })),
+    );
+  });
+  await act(async () => { await new Promise((selesai) => setTimeout(selesai, 700)); });
+  const jumlahBarisTabel = () => view.root.findAllByType("tr").filter((node) => typeof node.props.onMouseEnter === "function").length;
+  // Bawaan: Tujuan Bidak menyala — semua langkah legal tampil.
+  assert.equal(jumlahBarisTabel(), 20);
+  assert.notEqual(view.root.findByType(Board).props.chips, null);
+  // Sub "setting" (strip) berisi Baris/Utas/Hash; toggle Tujuan Bidak dipindah ke Pengaturan → tab Langkah.
+  const bukaPengaturan = view.root.findAllByType("button").find((n) => n.props["aria-label"] === "analisa.papanAnalisis.pengaturanEngine");
+  act(() => bukaPengaturan.props.onClick());
+  const tekanStrip = (kunci) => view.root.findAllByType("button").find((n) => n.children.includes(`analisa.papanAnalisis.${kunci}`));
+  assert.equal(tekanStrip("setting").props["aria-pressed"], true);
+  assert.equal(tekanStrip("engine").props["aria-pressed"], false);
+  assert.equal(view.root.findAllByType("input").some((n) => n.props["aria-label"]?.startsWith("analisa.papanAnalisis.tujuanBidak")), false);
+  act(() => tekanStrip("engine").props.onClick());
+  assert.equal(jumlahBarisTabel(), 20);
+  act(() => view.unmount());
+  // Tujuan Bidak mati (Pengaturan → Langkah): tabel kembali MultiPV (2 baris), chip hilang.
+  view = TestRenderer.create(
+    React.createElement(ConfigContext.Provider, { value: { boardSounds: [false], tujuanBidak: [false, () => {}] } },
+      React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true }))),
+  );
+  await act(async () => { await new Promise((selesai) => setTimeout(selesai, 700)); });
+  assert.equal(jumlahBarisTabel(), 2);
+  assert.equal(view.root.findByType(Board).props.chips, null);
   act(() => view.unmount());
 });
 
@@ -127,8 +309,8 @@ test("panel dan papan menggunakan posisi sama, navigasi langkah dan tab tersedia
   act(() => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.akhir" }).props.onClick());
   assert.equal(new Chess(papan().props.fen).get("e4").type, "p");
   act(() => view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.info"))).props.onClick());
-  assert.equal(view.root.findAllByType("input").find((node) => node.props.readOnly).props.value, papan().props.fen);
-  assert.match(view.root.findByType("pre").children.join(""), /e4/);
+  assert.equal(view.root.findByProps({ "aria-label": "FEN" }).props.value, papan().props.fen);
+  assert.match(view.root.findByProps({ "aria-label": "PGN" }).props.value, /e4/);
   for (const tab of ["database", "anotasi", "analisis"]) {
     act(() => view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes(`analisa.papanAnalisis.${tab}`))).props.onClick());
     assert.equal(view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes(`analisa.papanAnalisis.${tab}`))).props["aria-selected"], true);
@@ -181,7 +363,7 @@ test("tab Info menyalin PGN sesuai filter yang ditampilkan", async (t) => {
   act(() => tab("info").props.onClick());
   const labelKomentar = view.root.findAllByType("label").find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.komentar")));
   act(() => labelKomentar.findByType("input").props.onChange({ target: { checked: false } }));
-  const pratinjau = view.root.findByType("pre").children.join("");
+  const pratinjau = view.root.findByProps({ "aria-label": "PGN" }).props.value;
   await act(async () => { await view.root.findByProps({ "aria-label": "analisa.papanAnalisis.salinPgn" }).props.onClick(); });
   assert.equal(salinan, pratinjau);
   assert.doesNotMatch(salinan, /rahasia/);
@@ -621,7 +803,8 @@ test("pemilih database memakai PilihRingkas bersama dan hanya aktif untuk sumber
   act(() => trigger().props.onClick());
   assert.equal(trigger().props["aria-expanded"], true);
   const pilihan = view.root.findAllByProps({ role: "option" });
-  assert.equal(pilihan.length, 2);
+  assert.equal(pilihan.length, 3);
+  assert.ok(pilihan.some((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.pembukaan"))));
   act(() => pilihan.find((node) => node.findAllByType("span").some((span) => span.children.includes("Grandmaster"))).props.onClick());
   assert.equal(databaseAktif, true);
   assert.equal(trigger().props["aria-expanded"], false);
@@ -630,13 +813,81 @@ test("pemilih database memakai PilihRingkas bersama dan hanya aktif untuk sumber
   const lichess = view.root.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.lichessAll"));
   act(() => lichess.props.onClick());
   assert.equal(databaseAktif, false);
+  assert.equal(view.root.findByType("fieldset").props.disabled, false);
+  // Lichess Semua menampilkan filter kecepatan dan rating, bukan pilihan Grandmaster lokal
+  const ringkas = view.root.findAllByType(PilihRingkas);
+  assert.equal(ringkas.length, 2);
+  assert.ok(view.root.findByProps({ "aria-label": "analisa.papanAnalisis.kecepatan" }));
+  assert.ok(view.root.findByProps({ "aria-label": "analisa.papanAnalisis.rating" }));
+  const masters = view.root.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.lichessMasters"));
+  act(() => masters.props.onClick());
+  // Filter tidak berlaku untuk Masters; pilihan Grandmaster lokal tidak dirender
   assert.equal(view.root.findByType("fieldset").props.disabled, true);
-  assert.equal(trigger().props["aria-expanded"], false);
+  assert.ok(view.root.findAllByType("p").some((n) => n.children.includes("analisa.papanAnalisis.filterMastersKet")));
+  assert.equal(view.root.findAllByType(PilihRingkas).length, 2);
   const lokal = view.root.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.sumberLokal"));
   act(() => lokal.props.onClick());
   assert.equal(view.root.findByType("fieldset").props.disabled, false);
   assert.equal(trigger().findByType("span").children[0], "Grandmaster");
   assert.equal(databaseAktif, true);
+  act(() => view.unmount());
+});
+
+test("sumber Lichess menampilkan kolom token API di sub-tab Opsi", (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false })); });
+  const tab = view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.database")));
+  act(() => tab.props.onClick());
+  const lichess = view.root.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.lichessAll"));
+  act(() => lichess.props.onClick());
+  const opsi = view.root.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.opsi"));
+  act(() => opsi.props.onClick());
+  const bagian = view.root.findByProps({ "data-uji": "opsi-lichess" });
+  const kolom = bagian.findByProps({ "aria-label": "analisa.papanAnalisis.tokenLichess" });
+  assert.equal(kolom.props.type, "password");
+  const terapkan = bagian.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.tokenLichessTerapkan"));
+  assert.ok(terapkan, "tombol Terapkan tidak dirender");
+  assert.ok(bagian.findAllByType("a").some((node) => node.props.href === "https://lichess.org/account/oauth/token"));
+  act(() => view.unmount());
+});
+
+test("sumber Lichess menampilkan statistik dan partai dari explorer tanpa PGN lokal", (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  const keadaan = databaseLichessKeadaan;
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; databaseLichessKeadaan = keadaan; });
+  databaseLichessKeadaan = {
+    status: "siap",
+    galat: "",
+    data: {
+      total: 1234, putih: 500, seri: 200, hitam: 534,
+      langkah: [{ san: "e4", uci: "e2e4", total: 900, putih: 400, seri: 150, hitam: 350 }],
+      daftar: [{ id: "abc123", putih: "Alice", hitam: "Bob", tanggal: "2026-11", hasil: "1-0", putihElo: 2500, hitamElo: 2450 }],
+      opening: null,
+    },
+    daftar: [{ id: "abc123", putih: "Alice", hitam: "Bob", tanggal: "2026-11", hasil: "1-0", putihElo: 2500, hitamElo: 2450 }],
+  };
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false })); });
+  const tab = view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.database")));
+  act(() => tab.props.onClick());
+  const lichess = view.root.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.lichessAll"));
+  act(() => lichess.props.onClick());
+  const statistik = view.root.findByProps({ "data-uji": "database-statistik" });
+  assert.ok(statistik.findAllByType("button").some((node) => node.findAllByType("span").some((span) => span.children.includes("e4")) || node.children.includes("e4")));
+  assert.ok(view.root.findAllByType("span").some((node) => node.children.join(" ").replace(/[.,]/g, "").includes("1234")));
+  assert.ok(statistik.findAllByType("td").some((n) => n.children.includes("900")));
+  act(() => statistik.findAllByType("button").find((n) => n.children.includes("e4")).props.onClick());
+  assert.equal(new Chess(view.root.findByType(Board).props.fen).get("e4").type, "p");
+  const partaiTab = view.root.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.partai"));
+  act(() => partaiTab.props.onClick());
+  const bagian = view.root.findByProps({ "data-uji": "database-partai" });
+  const tautan = bagian.findAllByType("a").find((node) => typeof node.props.href === "string" && node.props.href.startsWith("https://lichess.org/"));
+  assert.ok(tautan, "tautan partai Lichess tidak dirender");
+  assert.equal(tautan.props.href, "https://lichess.org/abc123");
   act(() => view.unmount());
 });
 
@@ -840,4 +1091,262 @@ test("report mencari posisi dengan hak klaim 50 langkah dan memakai hasil seri s
   assert.equal(dicari.length, 1);
   assert.equal(laporan.keadaan.data.evaluasi[1].cp, 0);
   act(() => view.unmount());
+});
+
+test("cocokkanPembukaan mencocokkan awalan UCI dan memilih garis terpanjang", () => {
+  const lines = [
+    { eco: "B00", opening: "King's Pawn", moves: "e2e4", games: 4000, white_win_rate: 0.53, black_win_rate: 0.42, draw_rate: 0.05, avg_rating: 1500 },
+    { eco: "B20", opening: "Sicilian Defense", moves: "e2e4 c7c5", games: 3000, white_win_rate: 0.51, black_win_rate: 0.44, draw_rate: 0.05, avg_rating: 1650 },
+    { eco: "C20", opening: "King's Pawn Game", moves: "e2e4 e7e5", games: 5000, white_win_rate: 0.55, black_win_rate: 0.39, draw_rate: 0.06, avg_rating: 1500 },
+    { eco: "D00", opening: "Queen's Pawn", moves: "d2d4", games: 9000, white_win_rate: 0.54, black_win_rate: 0.41, draw_rate: 0.05, avg_rating: 1550 },
+  ];
+  const awalan = cocokkanPembukaan(lines, ["e2e4"]);
+  assert.equal(awalan.totalGaris, 3);
+  assert.equal(awalan.terbaik.moves, "e2e4 e7e5");
+  assert.deepEqual(awalan.lanjutan.map((l) => l.eco), ["C20", "B00", "B20"]);
+  const kosong = cocokkanPembukaan(lines, []);
+  assert.equal(kosong.terbaik, null);
+  assert.equal(kosong.totalGaris, 4);
+  const luarBuku = cocokkanPembukaan(lines, ["e2e4", "c7c5", "g1f3", "d7d6", "h2h4"]);
+  assert.equal(luarBuku.terbaik, null);
+  assert.equal(luarBuku.lanjutan.length, 0);
+  assert.equal(luarBuku.totalGaris, 0);
+});
+
+test("sanGaris dan pgnGaris membangun PGN garis buku yang bisa dimuat chess.js", () => {
+  assert.equal(sanGaris("e2e4 e7e5 g1f3 b8c6"), "1.e4 e5 2.Nf3 Nc6");
+  const pgn = pgnGaris({ opening: "Scotch Game", eco: "C44", moves: "e2e4 e7e5" });
+  assert.match(pgn, /\[Event "Scotch Game \(C44\)"\]/);
+  const game = new Chess();
+  game.loadPgn(pgn);
+  assert.deepEqual(game.history(), ["e4", "e5"]);
+});
+
+test("sumber lokal › Pembukaan menampilkan garis buku dan membuka garis di tab baru", (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const dibuka = [];
+  pembukaanAktif = false;
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false, onBukaPartaiDatabase: (pgn) => dibuka.push(pgn) })); });
+  const tab = view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.database")));
+  act(() => tab.props.onClick());
+  const trigger = () => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.pilihDatabase", "aria-haspopup": "listbox" });
+  assert.equal(pembukaanAktif, false);
+  act(() => trigger().props.onClick());
+  const pilihan = view.root.findAllByProps({ role: "option" });
+  const opsiPembukaan = pilihan.find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.pembukaan")));
+  assert.ok(opsiPembukaan);
+  act(() => opsiPembukaan.props.onClick());
+  assert.equal(pembukaanAktif, true);
+  // Isi pembukaan dirender menggantikan tabel langkah/partai lokal
+  const isi = view.root.findByProps({ "data-uji": "database-pembukaan" });
+  assert.ok(isi);
+  assert.ok(view.root.findAllByType("span").some((span) => span.children.includes("Sicilian Defense")));
+  assert.ok(view.root.findAllByType("span").some((span) => span.children.includes("B20")));
+  // Garis terbaik ditampilkan sebagai kartu
+  assert.ok(view.root.findAllByType("p").some((p) => /2[.,]055/.test(p.children.join(""))));
+  // Klik garis membuka tab analisis baru berisi PGN garis buku
+  const tombolGaris = view.root.findAllByType("button").filter((node) => node.props.title === "analisa.papanAnalisis.pembukaanBuka");
+  assert.equal(tombolGaris.length, 2);
+  act(() => tombolGaris[0].props.onClick());
+  assert.equal(dibuka.length, 1);
+  assert.match(dibuka[0], /\[Event "Sicilian Defense \(B20\)"\]/);
+  assert.match(dibuka[0], /1\.e4 c5/);
+  act(() => view.unmount());
+});
+
+test("konsol engine di strip Pengaturan: lines/hash fungsional, threads terkunci", async (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  const calls = [];
+  const mesin = {
+    status: "siap",
+    idEngine: "stockfish-19-lite",
+    opsi: { threads: 1, hash: 64, multiPv: 3, mode: "kedalaman" },
+    ubahOpsi: (u) => calls.push(u),
+    ambilMesin: () => ({
+      engine: {
+        setop() {},
+        cari: async () => ({
+          info: { kedalaman: 16, cp: 34, mate: null, pv: ["e2e4"] },
+          daftarPv: [{ peringkat: 1, cp: 34, mate: null, pv: ["e2e4", "e7e5"] }],
+        }),
+      },
+    }),
+  };
+  let view;
+  act(() => {
+    view = TestRenderer.create(
+      React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true })),
+    );
+  });
+  await act(async () => { await new Promise((selesai) => setTimeout(selesai, 300)); });
+  const tombolPengaturan = view.root.findAllByType("button").find((n) => n.props["aria-label"] === "analisa.papanAnalisis.pengaturanEngine");
+  act(() => tombolPengaturan.props.onClick());
+  const grup = (label) => view.root.findAllByProps({ role: "group", "aria-label": label })[0];
+  // Number of lines: 5 sel, aktif = multiPv dari opsi (3); klik 5 → ubahOpsi multiPv 5.
+  const tombolBaris = grup("analisa.papanAnalisis.baris").findAllByType("button");
+  assert.equal(tombolBaris.length, 5);
+  assert.equal(tombolBaris[2].props["aria-pressed"], true);
+  act(() => tombolBaris[4].props.onClick());
+  assert.deepEqual(calls.at(-1), { multiPv: 5 });
+  // Number of threads: terkunci di 1; semua sel disabled + judul lock.
+  const tombolUtas = grup("analisa.papanAnalisis.utas").findAllByType("button");
+  assert.equal(tombolUtas.length, 2);
+  assert.equal(tombolUtas[0].props["aria-pressed"], true);
+  assert.equal(tombolUtas[0].props.disabled, true);
+  assert.equal(tombolUtas[1].props.disabled, true);
+  assert.ok(tombolUtas[1].props.title);
+  // Size of Hash: drag mengubah tampilan tapi belum commit; lepas → commit sekali.
+  const slider = view.root.findByProps({ type: "range", "aria-label": "analisa.papanAnalisis.hash" });
+  assert.equal(slider.props.value, 64);
+  assert.equal(slider.props.step, 16);
+  act(() => slider.props.onChange({ target: { value: "96" } }));
+  assert.notDeepEqual(calls.at(-1), { hash: 96 });
+  act(() => slider.props.onPointerUp());
+  assert.deepEqual(calls.at(-1), { hash: 96 });
+  // Mode select: kedalaman → waktu memberi movetime default 4000 (bukan node).
+  const selectMode = view.root.findAllByType("select")[0];
+  assert.equal(selectMode.props.value, "kedalaman");
+  act(() => selectMode.props.onChange({ target: { value: "waktu" } }));
+  assert.deepEqual(calls.at(-1), { mode: "waktu", movetime: 4000 });
+  act(() => view.unmount());
+});
+
+test("Info: metadata, PGN dan FEN memperbarui sumber data papan secara atomik", (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false, pgnAwal: '[White "Alice"]\n[Black "Bob"]\n\n1. e4 e5 *' })); });
+  act(() => view.root.findAllByProps({ role: "tab" }).find((n) => n.findAllByType("span").some((s) => s.children.includes("analisa.papanAnalisis.info"))).props.onClick());
+  const champ = (nom) => view.root.findByProps({ "aria-label": nom });
+  const appliquer = (index) => view.root.findAllByType("button").filter((n) => n.children.includes("analisa.papanAnalisis.perbarui"))[index];
+  assert.match(champ("PGN").props.value, /Alice/);
+  act(() => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.infoWhite" }).props.onClick());
+  const inputNama = view.root.findByProps({ "aria-label": "analisa.papanAnalisis.infoWhite" });
+  act(() => inputNama.props.onChange({ target: { value: "Alicia" } }));
+  act(() => inputNama.props.onBlur());
+  assert.match(champ("PGN").props.value, /Alicia/);
+  assert.match(champ("PGN").props.value, /e5/); // full game even at root
+  act(() => champ("FEN").props.onChange({ target: { value: "invalid" } }));
+  const fenSebelum = view.root.findByType(Board).props.fen;
+  act(() => appliquer(0).props.onClick());
+  assert.equal(view.root.findByType(Board).props.fen, fenSebelum);
+  assert.ok(view.root.findByProps({ role: "alert" }));
+
+  act(() => champ("PGN").props.onChange({ target: { value: '[White "Carol"]\n\n1. d4 d5 *' } }));
+  act(() => appliquer(1).props.onClick());
+  assert.match(champ("PGN").props.value, /Carol/);
+  act(() => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.akhir" }).props.onClick());
+  assert.equal(new Chess(view.root.findByType(Board).props.fen).get("d5").type, "p");
+  const sebelum = view.root.findByType(Board).props.fen;
+  act(() => champ("PGN").props.onChange({ target: { value: '1. e4 (1. d4) e5 *' } }));
+  act(() => appliquer(1).props.onClick());
+  assert.equal(view.root.findByType(Board).props.fen, sebelum);
+  assert.ok(view.root.findByProps({ role: "alert" }));
+  act(() => champ("FEN").props.onChange({ target: { value: new Chess().fen() } }));
+  act(() => appliquer(0).props.onClick());
+  assert.equal(view.root.findByType(Board).props.fen, new Chess().fen());
+  assert.doesNotMatch(champ("PGN").props.value, /d4/);
+  act(() => view.unmount());
+});
+
+test("Database: statistik lama tersembunyi saat loading/galat dan coba ulang tersedia", (t) => {
+  const asli = globalThis.document;
+  const lama = databaseLichessKeadaan;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; databaseLichessKeadaan = lama; });
+  let retry = 0;
+  databaseLichessKeadaan = { status: "cari", galat: "", data: { total: 987654, langkah: [{ san: "e4" }], daftar: [] }, cobaUlang: () => retry++ };
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false })); });
+  act(() => view.root.findAllByProps({ role: "tab" }).find((n) => n.findAllByType("span").some((s) => s.children.includes("analisa.papanAnalisis.database"))).props.onClick());
+  act(() => view.root.findAllByType("button").find((n) => n.children.includes("analisa.papanAnalisis.lichessAll")).props.onClick());
+  assert.equal(view.root.findAllByProps({ "data-uji": "database-statistik" }).length, 0);
+  assert.equal(view.root.findAllByType("span").some((n) => n.children.join("").replace(/[.,]/g, "").includes("987654")), false);
+  databaseLichessKeadaan = { ...databaseLichessKeadaan, status: "galat", galat: "HTTP 429" };
+  act(() => view.update(React.createElement(PapanAnalisis, { aktif: false })));
+  assert.equal(view.root.findAllByProps({ "data-uji": "database-statistik" }).length, 0);
+  assert.ok(view.root.findByProps({ role: "alert" }));
+  act(() => view.root.findAllByType("button").find((n) => n.children.includes("analisa.papanAnalisis.databaseCobaUlang")).props.onClick());
+  assert.equal(retry, 1);
+  act(() => view.unmount());
+});
+
+test("Info: metadata ringkas bisa diedit via keyboard, dibatalkan, dan tidak menyimpan placeholder", () => {
+  const MetadataPartai = muat("src/halaman/PapanAnalisis/komponen/MetadataPartai.jsx").default;
+  let headers = {}; let simpan = 0; let view;
+  function Wrapper() {
+    const [value, setValue] = React.useState({});
+    return React.createElement(MetadataPartai, { headers: value, label: (key) => key, onHeaders: (next) => { headers = next; simpan++; setValue(next); } });
+  }
+  const keydown = (key) => ({ key, preventDefault() {}, stopPropagation() {} });
+  act(() => { view = TestRenderer.create(React.createElement(Wrapper)); });
+  const field = (key) => view.root.findByProps({ "aria-label": `info${key}` });
+  assert.equal(view.root.findAllByType("input").length, 0);
+  assert.equal(view.root.findAllByType("button").length, 9);
+  for (const key of ["White", "Black", "WhiteElo", "BlackElo", "Event", "Site", "Date", "Round"]) {
+    act(() => field(key).props.onClick());
+    assert.equal(field(key).props.value, "");
+    act(() => field(key).props.onChange({ target: { value: `test ${key}` } }));
+    const blur = field(key).props.onBlur;
+    act(() => field(key).props.onKeyDown(keydown("Enter")));
+    act(() => blur()); // blur after Enter must not commit twice
+    assert.equal(headers[key], `test ${key}`);
+  }
+  assert.equal(simpan, 8);
+  act(() => field("White").props.onClick());
+  act(() => field("White").props.onChange({ target: { value: "discard" } }));
+  const blur = field("White").props.onBlur;
+  act(() => field("White").props.onKeyDown(keydown("Escape")));
+  act(() => blur());
+  assert.equal(headers.White, "test White");
+  assert.equal(simpan, 8);
+  act(() => field("White").props.onClick());
+  act(() => field("White").props.onChange({ target: { value: "" } }));
+  act(() => field("White").props.onBlur());
+  assert.equal(headers.White, "");
+  assert.ok(field("White").children.includes("tidakDiketahui"));
+  act(() => field("Result").props.onClick());
+  assert.equal(field("Result").props.value, "*");
+  act(() => field("Result").props.onChange({ target: { value: "1/2-1/2" } }));
+  assert.equal(headers.Result, "1/2-1/2");
+  act(() => view.unmount());
+});
+
+test("audit: clipboard denial reports failure instead of copied", async (t) => {
+  const oldDoc = globalThis.document;
+  const oldNav = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { clipboard: { writeText: async () => { throw new Error("denied"); } } } });
+  let view;
+  t.after(() => { act(() => view.unmount()); if (oldDoc === undefined) delete globalThis.document; else globalThis.document = oldDoc; if (oldNav) Object.defineProperty(globalThis, "navigator", oldNav); else delete globalThis.navigator; });
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false })); });
+  await act(async () => { await view.root.findByProps({ "aria-label": "analisa.papanAnalisis.bagikan" }).props.onClick(); });
+  assert.match(JSON.stringify(view.toJSON()), /analisa.papanAnalisis.salinGagal/);
+  assert.doesNotMatch(JSON.stringify(view.toJSON()), /analisa.papanAnalisis.tersalin/);
+});
+
+test("audit: FEN draft survives annotation rerenders; board editor resets stale result", (t) => {
+  const oldDoc = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  const Panel = muat("src/halaman/PapanAnalisis/PanelAnalisis.jsx").default;
+  let view;
+  t.after(() => { act(() => view.unmount()); if (oldDoc === undefined) delete globalThis.document; else globalThis.document = oldDoc; });
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false, pgnAwal: '[Result "1-0"]\n\n1. e4 1-0' })); });
+  act(() => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.akhir" }).props.onClick());
+  act(() => view.root.findAllByProps({ role: "tab" }).find((n) => n.findAllByType("span").some((s) => s.children.includes("analisa.papanAnalisis.info"))).props.onClick());
+  act(() => view.root.findByProps({ "aria-label": "FEN" }).props.onChange({ target: { value: "pending FEN draft" } }));
+  act(() => view.root.findByType(Panel).props.onUbahLangkah({ komentar: "annotation changed" }));
+  assert.equal(view.root.findByProps({ "aria-label": "FEN" }).props.value, "pending FEN draft");
+  act(() => view.root.findByType(Panel).props.onMulaiEditor());
+  act(() => view.root.findByType(Panel).props.onTeksEditor(new Chess().fen()));
+  act(() => view.root.findByType(Panel).props.onTutupEditor());
+  assert.equal(view.root.findByType(Board).props.fen, new Chess().fen());
+  assert.match(view.root.findByProps({ "aria-label": "PGN" }).props.value, /\[Result "\*"\]/);
 });

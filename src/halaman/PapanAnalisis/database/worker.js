@@ -57,7 +57,7 @@ async function cari(fen, nomor) {
 self.onmessage = (e) => {
   const data = e.data;
   if (data.jenis === "impor") impor(data.urls).catch((error) => postMessage({ jenis: "galat", pesan: String(error?.message ?? error) }));
-  if (data.jenis === "cari") { generasi = data.nomor; cari(data.fen, data.nomor).catch((error) => postMessage({ jenis: "galat", pesan: String(error?.message ?? error) })); }
-  if (data.jenis === "halaman") postMessage({ jenis: "halaman", nomor: data.nomor, halaman: data.halaman, daftar: data.ids.slice((data.halaman - 1) * 20, data.halaman * 20).map((id) => metadata(partai[id], id)) });
-  if (data.jenis === "partai" && partai[data.id]) postMessage({ jenis: "partai", id: data.id, pgn: partai[data.id].pgn });
+  if (data.jenis === "cari") { generasi = data.nomor; cari(data.fen, data.nomor).catch((error) => postMessage({ jenis: "galat", nomor: data.nomor, pesan: String(error?.message ?? error) })); }
+  if (data.jenis === "halaman") postMessage({ jenis: "halaman", nomor: data.nomor, nomorHalaman: data.nomorHalaman, halaman: data.halaman, daftar: data.ids.slice((data.halaman - 1) * 20, data.halaman * 20).map((id) => metadata(partai[id], id)) });
+  if (data.jenis === "partai" && partai[data.id]) postMessage({ jenis: "partai", nomor: data.nomor, id: data.id, pgn: partai[data.id].pgn });
 };

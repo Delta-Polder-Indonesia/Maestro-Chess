@@ -13,7 +13,7 @@
  *
  * Semua fungsi di bawah murni kecuali hook; tidak ada yang menyentuh layout.
  */
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { KonteksMesin } from "../../../modul/sesi/mesin.js";
 
@@ -78,6 +78,19 @@ export function evaluasiMentah({ cp, mate } = {}) {
 export const PANAH_MAKS = 3;
 
 /**
+ * Panah balasan lawan dari satu baris MultiPV (PV[1]) — padanan visual
+ * "answerpv" PeshkaChess saat papan menyorot langkah kandidat. Langkah itu
+ * sendiri sudah ditampilkan oleh panah jalur terbaik; yang digambarkan
+ * di sini hanya balasan lawan yang diantisipasi engine.
+ */
+export function panahBalasan(baris) {
+  const pv = Array.isArray(baris?.pv) ? baris.pv : [];
+  const uci = typeof pv[1] === "string" ? pv[1] : "";
+  if (uci.length < 4) return null;
+  return { from: uci.slice(0, 2), to: uci.slice(2, 4) };
+}
+
+/**
  * PV UCI → panah papan. Tanpa `berantai` hanya langkah terbaik (indeks 0).
  * Dengan `berantai`, langkah milik pihak yang sama (0, 2, 4 …) disambung
  * menjadi beberapa panah, maksimum tiga — perilaku "Consecutive Arrows"
@@ -86,12 +99,21 @@ export const PANAH_MAKS = 3;
 export function panahPv(pv, berantai = false) {
   if (!Array.isArray(pv) || pv.length === 0) return [];
   const hasil = [];
-  const batas = berantai ? pv.length : 1;
-  for (let i = 0; i < batas && hasil.length < PANAH_MAKS; i += 1) {
-    if (berantai && i % 2 === 1) continue;
+  let petakSebelumnya = null; // tujuan panah terakhir yang digambar (gaya En Croissant)
+  for (let i = 0; i < pv.length && hasil.length < PANAH_MAKS; i += 2) {
+    if (i >= 5) break; // maksimal tiga panah: ply 0, 2, 4 (gaya En Croissant)
     const uci = String(pv[i] ?? "");
     if (uci.length < 4) break;
-    hasil.push({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
+    const dari = uci.slice(0, 2);
+    const tujuan = uci.slice(2, 4);
+    // Berantai hanya berlaku bila bidak yang sama bergerak lagi dari petak
+    // tujuan panah sebelumnya — selain itu rantai berhenti (gaya En Croissant
+    // "Consecutive Arrows": best line yang melibatkan bidak yang sama
+    // bergerak beberapa kali).
+    if (i > 0 && dari !== petakSebelumnya) break;
+    hasil.push({ from: dari, to: tujuan });
+    petakSebelumnya = tujuan;
+    if (!berantai) break;
   }
   return hasil;
 }
@@ -142,8 +164,39 @@ export function teksPv(fen, daftarSan) {
 }
 
 /**
+ * Nilai cp yang setara untuk membandingkan baris (mate disarankan sebagai
+ * sentinel besar; jarak mate makin kecil makin baik).
+ */
+export function nilaiCpBaris({ cp, mate } = {}) {
+  const adaMate = mate !== null && mate !== undefined && mate !== "";
+  if (adaMate) {
+    const n = Number(mate);
+    if (Number.isFinite(n) && n !== 0) {
+      return Math.sign(n) * (10000 - Math.min(999, Math.abs(Math.trunc(n))));
+    }
+  }
+  const n = Number(cp);
+  return Number.isFinite(n) ? n : 0;
+}
+
+/**
+ * Mutu baris dibanding baris terbaik (gaya PeshkaChess): selisih evaluasi
+ * dalam pion — ≤ 1 pion = "ok", ≤ 3 pion = "mi", selebihnya = "bl".
+ * Dibandingkan dari sudut pandang pihak yang sama (baris satu posisi
+ * selalu sepihak), jadi cp bertanda langsung bisa dipakai.
+ */
+export function kualitasBaris(nilaiBaris, nilaiTerbaik) {
+  const lost = Math.abs(nilaiTerbaik - nilaiBaris);
+  if (lost <= 100) return "ok";
+  if (lost <= 300) return "mi";
+  return "bl";
+}
+
+/**
  * Daftar PV engine → baris siap tampil (skor Putih + SAN bernomor).
  * MultiPV 1 tidak mengisi `daftarPv` (null); barisnya diambil dari `info`.
+ * Kolom `langkah`/`balasan` mengikuti tabel PeshkaChess: langkah = SAN PV[0],
+ * balasan = SAN PV[1] (respon lawan yang diantisipasi engine).
  */
 export function susunBaris(fen, daftarPv, info) {
   const giliran = giliranDariFen(fen);
@@ -153,15 +206,23 @@ export function susunBaris(fen, daftarPv, info) {
       : info
         ? [{ peringkat: 1, cp: info.cp, mate: info.mate, pv: info.pv }]
         : [];
+  const kedalaman = Number(info?.kedalaman) || 0;
   return sumber
     .filter((baris) => Array.isArray(baris?.pv) && baris.pv.length > 0)
-    .map((baris) => ({
-      peringkat: baris.peringkat ?? 1,
-      skor: skorPutih(baris, giliran),
-      evaluasi: evaluasiMentah(baris),
-      pv: [...baris.pv],
-      teks: teksPv(fen, pvKeSan(fen, baris.pv)),
-    }))
+    .map((baris) => {
+      const san = pvKeSan(fen, baris.pv);
+      return {
+        peringkat: baris.peringkat ?? 1,
+        skor: skorPutih(baris, giliran),
+        evaluasi: evaluasiMentah(baris),
+        pv: [...baris.pv],
+        teks: teksPv(fen, san),
+        langkah: san[0] ?? "",
+        balasan: san[1] ?? "",
+        kedalaman,
+        nilaiCp: nilaiCpBaris(baris),
+      };
+    })
     .sort((a, b) => a.peringkat - b.peringkat);
 }
 
@@ -191,21 +252,23 @@ export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU, kedalaman, k
   const movetime = mesin?.opsi?.movetime ?? null;
   const nodes = mesin?.opsi?.nodes ?? null;
 
+  const identitas = useMemo(() => ({ aktif, fen, multiPv, idEngine, status, mode, movetime, nodes, kedalaman, kunciPengaturan }), [aktif, fen, multiPv, idEngine, status, mode, movetime, nodes, kedalaman, kunciPengaturan]);
   useEffect(() => {
+    const tulis = (nilai) => setKeadaan((lama) => ({ ...(typeof nilai === "function" ? nilai(lama) : nilai), identitas }));
     const nomor = urutan.current + 1;
     urutan.current = nomor;
     const saatIni = mesinRef.current;
     if (!aktif || !saatIni || !fen) {
-      setKeadaan({ ...KEADAAN_AWAL });
+      tulis({ ...KEADAAN_AWAL });
       return undefined;
     }
     const engine = saatIni.ambilMesin?.()?.engine;
     if (!engine) {
-      setKeadaan({ ...KEADAAN_AWAL });
+      tulis({ ...KEADAAN_AWAL });
       return undefined;
     }
 
-    setKeadaan((sebelum) => ({ ...sebelum, statistik: null, fenStatistik: null, menghitung: true, galat: "" }));
+    tulis({ ...KEADAAN_AWAL, menghitung: true });
     let hidup = true;
     let mulai = false;
     const batas = batasPencarian({ mode, movetime, nodes, kedalaman });
@@ -213,18 +276,20 @@ export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU, kedalaman, k
     const timer = setTimeout(() => {
       if (!hidup) return;
       mulai = true;
-      engine
-        .cari({
+      Promise.resolve().then(() => {
+        if (!hidup) return null;
+        return engine.cari({
           fen, multiPv, ...batas, statistikInfo: true,
           padaInfo: (info) => {
             if (!hidup || urutan.current !== nomor) return;
-            setKeadaan((sebelum) => ({ ...sebelum, statistik: info, fenStatistik: fen, kunciPengaturan }));
+            tulis((sebelum) => ({ ...sebelum, statistik: info, fenStatistik: fen, kunciPengaturan }));
           },
-        })
+        });
+      })
         .then((hasil) => {
           mulai = false;
           if (!hidup || urutan.current !== nomor) return;
-          setKeadaan({
+          tulis({
             baris: susunBaris(fen, hasil?.daftarPv, hasil?.info),
             kedalaman: hasil?.info?.kedalaman ?? 0,
             statistik: hasil?.info ?? null,
@@ -237,7 +302,7 @@ export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU, kedalaman, k
         .catch((galat) => {
           mulai = false;
           if (!hidup || urutan.current !== nomor) return;
-          setKeadaan({
+          tulis({
             baris: [],
             kedalaman: 0,
             statistik: null,
@@ -255,7 +320,7 @@ export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU, kedalaman, k
       // pekerjaan lain (mis. Report) yang memakai worker yang sama.
       if (mulai && urutan.current === nomor) engine.setop();
     };
-  }, [aktif, fen, multiPv, idEngine, status, mode, movetime, nodes, kedalaman, kunciPengaturan]);
+  }, [aktif, fen, multiPv, idEngine, status, mode, movetime, nodes, kedalaman, kunciPengaturan, identitas]);
 
-  return keadaan;
+  return !aktif ? KEADAAN_AWAL : keadaan.identitas === identitas ? keadaan : { ...KEADAAN_AWAL, menghitung: true };
 }

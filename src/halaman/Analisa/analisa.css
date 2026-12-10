@@ -316,3 +316,66 @@
   -webkit-appearance: none;
   margin: 0;
 }
+
+/*
+ * Slider "Size of Hash" pada konsol engine di panel Analisa — mengikuti desain
+ * kontrol engine referensi (track tipis, thumb putih bertitik). Isi progres
+ * digambar dari CSS var --isi-hash (0–100%) yang di-set inline oleh komponen;
+ * di Firefox dipakai ::-moz-range-progress, di WebKit lewat gradient track.
+ */
+.analisa-root .hash-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 16px;
+  background: transparent;
+  cursor: pointer;
+}
+.analisa-root .hash-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, var(--backgroundBoxBoxHighlighted) 0, var(--backgroundBoxBoxHighlighted) var(--isi-hash, 0%), var(--backgroundTrack) var(--isi-hash, 0%), var(--backgroundTrack) 100%);
+}
+.analisa-root .hash-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  margin-top: -6px;
+  height: 16px;
+  width: 16px;
+  border: none;
+  border-radius: 50%;
+  background-color: #ffffff;
+  background-image: radial-gradient(circle, #8f9096 1.15px, transparent 1.3px);
+  background-size: 5px 5px;
+  background-position: center;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+}
+.analisa-root .hash-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--backgroundTrack);
+}
+.analisa-root .hash-slider::-moz-range-progress {
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--backgroundBoxBoxHighlighted);
+}
+.analisa-root .hash-slider::-moz-range-thumb {
+  height: 16px;
+  width: 16px;
+  border: none;
+  border-radius: 50%;
+  background-color: #ffffff;
+  background-image: radial-gradient(circle, #8f9096 1.15px, transparent 1.3px);
+  background-size: 5px 5px;
+  background-position: center;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+}
+.analisa-root .hash-slider:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.analisa-root .hash-slider:focus-visible {
+  outline: 2px solid var(--backgroundBoxBoxHighlighted);
+  outline-offset: 3px;
+  border-radius: 9999px;
+}

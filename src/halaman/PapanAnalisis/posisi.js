@@ -119,9 +119,11 @@ function movetextBeranotasi(riwayat, indeks) {
     const nag = String(gerak.nag ?? "");
     const dasar = /^(?:!|\?|!!|\?\?|!\?|\?!)$/.test(nag);
     bagian.push(`${gerak.san}${dasar ? nag : ""}`);
+    const nagStandar = /^(?:(?:\$\d+|[!?]{1,2})\s*)+$/.test(nag);
+    if (!dasar && nagStandar) bagian.push(nag);
     const komentar = String(gerak.komentar ?? "").replace(/[{}]/g, "").trim();
     // Simbol non-SAN disimpan sebagai markup komentar yang valid, bukan langkah ilegal.
-    const anotasi = !dasar && nag ? `[%maestro_nag ${nag.replace(/[\]{}]/g, "")}]` : "";
+    const anotasi = !dasar && nag && !nagStandar ? `[%maestro_nag ${nag.replace(/[\]{}]/g, "")}]` : "";
     if (anotasi || komentar) bagian.push(`{${[anotasi, komentar].filter(Boolean).join(" ")}}`);
   }
   return bagian.join(" ");

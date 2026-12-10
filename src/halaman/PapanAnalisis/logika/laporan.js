@@ -200,7 +200,12 @@ export function useLaporanPapan({ riwayat, mesin, aktif = true, buatEngine, keda
     if (!aktif || mesin?.status !== "siap" || engineRef.current || !Array.isArray(riwayat) || riwayat.length < 2) return;
     const opsi = mesin.opsi ?? {};
     const konfigurasi = { url: cariEngine(mesin.idEngine).url, hash: opsi.hash, threads: opsi.threads, skill: opsi.skill, limitStrength: opsi.limitStrength, elo: opsi.elo };
-    const engine = buatEngine ? buatEngine(konfigurasi) : new EngineCatur(konfigurasi);
+    let engine;
+    try { engine = buatEngine ? buatEngine(konfigurasi) : new EngineCatur(konfigurasi); }
+    catch (error) {
+      setKeadaan({ ...AWAL, status: "gagal", galat: String(error?.message ?? error) });
+      return;
+    }
     const nomor = urutRef.current + 1;
     urutRef.current = nomor;
     batalRef.current = false;
@@ -249,7 +254,7 @@ export function useLaporanPapan({ riwayat, mesin, aktif = true, buatEngine, keda
         galat: String(galat?.message ?? galat ?? ""),
       });
     } finally {
-      if (urutRef.current === nomor) { engineRef.current = null; engine.tamat(); }
+      if (urutRef.current === nomor) { engineRef.current = null; try { engine.tamat(); } catch { /* already terminated */ } }
     }
   }, [aktif, mesin, riwayat, buatEngine, kedalaman]);
 

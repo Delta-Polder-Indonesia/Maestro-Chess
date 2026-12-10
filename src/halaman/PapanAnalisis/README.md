@@ -32,23 +32,51 @@ Analisa live berada di `logika/analisaPapan.js`: hook memakai worker engine
 bersama dari `MesinProvider` (tidak membuat worker kedua), membatasi pencarian
 sesuai pengaturan Engine (`mode`, kedalaman, waktu atau nodes), lalu
 menormalkan skor ke sudut pandang Putih dan mengubah PV UCI menjadi SAN dengan
-chess.js. Jumlah 1–5 baris MultiPV diatur di nav Engine, ditampilkan di panel,
-dan baris terbaik disorot. Mengubah
+chess.js. Jumlah 1–5 baris MultiPV diatur di nav Engine dan ditampilkan sebagai
+tabel bergaya PeshkaChess: kolom **Langkah** (SAN PV[0], tombol yang menerapkan
+langkah ke papan), **Evaluasi** (skor Putih), **Balasan** (SAN PV[1], respon
+lawan yang diantisipasi engine), dan **Kedalaman**; titik warna sebelum langkah
+mengikuti mutu baris dibanding baris terbaik (selisih ≤1 pion `ok`, ≤3 pion
+`mi`, selebihnya `bl`), sedangkan baris pertama tetap dianggap terbaik
+(urutan MultiPV). Tooltip tiap baris berisi PV bernomor penuh. Mengubah
 posisi atau jumlah baris membatalkan pencarian lama sebelum yang baru dimulai,
 dan mematikan engine membersihkan hasil posisi aktif. Report menggunakan worker
 terpisah agar analisa live tetap berjalan. Tombol sematkan engine sudah
-terhubung; Log dan Database tetap belum terhubung.
+terhubung; Log tetap belum terhubung; Database sudah terhubung.
 
 Saat engine menyala, papan kiri menampilkan bilah evaluasi yang sama dengan
 Report Analisa — komponen `Evaluation` di
 `src/halaman/Analisa/komponen/game/evaluation.jsx` dipakai ulang lewat kontrak
 `size`/`white`/`whiteMoving`/`advantage`, jadi angka dan tampilannya identik,
 bukan komponen kedua — dan panah jalur terbaik. Baris pertama MultiPV digambar sebagai satu panah; opsi
-**Panah berantai** di pengaturan engine (adopsi "Consecutive Arrows")
-menyambung langkah milik pihak yang sama (0, 2, 4 …) sampai tiga panah. Panah
+**Panah Berantai** di Pengaturan → tab Langkah (adopsi En Croissant
+"Consecutive Arrows"; sakelar tersimpan sebagai preferensi global, bawaan
+mati) menyambung jalur engine terbaik hanya bila bidak yang sama bergerak
+lagi berturut-turut (ply 0, 2, 4), maksimal tiga panah dan rantai berhenti
+segera setelah bidak berbeda bergerak. Panah
 digambar oleh lapisan panah `PapanInteraktif` yang sudah dipakai Teka-Teki,
 mewarisi token `--bestArrow`, dan ikut hilang saat engine dimatikan atau posisi
 berubah.
+
+Kursor di atas petak sasaran langkah sah (sesudah bidak dipilih) atau di atas
+baris tabel engine menggambar satu panah gelap transparan untuk balasan lawan
+— PV[1] dari baris MultiPV terkait, padanan "answerpv" PeshkaChess saat
+hover — lewat prop `panahBalasan` pada papan yang sama. Baris hanya
+memberi panah bila hasil pencarian adalah posisi yang sedang tampil (baris
+berasal dari posisi lain yang kedaluwarsa tidak pernah digambar).
+
+**Tujuan Bidak** di Pengaturan → tab Langkah (nama mengikuti En Croissant
+"Piece Destinations"; sakelar tersimpan sebagai preferensi global, bawaan
+menyala) mengendalikan paket PeshkaChess penuh ini. Mematikannya mengembalikan
+tabel MultiPV dan menyembunyikan chip eval/panah balasan.
+
+**Satu paket PeshkaChess untuk klik DAN seret**: bidak yang dipilih (klik)
+maupun diangkat (seret) sama-sama mendapat chip eval pada petak tujuan sah,
+titik sasaran, dan — lewat hover petak tujuan — panah gelap balasan lawan
+("answerpv" PeshkaChess). Saat seret, hover dilaporkan dari jalur
+`elementFromPoint` pada akar papan (pointer capture menekan `mouseover`),
+sehingga perilakunya seragam dengan mode klik; tidak ada paket bantuan
+terpisah seperti "Bantuan Langkah" ChessClub yang dulu hidup berdampingan.
 
 ## Editor posisi
 
@@ -146,9 +174,59 @@ dan en passant), memilih kandidat dengan dua hash lalu memverifikasi posisi
 melalui replay. Hasil mencakup satu kemunculan pertama per partai. Tabel partai
 menampilkan 20 per halaman dan memilih partai membuka tab analisis baru. Tab
 baru memuat jalur utama dan posisi awal PGN, bukan variasi, komentar, header,
-atau anotasi; tab tersebut dan indeks tidak dipulihkan setelah reload. Sumber
-Lichess dan opsi filter belum diimplementasikan. Asal dan lisensi dataset
-Grandmaster yang tersedia di repositori belum diverifikasi.
+atau anotasi; tab tersebut dan indeks tidak dipulihkan setelah reload. Asal dan
+lisensi dataset Grandmaster yang tersedia di repositori belum diverifikasi.
+
+## Sumber Lichess (Opening Explorer)
+
+Sumber **Lichess Semua** dan **Lichess Masters** pada tab Database mengambil
+statistik langsung dari Lichess Opening Explorer
+(`explorer.lichess.ovh`), tanpa menyimpan PGN:
+
+- `lichess` (seluruh partai lichess.org) mendukung filter **kecepatan**
+  (bullet, blitz, rapid, classical, correspondence) dan **rating**
+  (0–999, 1000–1199, 1200–1399, 1400–1599, 1600–1799, 1800–1999,
+  2000–2199, 2200–2499, 2500+). Pilihan adalah bucket rata-rata rating kedua
+  pemain, bukan batas minimum. Keduanya
+  opsional dan hanya berlaku untuk Lichess Semua.
+- `masters` (partai catur elite over-the-board) tidak mengenal filter
+  kecepatan/rating, sehingga kedua pilihan dinonaktifkan (dengan keterangan
+  di UI dan tooltip) saat Masters dipilih; sumber ini menampilkan partai master
+  teratas untuk posisi aktif.
+
+Tabel Statistik merender langkah, total, putih, seri, hitam dari respons
+per langkah, diurutkan menurun berdasarkan total, dan tombol langkah sama
+dengan sumber lokal (menerapkan SAN ke posisi). Jumlah pertandingan pada
+bilang toolbar adalah total putih + seri + hitam. Tab Partai menampilkan
+partai teratas/terbaru dari respons (hingga 15 partai master untuk Masters;
+4 partai terbaru untuk Lichess Semua, sesuai batas maksimum API) dan membuka
+partai di lichess.org pada tab baru. Permintaan dibatalkan saat posisi berubah, hasil di-cache di memori
+tab (maksimal 30 entri, TTL 5 menit, tidak persisten) untuk query anonim;
+permintaan bertoken tidak memakai cache bersama. Kegagalan tidak di-cache.
+Hasil dari permintaan yang dibatalkan tidak boleh menulis state/cache.
+Statistik dan jumlah lama disembunyikan saat query berubah atau gagal.
+Galat HTTP, jaringan, atau respons tidak valid menyediakan Coba ulang di
+area status yang sama. Respons memvalidasi hitungan serta SAN/UCI terhadap FEN. Domain
+`explorer.lichess.ovh` tercantum di `connect-src` pada `vercel.json`.
+
+### Token API opsional dan batas verifikasi
+
+Tanpa token, permintaan dicoba secara anonim. HTTP 401/403 ditampilkan sebagai
+penolakan akses; bukan bukti bahwa semua pengguna selalu memerlukan token.
+Di sub-tab **Opsi** (khusus sumber Lichess) terdapat kolom **Token API
+Lichess** yang disimpan hanya di `localStorage` peramban Anda — tidak pernah
+masuk kode sumber, tidak dikirim ke pihak lain selain `explorer.lichess.ovh`,
+dan bisa dihapus kapan pun lewat tombol Hapus. Token dibuat di
+<https://lichess.org/account/oauth/token> **tanpa scope** (biarkan semua
+sakelar mati), lalu diterapkan dengan tombol Terapkan (atau Enter / pindah
+dari kolom). Hanya permintaan dengan token terisi yang menyertakan
+`Authorization: Bearer <token>`; token hanya berlaku di browser dan asal
+situs ini. Jangan tempel token di perangkat bersama.
+
+Tes otomatis memakai fetch mock, termasuk respons terlambat yang mengabaikan
+abort. Koneksi nyata/CORS dari browser ke Explorer belum diverifikasi dalam
+lingkungan pengerjaan yang membatasi host keluar. CSP sudah mengizinkan host,
+tetapi kelolosan build dan tes mock tidak membuktikan API dapat diakses langsung.
 
 ## Rambu peraturan dan klaim draw
 
@@ -180,3 +258,71 @@ Report Analisa. Angka `dinilai/total` menunjukkan bila skor engine tidak cukup
 untuk menilai semua langkah. Hasil mengikuti engine dan batas pencarian yang
 dipilih; ini tidak menjamin hasil identik jika konfigurasi atau hasil engine
 berbeda. Mengubah jalur atau pengaturan membatalkan hasil lama.
+
+## Editor Info partai
+
+Header PGN disimpan di pemilik state papan, bukan sebagai placeholder panel.
+Nama pemain, Elo, event, lokasi, tanggal, babak dan hasil dapat diedit. FEN
+mengikuti posisi aktif; menerapkan FEN valid mereset jalur. PGN memakai seluruh
+jalur (navigasi tidak memotong ekspor), metadata, komentar, dan NAG. Tombol
+Perbarui memvalidasi sebelum mengganti state, sehingga kegagalan tidak mengubah
+partai. Salin PGN di Info menyalin isi editor; ekspor berkas memakai data yang
+sudah diterapkan beserta filter. Filter mengubah keluaran PGN, bukan data papan.
+Perubahan masih bersifat sesi: unduh PGN untuk menyimpan secara permanen.
+
+Belum setara penuh dengan InfoPanel En Croissant: model posisi masih satu jalur,
+bukan pohon RAV. Impor variasi ditolak secara eksplisit untuk mencegah kehilangan
+cabang. Belum ada pemilih berkas multi-partai, reload berkas lokal, pencarian
+nama pembukaan pada input FEN, atau impor gambar. Statistik kedalaman/jumlah
+langkah hanya merujuk jalur tunggal; tidak ditampilkan angka variasi palsu.
+
+## Tahap 1A — model pohon variasi (belum dihubungkan ke UI)
+
+`logika/pohonPosisi.js` adalah modul murni, tanpa React/storage/engine/parser.
+Dokumen `GameTree` berisi `rootId`, `currentNodeId`, `nodes` dan `headers`.
+Setiap `MoveNode` memiliki `id`, `parentId`, `san`, `fen`, `comment`, `nags`,
+`children`; koordinat langkah dan `klaimDraw` bersifat opsional. Root menyimpan
+FEN kanonis, SAN/parent null. `children[0]` adalah kelanjutan utama di simpul
+itu, sisanya variasi dari posisi yang sama. Header dicopy; nilai harus string.
+
+Kontrak API:
+
+- `buatPohon(fen?, headers?)` membuat root; default posisi standar.
+- `tambahLangkahPohon(tree, nodeId, langkah)` menerima SAN atau objek
+  `{from,to,promotion}`. Mengembalikan tree dengan anak aktif; alternatif baru
+  ditambahkan tanpa memotong subtree. Langkah yang sama memilih ID anak lama.
+  Melanjutkan simpul dengan klaim remis membersihkan klaim induk tersebut.
+- `pilihSimpul(tree, nodeId)` hanya mengganti penunjuk aktif.
+- `ubahAnotasiSimpul(tree, nodeId, {comment?, nags?})` menyalin array NAG;
+  tidak mengizinkan perubahan topologi/FEN lewat patch anotasi.
+- `promosikanVariasi(tree, childId)` memindahkan anak ke indeks 0 di induknya
+  saja. Urutan saudara lain, semua ID, anotasi, subtree dan penunjuk aktif tetap.
+- `jalurKeSimpul(tree, nodeId?)` menghasilkan root sampai simpul (default aktif).
+- `jalurUtama(tree)` menghasilkan root lalu semua anak indeks 0 sampai daun.
+- `validasiPohon(tree)` mengembalikan `true` atau melempar Error: bentuk data,
+  identitas, induk-anak dua arah, keunikan anak/langkah, keterjangkauan, siklus,
+  FEN kanonis, SAN legal dan kecocokan koordinat/FEN diperiksa. Traversal
+  iteratif. Mutasi/selector publik memvalidasi input; belum dioptimalkan untuk
+  pemanggilan hot-path UI pada dokumen besar.
+
+Semua operasi immutable dan melempar Error pada input salah tanpa perubahan
+parsial. ID deterministik lokal dokumen, bukan FEN/indeks langkah. Posisi yang
+sama lewat dua jalur tetap dua simpul. Subobjek yang tidak berubah boleh dibagi
+referensinya; keluaran selector simpul adalah view read-only, bukan deep clone.
+
+`adaptasiJalurTunggal(tree)` menghasilkan:
+
+- `riwayat`: leluhur simpul aktif, lalu kelanjutan utama dari simpul itu;
+- `indeks`: posisi simpul aktif di `riwayat`;
+- `riwayatLeluhur`: root sampai aktif saja, untuk aturan pengulangan/repetisi.
+
+Entri adaptor memakai `komentar`, `nag`, koordinat, `klaimDraw` bila ada,
+serta `nodeId`. Koordinat diturunkan kembali dari langkah legal sehingga model
+minimal tanpa koordinat tetap kompatibel. Entri adaptor merupakan objek baru,
+bukan state kedua yang dimutasi bersama pohon. Jangan gunakan masa depan pada
+`riwayat` tampilan untuk menghitung repetisi.
+
+Tahap ini **tidak** mengubah `posisi.js`, state/UI papan, Database, parser atau
+serializer PGN. Impor PGN bercabang di editor tetap ditolak. Parser/ekspor
+rekursif adalah Tahap 1B, dan pemasangan state/UI memerlukan tahap integrasi
+tersendiri. Tes unit memeriksa pohon/adaptor; belum ada klaim integrasi UI pohon.

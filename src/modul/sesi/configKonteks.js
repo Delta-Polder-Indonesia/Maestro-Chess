@@ -81,6 +81,21 @@ export const ConfigContext = createContext({
   }],
   moveNotation: ["letters", () => {
   }],
+  // Papan analisis: "Panah Berantai" dan "Tujuan Bidak" mengikuti penamaan
+  // pengaturan En Croissant (ConsecutiveArrows/PieceDest). panahBerantai =
+  // beberapa panah jalur engine terbaik berturut-turut (ply 0, 2, 4) bila
+  // bidak yang sama bergerak lagi; sakelar tersimpan. Tujuan Bidak = paket
+  // PeshkaChess (chip eval petak tujuan, tabel semua langkah legal, tooltip,
+  // panah balasan). Bawaan: berantai mati, Tujuan Bidak menyala.
+  // Dikonfigurasi di Pengaturan → Langkah dan tersimpan.
+  panahBerantai: [false, () => {
+  }],
+  tujuanBidak: [true, () => {
+  }],
+  // Panah balasan lawan saat hover petak tujuan langkah sah / baris tabel
+  // engine (gaya answerpv PeshkaChess). Bawaan menyala — perilaku sekarang.
+  panahBalasan: [true, () => {
+  }],
   // Tier 3 adopsi En Croissant. Bawaan mempertahankan perilaku Maestro:
   // pratinjau hover & gulir langkah belum ada sebelumnya sehingga opt-in
   // (EC menyalakannya), koleksi suara standar, font 100%, aksen hijau asli.

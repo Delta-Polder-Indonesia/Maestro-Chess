@@ -6,6 +6,9 @@
  *
  * Papan interaktifnya diadopsi dari ChessClub (drag bidak hantu, pointer capture,
  * slop 5px, klik-untuk-jalan, klik-kanan batal seret) — lihat papanInteraktif.jsx.
+ *
+ * Hover sasaran gaya PeshkaChess (`onHoverSasaran`) dilaporkan baik untuk klik
+ * maupun seret, sehingga chip eval dan panah balasan lawan berperilaku seragam.
  */
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
@@ -20,7 +23,10 @@ const KOORDINAT = { no: "tidak", edge: "tepi", all: "semua" };
 
 export default function PapanTekaTeki({
   fen, pihak, ukuran, onLangkah, petunjuk, kesalahan = null, sorotBenar = null,
-  langkahAkhir, langkahLuncur, terkunci, panahAnalisis = [], tampilkanBidak = true,
+  langkahAkhir, langkahLuncur, terkunci, panahAnalisis = [], panahBalasan = [], tampilkanBidak = true,
+  chips = null,
+  onMulaiSeret,
+  onHoverSasaran,
   editor = null,
 }) {
   const modeEditor = !!editor;
@@ -52,6 +58,19 @@ export default function PapanTekaTeki({
   // akan menempel pada soal berikutnya dan tombolnya mengirim langkah promosi
   // dari soal lama ke posisi yang baru.
   useEffect(() => { setTerpilih(null); setPromosi(null); promosiRef.current = null; }, [fen, terkunci, modeEditor]);
+
+  const chipPeta = useMemo(() => {
+    if (!terpilih || !chips) return null;
+    const out = {};
+    for (const dariUci in chips) {
+      if (!dariUci.startsWith(terpilih)) continue;
+      const chip = chips[dariUci];
+      if (!chip) continue;
+      if (chip.promosi && chip.promosi !== "q") continue;
+      out[dariUci.slice(2, 4)] = chip;
+    }
+    return out;
+  }, [terpilih, chips]);
 
   const { sasaran, sasaranTangkap } = useMemo(() => {
     if (!terpilih || !fen || terkunci) return { sasaran: [], sasaranTangkap: [] };
@@ -186,7 +205,7 @@ export default function PapanTekaTeki({
         hapusTandaSaatKlik={hapusTandaSaatKlik}
         onKlik={klikPetak}
         onPilih={pilihPetak}
-        onMulaiSeret={editor ? () => {} : pilihPetak}
+        onMulaiSeret={editor ? () => {} : (petak) => { pilihPetak(petak); onMulaiSeret?.(petak); }}
         onSelesaiSeret={(from, to, klikUlang) => {
           if (editor) {
             if (to !== from) { editor.onPindah(from, to); setTerpilih(null); }
@@ -208,6 +227,9 @@ export default function PapanTekaTeki({
         onHapusTanda={hapusSemuaTanda}
         tanda={tanda}
         panahAnalisis={panahAnalisis}
+        panahBalasan={panahBalasan}
+        chips={chipPeta}
+        onHoverSasaran={onHoverSasaran}
         tampilkanBidak={tampilkanBidak}
       />
       {(promosi || promosiKeluar) && (
