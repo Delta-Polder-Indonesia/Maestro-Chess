@@ -106,7 +106,7 @@ export default function PanelNotasi({
         className="flex h-[176px] shrink-0 overflow-hidden rounded border border-border bg-backgroundBox"
         aria-label={label("notasi")}
       >
-        <div className="flex min-h-0 w-[38px] shrink-0 flex-col items-center gap-1 overflow-y-auto overflow-x-hidden border-r border-border py-2 [scrollbar-width:thin]">
+        <div className="flex min-h-0 w-[38px] shrink-0 flex-col items-center gap-1 overflow-y-auto overflow-x-hidden border-r border-border py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {[
             [Camera, "ambilSnapshot", ambilTangkapan],
             [Target, "tandaiLangkah", () => onTampilPanah?.(!tampilPanah)],
