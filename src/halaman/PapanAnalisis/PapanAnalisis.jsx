@@ -28,7 +28,8 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   const config = useContext(ConfigContext);
   const mesin = useContext(KonteksMesin);
   const statusEngine = mesin?.status ?? "mati";
-  const engineSiap = statusEngine === "siap";
+  const [engineDiizinkan, setEngineDiizinkan] = useState(false);
+  const engineSiap = engineDiizinkan && statusEngine === "siap";
   const [imporAwal] = useState(() => {
     if (!pgnAwal) return { riwayat: posisiAwal(), headers: {}, galat: "" };
     try { return { ...bacaInfoPgn(pgnAwal), galat: "" }; }
@@ -288,6 +289,8 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
       onResetPapan={() => perbaruiPgn("*")}
       balik={() => setOrientasi((v) => (v === "w" ? "b" : "w"))}
       onKelolaEngine={onKelolaEngine}
+      engineDiizinkan={engineDiizinkan}
+      onIzinEngine={setEngineDiizinkan}
       analisa={analisaTampil}
       laporan={laporan}
       onUbahLangkah={ubahAnotasi}
