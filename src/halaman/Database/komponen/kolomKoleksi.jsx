@@ -5,7 +5,7 @@
  * hanya markup. Nama prop sengaja sama dengan nama state induk.
  */
 import { useI18n } from "../../../lib/i18n.jsx";
-import { Database, Trash } from "../../../components/svg/index.js";
+import { Database, Trash, IkonSemuaKoleksi } from "../../../components/svg/index.js";
 import { Download } from "./ikon/index.js";
 import { formatUkuran } from "./formatDatabase.js";
 import { IkonSearch } from "./ikonDatabase.jsx";
@@ -166,11 +166,12 @@ export default function KolomKoleksi({
       type="button"
       aria-pressed={!koleksiTerpilih}
       onClick={() => { setKoleksiTerpilih(""); setMode("data"); }}
-      className={`mt-auto shrink-0 rounded-borderRoundness border px-3 py-2 text-left text-xs font-semibold transition-colors ${
+      className={`mt-auto shrink-0 flex items-center justify-center gap-2 rounded-borderRoundness border px-3 py-2 text-center text-xs font-semibold transition-colors ${
         !koleksiTerpilih ? "border-backgroundBoxBoxHighlighted bg-backgroundBox text-foregroundHighlighted" : "border-border bg-backgroundBox text-foregroundGrey hover:text-foreground"
       }`}
     >
-      {t("analisa.basisData.semuaKoleksi")}
+      <IkonSemuaKoleksi className="h-6 w-6 shrink-0" />
+      <span>{t("analisa.basisData.semuaKoleksi")}</span>
     </button>
   ) : null}
 

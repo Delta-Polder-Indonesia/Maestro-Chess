@@ -54,3 +54,4 @@ export { default as IkonJelajahi } from "./ikon/IkonJelajahi.jsx";
 export { default as IkonGridTitik } from "./ikon/IkonGridTitik.jsx";
 export { default as IkonGridLangkah } from "./ikon/IkonGridLangkah.jsx";
 export { default as IkonRutePanah } from "./ikon/IkonRutePanah.jsx";
+export { default as IkonSemuaKoleksi } from "./ikon/IkonSemuaKoleksi.jsx";

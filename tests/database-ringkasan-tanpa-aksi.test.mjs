@@ -8,9 +8,10 @@ const { act } = TestRenderer;
 const kosong = () => null;
 const t = (key) => key;
 const Tabel = () => null;
+const IkonSemua = buatPemuatJsx()("src/components/svg/ikon/IkonSemuaKoleksi.jsx").default;
 const muat = buatPemuatJsx({
   "src/lib/i18n.jsx": { useI18n: () => ({ t }) },
-  "src/components/svg/index.js": { Database: kosong, Trash: kosong },
+  "src/components/svg/index.js": { Database: kosong, Trash: kosong, IkonSemuaKoleksi: IkonSemua },
   "src/halaman/Database/komponen/tabelRingkasan.jsx": { TabelRingkasan: Tabel },
   "src/halaman/Database/komponen/ikon/index.js": { Download: kosong },
   "src/halaman/Database/komponen/ikonDatabase.jsx": { IkonSearch: kosong },
@@ -75,11 +76,16 @@ test("Semua Koleksi berada paling bawah di luar scroll sepuluh kartu dan tetap m
       cariKoleksi: "", setCariKoleksi() {}, tanganiEksporPgn() {}, tanganiHapusKoleksi() {},
     }));
   });
-  const tombol = view.root.findAllByType("button").find((b) => b.children.includes("analisa.basisData.semuaKoleksi"));
+  const tombol = view.root.findAllByType("button").find((b) => b.findAllByType("span").some((s) => s.children.includes("analisa.basisData.semuaKoleksi")));
   const wadah = tombol.parent;
   assert.equal(wadah.children.at(-1), tombol);
   assert.match(tombol.props.className, /mt-auto shrink-0/);
   assert.equal(tombol.props["aria-pressed"], false);
+  assert.match(tombol.props.className, /flex items-center justify-center gap-2/);
+  const svg = tombol.findByType("svg");
+  assert.equal(svg.props.fill, "currentColor");
+  assert.equal(svg.props["aria-hidden"], true);
+  assert.equal(svg.props.className, "h-6 w-6 shrink-0");
   const scroll = wadah.children.find((n) => /overflow-y-auto/.test(n.props?.className));
   assert.ok(scroll);
   assert.equal(scroll.findAllByProps({ "aria-pressed": false }).length, 9);
