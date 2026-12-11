@@ -294,13 +294,13 @@ export default function Nav() {
               draggable={false}
               href="/"
               /*
-               * Wordmark-nya `hidden` di mode ponsel — tanpa aria-label
-               * tautan ini kosong bagi pembaca layar (temuan audit
-               * Lighthouse "links do not have a discernible name").
+               * Sembunyikan tautan bersama wordmark di ponsel: padding-nya
+               * saja menyisakan target kosong 12px di sebelah tombol Papan.
+               * Di desktop, nama aksesibel tetap menyebut merek dan tujuan.
                */
               aria-label={t("analisa.nav.beranda")}
-              className={`min-w-0 min-h-10 navTop:min-h-0 flex-row items-center navTop:py-1 p-1.5 transition-colors hover:bg-backgroundBoxHover ${
-                tampilTerbuka ? "flex" : "navTop:hidden"
+              className={`hidden min-w-0 min-h-10 navTop:min-h-0 flex-row items-center navTop:py-1 p-1.5 transition-colors hover:bg-backgroundBoxHover ${
+                tampilTerbuka ? "navTop:flex" : ""
               }`}
             >
               <span
