@@ -313,8 +313,8 @@ test("sound collection whitelist matches the settings list and resolves collecti
   assert.equal(alamatSuara("promote"), "/sounds/klasik/move.mp3");
   assert.equal(alamatSuara("capture"), "/sounds/klasik/capture.mp3");
   assert.equal(alamatSuara("illegal"), "/sounds/klasik/illegal.mp3");
-  assert.equal(alamatSuara("game-start"), "/sounds/klasik/game.mp3");
-  assert.equal(alamatSuara("game-end"), "/sounds/klasik/game.mp3");
+  assert.equal(alamatSuara("game-start"), "/sounds/standard/game-start.mp3");
+  assert.equal(alamatSuara("game-end"), "/sounds/standard/game-end.mp3");
   assert.equal(alamatSuara("game-win"), "/sounds/standard/game-win.mp3", "tanpa padanan klasik tetap standar");
   aturKoleksiPengguna(semula);
 });

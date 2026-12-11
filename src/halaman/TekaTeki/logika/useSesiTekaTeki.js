@@ -788,6 +788,7 @@ export default function useSesiTekaTeki({
   }, [modeKesalahan, kesalahanRef, resetKesalahan, setKesalahan, kesalahanSaatIni, kosongkanSesi, bukaSoal]);
 
   return {
+    kunciSiap: konteksSoalSah ? `${pemilikSoal.siklus}:${aktif}` : null,
     memuat,
     soal,
     fen,

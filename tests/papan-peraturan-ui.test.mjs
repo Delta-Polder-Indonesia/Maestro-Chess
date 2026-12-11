@@ -8,6 +8,7 @@ const { act } = TestRenderer;
 const Board = () => null;
 const Context = React.createContext({ boardSounds: [true] });
 const ikon = () => null;
+const bunyi = [];
 const ikonNavigasi = {
   IkonAwalPartai: buatPemuatJsx()("src/components/svg/navigasi/IkonAwalPartai.jsx").default,
   IkonLangkahMundur: buatPemuatJsx()("src/components/svg/navigasi/IkonLangkahMundur.jsx").default,
@@ -21,7 +22,7 @@ const muat = buatPemuatJsx({
   "src/components/ui/index.js": { PilihRingkas: ikon, PanelLayar: ({ children }) => React.createElement("section", null, children) },
   "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
   "src/modul/sesi/preferensi.js": { ConfigContext: Context },
-  "src/lib/suara.js": { mainkanSuaraLangkah: () => {} },
+  "src/lib/suara.js": { mainkanSuaraLangkah: () => {}, mainkanSuara: (nama) => bunyi.push(nama), SUARA: { mulai: "game-start", selesai: "game-end" } },
   "src/halaman/PapanAnalisis/database/useDatabaseLokal.js": { useDatabaseLokal: () => ({ status: "kosong" }) },
 }, {
   recharts: Object.fromEntries(["Area", "AreaChart", "ResponsiveContainer", "XAxis", "YAxis"].map((k) => [k, ikon])),
@@ -29,12 +30,12 @@ const muat = buatPemuatJsx({
 });
 const Papan = muat("src/halaman/PapanAnalisis/PapanAnalisis.jsx").default;
 
-function buatPapan(t, pgnAwal) {
+function buatPapan(t, pgnAwal, aktif = false, nyala = true) {
   const documentAsli = globalThis.document;
   globalThis.document = { addEventListener() {}, removeEventListener() {} };
   t.after(() => { if (documentAsli === undefined) delete globalThis.document; else globalThis.document = documentAsli; });
   let view;
-  act(() => { view = TestRenderer.create(React.createElement(Papan, { aktif: false, pgnAwal })); });
+  act(() => { view = TestRenderer.create(React.createElement(Context.Provider, { value: { boardSounds: [nyala] } }, React.createElement(Papan, { aktif, pgnAwal }))); });
   return view;
 }
 const klik = (view, nama) => act(() => view.root.findByProps({ "aria-label": `analisa.papanAnalisis.${nama}` }).props.onClick());
@@ -87,4 +88,29 @@ test("permainan yang belum berakhir tidak menampilkan hasil", (t) => {
   const view = buatPapan(t, "1. Nf3 Nf6 2. Ng1 Ng8 *");
   assert.equal(cariHasil(view).length, 0);
   act(() => view.unmount());
+});
+
+
+test("bunyi game-end untuk skakmat dan remis otomatis, sekali walau dinavigasi kembali", (t) => {
+  for (const pgn of ["1. f3 e5 2. g4 Qh4#", "1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 5. Nf3 Nf6 6. Ng1 Ng8 7. Nf3 Nf6 8. Ng1 Ng8"]) {
+    bunyi.length = 0;
+    const view = buatPapan(t, pgn, true);
+    assert.deepEqual(bunyi, ["game-start"]);
+    klik(view, "akhir");
+    assert.deepEqual(bunyi, ["game-start", "game-end"]);
+    klik(view, "awal");
+    klik(view, "akhir");
+    assert.equal(bunyi.filter((n) => n === "game-end").length, 1);
+    act(() => view.unmount());
+  }
+});
+
+test("game-end tidak berbunyi pada remis yang belum diklaim atau saat mute", (t) => {
+  for (const [pgn, nyala] of [["1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8", true], ["1. f3 e5 2. g4 Qh4#", false]]) {
+    bunyi.length = 0;
+    const view = buatPapan(t, pgn, true, nyala);
+    klik(view, "akhir");
+    assert.ok(!bunyi.includes("game-end"));
+    act(() => view.unmount());
+  }
 });

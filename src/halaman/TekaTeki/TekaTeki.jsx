@@ -7,6 +7,7 @@
  * dibaca/disunting di dalam layar lewat tombol gigi pada panel. Warna papan /
  * set bidak / tampilan tetap di Pengaturan umum.
  */
+import useSuaraGameSiap from "../../lib/useSuaraGameSiap.js";
 import { PanelLayar } from "../../components/ui/index.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../../lib/i18n.jsx";
@@ -162,6 +163,8 @@ export default function TekaTeki({ onAnalisa, modeAwal, onMode }) {
     // run segar tanpa menimpa sesi aktif mode lain.
     pulihkanSesi: !preGameRush && !isKilat && !isBertahan && !isRentetan && !isKesalahan,
   });
+  useSuaraGameSiap(`${modeEfektif}:${sumberEfektif}:${sesi.kunciSiap}`, sesi.kunciSiap != null && !sesi.memuat && !sesi.pembukaBerjalan && !preGameRush);
+
   const pilihanSumber = useMemo(() => [
     { id: "skakmat", label: t("tekaTeki.sumber.skakmat") },
     { id: "video", label: t("tekaTeki.sumber.video") },

@@ -377,11 +377,12 @@ export function useMuatPartai({
     const moves = [{ ...move3, clock: { white: null, black: null } }];
     setGame(moves);
     setPageState("analyzeCustom");
+    if (boardSoundsRef.current) gameStartSound.play();
     pekerjaanLaporan?.selesai({
       id: muatan.pekerjaanId, metadata: { players: [{ name: "", elo: "?" }, { name: "", elo: "?" }], time: 0, result: "" },
       moves, pageState: "analyzeCustom", depth, pertahankan,
     });
-  }, [t, depth, mode, nodes, movetime, siapkan, cleanArrows, pekerjaanLaporan, setErrors, setAnalyzeController, setPageState, setTime, setPlayers, setWhite, setPlaying, setMoveNumber, setResult, setTab, setProgress, setCustomLine, setAnalyzingMove, setGame]);
+  }, [boardSoundsRef, t, depth, mode, nodes, movetime, siapkan, cleanArrows, pekerjaanLaporan, setErrors, setAnalyzeController, setPageState, setTime, setPlayers, setWhite, setPlaying, setMoveNumber, setResult, setTab, setProgress, setCustomLine, setAnalyzingMove, setGame]);
 
   // Bahasa/suara tidak boleh memulai ulang analisis. Snapshot yang dipulihkan
   // adalah satu-satunya pengecualian saat data berganti: pasang hasilnya

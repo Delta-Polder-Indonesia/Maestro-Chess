@@ -6,12 +6,13 @@ import { useI18n } from "../../lib/i18n.jsx";
 import { ConfigContext, tulis } from "../../modul/sesi/preferensi.js";
 import { KonteksMesin } from "../../modul/sesi/mesin.js";
 import { useBoard } from "../../modul/sesi/papan.js";
-import { mainkanSuaraLangkah } from "../../lib/suara.js";
+import useSuaraGameSiap from "../../lib/useSuaraGameSiap.js";
+import { mainkanSuara, mainkanSuaraLangkah, SUARA } from "../../lib/suara.js";
 import { PanelLayar } from "../../components/ui/index.js";
 import useUkuranPapan from "../../components/chess/useUkuranPapan.js";
 import PapanTekaTeki from "../TekaTeki/papan/papanTekaTeki.jsx";
 import { posisiAwal, tambahLangkah, ubahLangkah } from "./posisi.js";
-import { statusPeraturan, evaluasiTerminalJalur } from "./logika/peraturan.js";
+import { statusPeraturan, evaluasiTerminalJalur, hasilPermainan } from "./logika/peraturan.js";
 import { bacaDraft, fenDraft, fenValid, ubahPetak, FEN_KOSONG } from "./logika/editorPosisi.js";
 import { panahPv, panahBalasan, useAnalisaPapan } from "./logika/analisaPapan.js";
 import { usePenilaianAnak, petaChip, barisUntukPanel } from "./logika/penilaianAnak.js";
@@ -33,12 +34,15 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
     try { return { ...bacaInfoPgn(pgnAwal), galat: "" }; }
     catch (e) { return { riwayat: posisiAwal(), headers: {}, galat: e.message === "variasiBelumDidukung" ? e.message : "infoTidakValid" }; }
   });
+  const [kunciGame, setKunciGame] = useState(0);
   const [riwayat, setRiwayat] = useState(imporAwal.riwayat);
   const [headers, setHeaders] = useState(imporAwal.headers);
   const [galatImpor, setGalatImpor] = useState(imporAwal.galat);
+  useSuaraGameSiap(kunciGame, aktif && !galatImpor, config?.boardSounds?.[0] ?? true);
   function perbaruiPgn(teks) {
     const data = bacaInfoPgn(teks);
     setRiwayat(data.riwayat);
+    setKunciGame((n) => n + 1);
     setHeaders(data.headers);
     setIndeks(0);
     setPilihanNag({});
@@ -49,6 +53,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   }
   function perbaruiFen(teks) {
     const game = new Chess(teks);
+    setKunciGame((n) => n + 1);
     setRiwayat([{ fen: game.fen(), san: null, from: null, to: null, nag: "", komentar: "" }]);
     setHeaders((lama) => ({ ...lama, Result: "*" }));
     setGalatImpor("");
@@ -88,6 +93,15 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   const ukuran = useUkuranPapan(refPapan, aktif, 0);
   const posisi = riwayat[indeks];
   const peraturan = useMemo(() => statusPeraturan(riwayat, indeks), [riwayat, indeks]);
+  const akhirDibunyikan = useRef(new Set());
+  useEffect(() => {
+    if (!aktif || editor || !hasilPermainan(peraturan)) return;
+    const kunci = `${kunciGame}:${indeks}:${posisi.fen}`;
+    if (akhirDibunyikan.current.has(kunci)) return;
+    akhirDibunyikan.current.add(kunci);
+    if (!(config?.boardSounds?.[0] ?? true)) return;
+    mainkanSuara(SUARA.selesai);
+  }, [aktif, editor, peraturan, kunciGame, indeks, posisi.fen, config]);
   const giliran = posisi.fen.split(" ")[1] === "b" ? "b" : "w";
   const label = (key) => t(`analisa.papanAnalisis.${key}`);
   // Analisa live dimiliki papan: bilah evaluasi dan panah memakai hasil yang
