@@ -129,6 +129,7 @@ test("all settings dropdowns and the engine config selects use PilihRingkas (no 
   const mesin = baca("../src/halaman/Analisa/komponen/pengaturan/mesin.jsx");
   assert.ok(!/<select/.test(mesin), "select native mesin dikonversi ke PilihRingkas");
   assert.equal((mesin.match(/<PilihRingkas/g) || []).length, 6, "mode/waktu/node/hash/skill/MultiPV");
+  assert.match(mesin, /id=\{multiPvId\}[\s\S]*?lebar="w-\[calc\(50%-6px\)\]"/, "MultiPV selebar satu kolom pengaturan, bukan lebar bawaan 190px");
   assert.ok(mesin.includes('import { Gambar, PilihRingkas } from "../../../../components/ui/index.js";'));
   for (const berkas of ["langkah.jsx", "moves.jsx", "ratings.jsx", "themes.jsx"]) {
     const isi = baca(`../src/halaman/Pengaturan/komponen/${berkas}`);

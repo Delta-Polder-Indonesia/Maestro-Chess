@@ -316,7 +316,7 @@ test("MC-TT-012: gayaPanelTekaTeki seragam, tema & kartu bebas badge kapsul deko
   assert.equal(elemenTema.children.join(""), "fork \u00b7 pin");
   assert.doesNotMatch(String(elemenTema.props.className), /rounded-full/);
 
-  // KartuModeTekaTeki menampilkan label beta sebagai teks biasa tanpa kapsul latar.
+  // Kartu latihan tidak lagi menampilkan label beta meski metadata lama diteruskan.
   const kartu = TestRenderer.create(React.createElement(KartuModeTekaTeki, {
     kunci: "harian",
     ikon: "harian",
@@ -328,8 +328,8 @@ test("MC-TT-012: gayaPanelTekaTeki seragam, tema & kartu bebas badge kapsul deko
     labelBeta: "Versi Beta",
     onClick: () => {},
   }));
-  const labelBeta = kartu.root.findByProps({ children: "Versi Beta" });
-  assert.doesNotMatch(String(labelBeta.props.className), /bg-backgroundBoxBoxHover|rounded/);
+  assert.equal(kartu.root.findAllByProps({ children: "Versi Beta" }).length, 0);
+  assert.equal(kartu.root.findByType("button").props.disabled, false);
 
   // Saat solusiBerjalan = true, tombol Analisa posisi dikunci di PanelSoalRating, PanelHarian, dan PanelKesalahan.
   const ratingRenderer = TestRenderer.create(React.createElement(PanelSoalRating, {

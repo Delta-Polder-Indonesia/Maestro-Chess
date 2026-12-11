@@ -121,7 +121,7 @@ test("collection selection and export/delete are separate native controls", () =
   const calls = [];
   const KolomKoleksi = kompilasi("../src/halaman/Database/komponen/kolomKoleksi.jsx", {
     "../../../lib/i18n.jsx": { useI18n: () => ({ t }) },
-    "../../../components/svg/index.js": { Database: kosong, Trash: kosong },
+    "../../../components/svg/index.js": { Database: kosong, Trash: kosong, IkonSemuaKoleksi: kompilasi("../src/components/svg/ikon/IkonSemuaKoleksi.jsx", {}).default },
     "./ikon/index.js": { Download: kosong },
     "./formatDatabase.js": formatDatabase,
     "./ikonDatabase.jsx": { IkonSearch: kosong },

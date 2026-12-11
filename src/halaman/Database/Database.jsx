@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircleIcon, CheckCircle2Icon, InfoIcon } from "lucide-react";
 import { StatusPemulihan } from "../../components/koleksi/index.js";
 
-import { Back } from "../../components/svg/index.js";
+import { Back, IkonJelajahi } from "../../components/svg/index.js";
 import { Alert, Alertjudul } from "../../components/ui/alert.jsx";
 import { TooltipLabel } from "../../components/ui/tooltip.jsx";
 import { useI18n } from "../../lib/i18n.jsx";
@@ -744,10 +744,6 @@ export default function LayarDatabase({
     else tampilkanNotif(t("analisa.basisData.hapusKoleksiGagal", { koleksi: label }), "gagal");
   }
 
-  function tanganiKosongkanSemua() {
-    setDialogKosongkanSemua(true);
-  }
-
   async function konfirmasiKosongkanSemua() {
     setDialogKosongkanSemua(false);
     const ok = await bersihkanBasisData();
@@ -826,7 +822,7 @@ export default function LayarDatabase({
               <Alertjudul className="font-medium leading-tight">{notifikasi.pesan}</Alertjudul>
             </Alert>
           ) : null}
-          {mode === "tabel" ? (
+          {mode === "tabel" && aktif ? (
             <ToolbarTabel
               koleksiTerpilih={koleksiTerpilih}
               setKoleksiTerpilih={setKoleksiTerpilih}
@@ -845,7 +841,7 @@ export default function LayarDatabase({
               className="ml-auto inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-borderRoundness bg-backgroundBoxBoxHighlighted px-3 py-1.5 text-xs font-bold text-foregroundBlackDark transition-colors hover:bg-backgroundBoxBoxHighlightedHover sm:ml-0"
             >
               <span>{t("analisa.basisData.explore")}</span>
-              <span aria-hidden="true">→</span>
+              <IkonJelajahi className="h-6 w-6 shrink-0" />
             </button>
           ) : null}
         </>
@@ -882,7 +878,6 @@ export default function LayarDatabase({
                 locale={locale}
                 revisiRingkasan={revisiRingkasan}
                 tanganiAnalisa={tanganiAnalisa}
-                tanganiKosongkanSemua={tanganiKosongkanSemua}
                 totalPartai={stats?.totalPartai ?? 0}
                 statsRingkasan={stats}
                 statKoleksi={koleksiTerpilih ? statMap[koleksiTerpilih] : null}

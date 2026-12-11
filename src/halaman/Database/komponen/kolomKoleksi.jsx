@@ -5,7 +5,7 @@
  * hanya markup. Nama prop sengaja sama dengan nama state induk.
  */
 import { useI18n } from "../../../lib/i18n.jsx";
-import { Database, Trash } from "../../../components/svg/index.js";
+import { Database, Trash, IkonSemuaKoleksi } from "../../../components/svg/index.js";
 import { Download } from "./ikon/index.js";
 import { formatUkuran } from "./formatDatabase.js";
 import { IkonSearch } from "./ikonDatabase.jsx";
@@ -34,7 +34,7 @@ export default function KolomKoleksi({
   }`}
 >
   {/* Pencarian koleksi */}
-  <div className="relative">
+  <div className="relative shrink-0">
     <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-foregroundGrey">
       <IkonSearch className="h-4 w-4" />
     </div>
@@ -47,19 +47,6 @@ export default function KolomKoleksi({
       className="w-full rounded-borderRoundness border border-border bg-backgroundBoxBox pl-9 pr-3 py-1.5 text-sm text-foreground outline-none transition-colors placeholder:text-foregroundGrey hover:border-borderHighlighted focus:border-borderHighlighted"
     />
   </div>
-
-  {koleksiList.length > 0 ? (
-    <button
-      type="button"
-      aria-pressed={!koleksiTerpilih}
-      onClick={() => { setKoleksiTerpilih(""); setMode("data"); }}
-      className={`rounded-borderRoundness border px-3 py-2 text-left text-xs font-semibold transition-colors ${
-        !koleksiTerpilih ? "border-backgroundBoxBoxHighlighted bg-backgroundBox text-foregroundHighlighted" : "border-border bg-backgroundBox text-foregroundGrey hover:text-foreground"
-      }`}
-    >
-      {t("analisa.basisData.semuaKoleksi")}
-    </button>
-  ) : null}
 
   {koleksiList.length === 0 ? (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-[6px] border-2 border-border bg-backgroundBox p-6 text-center">
@@ -87,7 +74,7 @@ export default function KolomKoleksi({
         return (
           <div
             key={k.id}
-            className={`relative flex flex-col gap-2.5 rounded-[6px] border-2 p-3.5 transition-colors ${
+            className={`relative flex shrink-0 flex-col gap-2.5 rounded-[6px] border-2 p-3.5 transition-colors ${
               aktif
                 ? "border-[var(--analisa-backgroundBoxBoxHighlighted)] bg-backgroundBox ring-1 ring-[var(--analisa-backgroundBoxBoxHighlighted)]"
                 : "border-border bg-backgroundBox hover:border-borderHighlighted"
@@ -173,6 +160,20 @@ export default function KolomKoleksi({
       })}
     </div>
   )}
+
+  {koleksiList.length > 0 ? (
+    <button
+      type="button"
+      aria-pressed={!koleksiTerpilih}
+      onClick={() => { setKoleksiTerpilih(""); setMode("data"); }}
+      className={`mt-auto shrink-0 flex items-center justify-center gap-2 rounded-borderRoundness border px-3 py-2 text-center text-xs font-semibold transition-colors ${
+        !koleksiTerpilih ? "border-backgroundBoxBoxHighlighted bg-backgroundBox text-foregroundHighlighted" : "border-border bg-backgroundBox text-foregroundGrey hover:text-foreground"
+      }`}
+    >
+      <IkonSemuaKoleksi className="h-6 w-6 shrink-0" />
+      <span>{t("analisa.basisData.semuaKoleksi")}</span>
+    </button>
+  ) : null}
 
   </div>
   );

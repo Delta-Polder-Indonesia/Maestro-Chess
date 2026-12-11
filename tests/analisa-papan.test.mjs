@@ -622,15 +622,8 @@ test("kartu latihan teka-teki jadi kelompok mode sendiri, bukan satu kartu campu
     "kartu Kilat sudah aktif, tidak berlencana",
   );
 
-  // Tiga mode lanjutan sudah bisa dimainkan, tetapi masih berlabel beta.
-  for (const mode of ["rentetan", "harian", "kesalahan"]) {
-    assert.equal(
-      byTestId(renderer, `teka-kartu-${mode}`).findAll((node) => node.children?.join?.("") === "Versi Beta").length,
-      1,
-      `kartu ${mode} berlabel Versi Beta`,
-    );
-  }
-  for (const mode of ["review", "rating", "kilat"]) {
+  // Semua kartu latihan tetap aktif tanpa teks Versi Beta.
+  for (const mode of ["review", "rating", "kilat", "rentetan", "harian", "kesalahan"]) {
     assert.equal(
       byTestId(renderer, `teka-kartu-${mode}`).findAll((node) => node.children?.join?.("") === "Versi Beta").length,
       0,
@@ -652,8 +645,8 @@ test("kelompok latihan mengikuti bahasa aktif", () => {
   assert.equal(byTestId(renderer, "teka-tombol-kilat").children.join(""), "Start");
   assert.equal(
     byTestId(renderer, "teka-kartu-rentetan").findAll((node) => node.children?.join?.("") === "Beta version").length,
-    1,
-    "label beta mengikuti bahasa aktif",
+    0,
+    "label beta tidak ditampilkan dalam bahasa Inggris",
   );
   renderer.unmount();
 });

@@ -82,6 +82,7 @@ function renderLayar() {
   const denganBaris = { ...umum, "./barisPengaturan.jsx": { default: Baris }, "./pilihRingkas.jsx": { default: PilihRingkas }, "./geserPengaturan.jsx": { default: Geser }, "./pilihTema.jsx": { default: PilihTema }, "./setBidak.js": setBidak };
   const modulRatings = compile("../src/halaman/Pengaturan/komponen/ratings.jsx", denganBaris);
   const modulLayar = compile("../src/halaman/Pengaturan/Pengaturan.jsx", {
+    "../../components/svg/index.js": Object.fromEntries(["IkonGridTitik", "IkonGridLangkah", "IkonRutePanah"].map((nama) => [nama, compile(`../src/components/svg/ikon/${nama}.jsx`, {}).default])),
     "../../lib/i18n.jsx": umum["../../../../lib/i18n.jsx"],
     "../../components/ui/index.js": { PanelLayar: ({ judul, children }) => React.createElement("section", null, React.createElement("h1", null, judul), children) },
     "./komponen/themes.jsx": { default: compile("../src/halaman/Pengaturan/komponen/themes.jsx", denganBaris).default },

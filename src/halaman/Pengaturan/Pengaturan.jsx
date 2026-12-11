@@ -9,6 +9,7 @@
  * Pengaturan mesin sudah dipindah ke layar Engine dan sengaja tidak muncul di
  * sini. Semua state memakai konteks/localStorage yang sama seperti sebelumnya.
  */
+import { IkonGridTitik, IkonGridLangkah, IkonRutePanah } from "../../components/svg/index.js";
 import { PanelLayar } from "../../components/ui/index.js";
 import { useState } from "react";
 import Link from "next/link";
@@ -28,30 +29,17 @@ import { GitHub, License } from "./komponen/ikon/index.js";
 
 function Ikon({ children }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] shrink-0" aria-hidden="true">
       {children}
     </svg>
   );
 }
-function IkonPapan() {
-  return <Ikon><circle cx="12" cy="6" r="2.5" /><path d="M9.5 10h5l1.5 6H8l1.5-6z" /><path d="M6 19h12" /></Ikon>;
-}
 function IkonLabel() {
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4 shrink-0" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="currentColor" className="h-[18px] w-[18px] shrink-0" aria-hidden="true">
       <path d="M9.73,14L12,12.63L14.28,14l-0.6-2.6l2-1.72L13.05,9.45L12,7L10.95,9.45L8.33,9.67l2,1.72L9.73,14ZM5,21V5Q5,4.17 5.59,3.59T7,3H17q0.82,0 1.41,0.59T19,5V21l-7-3L5,21Zm2-3.05l5-2.15l5,2.15V5H7V17.95ZM7,5H17H12H7Z" />
     </svg>
   );
-}
-function IkonPanah() {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4 shrink-0" aria-hidden="true">
-      <path d="M6.6,18.33q0.47-0.45 1.09-1.11T8.88,15.8t0.95-1.54t0.38-1.51q0-1.63-1.01-2.69Q8.18,9 6.6,9T4.01,10.06T3,12.75q0,0.72 0.38,1.51T4.33,15.8t1.19,1.41q0.61,0.66 1.09,1.11ZM2,22V20H5.45q-0.7-0.65-1.48-1.48T2.55,16.75T1.45,14.8T1,12.75q0-2.45 1.6-4.1T6.6,7t4,1.65t1.6,4.1q0,1.05-0.45,2.05t-1.1,1.95T9.23,18.52T7.75,20H22v2H2ZM15.1,9.1ZM15,18l-1.88-3.03L14.25,13L15,14.23L15.75,13H20V4H10V5H8V4Q8,3.17 8.59,2.59T10,2H20q0.83,0 1.41,0.59T22,4v9q0,0.82-0.59,1.41T20,15H16.88L15,18Zm-1.92-7L15.1,9.77L17.13,11L16.6,8.7l1.8-1.57l-2.38-0.2L15.1,4.75L14.18,6.93L11.8,7.13L13.6,8.7L13.08,11ZM6.6,14q0.63,0 1.06-0.44T8.1,12.5T7.66,11.44T6.6,11T5.54,11.44T5.1,12.5t0.44,1.06T6.6,14Zm0-1.5Z" />
-    </svg>
-  );
-}
-function IkonNotasi() {
-  return <Ikon><path d="M8 6h13M8 12h13M8 18h13" /><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" strokeWidth={2.6} /></Ikon>;
 }
 function IkonBahasa() {
   return <Ikon><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a15 15 0 0 1 0 18" /><path d="M12 3a15 15 0 0 0 0 18" /></Ikon>;
@@ -131,7 +119,7 @@ export default function LayarPengaturan({ aktif = true }) {
   const labelBahasa = t("analisa.pengaturan.bahasa");
   // Metadata tab/grup/baris diturunkan dari katalog tunggal ("1 pintu");
   // ikon dan render kontrol tetap di sini karena berupa komponen React.
-  const IKON_TAB = { papan: IkonPapan, penilaian: IkonLabel, langkah: IkonNotasi, panah: IkonPanah, bahasa: IkonBahasa, dokumentasi: IkonDokumentasi };
+  const IKON_TAB = { papan: IkonGridTitik, penilaian: IkonLabel, langkah: IkonGridLangkah, panah: IkonRutePanah, bahasa: IkonBahasa, dokumentasi: IkonDokumentasi };
   const daftarTab = TAB_META.map((meta) => ({ id: meta.id, judul: t(meta.judulKunci), deskripsi: t(meta.deskripsiKunci), Ikon: IKON_TAB[meta.id] }));
 
   const renderGrup = {
@@ -212,7 +200,7 @@ export default function LayarPengaturan({ aktif = true }) {
                       : "text-foregroundGrey hover:bg-backgroundBoxBox hover:text-foreground"
                   }`}
                 >
-                  <IkonTab />
+                  <IkonTab className="h-[18px] w-[18px] shrink-0" />
                   <span className="truncate">{tab.judul}</span>
                   {Dipilih ? <span aria-hidden="true" className="absolute bottom-0 left-0 right-0 h-[2px] bg-backgroundBoxBoxHighlighted sm:left-auto sm:top-0 sm:h-auto sm:w-[2px]" /> : null}
                 </button>

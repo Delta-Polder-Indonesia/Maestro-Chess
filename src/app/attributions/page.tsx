@@ -1,6 +1,9 @@
+/* Sebelum melakukan pekerjaan pada halaman Atribusi & lisensi, baca terlebih dahulu panduan di src/app/attributions/README.md. */
 import type { Metadata } from "next";
 import Link from "next/link";
 import RailAtribusi from "./RailAtribusi";
+import RingkasanLisensiMIT from "./RingkasanLisensiMIT";
+import "../../styles/ringkasan-lisensi-mit.css";
 import "../../styles/attributions.css";
 
 export const metadata: Metadata = {
@@ -28,7 +31,7 @@ export default function Attributions() {
         Lewati ke isi
       </a>
 
-      <RailAtribusi />
+      <RailAtribusi hrefBeranda={file("")} />
       <div className="atribusi-lembar">
         <article id="konten-atribusi" tabIndex={-1} className="outline-none">
           <header className="atribusi-hero">
@@ -55,6 +58,8 @@ export default function Attributions() {
             </div>
           </header>
           <div className="atribusi-strip" aria-hidden="true"><span>● &nbsp; KODE TERBUKA</span><span>● &nbsp; PERANGKAT LUNAK</span><span>● &nbsp; ASET & DATA</span><span>● &nbsp; LISENSI</span></div>
+
+          <RingkasanLisensiMIT hrefLisensi={file("licenses/maestro-chess-MIT.txt")} />
 
           <section id="daftar-atribusi" aria-label="Daftar komponen dan aset" className="atribusi-daftar scroll-mt-8">
             <div className="atribusi-section-head"><span aria-hidden="true">01 / INDEKS</span><p className="judul-halaman-artikel">Komponen utama</p><span aria-hidden="true">PERANGKAT LUNAK / MESIN</span></div>
@@ -144,16 +149,11 @@ export default function Attributions() {
             <img src={file("images/atribusi-editorial.jpg")} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(20,19,15,0.72)_0%,rgba(20,19,15,0.28)_46%,rgba(20,19,15,0)_82%)]" />
             <div className="kartu-inner relative">
-              <div className="relative w-full max-w-sm">
-                <p className="atribusi-pembaruan-label text-xs font-semibold uppercase tracking-wide">Pembaruan proyek</p>
-                <h2 id="judul-pembaruan" className="landing-subjudul mt-2">Tetap terhubung</h2>
-                <p className="landing-muted mt-2">
-                  Ikuti perkembangan aplikasi dan mesin Stockfish lewat kode sumber terbuka. Tanpa langganan email.
+              <div className="relative w-full max-w-[422px]">
+                <h2 id="judul-pembaruan" className="atribusi-pembaruan-label text-xs font-semibold uppercase tracking-wide">Pembaruan proyek</h2>
+                <p className="atribusi-pembaruan-pesan mt-3">
+                  Dirilis dengan lisensi terbuka. Jangan lupa sertakan kredit pembuat asli saat menyalin atau memodifikasi kode ini.
                 </p>
-                <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium">
-                  <a href="#daftar-atribusi" className={linkStyle}>Lihat atribusi</a>
-                  <External href="https://github.com/Delta-Polder-Indonesia/Maestro-Chess">Kode sumber proyek</External>
-                </div>
               </div>
             </div>
           </section>
@@ -200,19 +200,15 @@ export default function Attributions() {
             <nav aria-label="Tautan footer" className="grid gap-6 sm:grid-cols-3">
               <FooterGroup judul="Proyek">
                 <li><Link href="/" className={linkStyle}>Beranda</Link></li>
-                <li><a href="#konten-atribusi" className={linkStyle}>Ringkasan halaman</a></li>
                 <li><a href="#daftar-atribusi" className={linkStyle}>Komponen & aset</a></li>
                 <li><External href="https://github.com/Delta-Polder-Indonesia/Maestro-Chess">Kode sumber</External></li>
               </FooterGroup>
               <FooterGroup judul="Sumber">
-                <li><a href="#sumber-stockfish" className={linkStyle}>Kode sumber Stockfish</a></li>
-                <li><a href="#sumber-stockfish" className={linkStyle}>Jaringan NNUE</a></li>
+                <li><a href="#sumber-stockfish" className={linkStyle}>Kode sumber Stockfish & NNUE</a></li>
                 <li><External href="https://github.com/Delta-Polder-Indonesia/ChessClub">ChessClub</External></li>
               </FooterGroup>
               <FooterGroup judul="Dukungan">
                 <li><a href="#catatan-merek" className={linkStyle}>Catatan merek</a></li>
-                <li><Local href="licenses/chessclub-MIT.txt">Lisensi MIT</Local></li>
-                <li><Local href="licenses/lichess-AGPL-3.0.txt">Lisensi AGPL-3.0</Local></li>
               </FooterGroup>
             </nav>
           </div>
@@ -220,9 +216,6 @@ export default function Attributions() {
           <div className="landing-garis landing-muted mt-10 flex flex-col gap-4 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
             <p>© 2026 Delta-Polder-Indonesia. Setiap komponen tetap mengikuti lisensinya masing-masing.</p>
             <div className="flex flex-wrap gap-x-6 gap-y-2">
-              <Local href="licenses/geist-OFL-1.1.txt">Lisensi Geist</Local>
-              <Local href="licenses/archivo-OFL-1.1.txt">Lisensi Archivo</Local>
-              <Local href="licenses/ibm-plex-mono-OFL-1.1.txt">Lisensi IBM Plex Mono</Local>
               <a href="#konten-atribusi" className={linkStyle}>Kembali ke atas</a>
             </div>
           </div>

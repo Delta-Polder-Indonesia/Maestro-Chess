@@ -77,7 +77,7 @@
 .atribusi-pembaruan { margin: 0; border: 0; background-color: #14130f; }
 .atribusi-footer summary { color: var(--color-heading); }
 .atribusi-pembaruan-label { color: #f0c020; }
-.atribusi-pembaruan .landing-subjudul { color: #efeae0; }
+.atribusi .atribusi-pembaruan-pesan { font-family: Archivo, ui-sans-serif, system-ui, sans-serif; font-size: clamp(1.05rem, 2.4vw, 1.7rem); font-weight: 800; text-transform: uppercase; line-height: 1.06; letter-spacing: -.02em; color: #efeae0; }
 .atribusi-pembaruan .landing-muted { color: rgba(239, 234, 224, .82); }
 .atribusi-pembaruan .landing-tautan { color: #efeae0; text-decoration-color: rgba(239, 234, 224, .45); }
 .atribusi-pembaruan .landing-tautan:hover { color: #f0c020; }

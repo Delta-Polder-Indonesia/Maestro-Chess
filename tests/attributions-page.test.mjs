@@ -4,8 +4,12 @@ import { createRequire } from "node:module";
 import test from "node:test";
 import { runInThisContext } from "node:vm";
 import React from "react";
+import * as lucide from "lucide-react";
 import TestRenderer from "react-test-renderer";
 import ts from "typescript";
+import { buatPemuatJsx } from "./bantuImporJsx.mjs";
+
+const RingkasanMIT = buatPemuatJsx({}, { "lucide-react": lucide })("src/app/attributions/RingkasanLisensiMIT.jsx").default;
 
 const nodeRequire = createRequire(import.meta.url);
 const filename = new URL("../src/app/attributions/page.tsx", import.meta.url);
@@ -28,6 +32,8 @@ function renderPage(basePath = "") {
   let attributionStylesheetLoaded = false;
   factory((id) => {
     if (id === "next/link") return { default: Link };
+    if (id === "./RingkasanLisensiMIT") return { default: RingkasanMIT };
+    if (id === "../../styles/ringkasan-lisensi-mit.css") { readFileSync(new URL(id, filename)); return {}; }
     if (id === "./RailAtribusi") return railModule.exports;
     if (id === "../../styles/attributions.css") {
       // Node does not load CSS; still fail if the imported stylesheet is missing.
@@ -52,6 +58,7 @@ function text(node) {
 }
 
 const localPaths = [
+  "licenses/maestro-chess-MIT.txt",
   "licenses/chessclub-MIT.txt",
   "licenses/brilliant-chess-MIT.txt",
   "licenses/chess-game-reviewer-MIT.txt",
@@ -113,8 +120,8 @@ test("attributions are an article with a clear heading hierarchy and eight label
   assert.equal(main.props.style, undefined);
   const cards = renderer.root.findAllByType("article").filter((node) => node.props["aria-labelledby"]);
   const titles = ["Antarmuka & analisis", "Engine Stockfish", "Bendera & huruf", "Bidak catur", "Suara papan", "Buku pembukaan", "Teka-teki", "Maia 3"];
-  assert.deepEqual(renderer.root.findAllByType("h2").map(text), [titles[0], titles[1], "Komponen & aset lainnya", "Tetap terhubung", "Kode sumber dan jaringan NNUE", "Catatan merek"]);
-  assert.deepEqual(renderer.root.findAllByType("h3").map(text), [...titles.slice(2), "Kode sumber Stockfish", "Jaringan NNUE"]);
+  assert.deepEqual(renderer.root.findAllByType("h2").map(text), ["Lisensi MIT", titles[0], titles[1], "Komponen & aset lainnya", "Pembaruan proyek", "Kode sumber dan jaringan NNUE", "Catatan merek"]);
+  assert.deepEqual(renderer.root.findAllByType("h3").map(text), ["Izin", "Keterbatasan", "Ketentuan", ...titles.slice(2), "Kode sumber Stockfish", "Jaringan NNUE"]);
   assert.equal(cards.length, titles.length);
   cards.forEach((card, index) => {
     const heading = card.findByProps({ id: card.props["aria-labelledby"] });
@@ -143,7 +150,7 @@ test("the footer keeps a single link back to the application", () => {
     assert.equal(image.props.alt, "");
     const links = renderer.root.findAllByType("a");
     const homeLinks = links.filter((link) => link.props.href === "/");
-    assert.deepEqual(homeLinks.map(text), ["Beranda"]);
+    assert.deepEqual(homeLinks.filter((link) => link.props.className !== "atribusi-rail-logo").map(text), ["Beranda"]);
     assert.equal(renderer.root.findByProps({ "aria-label": "Tautan footer" }).findAllByType("a").filter((link) => link.props.href === "/").length, 1);
     assert.ok(!links.some((link) => ["Maestro Chess — Beranda", "Kembali ke Maestro Chess"].includes(link.props["aria-label"])));
     assert.ok(!text(renderer.root).includes("Kembali ke aplikasi"));
@@ -215,4 +222,63 @@ test("copyright, license, engine and trademark notices remain visible", () => {
     "Nama dan logo Chess.com serta Lichess merupakan merek pemiliknya masing-masing",
   ]) assert.ok(content.includes(notice), notice);
   renderer.unmount();
+});
+
+
+test("ringkasan MIT terpisah mendahului komponen dan menyertakan cakupan serta lisensi lengkap", () => {
+  for (const basePath of ["", "/maestro"]) {
+    const { renderer } = renderPage(basePath);
+    const panel = renderer.root.findByProps({ "aria-labelledby": "judul-lisensi-mit" });
+    const isi = text(panel);
+    for (const label of ["Lisensi MIT", "Penggunaan komersial", "Modifikasi", "Distribusi", "Penggunaan pribadi", "Tanpa tanggung jawab", "Tanpa garansi", "hak cipta", "pihak ketiga"]) assert.ok(isi.includes(label), label);
+    assert.equal(panel.findByType("a").props.href, `${basePath}/licenses/maestro-chess-MIT.txt`);
+    const html = JSON.stringify(renderer.toJSON());
+    assert.ok(html.indexOf('judul-lisensi-mit') < html.indexOf('"id":"daftar-atribusi"'));
+    renderer.unmount();
+  }
+  assert.equal(readFileSync(new URL("../public/licenses/maestro-chess-MIT.txt", import.meta.url), "utf8"), readFileSync(new URL("../LICENSE", import.meta.url), "utf8"));
+});
+
+
+test("panel pembaruan menampilkan pesan kredit tanpa tautan berulang", () => {
+  const { renderer } = renderPage();
+  const panel = renderer.root.findByProps({ "aria-labelledby": "judul-pembaruan" });
+  assert.equal(text(panel.findByType("h2")), "Pembaruan proyek");
+  const pesan = panel.findByProps({ className: "atribusi-pembaruan-pesan mt-3" });
+  assert.equal(text(pesan), "Dirilis dengan lisensi terbuka. Jangan lupa sertakan kredit pembuat asli saat menyalin atau memodifikasi kode ini.");
+  assert.equal(panel.findAllByType("a").length, 0);
+  assert.ok(!text(panel).includes("Tanpa langganan email"));
+  renderer.unmount();
+});
+
+
+test("footer tidak mengulang dokumen lisensi dan tujuan navigasi dengan label berbeda", () => {
+  const { renderer } = renderPage();
+  const footer = renderer.root.findByProps({ "aria-label": "Tautan footer" });
+  const tautan = footer.findAllByType("a");
+  const tujuan = tautan.map((a) => a.props.href);
+  assert.equal(new Set(tujuan).size, tujuan.length);
+  assert.ok(!tujuan.some((href) => href.includes("/licenses/")));
+  assert.ok(!tujuan.includes("#konten-atribusi"));
+  // Satu dokumen CC0 boleh dirujuk oleh dua dataset berbeda; bukan duplikasi pesan.
+  const kartu = renderer.root.findAllByType("article").filter((a) => a.props["aria-labelledby"]);
+  for (const bagian of kartu) {
+    const dokumen = bagian.findAllByType("a").filter((a) => a.props.href?.startsWith("/licenses/"));
+    assert.equal(new Set(dokumen.map((a) => a.props.href)).size, dokumen.length);
+  }
+  renderer.unmount();
+});
+
+
+test("logo rail keluar ke beranda pada tab yang sama dan mengikuti base path", () => {
+  for (const basePath of ["", "/Maestro-Chess"]) {
+    const { renderer } = renderPage(basePath);
+    const logo = renderer.root.findByProps({ className: "atribusi-rail-logo" });
+    assert.equal(logo.props.href, `${basePath}/`);
+    assert.equal(logo.props["aria-label"], "Kembali ke beranda");
+    assert.equal(logo.props.target, undefined);
+    assert.equal(logo.props.onClick, undefined);
+    assert.equal(logo.findByType("svg").props["aria-hidden"], "true");
+    renderer.unmount();
+  }
 });

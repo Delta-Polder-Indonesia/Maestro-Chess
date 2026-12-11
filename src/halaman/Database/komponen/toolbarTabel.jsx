@@ -6,7 +6,7 @@
  * pemindahannya tidak mengubah satu baris perilaku pun.
  */
 import { useI18n } from "../../../lib/i18n.jsx";
-import { DropdownPilih } from "./tabelPartai.jsx";
+import { PilihRingkas } from "../../../components/ui/index.js";
 
 export default function ToolbarTabel({
   koleksiTerpilih,
@@ -21,50 +21,58 @@ export default function ToolbarTabel({
   const { t } = useI18n();
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="flex max-w-[calc(100vw-2.5rem)] flex-wrap items-center justify-between gap-2 navTop:max-w-[calc(100vw-5.5rem)]">
   <div className="flex flex-wrap items-center gap-2 min-w-0 flex-grow">
     {/* Pemilih Koleksi */}
-    <DropdownPilih
+    <PilihRingkas
       ariaLabel={t("analisa.basisData.koleksi")}
+      lebar="w-auto max-w-[246px]"
+      labelNaik={t("analisa.pengaturan.opsiSebelumnya")}
+      labelTurun={t("analisa.pengaturan.opsiBerikutnya")}
       nilai={koleksiTerpilih}
-      onPilih={setKoleksiTerpilih}
-      opsi={[
+      onChange={setKoleksiTerpilih}
+      pilihan={[
         {
-          nilai: "",
+          id: "",
           label: `${t("analisa.basisData.semuaKoleksi")} (${stats?.totalPartai || 0})`,
         },
         ...koleksiList.map((k) => ({
-          nilai: k.id,
+          id: k.id,
           label: `${k.label} (${k.jumlahPartai})`,
         })),
       ]}
     />
 
     {/* Filter Hasil */}
-    <DropdownPilih
+    <PilihRingkas
       ariaLabel={t("analisa.basisData.filterHasil")}
+      lebar="w-auto max-w-[246px]"
+      labelNaik={t("analisa.pengaturan.opsiSebelumnya")}
+      labelTurun={t("analisa.pengaturan.opsiBerikutnya")}
       nilai={filterHasil}
-      onPilih={setFilterHasil}
-      opsi={[
-        { nilai: "", label: t("analisa.basisData.semuaHasil") },
-        { nilai: "white", label: t("analisa.basisData.menangPutih") },
-        { nilai: "black", label: t("analisa.basisData.menangHitam") },
-        { nilai: "draw", label: t("analisa.basisData.seri") },
+      onChange={setFilterHasil}
+      pilihan={[
+        { id: "", label: t("analisa.basisData.semuaHasil") },
+        { id: "white", label: t("analisa.basisData.menangPutih") },
+        { id: "black", label: t("analisa.basisData.menangHitam") },
+        { id: "draw", label: t("analisa.basisData.seri") },
       ]}
     />
 
     {/* Filter Waktu — sejajar kanan agar tidak meluber keluar panel */}
-    <DropdownPilih
+    <PilihRingkas
       ariaLabel={t("analisa.basisData.filterWaktu")}
+      lebar="w-auto max-w-[246px]"
+      labelNaik={t("analisa.pengaturan.opsiSebelumnya")}
+      labelTurun={t("analisa.pengaturan.opsiBerikutnya")}
       nilai={filterWaktu}
-      onPilih={setFilterWaktu}
-      sejajar="kanan"
-      opsi={[
-        { nilai: "", label: t("analisa.basisData.semuaWaktu") },
-        { nilai: "blitz", label: t("analisa.partai.kelas.blitz") },
-        { nilai: "rapid", label: t("analisa.partai.kelas.rapid") },
-        { nilai: "bullet", label: t("analisa.partai.kelas.bullet") },
-        { nilai: "classical", label: t("analisa.partai.kelas.classical") },
+      onChange={setFilterWaktu}
+      pilihan={[
+        { id: "", label: t("analisa.basisData.semuaWaktu") },
+        { id: "blitz", label: t("analisa.partai.kelas.blitz") },
+        { id: "rapid", label: t("analisa.partai.kelas.rapid") },
+        { id: "bullet", label: t("analisa.partai.kelas.bullet") },
+        { id: "classical", label: t("analisa.partai.kelas.classical") },
       ]}
     />
   </div>
