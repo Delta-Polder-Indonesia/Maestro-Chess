@@ -120,7 +120,7 @@ test("attributions are an article with a clear heading hierarchy and eight label
   assert.equal(main.props.style, undefined);
   const cards = renderer.root.findAllByType("article").filter((node) => node.props["aria-labelledby"]);
   const titles = ["Antarmuka & analisis", "Engine Stockfish", "Bendera & huruf", "Bidak catur", "Suara papan", "Buku pembukaan", "Teka-teki", "Maia 3"];
-  assert.deepEqual(renderer.root.findAllByType("h2").map(text), ["Lisensi MIT", titles[0], titles[1], "Komponen & aset lainnya", "Tetap terhubung", "Kode sumber dan jaringan NNUE", "Catatan merek"]);
+  assert.deepEqual(renderer.root.findAllByType("h2").map(text), ["Lisensi MIT", titles[0], titles[1], "Komponen & aset lainnya", "Pembaruan proyek", "Kode sumber dan jaringan NNUE", "Catatan merek"]);
   assert.deepEqual(renderer.root.findAllByType("h3").map(text), ["Izin", "Keterbatasan", "Ketentuan", ...titles.slice(2), "Kode sumber Stockfish", "Jaringan NNUE"]);
   assert.equal(cards.length, titles.length);
   cards.forEach((card, index) => {
@@ -237,4 +237,16 @@ test("ringkasan MIT terpisah mendahului komponen dan menyertakan cakupan serta l
     renderer.unmount();
   }
   assert.equal(readFileSync(new URL("../public/licenses/maestro-chess-MIT.txt", import.meta.url), "utf8"), readFileSync(new URL("../LICENSE", import.meta.url), "utf8"));
+});
+
+
+test("panel pembaruan menampilkan pesan kredit baru dengan judul dan tautan tetap tersedia", () => {
+  const { renderer } = renderPage();
+  const panel = renderer.root.findByProps({ "aria-labelledby": "judul-pembaruan" });
+  assert.equal(text(panel.findByType("h2")), "Pembaruan proyek");
+  const pesan = panel.findByProps({ className: "atribusi-pembaruan-pesan mt-3" });
+  assert.equal(text(pesan), "Dirilis dengan lisensi terbuka. Jangan lupa sertakan kredit pembuat asli saat menyalin atau memodifikasi kode ini.");
+  assert.equal(panel.findAllByType("a").length, 2);
+  assert.ok(!text(panel).includes("Tanpa langganan email"));
+  renderer.unmount();
 });

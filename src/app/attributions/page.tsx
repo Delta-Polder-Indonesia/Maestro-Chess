@@ -148,11 +148,10 @@ export default function Attributions() {
             <img src={file("images/atribusi-editorial.jpg")} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(20,19,15,0.72)_0%,rgba(20,19,15,0.28)_46%,rgba(20,19,15,0)_82%)]" />
             <div className="kartu-inner relative">
-              <div className="relative w-full max-w-sm">
-                <p className="atribusi-pembaruan-label text-xs font-semibold uppercase tracking-wide">Pembaruan proyek</p>
-                <h2 id="judul-pembaruan" className="landing-subjudul mt-2">Tetap terhubung</h2>
-                <p className="landing-muted mt-2">
-                  Ikuti perkembangan aplikasi dan mesin Stockfish lewat kode sumber terbuka. Tanpa langganan email.
+              <div className="relative w-full max-w-[422px]">
+                <h2 id="judul-pembaruan" className="atribusi-pembaruan-label text-xs font-semibold uppercase tracking-wide">Pembaruan proyek</h2>
+                <p className="atribusi-pembaruan-pesan mt-3">
+                  Dirilis dengan lisensi terbuka. Jangan lupa sertakan kredit pembuat asli saat menyalin atau memodifikasi kode ini.
                 </p>
                 <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium">
                   <a href="#daftar-atribusi" className={linkStyle}>Lihat atribusi</a>
