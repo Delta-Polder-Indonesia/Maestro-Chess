@@ -9,7 +9,7 @@ const sections = [
   ["catatan-merek", "Merek"],
 ] as const;
 
-export default function RailAtribusi() {
+export default function RailAtribusi({ hrefBeranda = "/" }: { hrefBeranda?: string }) {
   const [current, setCurrent] = useState<string>(sections[0][0]);
   const anchorTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pilih = (id: string) => {
@@ -56,7 +56,7 @@ export default function RailAtribusi() {
 
   return (
     <nav className="atribusi-rail" aria-label="Indeks lembar">
-      <a href="#konten-atribusi" onClick={() => pilih("konten-atribusi")} aria-label="Ke bagian muka" className="atribusi-rail-logo">
+      <a href={hrefBeranda} aria-label="Kembali ke beranda" title="Kembali ke beranda" className="atribusi-rail-logo">
         <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
           <rect x="1" y="1" width="24" height="24" stroke="#14130f" strokeWidth="1.5" />
           <path d="M1 8V1H8M25 18V25H18" stroke="#d8380f" strokeWidth="3" />

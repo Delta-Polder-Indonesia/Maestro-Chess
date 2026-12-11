@@ -150,7 +150,7 @@ test("the footer keeps a single link back to the application", () => {
     assert.equal(image.props.alt, "");
     const links = renderer.root.findAllByType("a");
     const homeLinks = links.filter((link) => link.props.href === "/");
-    assert.deepEqual(homeLinks.map(text), ["Beranda"]);
+    assert.deepEqual(homeLinks.filter((link) => link.props.className !== "atribusi-rail-logo").map(text), ["Beranda"]);
     assert.equal(renderer.root.findByProps({ "aria-label": "Tautan footer" }).findAllByType("a").filter((link) => link.props.href === "/").length, 1);
     assert.ok(!links.some((link) => ["Maestro Chess — Beranda", "Kembali ke Maestro Chess"].includes(link.props["aria-label"])));
     assert.ok(!text(renderer.root).includes("Kembali ke aplikasi"));
@@ -267,4 +267,18 @@ test("footer tidak mengulang dokumen lisensi dan tujuan navigasi dengan label be
     assert.equal(new Set(dokumen.map((a) => a.props.href)).size, dokumen.length);
   }
   renderer.unmount();
+});
+
+
+test("logo rail keluar ke beranda pada tab yang sama dan mengikuti base path", () => {
+  for (const basePath of ["", "/Maestro-Chess"]) {
+    const { renderer } = renderPage(basePath);
+    const logo = renderer.root.findByProps({ className: "atribusi-rail-logo" });
+    assert.equal(logo.props.href, `${basePath}/`);
+    assert.equal(logo.props["aria-label"], "Kembali ke beranda");
+    assert.equal(logo.props.target, undefined);
+    assert.equal(logo.props.onClick, undefined);
+    assert.equal(logo.findByType("svg").props["aria-hidden"], "true");
+    renderer.unmount();
+  }
 });

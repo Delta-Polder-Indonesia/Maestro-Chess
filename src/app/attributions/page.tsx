@@ -31,7 +31,7 @@ export default function Attributions() {
         Lewati ke isi
       </a>
 
-      <RailAtribusi />
+      <RailAtribusi hrefBeranda={file("")} />
       <div className="atribusi-lembar">
         <article id="konten-atribusi" tabIndex={-1} className="outline-none">
           <header className="atribusi-hero">
