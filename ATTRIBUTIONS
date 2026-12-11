@@ -1,6 +1,12 @@
 Maestro Chess — third-party notices
 ==================================
 
+Project license
+---------------
+Original Maestro Chess contributions are copyright (c) 2026 Delta Polder Indonesia,
+licensed under MIT; see LICENSE. Third-party code and assets retain their
+respective copyright notices and licenses listed below.
+
 Analysis workspace
 ------------------
 The standalone analysis interface and supporting code are adapted from
@@ -12,7 +18,7 @@ The original MIT notice is in public/licenses/chessclub-MIT.txt.
 The ChessClub analysis interface in turn adapts Brilliant-Chess,
 copyright (c) 2025 Delo, MIT:
 https://github.com/wdeloo/Brilliant-Chess
-Full notice: public/licenses/brilliant-chess-MIT.txt (also LICENSE).
+Full notice: public/licenses/brilliant-chess-MIT.txt.
 
 Some analysis and insights components are adapted from ChessGameReviewer,
 copyright (c) 2026 Chess Game Reviewer contributors, MIT:
