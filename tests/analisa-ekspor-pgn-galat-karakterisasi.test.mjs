@@ -115,7 +115,7 @@ test("Database reports export read failure, retains empty dialog for empty resul
   const Database = kompilasiDatabase({
     "../../components/ui/index.js": { PanelLayar: ({ children, headerKanan }) => React.createElement("div", null, headerKanan, children) },
     "../svg/database.jsx": { default: komponenKosong },
-    "../../components/svg/index.js": { Back: komponenKosong },
+    "../../components/svg/index.js": { Back: komponenKosong, IkonJelajahi: komponenKosong },
     "../../components/ui/alert.jsx": { Alert: ({ children, variasi }) => React.createElement("div", { "data-uji": "notif", variasi }, children), Alertjudul: ({ children }) => React.createElement("span", null, children) },
     "../../components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
     "../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k, bahasa: "id" }) },

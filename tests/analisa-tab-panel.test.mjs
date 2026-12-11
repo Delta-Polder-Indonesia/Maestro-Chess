@@ -220,7 +220,7 @@ test("hidden database dialogs and delayed reads cannot reopen or navigate a late
   const Database = kompilasi("../src/halaman/Database/Database.jsx", {
     "../../components/ui/index.js": { PanelLayar: wrapper },
     "../svg/database.jsx": { default: kosong },
-    "../../components/svg/index.js": { Back: kosong },
+    "../../components/svg/index.js": { Back: kosong, IkonJelajahi: kosong },
     "../../components/ui/alert.jsx": { Alert: wrapper, Alertjudul: wrapper },
     "../../components/ui/tooltip.jsx": { TooltipLabel: wrapper },
     "../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
@@ -280,7 +280,7 @@ test("database reloads metadata when its revision changes during a pending read"
   const Database = kompilasi("../src/halaman/Database/Database.jsx", {
     "../../components/ui/index.js": { PanelLayar: wrapper },
     "../svg/database.jsx": { default: kosong },
-    "../../components/svg/index.js": { Back: kosong },
+    "../../components/svg/index.js": { Back: kosong, IkonJelajahi: kosong },
     "../../components/ui/alert.jsx": { Alert: wrapper, Alertjudul: wrapper },
     "../../components/ui/tooltip.jsx": { TooltipLabel: wrapper },
     "../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
@@ -322,7 +322,7 @@ test("database player and event summaries refresh when shared games change", asy
   const Database = kompilasi("../src/halaman/Database/Database.jsx", {
     "../../components/ui/index.js": { PanelLayar: wrapper },
     "../svg/database.jsx": { default: kosong },
-    "../../components/svg/index.js": { Back: kosong },
+    "../../components/svg/index.js": { Back: kosong, IkonJelajahi: kosong },
     "../../components/ui/alert.jsx": { Alert: wrapper, Alertjudul: wrapper },
     "../../components/ui/tooltip.jsx": { TooltipLabel: wrapper },
     "../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
@@ -489,7 +489,7 @@ test("database retains metadata when collection or statistics reading fails and 
   const Database = kompilasi("../src/halaman/Database/Database.jsx", {
     "../../components/ui/index.js": { PanelLayar: wrapper },
     "../svg/database.jsx": { default: kosong },
-    "../../components/svg/index.js": { Back: kosong },
+    "../../components/svg/index.js": { Back: kosong, IkonJelajahi: kosong },
     "../../components/ui/alert.jsx": { Alert: wrapper, Alertjudul: wrapper },
     "../../components/ui/tooltip.jsx": { TooltipLabel: wrapper },
     "../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },
@@ -614,7 +614,7 @@ test("database reports null collection synchronization without discarding readab
   let sinkron = 0;
   const Database = kompilasi("../src/halaman/Database/Database.jsx", {
     "../../components/ui/index.js": { PanelLayar: wrapper },
-    "../../components/svg/index.js": { Back: kosong },
+    "../../components/svg/index.js": { Back: kosong, IkonJelajahi: kosong },
     "../../components/ui/alert.jsx": { Alert: wrapper, Alertjudul: wrapper },
     "../../components/ui/tooltip.jsx": { TooltipLabel: wrapper },
     "../../lib/i18n.jsx": { useI18n: () => ({ t, bahasa: "id" }) },

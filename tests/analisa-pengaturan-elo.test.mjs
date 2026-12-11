@@ -28,7 +28,7 @@ function kompilasi(path, dependencies) {
   return hasil.exports;
 }
 
-function muatKomponen(mesinSaatIni) {
+function muatKomponen(mesinSaatIni, tulisPref = noop) {
   return kompilasi("../src/halaman/Analisa/komponen/pengaturan/mesin.jsx", {
     "../../../../lib/i18n.jsx": { useI18n: () => ({ t: (kunci) => kunci }) },
     "../../../../modul/analisis/mesin.js": { cariEngine: () => ({ id: "lite", label: "Lite", url: "/engine/lite.js" }) },
@@ -36,17 +36,19 @@ function muatKomponen(mesinSaatIni) {
     "../../../../lib/asets.js": { gambar: (path) => path },
     "../../../../modul/sesi/mesin.js": { useMesin: () => mesinSaatIni() },
     "../../../../modul/sesi/analisa.js": { AnalyzeContext },
-    "../../../../modul/sesi/preferensi.js": { tulis: noop },
+    "../../../../modul/sesi/preferensi.js": { tulis: tulisPref },
     "../../../../components/ui/index.js": { PilihRingkas: () => null, Gambar: () => null },
   }).default;
 }
 
-async function render(opsiAwal) {
-  const PengaturanMesin = muatKomponen(() => mesin);
+async function render(opsiAwal, depthAwal = 8) {
+  const tersimpan = [];
+  const PengaturanMesin = muatKomponen(() => mesin, (...args) => tersimpan.push(args));
   let mesin;
   let renderer;
   function Harness() {
     const [opsi, setOpsi] = React.useState(opsiAwal);
+    const depth = React.useState(depthAwal);
     mesin = {
       idEngine: "lite", status: "mati", galat: "", didukung: true,
       siapkan: noop, setop: noop, gantiEngine: noop,
@@ -54,7 +56,7 @@ async function render(opsiAwal) {
       ubahOpsi: (patch) => setOpsi((lama) => ({ ...lama, ...patch })),
     };
     return React.createElement(AnalyzeContext.Provider, {
-      value: { depth: [8, noop], analyzeController: [new AbortController(), noop] },
+      value: { depth, analyzeController: [new AbortController(), noop] },
     }, React.createElement(PengaturanMesin));
   }
   await act(async () => { renderer = TestRenderer.create(React.createElement(Harness)); });
@@ -63,7 +65,10 @@ async function render(opsiAwal) {
   const tombol = (kunci) => renderer.root
     .findAllByProps({ "data-stepper": "true" })
     .find((node) => node.props["aria-label"] === kunci);
-  return { renderer, input, kotakCentang, tombol };
+  const kedalaman = () => renderer.root.findAllByType("input").find((node) => node.props.min === 6);
+  const panahKedalaman = (arah) => renderer.root.findAllByProps({ "data-stepper": "true" })
+    .find((node) => node.props["aria-controls"] === kedalaman().props.id && node.props["aria-label"].startsWith(`analisa.pengaturan.${arah}`));
+  return { renderer, input, kotakCentang, tombol, kedalaman, panahKedalaman, tersimpan };
 }
 
 test("Elo chevrons step by 10 and clamp to the UCI_Elo range", async () => {
@@ -94,4 +99,62 @@ test("Elo checkbox enables the input and chevrons when turned on", async () => {
   assert.equal(tombol("analisa.pengaturan.naikkan").props.disabled, false);
   assert.equal(tombol("analisa.pengaturan.turunkan").props.disabled, false);
   await act(async () => { renderer.unmount(); });
+});
+
+
+test("kedalaman tetap input angka dengan stepper terpisah, gaya seragam dan label aksesibel", async () => {
+  const { renderer, kedalaman, panahKedalaman, tersimpan } = await render({ mode: "kedalaman" });
+  const field = kedalaman();
+  assert.equal(field.props.type, "number");
+  assert.equal(field.props.step, 1);
+  assert.equal(field.props.inputMode, "numeric");
+  assert.equal(field.props["aria-haspopup"], undefined);
+  assert.match(field.props.className, /angka-input/);
+  assert.match(field.parent.props.className, /h-8 \[@media\(pointer:coarse\)\]:h-14/);
+  assert.match(field.parent.props.className, /hover:border-foregroundGrey/);
+  assert.ok(renderer.root.findAllByType("label").some((node) => node.props.htmlFor === field.props.id));
+  await act(async () => panahKedalaman("naikkan").props.onClick());
+  assert.equal(kedalaman().props.value, "9");
+  assert.deepEqual(tersimpan.at(-1), ["kedalaman", 9]);
+  await act(async () => panahKedalaman("turunkan").props.onClick());
+  assert.equal(kedalaman().props.value, "8");
+  assert.deepEqual(tersimpan.at(-1), ["kedalaman", 8]);
+  await act(async () => renderer.unmount());
+});
+
+test("panah kedalaman berhenti pada batas 6 dan 20", async () => {
+  for (const [depth, mati, aktif, berikut] of [[6, "turunkan", "naikkan", "7"], [20, "naikkan", "turunkan", "19"]]) {
+    const h = await render({ mode: "kedalaman" }, depth);
+    assert.equal(h.panahKedalaman(mati).props.disabled, true);
+    assert.equal(h.panahKedalaman(aktif).props.disabled, false);
+    await act(async () => h.panahKedalaman(aktif).props.onClick());
+    assert.equal(h.kedalaman().props.value, berikut);
+    await act(async () => h.renderer.unmount());
+  }
+});
+
+test("kedalaman masih dapat dihapus dan diketik, serta memulihkan atau menjepit nilai saat blur", async () => {
+  const h = await render({ mode: "kedalaman" });
+  const ketik = async (value) => act(async () => h.kedalaman().props.onChange({ target: { value } }));
+  const blur = async () => act(async () => h.kedalaman().props.onBlur());
+  await ketik("");
+  assert.equal(h.kedalaman().props.value, "");
+  assert.equal(h.tersimpan.length, 0);
+  await blur();
+  assert.equal(h.kedalaman().props.value, "8");
+  await ketik("2");
+  assert.equal(h.kedalaman().props.value, "2");
+  assert.equal(h.tersimpan.length, 0);
+  await ketik("20");
+  assert.deepEqual(h.tersimpan.at(-1), ["kedalaman", 20]);
+  await ketik("200");
+  await blur();
+  assert.equal(h.kedalaman().props.value, "20");
+  await ketik("0");
+  await blur();
+  assert.equal(h.kedalaman().props.value, "6");
+  await ketik("");
+  await act(async () => h.panahKedalaman("naikkan").props.onClick());
+  assert.equal(h.kedalaman().props.value, "7");
+  await act(async () => h.renderer.unmount());
 });

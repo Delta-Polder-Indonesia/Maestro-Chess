@@ -1,10 +1,10 @@
 /**
- * Kolom kanan Database saat mode "data": ringkasan koleksi + aksi hapus semua.
+ * Kolom kanan Database saat mode "data": ringkasan koleksi.
  *
  * Markup murni; state dan pemuatan data tetap di `layarDatabase.jsx`.
  */
 import { useI18n } from "../../../lib/i18n.jsx";
-import { Database, Trash } from "../../../components/svg/index.js";
+import { Database } from "../../../components/svg/index.js";
 import { TabelRingkasan } from "./tabelRingkasan.jsx";
 
 export default function PanelRingkasanDatabase({
@@ -14,7 +14,6 @@ export default function PanelRingkasanDatabase({
   locale,
   revisiRingkasan,
   tanganiAnalisa,
-  tanganiKosongkanSemua,
   totalPartai,
   statsRingkasan,
   statKoleksi,
@@ -36,21 +35,6 @@ export default function PanelRingkasanDatabase({
         stats={koleksiTerpilih ? (statKoleksi || koleksi?.stats) : statsRingkasan}
       />
 
-      {!koleksiTerpilih && totalPartai > 0 ? (
-        <>
-          <hr className="shrink-0 border-border" />
-
-          <div className="shrink-0">
-            <div className="text-xs font-bold uppercase tracking-wide text-foregroundGrey">{t("analisa.basisData.aksi")}</div>
-            <div className="mt-3 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5">
-              <button type="button" onClick={tanganiKosongkanSemua} className="inline-flex items-center gap-1.5 rounded-borderRoundness border border-border bg-backgroundBoxBox px-2.5 py-1.5 text-xs font-semibold text-foregroundDestructive transition-colors hover:bg-backgroundBoxBoxHover cursor-pointer">
-                <Trash className="h-3.5 w-3.5 shrink-0" />
-                <span>{t("analisa.basisData.hapusSemua")}</span>
-              </button>
-            </div>
-          </div>
-        </>
-      ) : null}
     </>
   ) : (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">

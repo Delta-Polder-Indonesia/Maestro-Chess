@@ -190,7 +190,7 @@ test("database reports failure and retains the game after an aborted deletion", 
   const Database = kompilasiDatabase({
     "../../components/ui/index.js": { PanelLayar: ({ children, headerKanan }) => React.createElement("div", null, headerKanan, children) },
     "../svg/database.jsx": { default: kosong },
-    "../../components/svg/index.js": { Back: kosong },
+    "../../components/svg/index.js": { Back: kosong, IkonJelajahi: kosong },
     "../../components/ui/alert.jsx": { Alert: ({ children }) => React.createElement("div", { "data-uji": "notif" }, children), Alertjudul: ({ children }) => React.createElement("span", null, children) },
     "../../components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
     "../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k, bahasa: "id" }) },

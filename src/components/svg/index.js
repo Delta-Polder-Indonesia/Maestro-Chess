@@ -49,3 +49,5 @@ export { default as IkonAwalPartai } from "./navigasi/IkonAwalPartai.jsx";
 export { default as IkonLangkahMundur } from "./navigasi/IkonLangkahMundur.jsx";
 export { default as IkonLangkahMaju } from "./navigasi/IkonLangkahMaju.jsx";
 export { default as IkonAkhirPartai } from "./navigasi/IkonAkhirPartai.jsx";
+
+export { default as IkonJelajahi } from "./ikon/IkonJelajahi.jsx";

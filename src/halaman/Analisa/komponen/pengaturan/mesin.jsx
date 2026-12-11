@@ -67,9 +67,7 @@ const IsiPengaturanMesin = memo(function IsiPengaturanMesin({ idEngine, status, 
   const labelNode = (n) => (n >= 1000000
     ? t("analisa.pengaturan.nodeJuta", { n: n / 1000000 })
     : t("analisa.pengaturan.nodeRibu", { n: n / 1000 }));
-  // Samakan tinggi dan lebar semua kontrol (pola .text-input/.number-input-wrapper
-  // di prompt.md) supaya kolomnya rapi walaupun isinya input atau select.
-  const kelasKontrol = "h-[30px] w-full rounded-borderRoundness border border-border bg-backgroundDropdown px-2 text-sm text-foreground outline-none";
+  const kelasPanahKedalaman = "flex w-6 [@media(pointer:coarse)]:w-9 flex-1 items-center justify-center text-foregroundGrey transition-colors hover:bg-backgroundBoxBox hover:text-foreground focus-visible:bg-backgroundBoxBox focus-visible:text-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40";
 
   /* State string lokal untuk input angka. Masalah sebelumnya:
      - `terapkanAngka` menolak teks kosong (return), jadi Backspace tidak
@@ -89,8 +87,15 @@ const IsiPengaturanMesin = memo(function IsiPengaturanMesin({ idEngine, status, 
 
   function simpanKedalaman(angka) {
     const n = Math.min(MAX_D, Math.max(MIN_D, Math.round(Number(angka))));
+    setDepthMentah(String(n));
     setDepth(n);
     tulis("kedalaman", n);
+  }
+
+  function geserKedalaman(selisih) {
+    const angka = depthMentah.trim() === "" ? depth : Number(depthMentah);
+    const dasar = Number.isFinite(angka) ? Math.min(MAX_D, Math.max(MIN_D, Math.round(angka))) : depth;
+    simpanKedalaman(dasar + selisih);
   }
 
   // Elo target: string lokal saat mengetik (pola yang sama dengan kedalaman),
@@ -221,48 +226,76 @@ const IsiPengaturanMesin = memo(function IsiPengaturanMesin({ idEngine, status, 
           {mode === "kedalaman" ? (
           <div className="flex min-w-0 flex-col gap-1">
             <label htmlFor={depthId} className="text-xs font-bold text-foregroundGrey">{t("analisa.pengaturan.kedalaman")}</label>
-            <input
-              id={depthId}
-              type="number"
-              min={MIN_D}
-              max={MAX_D}
-              value={depthMentah}
-              onChange={(e) => {
-                const teks = e.target.value;
-                setDepthMentah(teks);
-                // Izinkan kosong (untuk Backspace) dan biarkan user
-                // mengetik; hanya simpan bila teks berupa angka
-                // finite dalam rentang. Angka di luar rentang
-                // sengaja tidak di-clamp saat mengetik (mis. '2'
-                // yang ingin jadi '20') — clamp dilakukan saat
-                // blur / saat nilai sudah final.
-                if (teks.trim() === "") return;
-                const n = Number(teks);
-                if (!Number.isFinite(n)) return;
-                if (n >= MIN_D && n <= MAX_D && String(Math.round(n)) === teks.trim()) {
-                  simpanKedalaman(n);
-                }
-              }}
-              onBlur={() => {
-                // Saat keluar dari field, pastikan value yang
-                // tampil = angka tersimpan yang sah (rentang
-                // [MIN_D..MAX_D]). Jika pengguna menutup dengan
-                // teks kosong atau angka tak valid, kembalikan ke
-                // depth terakhir. Jika angka di luar batas (mis.
-                // '200'), clamp ke MAX_D/MIN_D.
-                const teks = depthMentah.trim();
-                if (teks === "") {
-                  setDepthMentah(String(depth));
-                  return;
-                }
-                let n = Math.round(Number(teks));
-                if (!Number.isFinite(n)) n = depth;
-                n = Math.min(MAX_D, Math.max(MIN_D, n));
-                if (n !== depth) simpanKedalaman(n);
-                else setDepthMentah(String(n));
-              }}
-              className={kelasKontrol}
-            />
+            <div className="flex h-8 [@media(pointer:coarse)]:h-14 items-stretch overflow-hidden rounded-borderRoundness border border-border bg-backgroundDropdown transition-colors hover:border-foregroundGrey focus-within:border-backgroundBoxBoxHighlightedHover">
+              <input
+                id={depthId}
+                type="number"
+                min={MIN_D}
+                max={MAX_D}
+                value={depthMentah}
+                onChange={(e) => {
+                  const teks = e.target.value;
+                  setDepthMentah(teks);
+                  // Izinkan kosong (untuk Backspace) dan biarkan user
+                  // mengetik; hanya simpan bila teks berupa angka
+                  // finite dalam rentang. Angka di luar rentang
+                  // sengaja tidak di-clamp saat mengetik (mis. '2'
+                  // yang ingin jadi '20') — clamp dilakukan saat
+                  // blur / saat nilai sudah final.
+                  if (teks.trim() === "") return;
+                  const n = Number(teks);
+                  if (!Number.isFinite(n)) return;
+                  if (n >= MIN_D && n <= MAX_D && String(Math.round(n)) === teks.trim()) {
+                    simpanKedalaman(n);
+                  }
+                }}
+                onBlur={() => {
+                  // Saat keluar dari field, pastikan value yang
+                  // tampil = angka tersimpan yang sah (rentang
+                  // [MIN_D..MAX_D]). Jika pengguna menutup dengan
+                  // teks kosong atau angka tak valid, kembalikan ke
+                  // depth terakhir. Jika angka di luar batas (mis.
+                  // '200'), clamp ke MAX_D/MIN_D.
+                  const teks = depthMentah.trim();
+                  if (teks === "") {
+                    setDepthMentah(String(depth));
+                    return;
+                  }
+                  let n = Math.round(Number(teks));
+                  if (!Number.isFinite(n)) n = depth;
+                  n = Math.min(MAX_D, Math.max(MIN_D, n));
+                  if (n !== depth) simpanKedalaman(n);
+                  else setDepthMentah(String(n));
+                }}
+                inputMode="numeric"
+                step={1}
+                className="angka-input min-w-0 flex-1 bg-transparent px-2.5 text-[13px] font-medium [@media(pointer:coarse)]:text-[15px] tabular-nums text-foreground outline-none"
+              />
+              <div className="m-px flex shrink-0 flex-col overflow-hidden rounded-[3px] border border-border bg-backgroundBoxBox">
+                <button
+                  type="button"
+                  data-stepper="true"
+                  aria-label={`${t("analisa.pengaturan.naikkan")} ${t("analisa.pengaturan.kedalaman")}`}
+                  aria-controls={depthId}
+                  disabled={depth >= MAX_D}
+                  onClick={() => geserKedalaman(1)}
+                  className={`${kelasPanahKedalaman} border-b border-border`}
+                >
+                  <ChevronElo arah="atas" />
+                </button>
+                <button
+                  type="button"
+                  data-stepper="true"
+                  aria-label={`${t("analisa.pengaturan.turunkan")} ${t("analisa.pengaturan.kedalaman")}`}
+                  aria-controls={depthId}
+                  disabled={depth <= MIN_D}
+                  onClick={() => geserKedalaman(-1)}
+                  className={kelasPanahKedalaman}
+                >
+                  <ChevronElo arah="bawah" />
+                </button>
+              </div>
+            </div>
           </div>
           ) : null}
           {mode === "waktu" ? (
@@ -327,6 +360,7 @@ const IsiPengaturanMesin = memo(function IsiPengaturanMesin({ idEngine, status, 
           <PilihRingkas
             id={multiPvId}
             ariaLabel={t("analisa.papanAnalisis.baris")}
+            lebar="w-[calc(50%-6px)]"
             nilai={String(opsi?.multiPv ?? 3)}
             pilihan={[1, 2, 3, 4, 5].map((n) => ({ id: String(n), label: String(n) }))}
             onChange={(id) => ubahOpsi?.({ multiPv: Number(id) })}
