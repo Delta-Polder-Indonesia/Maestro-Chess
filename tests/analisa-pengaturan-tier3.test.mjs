@@ -410,6 +410,7 @@ test("move list shows the hover preview only when the preference is on, and hide
     "../../../game/util/index.js": { getMoves: (daftar, n) => ({ previousMove: daftar[n - 1], move: daftar[n] }) },
     "../../../../../../modul/analisis/evaluasi.js": { langkahTerpaksa: () => false, ratingTampilan: () => null },
     "../../../../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
+    "./namaPembukaan.jsx": { default: () => null },
     "./movesData.js": { RATING_TEXT_COLORS: {}, getLastBookMove: () => -1 },
   }).default;
   function Harness({ aktif }) {

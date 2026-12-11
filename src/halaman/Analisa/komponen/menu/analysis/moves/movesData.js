@@ -19,3 +19,19 @@ export function getLastBookMove(moves) {
   }
   return -1;
 }
+
+/** Opening terakhir pada jalur hingga posisi terpilih, bukan kelanjutan masa depan. */
+export function namaPembukaanPadaPosisi(moves = [], moveNumber = 0, customLine) {
+  function cari(daftar, akhir) {
+    for (let i = Math.min(akhir, daftar.length - 1); i >= 0; i--) {
+      const entri = daftar[i];
+      if (entri?.moveRating === "book" && typeof entri.comment === "string" && entri.comment.trim()) return entri.comment.trim();
+    }
+    return "";
+  }
+  if (customLine?.moveNumber >= 0) {
+    const nama = cari(customLine.moves ?? [], customLine.moveNumber);
+    if (nama) return nama;
+  }
+  return cari(moves, moveNumber);
+}

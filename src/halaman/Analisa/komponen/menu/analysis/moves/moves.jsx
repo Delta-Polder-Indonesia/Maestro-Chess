@@ -1,6 +1,7 @@
 import { RatingSVG } from "../../../../../../components/svg/index.js";
 /* Port dari Brilliant-Chess (MIT, © 2025 Delo) — jangan sunting massal tanpa cek README. */
 import { useContext, useEffect, useRef, useState } from "react";
+import NamaPembukaan from "./namaPembukaan.jsx";
 import Comments, { FormatEval } from "./comments.jsx";
 import { ConfigContext, boardThemes } from "../../../../../../modul/sesi/preferensi.js";
 import { notasiLangkah } from "./notasi.js";
@@ -134,6 +135,7 @@ function Moves(props) {
   return <div ref={componentRef} className="flex flex-col gap-3 items-center h-full">
             <div ref={commentsRef} className="w-full flex flex-col items-center">
                 <Comments comment={analyzingMove ? previousMove?.comment : move2?.comment} commentKey={analyzingMove ? kunciKomentar(previousMove) : kunciKomentar(move2)} commentIndex={analyzingMove ? indeksKomentar(previousMove) : indeksKomentar(move2)} rating={analyzingMove ? ratingTampilan(previousMove) : ratingTampilan(move2)} moveSan={analyzingMove ? previousMove?.san : move2?.san} evaluation={analyzingMove ? previousMove?.previousStaticEvals?.[0] ?? ["cp", "0"] : move2?.previousStaticEvals?.[0] ?? ["cp", "0"]} white={analyzingMove ? previousMove?.color === WHITE : move2?.color === WHITE} wdl={analyzingMove ? previousMove?.kandidat?.[0]?.wdl : move2?.kandidat?.[0]?.wdl} overallGameComment={overallGameComment} />
+                <NamaPembukaan moves={moves} moveNumber={moveNumber} customLine={customLine} />
             </div>
             <div style={{ display: previousMove ? "" : "none" }} className="bg-backgroundBoxDarker w-full">
                 <div className="w-[85%] text-sm font-semibold text-highlightBest mx-auto flex flex-row items-center gap-2 py-1.5">
