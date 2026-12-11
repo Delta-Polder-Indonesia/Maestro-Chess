@@ -63,3 +63,31 @@ test("tombol hapus kartu tetap mengirim ID koleksi tanpa ikut memilih kartu", as
   assert.equal(berhenti, true);
   await act(async () => view.unmount());
 });
+
+test("Semua Koleksi berada paling bawah di luar scroll sepuluh kartu dan tetap memilih semua", async () => {
+  const daftar = Array.from({ length: 10 }, (_, i) => ({ id: `akun:${i}`, label: `Akun ${i}`, jumlahPartai: 12 }));
+  const pilihan = [], mode = [];
+  let view;
+  await act(async () => {
+    view = TestRenderer.create(React.createElement(Kartu, {
+      mode: "data", koleksiList: daftar, daftarKoleksi: daftar, statMap: {},
+      koleksiTerpilih: "akun:1", setKoleksiTerpilih: (id) => pilihan.push(id), setMode: (v) => mode.push(v),
+      cariKoleksi: "", setCariKoleksi() {}, tanganiEksporPgn() {}, tanganiHapusKoleksi() {},
+    }));
+  });
+  const tombol = view.root.findAllByType("button").find((b) => b.children.includes("analisa.basisData.semuaKoleksi"));
+  const wadah = tombol.parent;
+  assert.equal(wadah.children.at(-1), tombol);
+  assert.match(tombol.props.className, /mt-auto shrink-0/);
+  assert.equal(tombol.props["aria-pressed"], false);
+  const scroll = wadah.children.find((n) => /overflow-y-auto/.test(n.props?.className));
+  assert.ok(scroll);
+  assert.equal(scroll.findAllByProps({ "aria-pressed": false }).length, 9);
+  assert.ok(!scroll.findAllByType("button").includes(tombol));
+  assert.equal(scroll.children.length, 10);
+  for (const kartu of scroll.children) assert.match(kartu.props.className, /shrink-0/);
+  await act(async () => tombol.props.onClick());
+  assert.deepEqual(pilihan, [""]);
+  assert.deepEqual(mode, ["data"]);
+  await act(async () => view.unmount());
+});
