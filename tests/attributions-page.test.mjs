@@ -240,13 +240,31 @@ test("ringkasan MIT terpisah mendahului komponen dan menyertakan cakupan serta l
 });
 
 
-test("panel pembaruan menampilkan pesan kredit baru dengan judul dan tautan tetap tersedia", () => {
+test("panel pembaruan menampilkan pesan kredit tanpa tautan berulang", () => {
   const { renderer } = renderPage();
   const panel = renderer.root.findByProps({ "aria-labelledby": "judul-pembaruan" });
   assert.equal(text(panel.findByType("h2")), "Pembaruan proyek");
   const pesan = panel.findByProps({ className: "atribusi-pembaruan-pesan mt-3" });
   assert.equal(text(pesan), "Dirilis dengan lisensi terbuka. Jangan lupa sertakan kredit pembuat asli saat menyalin atau memodifikasi kode ini.");
-  assert.equal(panel.findAllByType("a").length, 2);
+  assert.equal(panel.findAllByType("a").length, 0);
   assert.ok(!text(panel).includes("Tanpa langganan email"));
+  renderer.unmount();
+});
+
+
+test("footer tidak mengulang dokumen lisensi dan tujuan navigasi dengan label berbeda", () => {
+  const { renderer } = renderPage();
+  const footer = renderer.root.findByProps({ "aria-label": "Tautan footer" });
+  const tautan = footer.findAllByType("a");
+  const tujuan = tautan.map((a) => a.props.href);
+  assert.equal(new Set(tujuan).size, tujuan.length);
+  assert.ok(!tujuan.some((href) => href.includes("/licenses/")));
+  assert.ok(!tujuan.includes("#konten-atribusi"));
+  // Satu dokumen CC0 boleh dirujuk oleh dua dataset berbeda; bukan duplikasi pesan.
+  const kartu = renderer.root.findAllByType("article").filter((a) => a.props["aria-labelledby"]);
+  for (const bagian of kartu) {
+    const dokumen = bagian.findAllByType("a").filter((a) => a.props.href?.startsWith("/licenses/"));
+    assert.equal(new Set(dokumen.map((a) => a.props.href)).size, dokumen.length);
+  }
   renderer.unmount();
 });

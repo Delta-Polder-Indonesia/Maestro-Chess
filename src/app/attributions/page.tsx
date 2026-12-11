@@ -1,3 +1,4 @@
+/* Sebelum melakukan pekerjaan pada halaman Atribusi & lisensi, baca terlebih dahulu panduan di src/app/attributions/README.md. */
 import type { Metadata } from "next";
 import Link from "next/link";
 import RailAtribusi from "./RailAtribusi";
@@ -153,10 +154,6 @@ export default function Attributions() {
                 <p className="atribusi-pembaruan-pesan mt-3">
                   Dirilis dengan lisensi terbuka. Jangan lupa sertakan kredit pembuat asli saat menyalin atau memodifikasi kode ini.
                 </p>
-                <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium">
-                  <a href="#daftar-atribusi" className={linkStyle}>Lihat atribusi</a>
-                  <External href="https://github.com/Delta-Polder-Indonesia/Maestro-Chess">Kode sumber proyek</External>
-                </div>
               </div>
             </div>
           </section>
@@ -203,19 +200,15 @@ export default function Attributions() {
             <nav aria-label="Tautan footer" className="grid gap-6 sm:grid-cols-3">
               <FooterGroup judul="Proyek">
                 <li><Link href="/" className={linkStyle}>Beranda</Link></li>
-                <li><a href="#konten-atribusi" className={linkStyle}>Ringkasan halaman</a></li>
                 <li><a href="#daftar-atribusi" className={linkStyle}>Komponen & aset</a></li>
                 <li><External href="https://github.com/Delta-Polder-Indonesia/Maestro-Chess">Kode sumber</External></li>
               </FooterGroup>
               <FooterGroup judul="Sumber">
-                <li><a href="#sumber-stockfish" className={linkStyle}>Kode sumber Stockfish</a></li>
-                <li><a href="#sumber-stockfish" className={linkStyle}>Jaringan NNUE</a></li>
+                <li><a href="#sumber-stockfish" className={linkStyle}>Kode sumber Stockfish & NNUE</a></li>
                 <li><External href="https://github.com/Delta-Polder-Indonesia/ChessClub">ChessClub</External></li>
               </FooterGroup>
               <FooterGroup judul="Dukungan">
                 <li><a href="#catatan-merek" className={linkStyle}>Catatan merek</a></li>
-                <li><Local href="licenses/chessclub-MIT.txt">Lisensi MIT</Local></li>
-                <li><Local href="licenses/lichess-AGPL-3.0.txt">Lisensi AGPL-3.0</Local></li>
               </FooterGroup>
             </nav>
           </div>
@@ -223,9 +216,6 @@ export default function Attributions() {
           <div className="landing-garis landing-muted mt-10 flex flex-col gap-4 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
             <p>© 2026 Delta-Polder-Indonesia. Setiap komponen tetap mengikuti lisensinya masing-masing.</p>
             <div className="flex flex-wrap gap-x-6 gap-y-2">
-              <Local href="licenses/geist-OFL-1.1.txt">Lisensi Geist</Local>
-              <Local href="licenses/archivo-OFL-1.1.txt">Lisensi Archivo</Local>
-              <Local href="licenses/ibm-plex-mono-OFL-1.1.txt">Lisensi IBM Plex Mono</Local>
               <a href="#konten-atribusi" className={linkStyle}>Kembali ke atas</a>
             </div>
           </div>
