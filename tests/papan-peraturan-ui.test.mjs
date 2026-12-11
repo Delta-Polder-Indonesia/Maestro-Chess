@@ -8,10 +8,16 @@ const { act } = TestRenderer;
 const Board = () => null;
 const Context = React.createContext({ boardSounds: [true] });
 const ikon = () => null;
+const ikonNavigasi = {
+  IkonAwalPartai: buatPemuatJsx()("src/components/svg/navigasi/IkonAwalPartai.jsx").default,
+  IkonLangkahMundur: buatPemuatJsx()("src/components/svg/navigasi/IkonLangkahMundur.jsx").default,
+  IkonLangkahMaju: buatPemuatJsx()("src/components/svg/navigasi/IkonLangkahMaju.jsx").default,
+  IkonAkhirPartai: buatPemuatJsx()("src/components/svg/navigasi/IkonAkhirPartai.jsx").default,
+};
 const muat = buatPemuatJsx({
   "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
   "src/halaman/TekaTeki/papan/papanTekaTeki.jsx": { default: Board },
-  "src/components/svg/index.js": { IkonJeda: ikon, PieceSVG: ikon },
+  "src/components/svg/index.js": { ...ikonNavigasi, IkonJeda: ikon, PieceSVG: ikon },
   "src/components/ui/index.js": { PilihRingkas: ikon, PanelLayar: ({ children }) => React.createElement("section", null, children) },
   "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
   "src/modul/sesi/preferensi.js": { ConfigContext: Context },

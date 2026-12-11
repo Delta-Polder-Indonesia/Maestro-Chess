@@ -123,6 +123,17 @@ function FormatEval({ evaluation, white, smaller, best, wdl }) {
   );
 }
 
+// Generator komentar hanya menebalkan nama lewat span ini. Ubah hasilnya
+// menjadi node React, bukan HTML, agar nama PGN tetap teks dan tanpa sink TT.
+function renderKomentarPartai(html) {
+  const entitas = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
+  const teks = (nilai) => nilai.replace(/&(?:amp|lt|gt|quot|#39);/g, (kode) => entitas[kode]);
+  return String(html ?? "").split(/<span class="font-extrabold text-foregroundBlackDark">([\s\S]*?)<\/span>/g)
+    .map((bagian, i) => i % 2
+      ? <span key={i} className="font-extrabold text-foregroundBlackDark">{teks(bagian)}</span>
+      : teks(bagian));
+}
+
 function Comments({ comment, commentKey, commentIndex, rating, moveSan, evaluation, white, wdl, overallGameComment }) {
   const { t } = useI18n();
 
@@ -134,8 +145,9 @@ function Comments({ comment, commentKey, commentIndex, rating, moveSan, evaluati
     return (
       <div
         className="bg-white w-[85%] rounded-borderExtraRoundness p-3.5 text-sm font-semibold text-foregroundBlack leading-6"
-        dangerouslySetInnerHTML={{ __html: overallGameComment ?? "" }}
-      />
+      >
+        {renderKomentarPartai(overallGameComment)}
+      </div>
     );
   }
 

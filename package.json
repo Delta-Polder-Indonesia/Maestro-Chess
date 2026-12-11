@@ -60,5 +60,12 @@
   },
   "allowScripts": {
     "protobufjs@7.6.6": true
-  }
+  },
+  "browserslist": [
+    "Chrome >= 111",
+    "Edge >= 111",
+    "Firefox >= 115",
+    "Safari >= 16.4",
+    "ios_saf >= 16.4"
+  ]
 }

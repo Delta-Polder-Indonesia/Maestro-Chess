@@ -234,6 +234,7 @@ test("move navigation defers the side panel without overriding a later tab selec
   const translate = (key) => key;
   const Menu = kompilasi("../src/halaman/Analisa/komponen/menu/menu.jsx", {
     react: reactWithSpy,
+    "next/dynamic": { default: (loader) => React.lazy(loader) },
     "../../../../modul/sesi/analisa.js": analyzeContext,
     "../../../../lib/i18n.jsx": { useI18n: () => ({ t: translate }) },
     "./loading/loading.jsx": { default: kosong },

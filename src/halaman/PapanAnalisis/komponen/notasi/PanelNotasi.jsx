@@ -1,6 +1,7 @@
+import { IkonAwalPartai, IkonLangkahMundur, IkonLangkahMaju, IkonAkhirPartai } from "../../../../components/svg/index.js";
 import { TooltipLabel } from "../../../../components/ui/tooltip.jsx";
 import { Fragment } from "react";
-import { ArrowDownUp, Camera, Copy, RotateCcw, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Eye, FileText, List, Save, Share2, SquarePen, Target } from "lucide-react";
+import { ArrowDownUp, Camera, Copy, RotateCcw, Eye, FileText, List, Save, Share2, SquarePen, Target } from "lucide-react";
 import { kategoriReport } from "../../logika/penilaianReport.js";
 
 function Notasi({ riwayat, indeks, navigasi, duaKolom, pohon, label, labelPenilaian }) {
@@ -206,10 +207,10 @@ export default function PanelNotasi({
 
       <nav aria-label={label("navigasi")} className="grid h-8 shrink-0 grid-cols-4 gap-2">
         {[
-          [ChevronsLeft, "awal", 0],
-          [ChevronLeft, "sebelum", indeks - 1],
-          [ChevronRight, "sesudah", indeks + 1],
-          [ChevronsRight, "akhir", riwayat.length - 1],
+          [IkonAwalPartai, "awal", 0],
+          [IkonLangkahMundur, "sebelum", indeks - 1],
+          [IkonLangkahMaju, "sesudah", indeks + 1],
+          [IkonAkhirPartai, "akhir", riwayat.length - 1],
         ].map(([Icon, nama, ke]) => (
           <TooltipLabel stabil label={label(nama)} key={nama}><button
             type="button"
@@ -222,7 +223,7 @@ export default function PanelNotasi({
             onClick={() => navigasi(ke)}
             className={navTombol}
           >
-            <Icon size={17} />
+            <Icon className="h-6 w-6" />
           </button></TooltipLabel>
         ))}
       </nav>

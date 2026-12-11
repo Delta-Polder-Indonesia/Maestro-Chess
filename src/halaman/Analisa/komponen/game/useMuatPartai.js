@@ -13,8 +13,8 @@
  *                     boleh menyetor state ke muatan baru.
  *   - `controllerRef` — cermin `analyzeController` yang segar untuk alur async
  *                     (dipakai juga oleh `useAnalisisPapan`).
- *   - `openingsRef` — tabel nama pembukaan, diunduh saat senggang peramban
- *                     (±160 KiB, jangan di jalur kritis) dan dipakai bersama
+ *   - `openingsRef` — tabel nama pembukaan, dimuat saat analisis membutuhkan
+ *                     label buku (bukan saat mount) dan dipakai bersama
  *                     oleh dua alur di atas.
  *
  * Semua setter datang dari `AnalyzeContext` lewat parameter: hook ini tidak
@@ -94,33 +94,8 @@ export function useMuatPartai({
   // (dibangun oleh scripts/generasi-buku-analisa.mjs). Bentuknya fungsi
   // pencarian (fen) => nama, bukan peta mentah, agar penghitung langkah di
   // FEN bisa diabaikan — tabel upstream tidak pernah cocok karena itu.
-  useEffect(() => {
-    /*
-     * Tabel bukunya ±160 KiB — jangan diunduh di jalur kritis pemuatan
-     * halaman (Lighthouse mencatatnya sebagai item payload terbesar).
-     * Ditunda ke waktu senggang peramban; belum ada partai yang butuh nama
-     * pembukaan pada detik-detik pertama, dan `cariNamaPembukaan` men-cache
-     * janjinya jadi jalur lain (muat partai/impor) tetap berbagi unduhan.
-     */
-    let hidup = true;
-    const muat = () =>
-      cariNamaPembukaan().then((pencari) => {
-        if (hidup) openingsRef.current = pencari;
-      });
-    if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
-      const id = window.requestIdleCallback(muat, { timeout: 5000 });
-      return () => {
-        hidup = false;
-        window.cancelIdleCallback?.(id);
-      };
-    }
-    const id = setTimeout(muat, 1500);
-    id?.unref?.();
-    return () => {
-      hidup = false;
-      clearTimeout(id);
-    };
-  }, []);
+  // Buku hanya diminta oleh handlePGN atau analisis langkah manual, bukan
+  // saat papan kosong dipasang. Keduanya berbagi cache modul buku.
 
   function createArrowsObject(length) {
     const newArrows = {};

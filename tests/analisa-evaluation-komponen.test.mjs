@@ -36,8 +36,11 @@ test("bar evaluasi mempertahankan centipawn, mate, orientasi dan tata letak", ()
     const dimensi = navTop ? "width" : "height";
     assert.equal(node.props.style[dimensi], 320);
     assert.ok(node.props.className.includes(white ? "navTop:justify-end justify-start" : "navTop:justify-start justify-end"));
-    assert.equal(node.children[0].props.style[dimensi], `${percent}%`);
-    assert.equal(node.children[0].props.style.transition, "height 0.4s");
+    assert.equal(node.children[0].props.style[dimensi], undefined);
+    assert.equal(node.children[0].props.style.transform, `${navTop ? "scaleX" : "scaleY"}(${percent / 100})`);
+    assert.equal(node.children[0].props.style.transformOrigin, navTop ? (white ? "left" : "right") : (white ? "bottom" : "top"));
+    assert.equal(node.children[0].props.style.transition, "transform 0.4s");
+    assert.equal(node.children[0].props.style.willChange, "transform");
     const labels = node.children[1].children;
     assert.deepEqual(labels.map((n) => n.children[0]), [label, label]);
     const winning = white ? percent >= 50 : percent <= 50;

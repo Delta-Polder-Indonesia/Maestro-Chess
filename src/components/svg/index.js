@@ -21,7 +21,6 @@ export {
   IkonPetirKilat,
   IkonTrofiSelesai,
 } from "./ikon/IkonModeTekaTeki.jsx";
-export { IkonNavigasiLangkah } from "./navigasi/IkonNavigasiLangkah.jsx";
 export {
   IkonHasilLangkah,
   IkonLingkaranCentang,
@@ -45,3 +44,8 @@ export { default as SquareFillMinus } from "./ikon/square-fill-minus.jsx";
 export { default as LichessLogo } from "./ikon/LichessLogo.jsx";
 export { default as ChessComLogo } from "./ikon/ChessComLogo.jsx";
 export { default as PieceSVG } from "./catur/piece.jsx";
+
+export { default as IkonAwalPartai } from "./navigasi/IkonAwalPartai.jsx";
+export { default as IkonLangkahMundur } from "./navigasi/IkonLangkahMundur.jsx";
+export { default as IkonLangkahMaju } from "./navigasi/IkonLangkahMaju.jsx";
+export { default as IkonAkhirPartai } from "./navigasi/IkonAkhirPartai.jsx";

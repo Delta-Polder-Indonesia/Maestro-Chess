@@ -11,7 +11,7 @@
  * dimuat sekali per tab. Setelah tersimpan di IndexedDB, kunjungan berikutnya
  * langsung siap tanpa mengunduh ulang.
  */
-import { berkasPublik } from "../../lib/asets.js";
+import { berkasPublik, urlWorkerTepercaya } from "../../lib/asets.js";
 import { RATING_BAKU, batasRating, contohLangkah, susunBatch, uraiBatch } from "./maia3.js";
 
 /** Runtime dan model dimuat dari origin yang sama, termasuk base path static export. */
@@ -102,7 +102,7 @@ export class MesinMaia {
     if (typeof Worker === "undefined") {
       throw new Error("Worker tidak tersedia di lingkungan ini");
     }
-    const pekerja = new Worker(this.urlPekerja);
+    const pekerja = new Worker(urlWorkerTepercaya(this.urlPekerja));
     pekerja.onmessage = (peristiwa) => this.terima(peristiwa.data || {});
     pekerja.onerror = (peristiwa) => {
       this.gagalkan(new Error(peristiwa?.message || "worker Maia berhenti"));

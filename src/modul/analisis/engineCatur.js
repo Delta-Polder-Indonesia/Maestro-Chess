@@ -11,7 +11,7 @@
  * lalu dijalankan berurutan begitu "uciok"/"readyok" terbit.
  */
 
-import { berkasPublik } from "../../lib/asets.js";
+import { berkasPublik, urlWorkerTepercaya } from "../../lib/asets.js";
 
 // Semua worker dan WASM-nya lokal, satu utas, dan dimuat sesuai permintaan.
 const urlEngine = (namaBerkas) => berkasPublik(`engine/${namaBerkas}`);
@@ -100,7 +100,7 @@ export class EngineCatur {
         // Stockfish 18 loaders share one byte-identical binary.
         const urlWorker = this.url === URL_ENGINE_18_0_8
           ? `${this.url}#${encodeURIComponent(URL_WASM_18)}` : this.url;
-        worker = new Worker(urlWorker);
+        worker = new Worker(urlWorkerTepercaya(urlWorker));
       } catch (galat) {
         gagal(galat);
         return;

@@ -70,7 +70,10 @@ terpusat melalui pintu tunggal `src/components/svg/index.js`:
 - `src/components/svg/catur/IkonGiliranPapan.jsx`
 - `src/components/svg/ikon/IkonKontrolPanel.jsx`
 - `src/components/svg/ikon/IkonModeTekaTeki.jsx`
-- `src/components/svg/navigasi/IkonNavigasiLangkah.jsx`
+- `src/components/svg/navigasi/IkonAwalPartai.jsx`
+- `src/components/svg/navigasi/IkonLangkahMundur.jsx`
+- `src/components/svg/navigasi/IkonLangkahMaju.jsx`
+- `src/components/svg/navigasi/IkonAkhirPartai.jsx`
 - `src/components/svg/status/IkonStatusTekaTeki.jsx`
 
 ## Papan interaktif (adopsi ChessClub)

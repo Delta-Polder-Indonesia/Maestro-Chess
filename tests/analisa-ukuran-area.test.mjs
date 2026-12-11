@@ -92,3 +92,49 @@ test("without ResizeObserver the sidebar mutation and window resize update the w
   assert.equal(pengamat[0].terputus, true);
   assert.equal(pendengar.has("resize"), false);
 });
+
+test("ResizeObserver supplies dimensions without DOM reads and resize events share one frame", async (t) => {
+  const awal = { window: globalThis.window, ResizeObserver: globalThis.ResizeObserver };
+  t.after(() => {
+    for (const [key, value] of Object.entries(awal)) {
+      if (value === undefined) delete globalThis[key]; else globalThis[key] = value;
+    }
+  });
+  const events = new Map();
+  const frames = new Map();
+  let id = 0;
+  let callback;
+  let pembacaan = 0;
+  const wadah = { get clientWidth() { pembacaan++; return 1230; }, get clientHeight() { pembacaan++; return 864; } };
+  globalThis.window = {
+    innerWidth: 1440,
+    addEventListener: (nama, fn) => events.set(nama, fn),
+    removeEventListener: (nama) => events.delete(nama),
+    requestAnimationFrame: (fn) => { frames.set(++id, fn); return id; },
+    cancelAnimationFrame: (id) => frames.delete(id),
+  };
+  globalThis.ResizeObserver = class {
+    constructor(fn) { callback = fn; }
+    observe() {}
+    disconnect() {}
+  };
+  let ukuran;
+  const wadahRef = { current: wadah };
+  const isiRef = { current: null };
+  function Probe() { ukuran = useUkuranArea(wadahRef, isiRef); return null; }
+  let view;
+  await act(async () => { view = TestRenderer.create(React.createElement(Probe)); });
+  assert.equal(pembacaan, 2);
+  await act(async () => callback([{ target: wadah, contentRect: { width: 1392, height: 900 } }]));
+  assert.equal(pembacaan, 2);
+  assert.equal(ukuran.lebar, 1392);
+  events.get("resize")(); events.get("resize")(); events.get("resize")();
+  assert.equal(frames.size, 1);
+  assert.equal(pembacaan, 2);
+  await act(async () => { const [key, fn] = frames.entries().next().value; frames.delete(key); fn(); });
+  assert.equal(pembacaan, 4);
+  events.get("resize")();
+  await act(async () => view.unmount());
+  assert.equal(frames.size, 0);
+  assert.equal(events.size, 0);
+});

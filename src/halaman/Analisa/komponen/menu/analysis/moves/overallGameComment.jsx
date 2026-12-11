@@ -7,15 +7,14 @@
  * terjemahan (analisa.komentarPartai.*), jadi fungsi ini menerima `t` dari
  * pemanggil, memilih varian acak, dan mengisi placeholder {menang}/{kalah}.
  *
- * Nama pemain dibungkus <span> tebal — sengaja, karena pemanggil merender
- * hasilnya dengan dangerouslySetInnerHTML; nilai yang disisipkan sudah
- * di-escape lebih dulu lewat `escapeHtml` agar PGN pihak ketiga tidak bisa
- * menyuntik markup.
+ * Nama pemain dibungkus penanda <span> tebal dan di-escape. Pemanggil
+ * menerjemahkan penanda terbatas ini menjadi node React, bukan menyuntik
+ * HTML, agar nama dari PGN pihak ketiga tetap dirender sebagai teks.
  */
 
 const JUMLAH_VARIAN = 4;
 // Warna memakai kelas utilitas Tailwind (bukan atribut style inline) agar
-// HTML yang disuntik lewat dangerouslySetInnerHTML patuh pada CSP
+// penanda yang diterjemahkan ke node React mempertahankan CSP
 // style-src-attr 'none'; kelas ini sudah dipakai luas di aplikasi dan
 // menghasilkan color: var(--foregroundBlackDark) yang sama persis.
 const TEBAL_AWAL = '<span class="font-extrabold text-foregroundBlackDark">';
