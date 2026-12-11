@@ -13,7 +13,7 @@ const adaptor = muat("src/halaman/Analisa/komponen/svg/play.jsx");
 
 test("barrel lokal dan adaptor lama mempertahankan identitas Play", () => {
   assert.deepEqual(Object.keys(implementasi), ["default"]);
-  assert.deepEqual(Object.keys(barrel).sort(), ["NextMove", "Pause", "Play", "SkipGame"]);
+  assert.deepEqual(Object.keys(barrel).sort(), ["Pause", "Play"]);
   assert.deepEqual(Object.keys(adaptor), ["default"]);
   assert.strictEqual(barrel.Play, implementasi.default);
   assert.strictEqual(adaptor.default, implementasi.default);

@@ -99,7 +99,7 @@ function siapkanAreaKerja(store, navigasi) {
     "../../../modul/sesi/panel.js": { PanelAktifContext: React.createContext(true) },
     "../../../modul/sesi/galat.js": { ErrorsContext: Errors, pushPageError: () => {}, pushPageWarning: () => {} },
     "../../../modul/pekerjaan/index.js": {
-      pekerjaan: store, snapshotLaporanAman, KUNCI_FITUR,
+      pekerjaan: store, snapshotLaporanAman, KUNCI_FITUR, buatIdPekerjaan: () => `laporan:baru:${++waktu}`,
       catatFitur: (fitur, target) => catatFitur(fitur, target, store, ++waktu),
       usePekerjaan: () => React.useSyncExternalStore(store.langganan, store.snapshot, store.snapshot),
     },
@@ -1220,4 +1220,40 @@ test("a pending import request is canceled when leaving and returning to the sam
   assert.equal(navigasi.tampilan, "papan");
   assert.equal(navigasi.tab.daftar[0].drafId, null);
   await act(async () => { renderer.unmount(); await store.tungguTulis(); });
+});
+
+
+test("X releases the report but switching tabs and side navigation retains it", async (t) => {
+  pasangDocument(t);
+  pasangSession(t, { versi: 1, aktifId: "tab:report", daftar: [
+    { id: "tab:report", tampilan: "bermain", laporanId: "laporan:1" },
+  ] });
+  const fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+  const store = buatPenyimpananPekerjaan(adapterMemori());
+  store.simpan({ id: "laporan:1", jenis: "laporan", status: "selesai", sumber: { format: "fen", string: fen }, snapshot: { versi: 1, game: [{ fen }], customLine: { moves: [] } } });
+  await store.tungguTulis();
+  const navigasi = {};
+  let renderer;
+  await act(async () => { renderer = TestRenderer.create(React.createElement(siapkanAreaKerja(store, navigasi))); await flush(); await flush(); });
+  const laporan = navigasi.data;
+  await act(async () => { navigasi.setTampilan("pengaturan"); await flush(); });
+  await act(async () => { await navigasi.tab.bukaPapan(); await flush(); });
+  assert.strictEqual(navigasi.data, laporan);
+  await act(async () => { navigasi.tabBar.onTambah(); await flush(); });
+  const home = navigasi.tab.aktifId;
+  assert.strictEqual(navigasi.data, laporan);
+  await act(async () => { navigasi.tabBar.onTutup("tab:report"); await flush(); });
+  assert.equal(navigasi.tab.aktifId, home);
+  assert.equal(navigasi.data.string, "");
+  assert.equal(navigasi.data.awalPekerjaan, true);
+  assert.notEqual(navigasi.data.pekerjaanId, "laporan:1");
+  await act(async () => { await navigasi.papan.onReport(); await flush(); await flush(); });
+  assert.equal(navigasi.tampilan, "bermain");
+  assert.equal(navigasi.data.string, "");
+  assert.notEqual(navigasi.data.pekerjaanId, "laporan:1");
+  assert.ok(await store.ambil("laporan:1")); // Closing is not deleting history.
+  await act(async () => { navigasi.tabBar.onTutup(navigasi.tab.aktifId); await flush(); });
+  assert.equal(navigasi.tampilan, "papan");
+  assert.equal(navigasi.data.awalPekerjaan, true);
+  await act(async () => renderer.unmount());
 });

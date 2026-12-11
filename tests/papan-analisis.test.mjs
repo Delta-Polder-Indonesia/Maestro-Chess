@@ -54,6 +54,12 @@ class MesinPalsu {
   setop() {}
   tamat() {}
 }
+const ikonNavigasi = {
+  IkonAwalPartai: buatPemuatJsx()("src/components/svg/navigasi/IkonAwalPartai.jsx").default,
+  IkonLangkahMundur: buatPemuatJsx()("src/components/svg/navigasi/IkonLangkahMundur.jsx").default,
+  IkonLangkahMaju: buatPemuatJsx()("src/components/svg/navigasi/IkonLangkahMaju.jsx").default,
+  IkonAkhirPartai: buatPemuatJsx()("src/components/svg/navigasi/IkonAkhirPartai.jsx").default,
+};
 const muat = buatPemuatJsx({
   "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
   "src/modul/analisis/mesin.js": {
@@ -63,7 +69,7 @@ const muat = buatPemuatJsx({
     cariEngine: (id) => DAFTAR_PALSU.find((e) => e.id === id) ?? DAFTAR_PALSU[3],
   },
   "src/halaman/TekaTeki/papan/papanTekaTeki.jsx": { default: Board },
-  "src/components/svg/index.js": { IkonJeda, PieceSVG },
+  "src/components/svg/index.js": { ...ikonNavigasi, IkonJeda, PieceSVG },
   "src/components/ui/index.js": { PilihRingkas, PanelLayar: ({ children }) => React.createElement("section", null, children) },
   "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
   "src/modul/sesi/preferensi.js": { ConfigContext },
@@ -1625,6 +1631,9 @@ test("refactor Notasi: loncat langkah, batas tombol dan penggantian kelanjutan t
   const tekan = (k) => act(() => tombol(k).props.onClick());
   const papan = () => view.root.findByType(Board);
   for (const k of ["awal", "sebelum", "sesudah", "akhir"]) assert.equal(tombol(k).props.disabled, true);
+  for (const [k, glyph] of [["awal", "start"], ["sebelum", "left"], ["sesudah", "right"], ["akhir", "end"]]) {
+    assert.equal(tombol(k).findByType("svg").props["data-glyph"], `arrow-chevron-${glyph}`);
+  }
   for (const langkah of [{ from: "e2", to: "e4" }, { from: "e7", to: "e5" }, { from: "g1", to: "f3" }]) act(() => papan().props.onLangkah(langkah));
   const akhir = papan().props.fen;
   assert.equal(tombol("akhir").props.disabled, true);

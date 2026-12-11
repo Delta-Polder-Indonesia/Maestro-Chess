@@ -32,7 +32,6 @@ function Summary(props) {
             <RatingCount moves={moves} />
             <hr className="border-border w-[85%]" />
             <GameRating reducedSummary={reducedSummary} accuracy={accuracy} accuracyPhases={accuracyPhases2} />
-            <hr className="border-border w-[85%]" />
         </div>;
 }
 export {

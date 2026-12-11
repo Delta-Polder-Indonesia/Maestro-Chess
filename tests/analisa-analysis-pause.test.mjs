@@ -13,7 +13,7 @@ const adaptor = muat("src/halaman/Analisa/komponen/svg/pause.jsx");
 
 test("barrel lokal dan adaptor lama mempertahankan identitas Pause", () => {
   assert.deepEqual(Object.keys(implementasi), ["default"]);
-  assert.deepEqual(Object.keys(barrel).sort(), ["NextMove", "Pause", "Play", "SkipGame"]);
+  assert.deepEqual(Object.keys(barrel).sort(), ["Pause", "Play"]);
   assert.deepEqual(Object.keys(adaptor), ["default"]);
   assert.strictEqual(barrel.Pause, implementasi.default);
   assert.strictEqual(adaptor.default, implementasi.default);

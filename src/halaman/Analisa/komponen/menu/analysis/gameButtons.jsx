@@ -1,6 +1,7 @@
 /* Port dari Brilliant-Chess (MIT, © 2025 Delo) — jangan sunting massal tanpa cek README. */
 import { useEffect, useRef, useState } from "react";
-import { NextMove, Pause, Play, SkipGame } from "./ikon/index.js";
+import { IkonAwalPartai, IkonLangkahMundur, IkonLangkahMaju, IkonAkhirPartai } from "../../../../../components/svg/index.js";
+import { Pause, Play } from "./ikon/index.js";
 import { useBoard } from "../../../../../modul/sesi/papan.js";
 import { useI18n } from "../../../../../lib/i18n.jsx";
 import { TooltipLabel } from "../../../../../components/ui/tooltip.jsx";
@@ -43,12 +44,12 @@ function GameButtons() {
   return <div className="w-[85%] rounded-borderRoundness p-3 flex flex-row justify-around items-center">
             <TooltipLabel label={t("analisa.pemutar.awal")}>
               <button type="button" aria-label={t("analisa.pemutar.awal")} className={kelasTombol} onClick={firstMove}>
-                <span aria-hidden="true"><SkipGame class="h-[45px] rotate-180 fill-foregroundGrey transition-colors group-hover:fill-foregroundHighlighted" /></span>
+                <span aria-hidden="true"><IkonAwalPartai className="h-6 w-6 fill-foregroundGrey transition-colors group-hover:fill-foregroundHighlighted" /></span>
               </button>
             </TooltipLabel>
             <TooltipLabel label={t("analisa.pemutar.mundur")}>
               <button type="button" aria-label={t("analisa.pemutar.mundur")} className={kelasTombol} onClick={previousMove}>
-                <span aria-hidden="true"><NextMove class="h-[25px] rotate-180 fill-foregroundGrey transition-colors group-hover:fill-foregroundHighlighted" /></span>
+                <span aria-hidden="true"><IkonLangkahMundur className="h-6 w-6 fill-foregroundGrey transition-colors group-hover:fill-foregroundHighlighted" /></span>
               </button>
             </TooltipLabel>
             <div className="group" onMouseEnter={() => setPlayPauseHover(true)} onMouseLeave={() => setPlayPauseHover(false)}>
@@ -64,12 +65,12 @@ function GameButtons() {
             </div>
             <TooltipLabel label={t("analisa.pemutar.maju")}>
               <button type="button" aria-label={t("analisa.pemutar.maju")} className={kelasTombol} onClick={nextMove}>
-                <span aria-hidden="true"><NextMove class="h-[25px] fill-foregroundGrey transition-colors group-hover:fill-foregroundHighlighted" /></span>
+                <span aria-hidden="true"><IkonLangkahMaju className="h-6 w-6 fill-foregroundGrey transition-colors group-hover:fill-foregroundHighlighted" /></span>
               </button>
             </TooltipLabel>
             <TooltipLabel label={t("analisa.pemutar.akhir")}>
               <button type="button" aria-label={t("analisa.pemutar.akhir")} className={kelasTombol} onClick={lastMove}>
-                <span aria-hidden="true"><SkipGame class="h-[45px] fill-foregroundGrey transition-colors group-hover:fill-foregroundHighlighted" /></span>
+                <span aria-hidden="true"><IkonAkhirPartai className="h-6 w-6 fill-foregroundGrey transition-colors group-hover:fill-foregroundHighlighted" /></span>
               </button>
             </TooltipLabel>
         </div>;

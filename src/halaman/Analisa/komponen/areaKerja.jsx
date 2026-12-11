@@ -49,7 +49,7 @@ import { useImport } from "../../../modul/sesi/impor.js";
 import { useTabKerja } from "@/modul/sesi/index.js";
 import { PanelAktifContext } from "../../../modul/sesi/panel.js";
 import { ErrorsContext, pushPageError, pushPageWarning } from "../../../modul/sesi/galat.js";
-import { catatFitur, KUNCI_FITUR, pekerjaan, snapshotLaporanAman, usePekerjaan } from "../../../modul/pekerjaan/index.js";
+import { buatIdPekerjaan, catatFitur, KUNCI_FITUR, pekerjaan, snapshotLaporanAman, usePekerjaan } from "../../../modul/pekerjaan/index.js";
 import { useI18n } from "../../../lib/i18n.jsx";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -343,6 +343,16 @@ function LapisanLayar({
     setDialog(null);
   }, [tampilan, aktifId]);
 
+  // Menutup pemilik papan berbeda dari sekadar menyembunyikannya. Gunakan
+  // jalur muatan baru agar pembatalan worker dan snapshot tetap milik Game.
+  function lepaskanTab(id, gantiLaporan = false) {
+    panelTerpasangRef.current.delete(id);
+    const laporanId = daftarTabRef.current.find((tab) => tab.id === id)?.laporanId;
+    if (gantiLaporan || !laporanId || laporanId !== dataRef.current?.pekerjaanId) return;
+    if (daftarTabRef.current.some((tab) => tab.id !== id && tab.laporanId === laporanId)) return;
+    setData({ format: "fen", string: "", pekerjaanId: buatIdPekerjaan(), awalPekerjaan: true });
+  }
+
   async function jalankan(aksi, nomor) {
     const masihDipilih = () => nomor === permintaanRef.current && tampilanRef.current === aksi.asalTampilan && tabAktifRef.current === aksi.asalTabId &&
       (!aksi.tabTujuan || daftarTabRef.current.some((tab) => tab.id === aksi.tabTujuan));
@@ -351,13 +361,19 @@ function LapisanLayar({
     };
     const pilihTujuan = () => {
       if (!aksi.tabTujuan) return;
-      if (aksi.hapusId) panelTerpasangRef.current.delete(aksi.hapusId);
+      if (aksi.hapusId) lepaskanTab(aksi.hapusId, aksi.item?.jenis !== "draf");
       aktifkan(aksi.tabTujuan, aksi.hapusId);
     };
     if (!masihDipilih()) return;
     if (aksi.jenis === "aktif") {
       await pekerjaan.init();
       if (!masihDipilih()) return;
+      // Papan yang sudah dilepas lewat X tidak boleh mengambil laporan
+      // terakhir dari riwayat global secara otomatis.
+      if (dataRef.current?.awalPekerjaan) {
+        await jalankan({ ...aksi, jenis: "kosong", id: dataRef.current.pekerjaanId }, nomor);
+        return;
+      }
       const keadaan = pekerjaan.snapshot();
       if (keadaan.aktif.digunakan) {
         const item = keadaan.daftar.find((entry) => entry.id === keadaan.aktif.id);
@@ -515,7 +531,7 @@ function LapisanLayar({
     } else if (target.tampilan === TAMPILAN_ANALISA.IMPOR) {
       minta({ jenis: "buka", item: { jenis: "draf", id: target.drafId }, tabTujuan: id, hapusId });
     } else {
-      if (hapusId) panelTerpasangRef.current.delete(hapusId);
+      if (hapusId) lepaskanTab(hapusId);
       // Layar nav samping yang sedang dibuka tab itu ikut dipulihkan, tanpa
       // mengubah fitur Papan yang menjadi identitas tab.
       const layar = target.layarSamping ?? target.tampilan;
@@ -528,7 +544,7 @@ function LapisanLayar({
   function tambahTab(hapusId = null) {
     permintaanRef.current += 1;
     setDialog(null);
-    if (hapusId) panelTerpasangRef.current.delete(hapusId);
+    if (hapusId) lepaskanTab(hapusId);
     peralihanTabRef.current = { asalId: tabAktifRef.current, tampilan: TAMPILAN_ANALISA.PAPAN };
     tambah(hapusId);
     setTampilan(TAMPILAN_ANALISA.PAPAN);
@@ -540,7 +556,7 @@ function LapisanLayar({
       // Pembacaan target yang baru ditutup tidak boleh selesai belakangan
       // lalu mengganti papan pada tab yang masih aktif.
       permintaanRef.current += 1;
-      panelTerpasangRef.current.delete(id);
+      lepaskanTab(id);
       hapusLain(id);
       return;
     }

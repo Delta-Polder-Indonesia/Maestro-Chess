@@ -4,9 +4,9 @@
  * << < > >>. Meninjau posisi lama mengunci papan sampai kembali ke langkah
  * terakhir (live), sama seperti menelusuri pohon langkah di papan puzzle.
  */
-import { IkonNavigasiLangkah } from "../../../components/svg/index.js";
+import { IkonAwalPartai, IkonLangkahMundur, IkonLangkahMaju, IkonAkhirPartai } from "../../../components/svg/index.js";
 
-function TombolNav({ label, arah, onClick, disabled }) {
+function TombolNav({ label, ikon: Ikon, onClick, disabled }) {
   return (
     <button
       type="button"
@@ -15,7 +15,7 @@ function TombolNav({ label, arah, onClick, disabled }) {
       onClick={onClick}
       disabled={disabled}
       className="flex h-[34px] items-center justify-center rounded-borderRoundness border border-border bg-backgroundDropdown text-foreground transition-colors hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-40"
-    ><IkonNavigasiLangkah arah={arah} /></button>
+    ><Ikon className="h-6 w-6" /></button>
   );
 }
 
@@ -51,10 +51,10 @@ export default function RiwayatLangkah({ t, jejak, tinjau, onTinjau, onNavigasi 
         )}
       </div>
       <div className="grid shrink-0 grid-cols-4 gap-2">
-        <TombolNav label={t("tekaTeki.langkah.awal")} arah="awal" onClick={() => onNavigasi("awal")} disabled={kosong || diAwal} />
-        <TombolNav label={t("tekaTeki.langkah.sebelum")} arah="sebelum" onClick={() => onNavigasi("sebelum")} disabled={kosong || diAwal} />
-        <TombolNav label={t("tekaTeki.langkah.berikut")} arah="berikut" onClick={() => onNavigasi("berikut")} disabled={kosong || diAkhir} />
-        <TombolNav label={t("tekaTeki.langkah.akhir")} arah="akhir" onClick={() => onNavigasi("akhir")} disabled={kosong || diAkhir} />
+        <TombolNav label={t("tekaTeki.langkah.awal")} ikon={IkonAwalPartai} onClick={() => onNavigasi("awal")} disabled={kosong || diAwal} />
+        <TombolNav label={t("tekaTeki.langkah.sebelum")} ikon={IkonLangkahMundur} onClick={() => onNavigasi("sebelum")} disabled={kosong || diAwal} />
+        <TombolNav label={t("tekaTeki.langkah.berikut")} ikon={IkonLangkahMaju} onClick={() => onNavigasi("berikut")} disabled={kosong || diAkhir} />
+        <TombolNav label={t("tekaTeki.langkah.akhir")} ikon={IkonAkhirPartai} onClick={() => onNavigasi("akhir")} disabled={kosong || diAkhir} />
       </div>
     </div>
   );
