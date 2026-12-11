@@ -126,6 +126,13 @@ test("navigation wordmark keeps the visible brand in its accessible name in both
     assert.match(link.findByType("span").props.className, /hidden navTop:block/);
     TestRenderer.act(() => byTestId(renderer, "nav-tutup").props.onClick());
     assert.equal(link.props["aria-label"], name);
+    assert.ok(link.props.className.split(/\s+/).includes("hidden"), "mobile hides the empty link even when the sidebar is pinned open");
+    assert.ok(link.props.className.split(/\s+/).includes("navTop:flex"), "desktop expanded sidebar retains its home link");
+    assert.ok(!link.props.className.split(/\s+/).includes("flex"));
+    TestRenderer.act(() => byTestId(renderer, "nav-tutup").props.onClick());
+    assert.ok(link.props.className.split(/\s+/).includes("hidden"));
+    assert.ok(!link.props.className.split(/\s+/).includes("navTop:flex"), "collapsed desktop sidebar has no empty link");
+    assert.match(byTestId(renderer, "nav-papan").props.className, /min-h-10/);
     renderer.unmount();
   }
 });
