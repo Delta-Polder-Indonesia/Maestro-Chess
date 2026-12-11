@@ -819,10 +819,12 @@ test("pemilih database memakai PilihRingkas bersama dan hanya aktif untuk sumber
   assert.equal(view.root.findAllByType(PilihRingkas).length, 1);
   const trigger = () => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.pilihDatabase", "aria-haspopup": "listbox" });
   assert.equal(databaseAktif, false);
+  assert.equal(pembukaanAktif, true);
+  assert.equal(trigger().findByType("span").children[0], "analisa.papanAnalisis.pembukaan");
   act(() => trigger().props.onClick());
   assert.equal(trigger().props["aria-expanded"], true);
   const pilihan = view.root.findAllByProps({ role: "option" });
-  assert.equal(pilihan.length, 3);
+  assert.equal(pilihan.length, 2);
   assert.ok(pilihan.some((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.pembukaan"))));
   act(() => pilihan.find((node) => node.findAllByType("span").some((span) => span.children.includes("Grandmaster"))).props.onClick());
   assert.equal(databaseAktif, true);
@@ -1158,13 +1160,14 @@ test("sumber lokal › Pembukaan menampilkan garis buku dan membuka garis di tab
   const tab = view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.database")));
   act(() => tab.props.onClick());
   const trigger = () => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.pilihDatabase", "aria-haspopup": "listbox" });
-  assert.equal(pembukaanAktif, false);
+  assert.equal(pembukaanAktif, true);
+  assert.equal(databaseAktif, false);
+  assert.equal(trigger().findByType("span").children[0], "analisa.papanAnalisis.pembukaan");
   act(() => trigger().props.onClick());
   const pilihan = view.root.findAllByProps({ role: "option" });
-  const opsiPembukaan = pilihan.find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.pembukaan")));
-  assert.ok(opsiPembukaan);
-  act(() => opsiPembukaan.props.onClick());
-  assert.equal(pembukaanAktif, true);
+  assert.equal(pilihan.length, 2);
+  assert.ok(!pilihan.some((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.pilihDatabase"))));
+  act(() => trigger().props.onClick());
   // Isi pembukaan dirender menggantikan tabel langkah/partai lokal
   const isi = view.root.findByProps({ "data-uji": "database-pembukaan" });
   assert.ok(isi);

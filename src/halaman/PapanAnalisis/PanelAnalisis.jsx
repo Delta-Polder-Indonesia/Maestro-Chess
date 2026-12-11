@@ -128,7 +128,7 @@ export default function PanelAnalisis({
   const [sub, setSub] = useState("engine");
   const [dbSub, setDbSub] = useState("statistik");
   const [sumber, setSumber] = useState("lokal");
-  const [databaseDipilih, setDatabaseDipilih] = useState("");
+  const [databaseDipilih, setDatabaseDipilih] = useState("pembukaan");
   const [kecepatan, setKecepatan] = useState("");
   const [ratingFilter, setRatingFilter] = useState("");
   const [tokenInput, setTokenInput] = useState(bacaTokenLichess);
