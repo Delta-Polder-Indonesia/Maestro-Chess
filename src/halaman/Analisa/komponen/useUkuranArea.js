@@ -31,9 +31,12 @@ export function useUkuranArea(wadahRef, isiRef) {
     const wadah = wadahRef.current ?? isiRef.current?.closest?.("[data-wadah-papan]") ?? isiRef.current?.closest?.("main");
     if (!wadah || typeof window === "undefined") return undefined;
 
-    function ukur() {
-      const lebar = wadah.clientWidth;
-      const tinggi = wadah.clientHeight;
+    let bingkai = null;
+    function ukur(entri) {
+      // Wadah papan tidak memiliki padding/border. Ukuran dari observer
+      // sudah dihitung browser, sehingga tidak perlu memaksa layout lagi.
+      const lebar = entri?.contentRect?.width ?? wadah.clientWidth;
+      const tinggi = entri?.contentRect?.height ?? wadah.clientHeight;
       const navDiAtas = window.innerWidth < navTop;
       const sejajar = !navDiAtas && cukupRuangSejajar(lebar, tinggi);
       setUkuran((lama) => lama && lama.lebar === lebar && lama.tinggi === tinggi &&
@@ -41,23 +44,31 @@ export function useUkuranArea(wadahRef, isiRef) {
         ? lama : { lebar, tinggi, navDiAtas, sejajar });
     }
 
-    ukur();
-    window.addEventListener("resize", ukur);
-    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(ukur) : null;
+    function jadwalkan() {
+      if (typeof window.requestAnimationFrame !== "function") { ukur(); return; }
+      if (bingkai !== null) return;
+      bingkai = window.requestAnimationFrame(() => { bingkai = null; ukur(); });
+    }
+
+    ukur(); // Pengukuran pertama tetap sebelum paint untuk menghindari CLS.
+    window.addEventListener("resize", jadwalkan);
+    const observer = typeof ResizeObserver === "function"
+      ? new ResizeObserver((entries = []) => ukur(entries.find((entry) => entry.target === wadah))) : null;
     if (observer) observer.observe(wadah);
 
     // Tanpa ResizeObserver, perubahan kelas bilah dan tinggi root tetap
     // harus diukur: tinggi root diperbarui React setelah event resize jendela.
     const root = !observer ? wadah.closest?.(".analisa-root") : null;
     const bilah = root?.querySelector("nav");
-    const cadangan = root && typeof MutationObserver === "function" ? new MutationObserver(ukur) : null;
+    const cadangan = root && typeof MutationObserver === "function" ? new MutationObserver(jadwalkan) : null;
     if (cadangan) {
       if (bilah) cadangan.observe(bilah, { attributes: true, attributeFilter: ["class"] });
       cadangan.observe(root, { attributes: true, attributeFilter: ["style"] });
     }
 
     return () => {
-      window.removeEventListener("resize", ukur);
+      window.removeEventListener("resize", jadwalkan);
+      if (bingkai !== null) window.cancelAnimationFrame?.(bingkai);
       observer?.disconnect();
       cadangan?.disconnect();
     };

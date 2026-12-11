@@ -285,12 +285,13 @@ const IsiGame = memo(function IsiGame({ wadah, ukuranWadah, boardSoundsRef, boar
       const tinggi = ukuranWadah?.tinggi ?? el?.clientHeight ?? window.innerHeight;
       const sejajar = ukuranWadah?.sejajar ?? false;
       const newGap = sejajar ? 10 : 6;
-      setGap(newGap);
 
       const component = componentRef.current;
       const statusBar = component?.getElementsByTagName("div")[0];
       const statusBarHeight = statusBar?.offsetHeight ?? 0;
       const componentHeight = Math.min(tinggi, component?.offsetHeight ?? tinggi);
+      // Selesaikan seluruh pembacaan geometri sebelum memperbarui layout.
+      setGap(newGap);
       const gapHeight = newGap;
       const evalWidth = 36;
       const menuWidth = 480;

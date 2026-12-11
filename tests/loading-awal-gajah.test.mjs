@@ -30,6 +30,8 @@ test("gambar gajah dekoratif berada di atas teks pemuatan pada root dan subpath"
       assert.equal(main.type, "main");
       assert.equal(main.children[0].type, "img");
       assert.equal(main.children[0].props.src, `${basis}/images/ikon-gajah.svg`);
+      assert.equal(main.children[0].props.fetchPriority, "high");
+      assert.equal(main.children[0].props.loading, "eager");
       assert.equal(main.children[0].props.width, 218);
       assert.equal(main.children[0].props.height, 218);
       assert.equal(main.children[0].props.alt, "");

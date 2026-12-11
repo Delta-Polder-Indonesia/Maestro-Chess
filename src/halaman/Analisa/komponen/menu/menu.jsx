@@ -1,12 +1,13 @@
+import dynamic from "next/dynamic";
 /* Port dari Brilliant-Chess (MIT, © 2025 Delo) — jangan sunting massal tanpa cek README. */
 import { startTransition, useContext, useEffect, useId, useRef, useState } from "react";
 import { AnalyzeContext } from "../../../../modul/sesi/analisa.js";
 import { useI18n } from "../../../../lib/i18n.jsx";
 import Loading from "./loading/loading.jsx";
-import GrafikMuat from "./loading/grafikMuat.jsx";
+const GrafikMuat = dynamic(() => import("./loading/grafikMuat.jsx"), { loading: () => null });
 import GameButtons from "./analysis/gameButtons.jsx";
-import Summary from "./analysis/summary/summary.jsx";
-import Moves from "./analysis/moves/moves.jsx";
+const Summary = dynamic(() => import("./analysis/summary/summary.jsx"), { loading: () => null });
+const Moves = dynamic(() => import("./analysis/moves/moves.jsx"), { loading: () => null });
 import getOverallGameComment from "./analysis/moves/overallGameComment.jsx";
 import { Profile } from "../../../../components/svg/index.js";
 import { BoardIcon, Files, Star } from "./ikon/index.js";
