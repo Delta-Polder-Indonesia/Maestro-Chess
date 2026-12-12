@@ -1358,6 +1358,7 @@ test("pengaturan papan memakai toggle tersegmentasi dan menyimpan preferensi yan
   const sakelar = (kunci) => {
     const grup = view.root.findAllByProps({ role: "group", "aria-label": `analisa.pengaturan.${kunci}` })[0];
     assert.ok(grup, `grup ${kunci} tersedia`);
+    assert.match(grup.props.className, /w-\[213px\].*max-w-\[48%\]/, "lebar toggle konsisten dengan kontrol engine dan responsif");
     return grup.findAllByType("button");
   };
   const pengaturan = ["bilahEvaluasi", "barisEngine", "panahSaran", "tujuanBidak"];

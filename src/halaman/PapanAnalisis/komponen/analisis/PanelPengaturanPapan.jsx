@@ -3,7 +3,7 @@ function SegmentedToggle({ label, value, onChange }) {
     <div
       role="group"
       aria-label={label}
-      className="grid h-[31px] w-[218px] min-w-0 shrink-0 grid-cols-2 overflow-hidden select-none rounded-[4px] border border-border bg-backgroundBoxDarker p-[2px] text-[11px] font-semibold leading-[16.5px] text-foreground"
+      className="grid h-[31px] w-[213px] max-w-[48%] min-w-0 shrink-0 grid-cols-2 overflow-hidden select-none rounded-[4px] border border-border bg-backgroundBoxDarker p-[2px] text-[11px] font-semibold leading-[16.5px] text-foreground"
     >
       {[false, true].map((pilihan) => {
         const aktif = value === pilihan;
