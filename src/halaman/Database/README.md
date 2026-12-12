@@ -5,3 +5,13 @@
 Repository, daftar akun, transaksi, revisi, migrasi, fallback dan koordinasi memakai fasad `src/modul/koleksi/`; status pemulihan bersama berada di `src/components/koleksi/`. Path lama Analisa tetap adaptor langsung. Tidak ada perubahan skema atau kontrak 18 ekspor fasad database.
 
 Tes database, navigasi, tab dan aksesibilitas memakai mock dan fake IndexedDB. Pengujian browser, IndexedDB, storage lintas tab dan operasi pengguna nyata masih diperlukan, terutama hapus, ekspor, fallback dan data lama.
+
+
+## Footer ringkasan pada layar sempit
+
+Footer `komponen/tabelRingkasan.jsx` memisahkan jumlah partai dan ringkasan hasil
+dari pagination. Pada HP, jumlah partai berada di baris sendiri, ringkasan hasil
+boleh membungkus antaritem (bukan memecah label), lalu nomor halaman berada di
+atas dua tombol sejajar. Pada layar lebar (`xl`) statistik dan pagination dapat
+berdampingan kembali. Kueri, state filter, ukuran halaman, dan callback tabel
+tidak berubah.

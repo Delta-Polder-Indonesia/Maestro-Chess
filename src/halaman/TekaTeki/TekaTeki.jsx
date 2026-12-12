@@ -90,7 +90,7 @@ export default function TekaTeki({ onAnalisa, modeAwal, onMode }) {
   // boleh membuka ulang layar pra-Rush pada klik pertama.
   const dalamKeluargaRush = isKilat || isBertahan;
   const [preGameRush, setPreGameRush] = useState(dalamKeluargaRush);
-  const ukuran = useUkuranPapan(wadahPapan, !preGameRush);
+  const ukuran = useUkuranPapan(wadahPapan, !preGameRush, 0);
   const [pilihanRush, setPilihanRush] = useState(isBertahan ? "bertahan" : prefs.durasiKilat);
   // Durasi Rush adalah preferensi fitur (`puzzleRushDurasi`), bukan state layar,
   // supaya pilihan 3/5 menit bertahan saat layar dibuka lagi.
@@ -269,10 +269,9 @@ export default function TekaTeki({ onAnalisa, modeAwal, onMode }) {
       {/* Nama fitur sudah menjadi label tab di bilah atas; kepala penjelasan
           tidak diulang di dalam layar. Judul tetap ada untuk pembaca layar. */}
       <h1 className="sr-only">{t("tekaTeki.judul")}</h1>
-      {/* -mr meniadakan bantalan kanan PanelLayar, sama seperti layar
-          Pengaturan, supaya tepi scroll menempel di tepi panel. Gutter cukup
-          ada pada panel kanan — kontainer luar tidak perlu menyisihkan ruang. */}
-      <div className="-mr-3 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto sm:-mr-5 lg:flex-row lg:overflow-hidden">
+      {/* HP memakai satu area scroll; papan dan panel mengikuti lebar konten.
+          Margin/gutter khusus panel dua kolom hanya berlaku di desktop. */}
+      <div data-uji="teka-layout" className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto lg:-mr-5 lg:flex-row lg:overflow-hidden">
         {(isKilat || isBertahan) && preGameRush ? (
           <LayarPraRush
             t={t}
@@ -282,7 +281,7 @@ export default function TekaTeki({ onAnalisa, modeAwal, onMode }) {
           />
         ) : (
           <>
-            <div ref={wadahPapan} className="flex min-h-[260px] items-start justify-center lg:min-h-0 lg:flex-1">
+            <div ref={wadahPapan} data-uji="teka-wadah-papan" className="flex aspect-square w-full min-w-0 shrink-0 items-start justify-center lg:aspect-auto lg:min-h-0 lg:w-auto lg:flex-1">
               <PapanTekaTeki
                 fen={fenTampil}
                 pihak={sesi.soal?.pihak ?? "w"}
@@ -296,7 +295,7 @@ export default function TekaTeki({ onAnalisa, modeAwal, onMode }) {
                 terkunci={terkunci}
               />
             </div>
-            <div className="flex min-h-0 w-full flex-col gap-2.5 overflow-y-auto [scrollbar-gutter:stable] lg:min-w-[340px] lg:flex-1">
+            <div data-uji="teka-panel" className="flex w-full min-w-0 shrink-0 flex-col gap-2.5 lg:min-h-0 lg:min-w-[340px] lg:flex-1 lg:overflow-y-auto lg:[scrollbar-gutter:stable]">
               {isRating ? (
                 <PanelSoalRating
                   t={t}
