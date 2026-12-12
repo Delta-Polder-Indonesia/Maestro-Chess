@@ -614,6 +614,8 @@ export const analisa = {
     pemain: { putih: "Putih", hitam: "Hitam", anonim: "Tanpa nama" },
     waktu: { jam: "{n} jam", menit: "{n} menit", hari: "{n} hari" },
     langkah: {
+      namaPembukaan: "Pembukaan",
+      pembukaanBelumDikenali: "Belum dikenali",
       palingBaik: "adalah langkah terbaik",
       tanpaLangkah: "Belum ada langkah yang dianalisis.",
       buku: "dalam buku pembukaan",

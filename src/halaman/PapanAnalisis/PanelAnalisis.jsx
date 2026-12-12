@@ -108,6 +108,7 @@ export default function PanelAnalisis({
   balik,
   peraturan,
   onKelolaEngine,
+  engineDiizinkan = false, onIzinEngine,
   analisa = { baris: [], kedalaman: 0, menghitung: false, galat: "" },
   multiPv = 3,
   orientasi = "w",
@@ -127,7 +128,7 @@ export default function PanelAnalisis({
   const [sub, setSub] = useState("engine");
   const [dbSub, setDbSub] = useState("statistik");
   const [sumber, setSumber] = useState("lokal");
-  const [databaseDipilih, setDatabaseDipilih] = useState("");
+  const [databaseDipilih, setDatabaseDipilih] = useState("pembukaan");
   const [kecepatan, setKecepatan] = useState("");
   const [ratingFilter, setRatingFilter] = useState("");
   const [tokenInput, setTokenInput] = useState(bacaTokenLichess);
@@ -202,7 +203,7 @@ export default function PanelAnalisis({
   const persenHash = Math.round(((hashGeser - HASH_MIN) / (HASH_MAKS - HASH_MIN)) * 100);
   const opsiMode = opsiMesin?.mode === "waktu" || opsiMesin?.mode === "node" ? opsiMesin.mode : "kedalaman";
   const movetimeSaatIni = Number.isFinite(opsiMesin?.movetime) ? opsiMesin.movetime : null;
-  const statusEngine = mesin?.status ?? "mati";
+  const statusEngine = engineDiizinkan ? (mesin?.status ?? "mati") : "mati";
   const engineSiap = statusEngine === "siap";
   const engineMemuat = statusEngine === "memuat";
   const engineLabel = cariEngine(mesin?.idEngine).label;
@@ -298,15 +299,16 @@ export default function PanelAnalisis({
 
   function jalankanEngine() {
     if (!mesin || engineMemuat) return;
-    // Tombol ini adalah sakelar on/off engine: saat hidup (siap) menekannya
-    // membuang worker sepenuhnya agar WASM dan memorinya dibebaskan; saat
-    // mati/gagal menekannya memuat engine.
-    if (engineSiap) {
-      mesin.matikan();
+    // Izin papan terpisah dari kesiapan worker bersama. Jangan mematikan
+    // worker milik Report; cleanup hook hanya membatalkan pencarian papan.
+    if (engineDiizinkan) {
+      onIzinEngine?.(false);
       return;
     }
+    onIzinEngine?.(true);
+    if (mesin.status === "siap") return;
     Promise.resolve(mesin.siapkan()).catch(() => {
-      // Status galat sudah ditangani provider; tombol tetap bisa dicoba lagi.
+      onIzinEngine?.(false);
     });
   }
   const unavailable = label("belumTerhubung");

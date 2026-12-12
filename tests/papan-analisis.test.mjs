@@ -194,6 +194,7 @@ test("bilah evaluasi memakai komponen Evaluation milik Report Analisa", async (t
       React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true })),
     );
   });
+  act(() => view.root.findAllByType("button").find((n) => n.props["data-status"]).props.onClick());
   await act(async () => { await new Promise((selesai) => setTimeout(selesai, 700)); });
   const kelas = (node) => (typeof node.props.className === "string" ? node.props.className : "");
   assert.equal(view.root.findAll((n) => kelas(n).includes("bg-evaluationBarBlack")).length, 1);
@@ -230,6 +231,7 @@ test("hover baris tabel engine melapor panah balasan ke papan (gaya PeshkaChess)
       React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true })),
     );
   });
+  act(() => view.root.findAllByType("button").find((n) => n.props["data-status"]).props.onClick());
   await act(async () => { await new Promise((selesai) => setTimeout(selesai, 400)); });
   const baris = () => view.root.findByType(Board).props.panahBalasan;
   assert.deepEqual(baris(), []);
@@ -277,6 +279,7 @@ test("mode PeshkaChess (bawaan) membuka fitur paritas; mematikan kembali ke Mult
       React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true })),
     );
   });
+  act(() => view.root.findAllByType("button").find((n) => n.props["data-status"]).props.onClick());
   await act(async () => { await new Promise((selesai) => setTimeout(selesai, 700)); });
   const jumlahBarisTabel = () => view.root.findAllByType("tr").filter((node) => typeof node.props.onMouseEnter === "function").length;
   // Bawaan: Tujuan Bidak menyala — semua langkah legal tampil.
@@ -297,6 +300,7 @@ test("mode PeshkaChess (bawaan) membuka fitur paritas; mematikan kembali ke Mult
     React.createElement(ConfigContext.Provider, { value: { boardSounds: [false], tujuanBidak: [false, () => {}] } },
       React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true }))),
   );
+  act(() => view.root.findAllByType("button").find((n) => n.props["data-status"]).props.onClick());
   await act(async () => { await new Promise((selesai) => setTimeout(selesai, 700)); });
   assert.equal(jumlahBarisTabel(), 2);
   assert.equal(view.root.findByType(Board).props.chips, null);
@@ -390,6 +394,7 @@ test("engine live hanya berjalan pada tab aktif dan berhenti saat tab tersembuny
   const pohon = (aktif) => React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif }));
   let view;
   act(() => { view = TestRenderer.create(pohon(false)); });
+  act(() => view.root.findAllByType("button").find((n) => n.props["data-status"]).props.onClick());
   await act(async () => { await new Promise(r => setTimeout(r, 200)); });
   assert.equal(mulai, 0);
   act(() => view.update(pohon(true)));
@@ -473,7 +478,8 @@ test("ikon engine mengikuti status mati, memuat, dan menyala tanpa mengubah aksi
   assert.equal(tombol().findByType(IkonJeda).props.size, 24);
   assert.equal(tombol().findAllByType(IkonPlay).length, 0);
   act(() => tombol().props.onClick());
-  assert.equal(mati, 1);
+  assert.equal(mati, 0, "sakelar papan tidak mematikan worker bersama");
+  assert.equal(tombol().props["aria-pressed"], false);
   act(() => view.unmount());
 });
 
@@ -492,6 +498,7 @@ test("ruang evaluasi dan ukuran papan tetap ada saat engine mati maupun menyala"
   cekRuang();
   mesin.status = "siap";
   act(() => view.update(pohon()));
+  act(() => view.root.findAllByType("button").find((n) => n.props["data-status"]).props.onClick());
   await act(async () => { await new Promise((r) => setTimeout(r, 250)); });
   cekRuang();
   assert.equal(view.root.findByType(Board).props.ukuran, ukuran);
@@ -518,6 +525,7 @@ test("baris engine menampilkan statistik nyata dan membersihkannya ketika mesin 
   assert.equal(view.root.findAllByProps({ "aria-label": "Engine statistics" }).length, 0);
   mesin.status = "siap";
   act(() => view.update(pohon()));
+  act(() => view.root.findAllByType("button").find((n) => n.props["data-status"]).props.onClick());
   await act(async () => { await new Promise((r) => setTimeout(r, 200)); });
   const info = { kedalaman: 12, cp: 34, mate: null, pv: ["e2e4"], waktuMs: 123, nodes: 12500, nps: 101626 };
   act(() => kirimInfo(info));
@@ -578,6 +586,7 @@ test("papan memakai depth dan MultiPV pusat, lalu memulai ulang ketika pengatura
   const pohon = (depth) => React.createElement(BoardContext.Provider, { value: { depth: [depth, () => {}] } }, React.createElement(KonteksMesin.Provider, { value: { ...mesin } }, React.createElement(PapanAnalisis, { aktif: true })));
   let view;
   act(() => { view = TestRenderer.create(pohon(6)); });
+  act(() => view.root.findAllByType("button").find((n) => n.props["data-status"]).props.onClick());
   await act(async () => { await new Promise((r) => setTimeout(r, 220)); });
   assert.equal(perintah.at(-1).kedalaman, 6);
   assert.equal(perintah.at(-1).multiPv, 4);
@@ -720,6 +729,7 @@ test("kartu akurasi memperbarui dari analisa live tanpa membuat report dan berhe
   const pohon = () => React.createElement(KonteksMesin.Provider, { value: { ...mesin } }, React.createElement(PapanAnalisis, { aktif: true }));
   let view;
   act(() => { view = TestRenderer.create(pohon()); });
+  act(() => view.root.findAllByType("button").find((n) => n.props["data-status"]).props.onClick());
   await act(async () => { await new Promise((r) => setTimeout(r, 220)); });
   act(() => view.root.findByType(Board).props.onLangkah({ from: "e2", to: "e4" }));
   await act(async () => { await new Promise((r) => setTimeout(r, 220)); });
@@ -809,10 +819,12 @@ test("pemilih database memakai PilihRingkas bersama dan hanya aktif untuk sumber
   assert.equal(view.root.findAllByType(PilihRingkas).length, 1);
   const trigger = () => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.pilihDatabase", "aria-haspopup": "listbox" });
   assert.equal(databaseAktif, false);
+  assert.equal(pembukaanAktif, true);
+  assert.equal(trigger().findByType("span").children[0], "analisa.papanAnalisis.pembukaan");
   act(() => trigger().props.onClick());
   assert.equal(trigger().props["aria-expanded"], true);
   const pilihan = view.root.findAllByProps({ role: "option" });
-  assert.equal(pilihan.length, 3);
+  assert.equal(pilihan.length, 2);
   assert.ok(pilihan.some((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.pembukaan"))));
   act(() => pilihan.find((node) => node.findAllByType("span").some((span) => span.children.includes("Grandmaster"))).props.onClick());
   assert.equal(databaseAktif, true);
@@ -988,6 +1000,7 @@ test("kartu mengabaikan info sementara dan mempertahankan skor final saat naviga
   let view;
   act(() => { view = TestRenderer.create(React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true }))); });
   const tunggu = async () => act(async () => { await new Promise((r) => setTimeout(r, 220)); });
+  act(() => view.root.findAllByType("button").find((n) => n.props["data-status"]).props.onClick());
   await tunggu();
   const score = (cp) => ({ cp, kedalaman: 8, pv: ["e2e4"] });
   act(() => permintaan[0].padaInfo(score(250)));
@@ -1147,13 +1160,14 @@ test("sumber lokal › Pembukaan menampilkan garis buku dan membuka garis di tab
   const tab = view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.database")));
   act(() => tab.props.onClick());
   const trigger = () => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.pilihDatabase", "aria-haspopup": "listbox" });
-  assert.equal(pembukaanAktif, false);
+  assert.equal(pembukaanAktif, true);
+  assert.equal(databaseAktif, false);
+  assert.equal(trigger().findByType("span").children[0], "analisa.papanAnalisis.pembukaan");
   act(() => trigger().props.onClick());
   const pilihan = view.root.findAllByProps({ role: "option" });
-  const opsiPembukaan = pilihan.find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.pembukaan")));
-  assert.ok(opsiPembukaan);
-  act(() => opsiPembukaan.props.onClick());
-  assert.equal(pembukaanAktif, true);
+  assert.equal(pilihan.length, 2);
+  assert.ok(!pilihan.some((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.pilihDatabase"))));
+  act(() => trigger().props.onClick());
   // Isi pembukaan dirender menggantikan tabel langkah/partai lokal
   const isi = view.root.findByProps({ "data-uji": "database-pembukaan" });
   assert.ok(isi);
@@ -1561,6 +1575,7 @@ test("refactor analisis: pencarian live tidak dihentikan atau diulang saat view 
   act(() => { view = TestRenderer.create(React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true }))); });
   t.after(() => act(() => view.unmount()));
   t.after(() => { if (dokumen === undefined) delete globalThis.document; else globalThis.document = dokumen; });
+  act(() => view.root.findAllByType("button").find((n) => n.props["data-status"]).props.onClick());
   await act(async () => { await new Promise((r) => setTimeout(r, 200)); });
   assert.equal(cari, 1);
   const tab = (nama) => view.root.findAllByProps({ role: "tab" }).find((n) => n.findAllByType("span").some((s) => s.children.includes(`analisa.papanAnalisis.${nama}`)));
@@ -1801,4 +1816,39 @@ test("kartu Engine memakai ruang tetap dengan hasil scroll dan kontrol bawah ter
       if (jumlah === 80) assert.match(view.root.findByProps({ role: "menu" }).props.className, /absolute.*bottom-full/);
     }
   } finally { if (view) act(() => view.unmount()); }
+});
+
+
+test("Report menyiapkan worker tidak menyalakan sakelar atau pencarian Papan Analisis", async (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  let cari = 0, matikan = 0;
+  const engine = { cari: async () => { cari++; return { info: { cp: 0 }, daftarPv: [] }; }, setop() {} };
+  const mesin = { status: "mati", opsi: {}, ambilMesin: () => ({ engine }), matikan: () => matikan++ };
+  const pohon = (aktif) => React.createElement(KonteksMesin.Provider, { value: { ...mesin } }, React.createElement(PapanAnalisis, { aktif }));
+  let view;
+  act(() => { view = TestRenderer.create(pohon(true)); });
+  const tombol = () => view.root.findAllByType("button").find((n) => n.props["data-status"]);
+  mesin.status = "siap"; // Report menggunakan worker bersama.
+  act(() => view.update(pohon(false)));
+  act(() => view.update(pohon(true)));
+  await act(async () => { await new Promise((r) => setTimeout(r, 240)); });
+  assert.equal(tombol().props["aria-pressed"], false);
+  assert.equal(tombol().props["data-status"], "mati");
+  assert.equal(cari, 0, "termasuk pencarian seluruh langkah PeshkaChess tidak dimulai");
+  act(() => tombol().props.onClick());
+  await act(async () => { await new Promise((r) => setTimeout(r, 240)); });
+  assert.equal(tombol().props["aria-pressed"], true);
+  assert.ok(cari > 0);
+  act(() => tombol().props.onClick());
+  assert.equal(tombol().props["aria-pressed"], false);
+  assert.equal(matikan, 0);
+  const sebelum = cari;
+  act(() => view.update(pohon(false)));
+  act(() => view.update(pohon(true)));
+  await act(async () => { await new Promise((r) => setTimeout(r, 240)); });
+  assert.equal(cari, sebelum);
+  act(() => view.unmount());
 });

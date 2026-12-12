@@ -115,8 +115,8 @@ const PETA_KOLEKSI = {
 };
 // Peta koleksi "klasik" (set Maestro lama). Berkasnya sudah dideduplikasi:
 // bunyi yang dulu disalin ke lima berkas (move-self/move-opponent/castle/
-// move-check/promote) kini satu berkas "move"; game-start/game-end berbagi
-// "game". Peristiwa yang tidak punya padanan tetap memakai set standar.
+// move-check/promote) kini satu berkas "move". Tanda mulai/selesai selalu
+// memakai MP3 standar; peristiwa tanpa padanan juga memakai set standar.
 const PETA_KLASIK = {
   [SUARA.langkahSendiri]: "move",
   [SUARA.langkahLawan]: "move",
@@ -125,8 +125,6 @@ const PETA_KLASIK = {
   [SUARA.promosi]: "move",
   [SUARA.makan]: "capture",
   [SUARA.ilegal]: "illegal",
-  [SUARA.mulai]: "game",
-  [SUARA.selesai]: "game",
 };
 let KOLEKSI_PENGGUNA = "standard";
 let generasiKoleksi = 0;
@@ -158,6 +156,8 @@ export function bacaKoleksiPengguna() {
  * /sounds/klasik/.
  */
 export function alamatSuara(nama) {
+  // Tanda mulai/selesai selalu memakai MP3 standar yang sama di seluruh fitur.
+  if (nama === SUARA.mulai || nama === SUARA.selesai) return berkasPublik(`/sounds/standard/${nama}.mp3`);
   if (KOLEKSI_PENGGUNA === "standard") return berkasPublik(`/sounds/standard/${nama}.mp3`);
   const berkas = KOLEKSI_PENGGUNA === "klasik" ? PETA_KLASIK[nama] : PETA_KOLEKSI[nama];
   if (!berkas) return berkasPublik(`/sounds/standard/${nama}.mp3`);

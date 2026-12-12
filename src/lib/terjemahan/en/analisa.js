@@ -614,6 +614,8 @@ export const analisa = {
     pemain: { putih: "White", hitam: "Black", anonim: "Unknown" },
     waktu: { jam: "{n} hours", menit: "{n} min", hari: "{n} days" },
     langkah: {
+      namaPembukaan: "Opening",
+      pembukaanBelumDikenali: "Not identified yet",
       palingBaik: "is best",
       tanpaLangkah: "No moves analyzed yet.",
       buku: "in the opening book",

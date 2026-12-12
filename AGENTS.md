@@ -18,6 +18,10 @@ Aturan ini berlaku untuk seluruh repositori dan dapat diperbarui atas permintaan
 
 Untuk melanjutkan Modular Monolith, baca [ArsipTodo](.agents/ArsipTodo/README.md) bersama catatan kelanjutan dan kode terkini. Arsip audit merupakan snapshot lama; roadmap adalah usulan, bukan persetujuan otomatis untuk mengubah kode atau perilaku, menambahkan dependensi, commit, push, atau merge.
 
+## Skill tambahan: modular-roadmap
+
+Saat merencanakan, membangun, atau merefaktor fitur roadmap, baca [skill modular-roadmap](.agents/skills/modular-roadmap/SKILL.md) bersama skill struktur fitur modular di bawah. Skill tambahan ini memandu pemisahan styling, UI dasar, konstanta, utilitas, layanan, hook, dan komponen fitur sesuai struktur Next.js yang sudah ada. Terapkan bertahap pada cakupan yang disetujui; jangan membuat struktur paralel, file kosong, atau memindahkan kepemilikan state/lifecycle hanya untuk mengikuti template.
+
 ## Struktur fitur modular
 
 Saat menambah fitur baru (mis. **Main Catur**, Repertoar, Papan Analisis) atau menata ulang berkas fitur, ikuti [skill struktur fitur modular](.agents/skills/struktur-fitur-modular/SKILL.md): setiap fitur wajib **berkelompok dan modular** dalam foldernya sendiri — rapi seperti rak buku perpustakaan — bukan terpecah berserakan lintas direktori. Logika yang dipakai lintas fitur diambil dari modul bersama `src/modul/` lewat fasadnya, bukan diduplikasi ke dalam fitur.

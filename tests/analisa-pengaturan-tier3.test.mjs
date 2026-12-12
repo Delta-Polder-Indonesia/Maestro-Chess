@@ -313,8 +313,8 @@ test("sound collection whitelist matches the settings list and resolves collecti
   assert.equal(alamatSuara("promote"), "/sounds/klasik/move.mp3");
   assert.equal(alamatSuara("capture"), "/sounds/klasik/capture.mp3");
   assert.equal(alamatSuara("illegal"), "/sounds/klasik/illegal.mp3");
-  assert.equal(alamatSuara("game-start"), "/sounds/klasik/game.mp3");
-  assert.equal(alamatSuara("game-end"), "/sounds/klasik/game.mp3");
+  assert.equal(alamatSuara("game-start"), "/sounds/standard/game-start.mp3");
+  assert.equal(alamatSuara("game-end"), "/sounds/standard/game-end.mp3");
   assert.equal(alamatSuara("game-win"), "/sounds/standard/game-win.mp3", "tanpa padanan klasik tetap standar");
   aturKoleksiPengguna(semula);
 });
@@ -410,6 +410,7 @@ test("move list shows the hover preview only when the preference is on, and hide
     "../../../game/util/index.js": { getMoves: (daftar, n) => ({ previousMove: daftar[n - 1], move: daftar[n] }) },
     "../../../../../../modul/analisis/evaluasi.js": { langkahTerpaksa: () => false, ratingTampilan: () => null },
     "../../../../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
+    "./namaPembukaan.jsx": { default: () => null },
     "./movesData.js": { RATING_TEXT_COLORS: {}, getLastBookMove: () => -1 },
   }).default;
   function Harness({ aktif }) {

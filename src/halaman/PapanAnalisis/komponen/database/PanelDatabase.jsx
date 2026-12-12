@@ -105,7 +105,7 @@ export default function PanelDatabase({
                 ariaLabel={label("pilihDatabase")}
                 lebar="w-full"
                 nilai={databaseDipilih}
-                pilihan={[{ id: "", label: label("pilihDatabase") }, { id: "grandmaster", label: "Grandmaster" }, { id: "pembukaan", label: label("pembukaan") }]}
+                pilihan={[{ id: "pembukaan", label: label("pembukaan") }, { id: "grandmaster", label: "Grandmaster" }]}
                 onChange={setDatabaseDipilih}
               />
             ) : (
@@ -129,9 +129,7 @@ export default function PanelDatabase({
           </fieldset></TooltipLabel>
         </div>
         <span className="text-right text-[11px] leading-none text-foregroundGrey">{pembukaanMode ? `${pembukaan.totalGaris} ${label("pembukaanGaris")}` : `${sumber === "lokal" ? (database.data ? `${database.data.ids.length.toLocaleString()} ` : "— ") : (databaseLichess.status === "siap" && databaseLichess.data ? `${databaseLichess.data.total.toLocaleString()} ` : "— ")}${label("pertandingan")}`}</span>
-        {sumber === "lokal" && !databaseDipilih ? (
-          <div className="space-y-1 text-[12.5px] text-foreground"><p>{label("databaseIsi")}</p></div>
-        ) : sumber === "lokal" && pembukaanMode ? (
+        {sumber === "lokal" && pembukaanMode ? (
           <TabelPembukaan data={pembukaan} adaLangkah={adaLangkah} onBukaGaris={onBukaGaris} label={label} />
         ) : sumber === "lokal" ? (
           <>

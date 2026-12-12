@@ -541,6 +541,7 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
     "../../modul/tekaTeki/index.js": modulTekaTeki,
     "../../components/ui/index.js": { PanelLayar: (p) => React.createElement("div", null, p.children) },
     "./logika/useSesiTekaTeki.js": { default: hook },
+    "../../lib/useSuaraGameSiap.js": { default: () => {} },
     "./logika/suaraOtomatis.js": { bunyikanLangkahOtomatis: () => {}, bunyikanLangkahPemain: () => {} },
     "./logika/usePreferensiTekaTeki.js": {
       default: () => ({
@@ -2481,6 +2482,7 @@ function pasangLayarAnimasi(tes, { daftar = [SOAL_PANJANG], prefs = {}, muat, ja
     "../../modul/tekaTeki/index.js": modulTekaTeki,
     "../../components/ui/index.js": { PanelLayar: (p) => React.createElement("div", null, p.children) },
     "./logika/useSesiTekaTeki.js": { default: hook },
+    "../../lib/useSuaraGameSiap.js": { default: () => {} },
     "./logika/suaraOtomatis.js": { bunyikanLangkahOtomatis: () => {}, bunyikanLangkahPemain: () => {} },
     "./logika/usePreferensiTekaTeki.js": {
       default: () => ({
