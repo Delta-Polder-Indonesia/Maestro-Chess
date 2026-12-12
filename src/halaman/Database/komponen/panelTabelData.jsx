@@ -67,7 +67,7 @@ export default function PanelTabelData({
               aria-selected={tampilan === tab.k}
               tabIndex={tampilan === tab.k ? 0 : -1}
               onClick={() => setTampilan(tab.k)}
-              className={`cursor-pointer rounded-borderRoundness px-3 py-1 text-xs font-bold transition-colors ${
+              className={`flex-1 cursor-pointer rounded-borderRoundness px-3 py-1 text-xs sm:flex-none font-bold transition-colors ${
                 tampilan === tab.k
                   ? "bg-backgroundBoxBoxHighlighted text-foregroundBlackDark"
                   : "text-foregroundGrey hover:text-foregroundHighlighted"
@@ -96,7 +96,7 @@ export default function PanelTabelData({
         </div>
       </div>
 
-      <div id={`${idTab}-panel`} role="tabpanel" aria-labelledby={`${idTab}-${tampilan}`} tabIndex={0} className="flex min-h-0 flex-1 flex-col gap-3">
+      <div id={`${idTab}-panel`} role="tabpanel" aria-labelledby={`${idTab}-${tampilan}`} tabIndex={0} className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
       {tampilan === "partai" ? galatPartai ? (
         <div role="alert" data-uji="tabel-partai-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed">
           <p>{t("analisa.basisData.muatGagal")}</p>
@@ -109,8 +109,8 @@ export default function PanelTabelData({
       {/* ── Tabel Permainan ─────────────────────────────────────── */}
       {/* flex-1: kotak mengisi sisa tinggi kolom kanan — tabel selalu
           mentok ke bawah, ada isi atau kosong. */}
-      <div className="relative w-full min-h-0 flex-1 overflow-y-auto overflow-x-auto border-2 border-border rounded-[6px] bg-backgroundBox [scrollbar-gutter:stable] -mx-3 sm:mx-0 w-[calc(100%+1.5rem)] sm:w-full">
-        <table className="w-full h-full min-w-[600px] sm:min-w-[760px] table-fixed border-collapse text-sm">
+      <div className="relative w-full min-h-0 flex-1 overflow-y-auto overflow-x-auto border-2 border-border rounded-[6px] bg-backgroundBox [scrollbar-gutter:stable]">
+        <table className="w-full min-w-[600px] sm:min-w-[760px] table-fixed border-collapse text-sm">
           <colgroup>
             <col style={{ width: "36%" }} />
             <col style={{ width: "10%" }} />
@@ -172,10 +172,10 @@ export default function PanelTabelData({
       {/* ── Navigasi Paginasi ───────────────────────────────────── */}
       {/* Nempel langsung di bawah kotak tabel (tanpa mt-auto) — jaraknya
           cukup dari gap-3 kolom induk, tidak ada lompatan ke dasar panel. */}
-      <div className="shrink-0">
+      <div data-uji="database-jelajahi-pagination" className="min-w-0 shrink-0">
         {totalHal > 1 ? (
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <div className="flex min-w-0 flex-col items-stretch justify-between gap-2 text-xs xl:flex-row xl:flex-wrap xl:items-center">
+            <div className="text-center sm:text-left">
               <span className="text-foregroundGrey">
                 {t("analisa.basisData.halaman", {
                   aktif: aktifHal,
@@ -184,7 +184,8 @@ export default function PanelTabelData({
                 ({t("analisa.basisData.totalPartaiSingkat", { jumlah: totalPartai })})
               </span>
             </div>
-<div className="flex flex-wrap items-center gap-1 sm:gap-2">
+<div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+              <div data-uji="database-jelajahi-nomor" className="flex flex-wrap justify-center gap-2">
               {daftarHalaman(aktifHal, totalHal).map((hlm) => (
                 <button
                   key={hlm}
@@ -200,6 +201,8 @@ export default function PanelTabelData({
                   {hlm}
                 </button>
               ))}
+              </div>
+              <div data-uji="database-jelajahi-arah" className="grid grid-cols-2 gap-2 sm:flex">
               <button
                 type="button"
                 disabled={aktifHal <= 1}
@@ -216,6 +219,7 @@ export default function PanelTabelData({
               >
                 {t("analisa.basisData.berikutnya")}
               </button>
+              </div>
             </div>
           </div>
         ) : null}
@@ -233,7 +237,7 @@ export default function PanelTabelData({
               {cari ? t("analisa.partai.tidakCocok") : t("analisa.partai.tidakAda")}
             </div>
           ) : (
-            <div className="relative w-full min-h-0 overflow-y-auto overflow-x-auto border-2 border-border rounded-[6px] bg-backgroundBox [scrollbar-gutter:stable] -mx-3 sm:mx-0 w-[calc(100%+1.5rem)] sm:w-full">
+            <div className="relative w-full min-h-0 overflow-y-auto overflow-x-auto border-2 border-border rounded-[6px] bg-backgroundBox [scrollbar-gutter:stable]">
               <table className="w-full min-w-[480px] sm:min-w-[560px] table-fixed border-collapse text-sm">
                 <colgroup>
                   <col style={{ width: "10%" }} />
@@ -306,7 +310,7 @@ export default function PanelTabelData({
               {cari ? t("analisa.partai.tidakCocok") : t("analisa.partai.tidakAda")}
             </div>
           ) : (
-            <div className="relative w-full min-h-0 overflow-y-auto overflow-x-auto border-2 border-border rounded-[6px] bg-backgroundBox [scrollbar-gutter:stable] -mx-3 sm:mx-0 w-[calc(100%+1.5rem)] sm:w-full">
+            <div className="relative w-full min-h-0 overflow-y-auto overflow-x-auto border-2 border-border rounded-[6px] bg-backgroundBox [scrollbar-gutter:stable]">
               <table className="w-full min-w-[400px] sm:min-w-[480px] table-fixed border-collapse text-sm">
                 <colgroup>
                   <col style={{ width: "10%" }} />

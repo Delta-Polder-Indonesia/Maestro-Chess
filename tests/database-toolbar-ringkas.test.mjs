@@ -9,7 +9,7 @@ import { analisa as en } from "../src/lib/terjemahan/en/analisa.js";
 
 const { act } = TestRenderer;
 
-async function siapkan(kamus = id, koleksiList = [{ id: "akun:a", label: "Nama Chess.com", jumlahPartai: 88 }]) {
+async function siapkan(kamus = id, koleksiList = [{ id: "akun:a", label: "Nama Chess.com", jumlahPartai: 88 }], bagian = "semua") {
   const t = (key) => key.split(".").reduce((obj, part) => obj?.[part], { analisa: kamus }) ?? key;
   const muatPilih = buatPemuatJsx();
   const Pilih = muatPilih("src/components/ui/pilihRingkas.jsx").default;
@@ -24,7 +24,7 @@ async function siapkan(kamus = id, koleksiList = [{ id: "akun:a", label: "Nama C
     const [filterHasil, setHasil] = React.useState("");
     const [filterWaktu, setWaktu] = React.useState("");
     return React.createElement(Toolbar, {
-      koleksiTerpilih, filterHasil, filterWaktu, koleksiList, stats: { totalPartai: 88 },
+      bagian, koleksiTerpilih, filterHasil, filterWaktu, koleksiList, stats: { totalPartai: 88 },
       setKoleksiTerpilih: (v) => { panggilan.push(["koleksi", v]); setKoleksi(v); },
       setFilterHasil: (v) => { panggilan.push(["hasil", v]); setHasil(v); },
       setFilterWaktu: (v) => { panggilan.push(["waktu", v]); setWaktu(v); },
@@ -41,6 +41,8 @@ async function siapkan(kamus = id, koleksiList = [{ id: "akun:a", label: "Nama C
 test("tiga filter Database memakai PilihRingkas dengan daftar dan label ID/EN yang sama", async () => {
   for (const kamus of [id, en]) {
     const h = await siapkan(kamus);
+    assert.match(h.view.root.findByProps({ "data-uji": "database-jelajahi-filter" }).props.className, /grid-cols-2/);
+    assert.match(h.kontrol(0).props.lebar, /col-span-2/);
     for (const [i, kunci] of ["koleksi", "filterHasil", "filterWaktu"].entries()) {
       assert.equal(h.pemicu(i).props["aria-label"], h.t(`analisa.basisData.${kunci}`));
       assert.equal(h.pemicu(i).props["aria-expanded"], false);
@@ -92,4 +94,25 @@ test("koleksi kosong tetap menyediakan Semua Koleksi dan toolbar dilepas saat pa
   await act(async () => h.view.unmount());
   const kode = readFileSync(new URL("../src/halaman/Database/Database.jsx", import.meta.url), "utf8");
   assert.match(kode, /mode === "tabel" && aktif \? \(\s*<ToolbarTabel/);
+});
+
+
+test("toolbar terpisah: header hanya koleksi, baris filter hanya Hasil/Waktu ID/EN", async () => {
+  for (const kamus of [id, en]) {
+    const header = await siapkan(kamus, undefined, "koleksi");
+    assert.equal(header.view.root.findAllByType(header.kontrol(0).type).length, 1);
+    assert.equal(header.pemicu(0).props["aria-label"], header.t("analisa.basisData.koleksi"));
+    await act(async () => header.panah(0, 1).props.onClick());
+    assert.deepEqual(header.panggilan.at(-1), ["koleksi", "akun:a"]);
+    await act(async () => header.view.unmount());
+    const filter = await siapkan(kamus, undefined, "filter");
+    assert.equal(filter.view.root.findAllByType(filter.kontrol(0).type).length, 2);
+    assert.equal(filter.pemicu(0).props["aria-label"], filter.t("analisa.basisData.filterHasil"));
+    assert.equal(filter.pemicu(1).props["aria-label"], filter.t("analisa.basisData.filterWaktu"));
+    await act(async () => filter.panah(0, 1).props.onClick());
+    assert.deepEqual(filter.panggilan.at(-1), ["hasil", "white"]);
+    await act(async () => filter.panah(1, 1).props.onClick());
+    assert.deepEqual(filter.panggilan.at(-1), ["waktu", "blitz"]);
+    await act(async () => filter.view.unmount());
+  }
 });

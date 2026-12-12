@@ -9,6 +9,7 @@ import { useI18n } from "../../../lib/i18n.jsx";
 import { PilihRingkas } from "../../../components/ui/index.js";
 
 export default function ToolbarTabel({
+  bagian = "semua",
   koleksiTerpilih,
   setKoleksiTerpilih,
   koleksiList,
@@ -21,12 +22,12 @@ export default function ToolbarTabel({
   const { t } = useI18n();
 
   return (
-    <div className="flex max-w-[calc(100vw-2.5rem)] flex-wrap items-center justify-between gap-2 navTop:max-w-[calc(100vw-5.5rem)]">
-  <div className="flex flex-wrap items-center gap-2 min-w-0 flex-grow">
+    <div className={bagian === "koleksi" ? "w-[40vw] max-w-[246px] min-w-0" : "w-full min-w-0"}>
+  <div data-uji={bagian === "koleksi" ? "database-jelajahi-koleksi" : "database-jelajahi-filter"} className={bagian === "koleksi" ? "min-w-0" : "grid min-w-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center"}>
     {/* Pemilih Koleksi */}
-    <PilihRingkas
+    {bagian !== "filter" ? <PilihRingkas
       ariaLabel={t("analisa.basisData.koleksi")}
-      lebar="w-auto max-w-[246px]"
+      lebar="col-span-2 w-full min-w-0"
       labelNaik={t("analisa.pengaturan.opsiSebelumnya")}
       labelTurun={t("analisa.pengaturan.opsiBerikutnya")}
       nilai={koleksiTerpilih}
@@ -41,12 +42,13 @@ export default function ToolbarTabel({
           label: `${k.label} (${k.jumlahPartai})`,
         })),
       ]}
-    />
+    /> : null}
 
+    {bagian !== "koleksi" ? <>
     {/* Filter Hasil */}
     <PilihRingkas
       ariaLabel={t("analisa.basisData.filterHasil")}
-      lebar="w-auto max-w-[246px]"
+      lebar="w-full min-w-0 sm:w-auto sm:max-w-[246px]"
       labelNaik={t("analisa.pengaturan.opsiSebelumnya")}
       labelTurun={t("analisa.pengaturan.opsiBerikutnya")}
       nilai={filterHasil}
@@ -62,7 +64,7 @@ export default function ToolbarTabel({
     {/* Filter Waktu — sejajar kanan agar tidak meluber keluar panel */}
     <PilihRingkas
       ariaLabel={t("analisa.basisData.filterWaktu")}
-      lebar="w-auto max-w-[246px]"
+      lebar="w-full min-w-0 sm:w-auto sm:max-w-[246px]"
       labelNaik={t("analisa.pengaturan.opsiSebelumnya")}
       labelTurun={t("analisa.pengaturan.opsiBerikutnya")}
       nilai={filterWaktu}
@@ -75,6 +77,7 @@ export default function ToolbarTabel({
         { id: "classical", label: t("analisa.partai.kelas.classical") },
       ]}
     />
+    </> : null}
   </div>
 </div>
   );

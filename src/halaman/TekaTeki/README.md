@@ -431,3 +431,14 @@ Tes:
 - `tests/teka-teki-tahap2-p2.test.mjs`
 - `tests/teka-teki-tahap3-arsitektur.test.mjs`
 - `tests/teka-teki-tahap4-dokumentasi-a11y.test.mjs`
+
+
+## Layout responsif HP
+
+Di bawah breakpoint `lg`, papan memakai wadah persegi selebar konten yang tidak
+menyusut dalam flex column. Pengukuran papan mengizinkan ukuran di bawah 320 px
+agar tidak melampaui ruang konten HP. Papan dan panel sejajar tanpa margin kanan
+negatif atau gutter panel tambahan; scroll vertikal dimiliki kontainer luar,
+bukan panel bersarang. Konten panel dan navigasi dapat dijangkau dengan scroll.
+Pada desktop (`lg`), dua kolom, batas tinggi papan, dan scroll panel kanan tetap
+dipertahankan. Perubahan layout ini tidak mengubah lifecycle atau aturan soal.

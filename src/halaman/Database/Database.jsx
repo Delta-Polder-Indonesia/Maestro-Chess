@@ -775,7 +775,7 @@ export default function LayarDatabase({
       kepalaRapat
       judul={
         mode === "tabel" ? (
-          <span className="flex min-w-0 items-center gap-3">
+          <span className="flex min-w-0 items-center gap-1 sm:gap-3">
             <TooltipLabel label={t("analisa.basisData.kembaliKeData")}>
               <button
                 type="button"
@@ -786,7 +786,7 @@ export default function LayarDatabase({
                 <Back className="h-6 w-10" />
               </button>
             </TooltipLabel>
-            <span className="min-w-0 truncate text-lg sm:text-2xl leading-6 sm:leading-8 font-extrabold text-foreground">
+            <span className="min-w-0 truncate text-xs sm:text-2xl leading-6 sm:leading-8 font-extrabold text-foreground">
               {koleksi && koleksi.username
                 ? `${koleksi.username} ${koleksi.platform === "chessCom" ? "Chess.com" : koleksi.platform === "lichessOrg" ? "Lichess.org" : koleksi.platform}`
                 : koleksi?.label || t("analisa.basisData.judul")}
@@ -824,14 +824,11 @@ export default function LayarDatabase({
           ) : null}
           {mode === "tabel" && aktif ? (
             <ToolbarTabel
+              bagian="koleksi"
               koleksiTerpilih={koleksiTerpilih}
               setKoleksiTerpilih={setKoleksiTerpilih}
               koleksiList={koleksiList}
               stats={stats}
-              filterHasil={filterHasil}
-              setFilterHasil={setFilterHasil}
-              filterWaktu={filterWaktu}
-              setFilterWaktu={setFilterWaktu}
             />
           ) : null}
           {mode === "data" ? (
@@ -848,6 +845,17 @@ export default function LayarDatabase({
       }
     >
       <div className="flex flex-1 min-h-0 flex-col gap-3">
+        {mode === "tabel" && aktif ? (
+          <div className="shrink-0" data-uji="database-jelajahi-baris-filter">
+            <ToolbarTabel
+              bagian="filter"
+              filterHasil={filterHasil}
+              setFilterHasil={setFilterHasil}
+              filterWaktu={filterWaktu}
+              setFilterWaktu={setFilterWaktu}
+            />
+          </div>
+        ) : null}
         <StatusPemulihan />
         {galatDaftarAkun ? <div role="alert" data-uji="daftar-akun-database-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed"><p>{t("analisa.akun.bacaDaftarGagal")}</p><button type="button" className="mt-2 border border-current px-2 py-1" onClick={() => setUlangSinkronAkun((n) => n + 1)}>{t("analisa.akun.cobaBacaLagi")}</button></div> : null}
         {galatMetadata ? <div role="alert" data-uji="metadata-database-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed"><p>{t("analisa.basisData.bacaMetadataGagal")}</p><button type="button" className="mt-2 border border-current px-2 py-1" onClick={() => void muatMetadata()}>{t("analisa.akun.cobaBacaLagi")}</button></div> : null}

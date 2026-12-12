@@ -314,14 +314,14 @@ export function TabelRingkasan({ koleksiId, t, locale, revisi, username, totalKo
           </div>
 
           {/* Paginasi ringkas */}
-          <div className="flex shrink-0 items-center justify-between gap-2 text-xs">
+          <div data-uji="database-footer" className="flex min-w-0 shrink-0 flex-col gap-3 text-xs xl:flex-row xl:flex-wrap xl:items-center xl:justify-between">
             {(stats?.totalPartai ?? stats?.jumlah ?? Number(totalKoleksi) ?? 0) > 0 ? (
-              <div className="flex min-w-0 flex-wrap items-center gap-2.5 text-foregroundGrey">
-                <span className="flex items-center gap-1.5 font-bold text-foreground">
+              <div data-uji="database-footer-statistik" className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-foregroundGrey">
+                <span className="flex basis-full items-center gap-1.5 font-bold text-foreground sm:basis-auto">
                   <Database
                     width={14}
                     height={14}
-                    className="fill-foregroundHighlighted"
+                    className="shrink-0 fill-foregroundHighlighted"
                   />
                   {t("analisa.basisData.jumlahPartai", {
                     jumlah: stats?.totalPartai ?? stats?.jumlah ?? Number(totalKoleksi) ?? 0,
@@ -329,16 +329,16 @@ export function TabelRingkasan({ koleksiId, t, locale, revisi, username, totalKo
                 </span>
                 {stats && typeof stats.putihMenang === "number" ? (
                   <>
-                    <span className="text-border">/</span>
-                    <span className="flex items-center gap-1 font-medium text-winGreen">
+                    <span aria-hidden="true" className="hidden text-border sm:inline">/</span>
+                    <span className="flex items-center gap-1 whitespace-nowrap font-medium text-winGreen">
                       <span className="inline-block h-1.5 w-1.5 rounded-full bg-winGreen" />
                       {stats?.putihMenang ?? 0} {t("analisa.basisData.menangPutih")}
                     </span>
-                    <span className="flex items-center gap-1 font-medium text-lossRed">
+                    <span className="flex items-center gap-1 whitespace-nowrap font-medium text-lossRed">
                       <span className="inline-block h-1.5 w-1.5 rounded-full bg-lossRed" />
                       {stats?.hitamMenang ?? 0} {t("analisa.basisData.menangHitam")}
                     </span>
-                    <span className="flex items-center gap-1 font-medium text-foregroundGrey">
+                    <span className="flex items-center gap-1 whitespace-nowrap font-medium text-foregroundGrey">
                       <span className="inline-block h-1.5 w-1.5 rounded-full bg-foregroundGrey" />
                       {stats?.seri ?? 0} {t("analisa.basisData.seri")}
                     </span>
@@ -346,9 +346,9 @@ export function TabelRingkasan({ koleksiId, t, locale, revisi, username, totalKo
                 ) : null}
               </div>
             ) : <span />}
-            <div className="flex items-center gap-2">
+            <div data-uji="database-footer-pagination" className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap xl:shrink-0">
               {totalHal > 1 ? (
-                <span className="text-foregroundGrey">
+                <span className="col-span-2 text-center text-foregroundGrey sm:text-left">
                   {t("analisa.basisData.halaman", { aktif: aktifHal, total: totalHal })}
                 </span>
               ) : null}

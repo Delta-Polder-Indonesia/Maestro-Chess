@@ -584,6 +584,7 @@ function pasangLayar(tes, { daftar = DAFTAR_UJI, prefs = {}, muat } = {}) {
       await act(async () => { await fn({ papan: papanProps, panel: panelProps, riwayat: riwayatProps }); });
       return this;
     },
+    elemen: (id) => renderer.root.findByProps({ "data-uji": id }),
     papan: () => papanProps,
     panel: () => panelProps,
     riwayat: () => riwayatProps,
@@ -3244,4 +3245,23 @@ test("suara sesi memakai transisi core tanpa menggandakan hasil legal, salah, at
   assert.equal(suara.length, 2, "transisi ilegal tidak memutar bunyi langkah");
   modul.bunyikanLangkahOtomatis(fen, { from: "d2", to: "d4" });
   assert.deepEqual(suara, ["e4:b:false", "illegal", "d4:b:true"]);
+});
+
+
+test("layout HP menyisakan tinggi papan dan memakai satu area scroll, desktop tetap dua kolom", async (t) => {
+  const layar = await pasangLayar(t).mount();
+  t.after(() => layar.unmount());
+  const layout = layar.elemen("teka-layout").props.className.split(" ");
+  const papan = layar.elemen("teka-wadah-papan").props.className.split(" ");
+  const panel = layar.elemen("teka-panel").props.className.split(" ");
+  assert.ok(layout.includes("overflow-y-auto"));
+  assert.ok(!layout.includes("-mr-3"));
+  assert.ok(layout.includes("lg:flex-row"));
+  assert.ok(papan.includes("aspect-square"));
+  assert.ok(papan.includes("shrink-0"));
+  assert.ok(papan.includes("lg:aspect-auto"));
+  assert.ok(panel.includes("shrink-0"));
+  assert.ok(!panel.includes("overflow-y-auto"));
+  assert.ok(!panel.includes("[scrollbar-gutter:stable]"));
+  assert.ok(panel.includes("lg:overflow-y-auto"));
 });
