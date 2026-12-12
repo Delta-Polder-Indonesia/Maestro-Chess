@@ -1355,6 +1355,11 @@ test("pengaturan papan memakai toggle tersegmentasi dan menyimpan preferensi yan
   const bukaPengaturan = view.root.findAllByType("button").find((n) => n.props["aria-label"] === "analisa.papanAnalisis.pengaturanEngine");
   act(() => bukaPengaturan.props.onClick());
 
+  const kartuMesin = view.root.findByProps({ "data-uji": "pengaturan-mesin-panel" });
+  const kartuPapan = view.root.findByProps({ "data-uji": "pengaturan-papan-panel" });
+  assert.match(kartuMesin.props.className, /\bp-3\b/, "kartu Engine memakai inset horizontal 12 px");
+  assert.match(kartuPapan.props.className, /\bpx-3\b.*\bpy-5\b/, "isi Pengaturan Papan sejajar horizontal dengan Engine, padding vertikal tetap");
+
   const sakelar = (kunci) => {
     const grup = view.root.findAllByProps({ role: "group", "aria-label": `analisa.pengaturan.${kunci}` })[0];
     assert.ok(grup, `grup ${kunci} tersedia`);

@@ -60,7 +60,7 @@ export default function PanelPengaturanPapan({
   return (
     <section
       data-uji="pengaturan-papan-panel"
-      className="flex shrink-0 flex-col rounded-[6px] border border-borderKartu bg-backgroundKartuIsi p-5 shadow-2xl"
+      className="flex shrink-0 flex-col rounded-[6px] border border-borderKartu bg-backgroundKartuIsi px-3 py-5 shadow-2xl"
     >
       <header className="mb-4 flex items-center justify-between border-b border-borderKartu pb-3">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-foregroundGrey">
