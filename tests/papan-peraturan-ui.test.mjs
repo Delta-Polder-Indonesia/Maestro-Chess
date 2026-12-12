@@ -16,6 +16,7 @@ const ikonNavigasi = {
   IkonAkhirPartai: buatPemuatJsx()("src/components/svg/navigasi/IkonAkhirPartai.jsx").default,
 };
 const muat = buatPemuatJsx({
+  "src/halaman/PapanAnalisis/logika/useNamaPembukaan.js": { default: () => "" },
   "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
   "src/halaman/TekaTeki/papan/papanTekaTeki.jsx": { default: Board },
   "src/components/svg/index.js": { ...ikonNavigasi, IkonJeda: ikon, PieceSVG: ikon },

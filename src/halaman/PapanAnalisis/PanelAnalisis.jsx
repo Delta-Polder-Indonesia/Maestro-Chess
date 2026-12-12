@@ -1,4 +1,5 @@
 import { boardThemes } from "../../modul/sesi/preferensi.js";
+import useNamaPembukaan from "./logika/useNamaPembukaan.js";
 import PanelNotasi from "./komponen/notasi/PanelNotasi.jsx";
 import PanelEditorPosisi from "./komponen/editor/PanelEditorPosisi.jsx";
 import PanelReport from "./komponen/analisis/PanelReport.jsx";
@@ -320,7 +321,8 @@ export default function PanelAnalisis({
     ["anotasi", FileText],
     ["info", Info],
   ];
-  const judulNotasi = label("posisiAwal");
+  const namaPembukaan = useNamaPembukaan({ riwayat, indeks, aktif });
+  const judulNotasi = indeks === 0 ? label("posisiAwal") : namaPembukaan || label("pembukaanBelumDikenali");
   const hasil = hasilPermainan(peraturan);
   return (
     <aside

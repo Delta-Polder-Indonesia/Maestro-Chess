@@ -135,9 +135,9 @@ export default function PanelNotasi({
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
-            <span className="min-w-0 truncate text-[12.5px] font-medium text-foreground">
+            <TooltipLabel stabil label={pesan || judulNotasi}><span data-uji="judul-notasi" className="min-w-0 truncate text-[12.5px] font-medium text-foreground">
               {pesan || judulNotasi}
-            </span>
+            </span></TooltipLabel>
             <div className="flex min-w-0 items-center gap-1 overflow-x-auto text-foregroundGrey" data-uji="notasi-aksi-header">
               {[
                 [Camera, "ambilSnapshot", ambilTangkapan],

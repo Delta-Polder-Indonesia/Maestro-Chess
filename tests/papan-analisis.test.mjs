@@ -61,6 +61,7 @@ const ikonNavigasi = {
   IkonAkhirPartai: buatPemuatJsx()("src/components/svg/navigasi/IkonAkhirPartai.jsx").default,
 };
 const muat = buatPemuatJsx({
+  "src/halaman/PapanAnalisis/logika/useNamaPembukaan.js": { default: () => "" },
   "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
   "src/modul/analisis/mesin.js": {
     EngineCatur: MesinPalsu,

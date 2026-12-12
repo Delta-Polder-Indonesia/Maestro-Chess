@@ -460,3 +460,14 @@ notasi, tab dinonaktifkan, atau unmount. Ketiga tampilan notasi (inline, dua kol
 dan pohon linear) memakai handler yang sama; callback klik tetap milik induk.
 Implementasi berada di `komponen/notasi/PratinjauNotasi.jsx` dan hook
 `logika/usePratinjauNotasi.js`, memakai komponen bidak bersama Maestro.
+
+## Nama pembukaan pada header notasi
+
+Header menampilkan Posisi Awal pada indeks 0. Setelah ada langkah, hook
+`logika/useNamaPembukaan.js` memuat pencari dari fasad buku analisis bersama
+(cache yang sama dengan Report), tanpa menyalakan engine. Nama diambil dari
+FEN buku terakhir pada prefix riwayat sampai indeks terpilih: tetap tersedia
+setelah keluar teori, mengikuti navigasi mundur dan tidak membawa nama dari
+partai sebelumnya. Nama panjang tetap truncate dengan tooltip lengkap.
+Jika buku belum tersedia atau posisi belum dikenali, header memakai label
+Pembukaan belum dikenali. Pesan tindakan sementara tetap memiliki prioritas.
