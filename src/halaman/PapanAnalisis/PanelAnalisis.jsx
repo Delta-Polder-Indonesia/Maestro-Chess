@@ -1,9 +1,10 @@
-import { boardThemes } from "../../modul/sesi/preferensi.js";
+import { boardThemes, ConfigContext, tulis } from "../../modul/sesi/preferensi.js";
 import useNamaPembukaan from "./logika/useNamaPembukaan.js";
 import PanelNotasi from "./komponen/notasi/PanelNotasi.jsx";
 import PanelEditorPosisi from "./komponen/editor/PanelEditorPosisi.jsx";
 import PanelReport from "./komponen/analisis/PanelReport.jsx";
 import PanelPengaturanMesin from "./komponen/analisis/PanelPengaturanMesin.jsx";
+import PanelPengaturanPapan from "./komponen/analisis/PanelPengaturanPapan.jsx";
 import PanelEngine from "./komponen/analisis/PanelEngine.jsx";
 import PanelAnotasi from "./komponen/anotasi/PanelAnotasi.jsx";
 import PanelInfo from "./komponen/info/PanelInfo.jsx";
@@ -18,7 +19,6 @@ import { IkonMagnifierChecker } from "../../components/svg/index.js";
 import { tekanPanahTab } from "../../components/ui/navigasi/index.js";
 import { DAFTAR_ENGINE, cariEngine } from "../../modul/analisis/mesin.js";
 import { KonteksMesin } from "../../modul/sesi/mesin.js";
-import { ConfigContext } from "../../modul/sesi/preferensi.js";
 import { skorPutih } from "./logika/analisaPapan.js";
 import { hitungPenilaianReport } from "./logika/penilaianReport.js";
 import { saringPgn } from "./posisi.js";
@@ -79,6 +79,11 @@ function simpanTokenLichess(nilai) {
   } catch {
     // Penyimpanan opsional; input tetap bekerja untuk sesi ini.
   }
+}
+
+function simpanBooleanPreferensi(kunci, setNilai, nilai) {
+  tulis(kunci, String(Number(Boolean(nilai))));
+  setNilai?.(Boolean(nilai));
 }
 
 function Strip({ items, nilai, pilih, label }) {
@@ -171,6 +176,9 @@ export default function PanelAnalisis({
   const temaPapan = config?.boardTheme?.[0] ?? 0;
   const setBidak = config?.pieceSet?.[0] ?? "cburnett";
   const pratinjauHoverAktif = config?.previewBoardOnHover?.[0] ?? false;
+  const [showEvaluationBar, setShowEvaluationBar] = config?.showEvaluationBar ?? [true, () => {}];
+  const [showEngineLine, setShowEngineLine] = config?.showEngineLine ?? [true, () => {}];
+  const [tujuanBidak, setTujuanBidak] = config?.tujuanBidak ?? [true, () => {}];
   const id = useId();
   const posisi = riwayat[indeks];
   const database = useDatabaseLokal({ aktif: aktif && sumber === "lokal" && databaseDipilih === "grandmaster", fen: posisi.fen, onBuka: onBukaPartaiDatabase });
@@ -388,6 +396,7 @@ export default function PanelAnalisis({
                     tampilPanah={tampilPanah}
                     onTampilPanah={onTampilPanah}
                     analisa={analisa}
+                    tampilGarisEngine={showEngineLine}
                     daftarEngine={daftarEngine}
                     editor={editor}
                     engineLabel={engineLabel}
@@ -415,21 +424,34 @@ export default function PanelAnalisis({
                 )}
 
                 {sub === "setting" && (
-                  <PanelPengaturanMesin
-                    opsiMode={opsiMode}
-                    gantiModeCari={gantiModeCari}
-                    ubahOpsi={ubahOpsi}
-                    t={t}
-                    unavailable={unavailable}
-                    label={label}
-                    linesAktif={linesAktif}
-                    HASH_MIN={HASH_MIN}
-                    HASH_MAKS={HASH_MAKS}
-                    hashGeser={hashGeser}
-                    setHashGeser={setHashGeser}
-                    terapkanHash={terapkanHash}
-                    persenHash={persenHash}
-                  />
+                  <>
+                    <PanelPengaturanMesin
+                      opsiMode={opsiMode}
+                      gantiModeCari={gantiModeCari}
+                      ubahOpsi={ubahOpsi}
+                      t={t}
+                      unavailable={unavailable}
+                      label={label}
+                      linesAktif={linesAktif}
+                      HASH_MIN={HASH_MIN}
+                      HASH_MAKS={HASH_MAKS}
+                      hashGeser={hashGeser}
+                      setHashGeser={setHashGeser}
+                      terapkanHash={terapkanHash}
+                      persenHash={persenHash}
+                    />
+                    <PanelPengaturanPapan
+                      t={t}
+                      evaluationBar={showEvaluationBar}
+                      engineLine={showEngineLine}
+                      suggestionArrow={tampilPanah}
+                      moveFeedback={tujuanBidak}
+                      onEvaluationBarChange={(nilai) => simpanBooleanPreferensi("showEvaluationBar", setShowEvaluationBar, nilai)}
+                      onEngineLineChange={(nilai) => simpanBooleanPreferensi("showEngineLine", setShowEngineLine, nilai)}
+                      onSuggestionArrowChange={onTampilPanah}
+                      onMoveFeedbackChange={(nilai) => simpanBooleanPreferensi("tujuanBidak", setTujuanBidak, nilai)}
+                    />
+                  </>
                 )}
 
                 {sub === "report" && (

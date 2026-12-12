@@ -44,12 +44,12 @@ dan mematikan engine membersihkan hasil posisi aktif. Report menggunakan worker
 terpisah agar analisa live tetap berjalan. Tombol sematkan engine sudah
 terhubung; Log tetap belum terhubung; Database sudah terhubung.
 
-Saat engine menyala, papan kiri menampilkan bilah evaluasi yang sama dengan
-Report Analisa — komponen `Evaluation` di
+Saat engine menyala dan **Evaluation Bar** aktif, papan kiri menampilkan
+bilah evaluasi yang sama dengan Report Analisa — komponen `Evaluation` di
 `src/halaman/Analisa/komponen/game/evaluation.jsx` dipakai ulang lewat kontrak
 `size`/`white`/`whiteMoving`/`advantage`, jadi angka dan tampilannya identik,
 bukan komponen kedua — dan panah jalur terbaik. Baris pertama MultiPV digambar sebagai satu panah; opsi
-**Panah Berantai** di Pengaturan → tab Langkah (adopsi En Croissant
+**Panah Berantai** di Pengaturan → tab Panah (adopsi En Croissant
 "Consecutive Arrows"; sakelar tersimpan sebagai preferensi global, bawaan
 mati) menyambung jalur engine terbaik hanya bila bidak yang sama bergerak
 lagi berturut-turut (ply 0, 2, 4), maksimal tiga panah dan rantai berhenti
@@ -65,10 +65,18 @@ hover — lewat prop `panahBalasan` pada papan yang sama. Baris hanya
 memberi panah bila hasil pencarian adalah posisi yang sedang tampil (baris
 berasal dari posisi lain yang kedaluwarsa tidak pernah digambar).
 
-**Tujuan Bidak** di Pengaturan → tab Langkah (nama mengikuti En Croissant
-"Piece Destinations"; sakelar tersimpan sebagai preferensi global, bawaan
-menyala) mengendalikan paket PeshkaChess penuh ini. Mematikannya mengembalikan
-tabel MultiPV dan menyembunyikan chip eval/panah balasan.
+**Umpan Balik Langkah (Move Feedback)** di Pengaturan → tab Langkah (sakelar
+tersimpan sebagai preferensi global, bawaan menyala) mengendalikan paket
+PeshkaChess penuh ini. Mematikannya mengembalikan tabel MultiPV dan
+menyembunyikan chip eval/panah balasan.
+
+Subtab Pengaturan pada panel Engine mempertahankan kontrol mode pencarian,
+jumlah garis, utas, dan Hash. Kartu **Pengaturan papan** di bawahnya memberi
+akses cepat ke **Evaluation Bar**, **Engine Line**, **Suggestion Arrow**, dan
+**Move Feedback** melalui toggle OFF/ON. Semuanya menyala secara bawaan untuk
+mempertahankan tampilan sekarang dan tersimpan sebagai preferensi. **Engine
+Line** hanya menyembunyikan tabel PV; engine tetap berjalan untuk evaluasi dan
+panah.
 
 **Satu paket PeshkaChess untuk klik DAN seret**: bidak yang dipilih (klik)
 maupun diangkat (seret) sama-sama mendapat chip eval pada petak tujuan sah,

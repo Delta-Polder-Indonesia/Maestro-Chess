@@ -12,7 +12,7 @@ function ringkasNodes(nodes) {
 
 /** Controlled view; state and engine/report lifecycles remain in the existing owners. */
 export default function PanelEngine({
-  fen, setBidak, tampilPanah, onTampilPanah, analisa, daftarEngine, editor, engineLabel, engineMemuat, engineSiap, jalankanEngine, label, mesin, onHoverBaris, onKelolaEngine, onLangkahAnalisis, sematkan, setDaftarEngine, setSematkan, setSub, skor, statistik, statusEngine, sub, unavailable, DAFTAR_ENGINE, cariEngine, gaya
+  fen, setBidak, tampilPanah, onTampilPanah, analisa, tampilGarisEngine = true, daftarEngine, editor, engineLabel, engineMemuat, engineSiap, jalankanEngine, label, mesin, onHoverBaris, onKelolaEngine, onLangkahAnalisis, sematkan, setDaftarEngine, setSematkan, setSub, skor, statistik, statusEngine, sub, unavailable, DAFTAR_ENGINE, cariEngine, gaya
 }) {
   const { kartu, ikon, tombol } = gaya;
   return (
@@ -107,7 +107,11 @@ export default function PanelEngine({
           </div>
 
         </div>
-        {analisa.baris.length > 0 ? (
+        {!tampilGarisEngine ? (
+          <div role="status" className="grid min-h-0 flex-1 place-items-center px-3 text-center text-[13px] text-foregroundGrey">
+            {label("garisEngineMati")}
+          </div>
+        ) : analisa.baris.length > 0 ? (
           <div className="min-h-0 w-full flex-1 overflow-y-auto overflow-x-auto px-3 py-2 text-center" data-uji="baris-analisis">
             <table className="w-full text-center text-[11.5px]" aria-label={label("analisis")}>
               <thead><tr className="text-foregroundGrey"><th scope="col" className="sticky top-0 z-10 w-5 bg-backgroundBox" aria-hidden="true"></th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox px-1 text-center">{label("langkahHdr")}</th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox px-1 text-center">{label("evaluasiHdr")}</th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox px-1 text-center">{label("balasan")}</th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox text-center">{label("kedalamanHdr")}</th></tr></thead>

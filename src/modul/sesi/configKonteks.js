@@ -51,6 +51,11 @@ export const ConfigContext = createContext({
   }],
   showArrows: [true, () => {
   }],
+  // Tampilan Papan Analisis; bawaan mempertahankan bilah evaluasi dan garis engine.
+  showEvaluationBar: [true, () => {
+  }],
+  showEngineLine: [true, () => {
+  }],
   arrowAfterMove: [true, () => {
   }],
   showLegalMoves: [true, () => {
@@ -81,13 +86,13 @@ export const ConfigContext = createContext({
   }],
   moveNotation: ["letters", () => {
   }],
-  // Papan analisis: "Panah Berantai" dan "Tujuan Bidak" mengikuti penamaan
-  // pengaturan En Croissant (ConsecutiveArrows/PieceDest). panahBerantai =
-  // beberapa panah jalur engine terbaik berturut-turut (ply 0, 2, 4) bila
-  // bidak yang sama bergerak lagi; sakelar tersimpan. Tujuan Bidak = paket
-  // PeshkaChess (chip eval petak tujuan, tabel semua langkah legal, tooltip,
-  // panah balasan). Bawaan: berantai mati, Tujuan Bidak menyala.
-  // Dikonfigurasi di Pengaturan → Langkah dan tersimpan.
+  // Papan analisis: "Panah Berantai" dan "Move Feedback" tersimpan global.
+  // panahBerantai = panah jalur engine terbaik pada ply 0, 2, 4 bila bidak
+  // yang sama bergerak lagi. Move Feedback = paket bantuan PeshkaChess (chip
+  // eval petak tujuan, tabel langkah legal, tooltip, dan panah balasan).
+  // Bawaan: panah berantai mati, Move Feedback menyala. Move Feedback diatur
+  // lewat Pengaturan → Langkah; Panah Berantai dan sakelar panah lain lewat
+  // Pengaturan → Panah. Semuanya tersimpan.
   panahBerantai: [false, () => {
   }],
   tujuanBidak: [true, () => {

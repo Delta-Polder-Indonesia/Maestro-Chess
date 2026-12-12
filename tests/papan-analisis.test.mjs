@@ -24,7 +24,15 @@ let pembukaanKeadaan = { status: "siap", galat: "", terbaik: { eco: "B20", nama:
   { eco: "B20", nama: "Sicilian Defense", moves: "e2e4 c7c5", san: "1.e4 c5", games: 2055, putih: 0.51, seri: 0.05, hitam: 0.44, rating: 1650 },
   { eco: "C20", nama: "King's Pawn Game", moves: "e2e4 e7e5", san: "1.e4 e5", games: 1500, putih: 0.55, seri: 0.06, hitam: 0.39, rating: 1500 },
 ], totalGaris: 2 };
-const ConfigContext = React.createContext({ boardSounds: [false] });
+const simpananPengaturan = { current: null };
+const pengaturanKosong = () => {};
+const ConfigContext = React.createContext({
+  boardSounds: [false],
+  showArrows: [true, pengaturanKosong],
+  showEvaluationBar: [true, pengaturanKosong],
+  showEngineLine: [true, pengaturanKosong],
+  tujuanBidak: [true, pengaturanKosong],
+});
 const DAFTAR_PALSU = [
   { id: "stockfish-16", label: "Stockfish 16", url: "palsu:stockfish-16", elo: "3.500" },
   { id: "stockfish-16.1-lite", label: "Stockfish 16.1 Lite", url: "palsu:stockfish-16.1-lite", elo: "3.500" },
@@ -73,7 +81,11 @@ const muat = buatPemuatJsx({
   "src/components/svg/index.js": { ...ikonNavigasi, IkonJeda, IkonResetPapan: () => null, IkonMagnifierChecker: () => null, IkonBalikPapan: () => null, IkonHandPawn: () => null, IkonDocumentBookPawn: () => null, PieceSVG },
   "src/components/ui/index.js": { PilihRingkas, PanelLayar: ({ children }) => React.createElement("section", null, children) },
   "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
-  "src/modul/sesi/preferensi.js": { ConfigContext, boardThemes: [{ white: "white", black: "black", highlight: "yellow" }] },
+  "src/modul/sesi/preferensi.js": {
+    ConfigContext,
+    boardThemes: [{ white: "white", black: "black", highlight: "yellow" }],
+    tulis: (kunci, nilai) => simpananPengaturan.current?.push([kunci, String(nilai)]),
+  },
   "src/lib/suara.js": { mainkanSuaraLangkah: () => {} },
   "src/halaman/PapanAnalisis/database/useDatabaseLokal.js": { useDatabaseLokal: ({ aktif }) => { databaseAktif = aktif; return databaseLokalKeadaan; } },
   "src/halaman/PapanAnalisis/database/useDatabaseLichess.js": { useDatabaseLichess: (masukan) => { databaseLichessMasukan = masukan; return databaseLichessKeadaan; }, KECEPATAN_LICHESS: ["", "bullet", "blitz", "rapid", "classical", "correspondence"], RATING_LICHESS: ["", "1600", "1800", "2000", "2200", "2500"] },
@@ -290,29 +302,48 @@ test("mode PeshkaChess (bawaan) membuka fitur paritas; mematikan kembali ke Mult
       },
     }),
   };
-  let view;
-  act(() => {
-    view = TestRenderer.create(
+  function Aplikasi() {
+    const [showEvaluationBar, setShowEvaluationBar] = React.useState(true);
+    const [showEngineLine, setShowEngineLine] = React.useState(true);
+    const [showArrows, setShowArrows] = React.useState(true);
+    const [tujuanBidak, setTujuanBidak] = React.useState(true);
+    const config = {
+      boardSounds: [false, pengaturanKosong],
+      showEvaluationBar: [showEvaluationBar, setShowEvaluationBar],
+      showEngineLine: [showEngineLine, setShowEngineLine],
+      showArrows: [showArrows, setShowArrows],
+      tujuanBidak: [tujuanBidak, setTujuanBidak],
+    };
+    return React.createElement(ConfigContext.Provider, { value: config },
       React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true })),
     );
-  });
+  }
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(Aplikasi)); });
   act(() => view.root.findAllByType("button").find((n) => n.props["data-status"]).props.onClick());
   await act(async () => { await new Promise((selesai) => setTimeout(selesai, 700)); });
   const jumlahBarisTabel = () => view.root.findAllByType("tr").filter((node) => typeof node.props.onMouseEnter === "function").length;
-  // Bawaan: Tujuan Bidak menyala — semua langkah legal tampil.
+  const bilahEvaluasi = () => view.root.findAll((node) => typeof node.props.className === "string" && node.props.className.includes("bg-evaluationBarBlack"));
+  // Bawaan: bilah evaluasi, Move Feedback, dan semua langkah legal tetap aktif.
+  assert.equal(bilahEvaluasi().length, 1);
   assert.equal(jumlahBarisTabel(), 20);
   assert.notEqual(view.root.findByType(Board).props.chips, null);
-  // Sub "setting" (strip) berisi Baris/Utas/Hash; toggle Tujuan Bidak dipindah ke Pengaturan → tab Langkah.
+  // Sub "setting" (strip) berisi Baris/Utas/Hash; toggle Move Feedback dipindah ke Pengaturan → tab Langkah.
   const bukaPengaturan = view.root.findAllByType("button").find((n) => n.props["aria-label"] === "analisa.papanAnalisis.pengaturanEngine");
   act(() => bukaPengaturan.props.onClick());
   const tekanStrip = (kunci) => view.root.findAllByType("button").find((n) => n.children.includes(`analisa.papanAnalisis.${kunci}`));
   assert.equal(tekanStrip("setting").props["aria-pressed"], true);
   assert.equal(tekanStrip("engine").props["aria-pressed"], false);
   assert.equal(view.root.findAllByType("input").some((n) => n.props["aria-label"]?.startsWith("analisa.papanAnalisis.tujuanBidak")), false);
+  const tombolEvaluasi = () => view.root.findByProps({ role: "group", "aria-label": "analisa.pengaturan.bilahEvaluasi" }).findAllByType("button");
+  act(() => tombolEvaluasi()[0].props.onClick());
+  assert.equal(bilahEvaluasi().length, 0);
+  act(() => tombolEvaluasi()[1].props.onClick());
+  assert.equal(bilahEvaluasi().length, 1);
   act(() => tekanStrip("engine").props.onClick());
   assert.equal(jumlahBarisTabel(), 20);
   act(() => view.unmount());
-  // Tujuan Bidak mati (Pengaturan → Langkah): tabel kembali MultiPV (2 baris), chip hilang.
+  // Move Feedback mati (Pengaturan → Langkah): tabel kembali MultiPV (2 baris), chip hilang.
   view = TestRenderer.create(
     React.createElement(ConfigContext.Provider, { value: { boardSounds: [false], tujuanBidak: [false, () => {}] } },
       React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true }))),
@@ -1292,6 +1323,63 @@ test("konsol engine di strip Pengaturan: lines/hash fungsional, threads terkunci
   act(() => selectMode.props.onClick());
   act(() => view.root.findAllByProps({ role: "option" }).find((n) => n.children.some((c) => typeof c !== "string" && c.children?.includes("analisa.pengaturan.modeWaktu"))).props.onClick());
   assert.deepEqual(calls.at(-1), { mode: "waktu", movetime: 4000 });
+  act(() => view.unmount());
+});
+
+test("pengaturan papan memakai toggle tersegmentasi dan menyimpan preferensi yang benar", (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const tulisan = [];
+  simpananPengaturan.current = tulisan;
+  t.after(() => { simpananPengaturan.current = null; });
+
+  function Aplikasi() {
+    const [evaluationBar, setEvaluationBar] = React.useState(true);
+    const [engineLine, setEngineLine] = React.useState(true);
+    const [suggestionArrow, setSuggestionArrow] = React.useState(true);
+    const [moveFeedback, setMoveFeedback] = React.useState(true);
+    const config = {
+      boardSounds: [false, pengaturanKosong],
+      showEvaluationBar: [evaluationBar, setEvaluationBar],
+      showEngineLine: [engineLine, setEngineLine],
+      showArrows: [suggestionArrow, setSuggestionArrow],
+      tujuanBidak: [moveFeedback, setMoveFeedback],
+    };
+    return React.createElement(ConfigContext.Provider, { value: config }, React.createElement(PapanAnalisis, { aktif: false }));
+  }
+
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(Aplikasi)); });
+  const bukaPengaturan = view.root.findAllByType("button").find((n) => n.props["aria-label"] === "analisa.papanAnalisis.pengaturanEngine");
+  act(() => bukaPengaturan.props.onClick());
+
+  const sakelar = (kunci) => {
+    const grup = view.root.findAllByProps({ role: "group", "aria-label": `analisa.pengaturan.${kunci}` })[0];
+    assert.ok(grup, `grup ${kunci} tersedia`);
+    return grup.findAllByType("button");
+  };
+  const pengaturan = ["bilahEvaluasi", "barisEngine", "panahSaran", "tujuanBidak"];
+  for (const label of pengaturan) {
+    const tombol = sakelar(label);
+    assert.equal(tombol.length, 2);
+    assert.equal(tombol[0].props["data-value"], "off");
+    assert.equal(tombol[1].props["data-value"], "on");
+    assert.equal(tombol[1].props["aria-pressed"], true, `${label} tetap ON secara bawaan`);
+    act(() => tombol[0].props.onClick());
+    assert.equal(sakelar(label)[0].props["aria-pressed"], true, `${label} berubah menjadi OFF`);
+  }
+  assert.deepEqual(tulisan, [
+    ["showEvaluationBar", "0"],
+    ["showEngineLine", "0"],
+    ["showArrows", "0"],
+    ["tujuanBidak", "0"],
+  ]);
+
+  const tombolEngine = view.root.findAllByType("button").find((n) => n.children.includes("analisa.papanAnalisis.engine"));
+  act(() => tombolEngine.props.onClick());
+  assert.equal(view.root.findAllByProps({ "data-uji": "baris-analisis" }).length, 0);
+  assert.ok(view.root.findByProps({ role: "status" }).children.includes("analisa.papanAnalisis.garisEngineMati"));
   act(() => view.unmount());
 });
 

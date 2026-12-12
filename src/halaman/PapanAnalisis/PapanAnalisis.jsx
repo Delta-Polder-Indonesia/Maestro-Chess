@@ -72,7 +72,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   const multiPv = mesin?.opsi?.multiPv ?? 3;
   const opsi = mesin?.opsi;
   const kunciPengaturan = JSON.stringify([mesin?.idEngine, kedalaman, opsi?.mode, opsi?.movetime, opsi?.nodes, opsi?.hash, opsi?.threads, opsi?.skill, opsi?.limitStrength, opsi?.elo, multiPv]);
-  // Panah Berantai & sakelar panah lain: tab Pengaturan → Panah; Tujuan Bidak:
+  // Panah Berantai & sakelar panah lain: tab Pengaturan → Panah; Move Feedback:
   // tab Pengaturan → Langkah (semuanya tersimpan di localStorage). panahBerantai
   // = rantai panah jalur engine terbaik bila bidak yang sama bergerak lagi
   // (gaya En Croissant Consecutive Arrows); tujuanBidak = paket PeshkaChess
@@ -85,6 +85,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   const tujuanBidak = config?.tujuanBidak?.[0] ?? true;
   const panahBalasanAktif = config?.panahBalasan?.[0] ?? true;
   const tampilPanah = config?.showArrows?.[0] ?? true;
+  const tampilBilahEvaluasi = config?.showEvaluationBar?.[0] ?? true;
   const setTampilPanah = useCallback((baru) => {
     const nilai = typeof baru === "boolean" ? baru : !tampilPanah;
     tulis("showArrows", String(Number(nilai)));
@@ -256,7 +257,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
         <div className="w-9 shrink-0" aria-hidden="true" />
         <div ref={refPapan} className="flex min-w-0 flex-1 items-center justify-center">
           <div className="relative shrink-0" style={{ width: ukuran }}>
-            {!editor && engineSiap && terbaik && (
+            {!editor && engineSiap && terbaik && tampilBilahEvaluasi && (
               <div className="absolute right-full top-0 mr-2">
                 <Evaluation
                   size={ukuran}

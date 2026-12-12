@@ -23,6 +23,8 @@ function ConfigContextProvider(props) {
   const [usedRatings, setUsedRatings] = useState(bacaRating);
   const [highlightByRating, setHighlightByRating] = useState(() => bacaBoolean("highlightByRating", true));
   const [showArrows, setShowArrows] = useState(() => bacaBoolean("showArrows", true));
+  const [showEvaluationBar, setShowEvaluationBar] = useState(() => bacaBoolean("showEvaluationBar", true));
+  const [showEngineLine, setShowEngineLine] = useState(() => bacaBoolean("showEngineLine", true));
   const [arrowAfterMove, setArrowAfterMove] = useState(() => bacaBoolean("arrowAfterMove", true));
   const [showLegalMoves, setShowLegalMoves] = useState(() => bacaBoolean("showLegalMoves", true));
   const [animateMoves, setAnimateMoves] = useState(() => bacaBoolean("animateMoves", true));
@@ -54,7 +56,7 @@ function ConfigContextProvider(props) {
     const nilai = bacaTeks("moveNotation", "letters");
     return nilai === "letters" || nilai === "symbols" || nilai === "lan" ? nilai : "letters";
   });
-  // Papan analisis: panah berantai (bawaan mati) & Tujuan Bidak gaya PeshkaChess (bawaan menyala).
+  // Papan analisis: panah berantai (bawaan mati) & Move Feedback PeshkaChess (bawaan menyala).
   const [panahBerantai, setPanahBerantai] = useState(() => bacaBoolean("panahBerantai", false));
   const [tujuanBidak, setTujuanBidak] = useState(() => bacaBoolean("tujuanBidak", true));
   const [panahBalasan, setPanahBalasan] = useState(() => bacaBoolean("panahBalasan", true));
@@ -140,7 +142,7 @@ function ConfigContextProvider(props) {
     return () => akar.removeAttribute("data-tema");
   }, [theme]);
   const boardMenuSettingsRef = useRef(null);
-  return <ConfigContext.Provider value={{ boardTheme: [boardTheme, setBoardTheme], pieceSet: [pieceSet, setPieceSet], openedMenu: [openedMenu, setOpenedMenu], usedRatings: [usedRatings, setUsedRatings], highlightByRating: [highlightByRating, setHighlightByRating], showArrows: [showArrows, setShowArrows], arrowAfterMove: [arrowAfterMove, setArrowAfterMove], showLegalMoves: [showLegalMoves, setShowLegalMoves], animateMoves: [animateMoves, setAnimateMoves], boardSounds: [boardSounds, setBoardSounds], coordinates: [coordinates, setCoordinates], moveHighlight: [moveHighlight, setMoveHighlight], autoPromote: [autoPromote, setAutoPromote], eraseArrowsOnClick: [eraseArrowsOnClick, setEraseArrowsOnClick], volume: [volume, setVolume], animationSpeed: [animationSpeed, setAnimationSpeed], materialDisplay: [materialDisplay, setMaterialDisplay], moveNotation: [moveNotation, setMoveNotation], panahBerantai: [panahBerantai, setPanahBerantai], tujuanBidak: [tujuanBidak, setTujuanBidak], panahBalasan: [panahBalasan, setPanahBalasan], previewBoardOnHover: [previewBoardOnHover, setPreviewBoardOnHover], boardScroll: [boardScroll, setBoardScroll], soundCollection: [soundCollection, setSoundCollection], fontSize: [fontSize, setFontSize], accentColor: [accentColor, setAccentColor], theme: [theme, setTheme], evalDisplay: [evalDisplay, setEvalDisplay], tablebase: [tablebase, setTablebase], boardMenuSettingsRef }}>
+  return <ConfigContext.Provider value={{ boardTheme: [boardTheme, setBoardTheme], pieceSet: [pieceSet, setPieceSet], openedMenu: [openedMenu, setOpenedMenu], usedRatings: [usedRatings, setUsedRatings], highlightByRating: [highlightByRating, setHighlightByRating], showArrows: [showArrows, setShowArrows], showEvaluationBar: [showEvaluationBar, setShowEvaluationBar], showEngineLine: [showEngineLine, setShowEngineLine], arrowAfterMove: [arrowAfterMove, setArrowAfterMove], showLegalMoves: [showLegalMoves, setShowLegalMoves], animateMoves: [animateMoves, setAnimateMoves], boardSounds: [boardSounds, setBoardSounds], coordinates: [coordinates, setCoordinates], moveHighlight: [moveHighlight, setMoveHighlight], autoPromote: [autoPromote, setAutoPromote], eraseArrowsOnClick: [eraseArrowsOnClick, setEraseArrowsOnClick], volume: [volume, setVolume], animationSpeed: [animationSpeed, setAnimationSpeed], materialDisplay: [materialDisplay, setMaterialDisplay], moveNotation: [moveNotation, setMoveNotation], panahBerantai: [panahBerantai, setPanahBerantai], tujuanBidak: [tujuanBidak, setTujuanBidak], panahBalasan: [panahBalasan, setPanahBalasan], previewBoardOnHover: [previewBoardOnHover, setPreviewBoardOnHover], boardScroll: [boardScroll, setBoardScroll], soundCollection: [soundCollection, setSoundCollection], fontSize: [fontSize, setFontSize], accentColor: [accentColor, setAccentColor], theme: [theme, setTheme], evalDisplay: [evalDisplay, setEvalDisplay], tablebase: [tablebase, setTablebase], boardMenuSettingsRef }}>
             {props.children}
         </ConfigContext.Provider>;
 }
