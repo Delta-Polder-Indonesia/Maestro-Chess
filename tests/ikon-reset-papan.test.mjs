@@ -14,8 +14,8 @@ test("ikon Reset papan memakai SVG yang diminta dan diekspor dari barrel pusat",
   const view = TestRenderer.create(React.createElement(barrel.IkonResetPapan));
   const svg = view.root.findByType("svg");
   assert.equal(svg.props.viewBox, "0 0 24 24");
-  assert.equal(svg.props.width, 24);
-  assert.equal(svg.props.height, 24);
+  assert.equal(svg.props.width, 16);
+  assert.equal(svg.props.height, 16);
   assert.equal(svg.props.fill, "#e3e3e3");
   assert.equal(svg.props.xmlns, "http://www.w3.org/2000/svg");
   assert.equal(svg.props["aria-hidden"], "true");

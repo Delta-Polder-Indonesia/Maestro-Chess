@@ -117,7 +117,7 @@ export default function PanelNotasi({
         <div className="papan-notasi-toolbar flex min-h-0 w-[38px] shrink-0 flex-col items-center gap-1 overflow-y-auto overflow-x-hidden border-r border-border py-2">
           {[
             [SquarePen, "editPosisi", onMulaiEditor, 16],
-            [IkonResetPapan, "resetPapan", onResetPapan, 24],
+            [IkonResetPapan, "resetPapan", onResetPapan, 16],
             [ArrowDownUp, "balik", balik, 16],
           ].map(([Icon, kunci, aksi, size]) => (
             <TooltipLabel key={kunci} label={label(kunci)} side="right">
