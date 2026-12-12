@@ -564,8 +564,6 @@ export default function PanelAnalisis({
           label={label}
           labelPenilaian={labelPenilaian}
           ambilTangkapan={ambilTangkapan}
-          onTampilPanah={onTampilPanah}
-          tampilPanah={tampilPanah}
           onMulaiEditor={onMulaiEditor}
           simpanPgn={simpanPgn}
           balik={balik}

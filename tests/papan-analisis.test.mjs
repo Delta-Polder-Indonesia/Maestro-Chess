@@ -1885,16 +1885,19 @@ test("toolbar Notasi menyalin PGN dan mereset partai tanpa menggandakan state", 
   const tombol = (k) => view.root.findByType(Notasi).findByProps({ "aria-label": `analisa.papanAnalisis.${k}` });
   assert.equal(view.root.findAllByProps({ "aria-label": "analisa.papanAnalisis.opsiLain" }).length, 0);
   const tooltipToolbar = view.root.findByType(Notasi).findAll((n) => typeof n.type === "function" && ["right", "top"].includes(n.props.side) && n.props.label);
-  assert.equal(tooltipToolbar.length, 7);
+  assert.equal(tooltipToolbar.length, 6);
   const headerAksi = view.root.findByProps({ "data-uji": "notasi-aksi-header" });
   assert.match(headerAksi.props.className, /shrink-0/);
   assert.match(headerAksi.props.className, /max-w-full/);
   assert.match(view.root.findByProps({ "data-uji": "judul-notasi" }).props.className, /min-w-0 flex-1 truncate/);
   const toolbarKiri = view.root.findAllByType("div").find((n) => n.props.className?.includes("papan-notasi-toolbar"));
-  for (const kunci of ["ambilSnapshot", "tandaiLangkah", "simpanPgn", "salinPgn"]) {
+  for (const kunci of ["ambilSnapshot", "simpanPgn", "salinPgn"]) {
     assert.equal(headerAksi.findAllByProps({ "aria-label": `analisa.papanAnalisis.${kunci}` }).length, 1);
     assert.equal(toolbarKiri.findAllByProps({ "aria-label": `analisa.papanAnalisis.${kunci}` }).length, 0);
   }
+  assert.equal(headerAksi.findAllByProps({ "aria-label": "analisa.papanAnalisis.tandaiLangkah" }).length, 0);
+  const PanelEngine = muat("src/halaman/PapanAnalisis/komponen/analisis/PanelEngine.jsx").default;
+  assert.equal(view.root.findByType(PanelEngine).findAllByProps({ "aria-label": "analisa.papanAnalisis.tandaiLangkah" }).length, 1);
   for (const kunci of ["editPosisi", "resetPapan", "balik"]) {
     assert.equal(toolbarKiri.findAllByProps({ "aria-label": `analisa.papanAnalisis.${kunci}` }).length, 1);
   }

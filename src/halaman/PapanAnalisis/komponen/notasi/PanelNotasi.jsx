@@ -3,7 +3,7 @@ import PratinjauNotasi from "./PratinjauNotasi.jsx";
 import { IkonAwalPartai, IkonLangkahMundur, IkonLangkahMaju, IkonAkhirPartai, IkonMagnifierChecker, IkonBalikPapan, IkonHandPawn, IkonDocumentBookPawn } from "../../../../components/svg/index.js";
 import { TooltipLabel } from "../../../../components/ui/tooltip.jsx";
 import { Fragment } from "react";
-import { Camera, Copy, Eye, FileText, List, Save, Share2, Target } from "lucide-react";
+import { Camera, Copy, Eye, FileText, List, Save, Share2 } from "lucide-react";
 import { kategoriReport } from "../../logika/penilaianReport.js";
 
 function Notasi({ riwayat, indeks, navigasi, duaKolom, pohon, label, labelPenilaian, tampilkanPratinjau, tutupPratinjau }) {
@@ -89,8 +89,6 @@ export default function PanelNotasi({
   label,
   labelPenilaian,
   ambilTangkapan,
-  onTampilPanah,
-  tampilPanah,
   onMulaiEditor,
   simpanPgn,
   balik,
@@ -124,10 +122,9 @@ export default function PanelNotasi({
             <TooltipLabel key={kunci} label={label(kunci)} side="right">
               <button
                 type="button"
-                className={`${ikon} ${kunci === "tandaiLangkah" && tampilPanah ? "text-backgroundBoxBoxHighlighted" : ""}`}
+                className={ikon}
                 onClick={aksi}
                 aria-label={label(kunci)}
-                aria-pressed={kunci === "tandaiLangkah" ? tampilPanah : undefined}
               >
                 <Icon size={size} />
               </button>
@@ -145,17 +142,15 @@ export default function PanelNotasi({
             <div className="flex max-w-full shrink-0 items-center gap-1 overflow-x-auto text-foregroundGrey" data-uji="notasi-aksi-header">
               {[
                 [Camera, "ambilSnapshot", ambilTangkapan],
-                [Target, "tandaiLangkah", () => onTampilPanah?.(!tampilPanah)],
                 [Save, "simpanPgn", simpanPgn],
                 [Copy, "salinPgn", salinPgn],
               ].map(([Icon, kunci, aksi]) => (
                 <TooltipLabel key={kunci} label={label(kunci)} side="top">
                   <button
                     type="button"
-                    className={`${ikon} ${kunci === "tandaiLangkah" && tampilPanah ? "text-backgroundBoxBoxHighlighted" : ""}`}
+                    className={ikon}
                     onClick={aksi}
                     aria-label={label(kunci)}
-                    aria-pressed={kunci === "tandaiLangkah" ? tampilPanah : undefined}
                   >
                     <Icon size={16} />
                   </button>
