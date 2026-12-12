@@ -1894,6 +1894,18 @@ test("kartu Engine memakai ruang tetap dengan hasil scroll dan kontrol bawah ter
       assert.match(view.root.findByProps({ "data-uji": "kartu-engine" }).props.className, /min-h-0 flex-1 flex-col/);
       assert.match(view.root.findByProps({ "data-uji": "engine-kontrol-bawah" }).props.className, /shrink-0/);
       if (jumlah) assert.match(view.root.findByProps({ "data-uji": "baris-analisis" }).props.className, /flex-1 overflow-y-auto/);
+      if (jumlah === 1) {
+        const sel = view.root.findByType("tbody").findByType("tr").findAllByType("td");
+        const tombolLangkah = sel[1].findByType("button");
+        assert.ok(tombolLangkah.props.className.includes("w-[5.5rem]") && tombolLangkah.props.className.includes("justify-center"), "kelompok langkah tetap berada di tengah sel");
+        assert.ok(tombolLangkah.findAllByType("span")[0].props.className.includes("w-[5.5rem]"));
+        const teksLangkah = tombolLangkah.findAllByType("span").find((node) => node.children.includes("e4"));
+        assert.ok(teksLangkah.props.className.includes("w-[3.75rem]") && teksLangkah.props.className.includes("text-center"));
+        assert.doesNotMatch(sel[3].props.className ?? "", /text-left/, "kolom balasan tetap mewarisi perataan tengah tabel");
+        assert.ok(sel[3].findAllByType("span")[0].props.className.includes("w-[5.5rem]"));
+        const teksBalasan = sel[3].findAllByType("span").find((node) => node.children.includes("—"));
+        assert.ok(teksBalasan.props.className.includes("w-[3.75rem]") && teksBalasan.props.className.includes("text-center"));
+      }
       if (jumlah === 80) assert.match(view.root.findByProps({ role: "menu" }).props.className, /absolute.*bottom-full/);
     }
   } finally { if (view) act(() => view.unmount()); }

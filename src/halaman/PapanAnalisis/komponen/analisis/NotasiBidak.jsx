@@ -6,11 +6,11 @@ import { bidakDariNotasi } from "../../logika/bidakNotasi.js";
 export default function NotasiBidak({ fen, san, langkahSebelum, setBidak = "cburnett" }) {
   const bidak = useMemo(() => bidakDariNotasi(fen, san, langkahSebelum), [fen, san, langkahSebelum]);
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap align-middle">
+    <span className="inline-flex w-[5.5rem] items-center gap-1 whitespace-nowrap align-middle text-center">
       {bidak ? <span aria-hidden="true" className={`pointer-events-none inline-flex size-6 shrink-0 items-center justify-center rounded-[3px] ${bidak.color === "b" ? "bg-backgroundWhiteClock" : "bg-backgroundBlackClock"}`}>
         <PieceSVG piece={bidak.piece} color={bidak.color} set={setBidak} size="20px" draggable={false} />
-      </span> : null}
-      <span>{san || "—"}</span>
+      </span> : <span aria-hidden="true" className="inline-flex size-6 shrink-0" />}
+      <span className="w-[3.75rem] shrink-0 text-center">{san || "—"}</span>
     </span>
   );
 }
