@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import React from "react";
 import TestRenderer from "react-test-renderer";
 import { Chess } from "chess.js";
-import { posisiAwal, tambahLangkah, pgnPadaPosisi } from "../src/halaman/PapanAnalisis/posisi.js";
+import { posisiAwal, tambahLangkah, pgnPadaPosisi, riwayatDariPgn } from "../src/halaman/PapanAnalisis/posisi.js";
 import { cocokkanPembukaan, sanGaris, pgnGaris } from "../src/halaman/PapanAnalisis/database/pembukaan.js";
 import { sesiBaru, perbaruiTab, bacaSesiTab, simpanSesiTab } from "../src/modul/sesi/tabKerja.js";
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
@@ -1418,6 +1418,36 @@ test("Info: metadata ringkas bisa diedit via keyboard, dibatalkan, dan tidak men
   act(() => field("Result").props.onChange({ target: { value: "1/2-1/2" } }));
   assert.equal(headers.Result, "1/2-1/2");
   act(() => view.unmount());
+});
+
+test("Pengaturan → Langkah mengendalikan pratinjau hover pada notasi Papan Analisis", (t) => {
+  const oldDoc = globalThis.document;
+  const oldWindow = globalThis.window;
+  globalThis.document = { body: {}, addEventListener() {}, removeEventListener() {} };
+  globalThis.window = { innerWidth: 640, innerHeight: 640, addEventListener() {}, removeEventListener() {} };
+  const Panel = muat("src/halaman/PapanAnalisis/PanelAnalisis.jsx").default;
+  const riwayat = riwayatDariPgn("1. e4 e5 *");
+  const panelProps = { aktif: true, headers: {}, riwayat, indeks: 0, navigasi() {}, label: (k) => k, labelPenilaian: (k) => k };
+  const pohon = (aktif) => React.createElement(ConfigContext.Provider, {
+    value: { boardSounds: [false], boardTheme: [0], pieceSet: ["alpha"], previewBoardOnHover: [aktif, () => {}] },
+  }, React.createElement(Panel, panelProps));
+  let view;
+  t.after(() => {
+    act(() => view.unmount());
+    if (oldDoc === undefined) delete globalThis.document; else globalThis.document = oldDoc;
+    if (oldWindow === undefined) delete globalThis.window; else globalThis.window = oldWindow;
+  });
+  act(() => { view = TestRenderer.create(pohon(false)); });
+  const langkah = () => view.root.findAllByType("button").find((b) => typeof b.props.onMouseEnter === "function");
+  const popup = () => view.root.findAllByProps({ "data-uji": "pratinjau-notasi" });
+  const event = { currentTarget: { getBoundingClientRect: () => ({ left: 80, right: 110, top: 50, bottom: 70, width: 30 }) } };
+  act(() => langkah().props.onMouseEnter(event));
+  assert.equal(popup().length, 0, "default Pengaturan off menyembunyikan pratinjau");
+  act(() => view.update(pohon(true)));
+  act(() => langkah().props.onMouseEnter(event));
+  assert.equal(popup().length, 1, "mengaktifkan preferensi global memunculkan papan mini");
+  act(() => view.update(pohon(false)));
+  assert.equal(popup().length, 0, "mematikan preferensi menutup pratinjau yang sedang tampil");
 });
 
 test("audit: clipboard denial reports failure instead of copied", async (t) => {

@@ -37,7 +37,7 @@ for (const mode of [{}, { duaKolom: true }, { pohon: true }]) {
     const riwayat = riwayatDariPgn("1. e4 e5 2. Nf3 *");
     const snapshot = JSON.stringify(riwayat);
     let target;
-    const props = { aktif: true, tema, setBidak: "alpha", orientasi: "b", riwayat, indeks: 0, navigasi: (i) => { target = i; }, label: (k) => k, labelPenilaian: (k) => k, analisa: { baris: [] }, gaya: {}, ...mode };
+    const props = { aktif: true, pratinjauAktif: true, tema, setBidak: "alpha", orientasi: "b", riwayat, indeks: 0, navigasi: (i) => { target = i; }, label: (k) => k, labelPenilaian: (k) => k, analisa: { baris: [] }, gaya: {}, ...mode };
     let view;
     act(() => { view = TestRenderer.create(React.createElement(Panel, props)); });
     t.after(() => act(() => view.unmount()));
@@ -78,6 +78,26 @@ for (const mode of [{}, { duaKolom: true }, { pohon: true }]) {
     assert.equal(JSON.stringify(riwayat), snapshot);
   });
 }
+
+test("sakelar Pengaturan menonaktifkan pratinjau notasi dan menutup popup yang sedang terbuka", (t) => {
+  browser(t);
+  const riwayat = riwayatDariPgn("1. e4 e5 *");
+  const props = { aktif: true, pratinjauAktif: false, tema, setBidak: "alpha", riwayat, indeks: 0, navigasi() {}, label: (k) => k, labelPenilaian: (k) => k, analisa: { baris: [] }, gaya: {} };
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(Panel, props)); });
+  t.after(() => act(() => view.unmount()));
+  const tombol = () => view.root.findAllByType("button").find((b) => !!b.props.onMouseEnter);
+  const popup = () => view.root.findAllByProps({ "data-uji": "pratinjau-notasi" });
+  act(() => tombol().props.onMouseEnter(event));
+  assert.equal(popup().length, 0, "tidak ada popup saat preferensi dimatikan");
+  act(() => view.update(React.createElement(Panel, { ...props, pratinjauAktif: true })));
+  act(() => tombol().props.onMouseEnter(event));
+  assert.equal(popup().length, 1, "popup muncul setelah preferensi dinyalakan");
+  act(() => view.update(React.createElement(Panel, props)));
+  assert.equal(popup().length, 0, "popup aktif langsung ditutup ketika preferensi dimatikan");
+  act(() => tombol().props.onMouseEnter(event));
+  assert.equal(popup().length, 0, "hover berikutnya tetap tidak menampilkan popup");
+});
 
 test("preview menyorot raja skak dan menolak FEN rusak", (t) => {
   browser(t);

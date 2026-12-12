@@ -170,6 +170,7 @@ export default function PanelAnalisis({
   const config = useContext(ConfigContext);
   const temaPapan = config?.boardTheme?.[0] ?? 0;
   const setBidak = config?.pieceSet?.[0] ?? "cburnett";
+  const pratinjauHoverAktif = config?.previewBoardOnHover?.[0] ?? false;
   const id = useId();
   const posisi = riwayat[indeks];
   const database = useDatabaseLokal({ aktif: aktif && sumber === "lokal" && databaseDipilih === "grandmaster", fen: posisi.fen, onBuka: onBukaPartaiDatabase });
@@ -549,6 +550,7 @@ export default function PanelAnalisis({
       ) : (
         <PanelNotasi
           aktif={aktif}
+          pratinjauAktif={pratinjauHoverAktif}
           tema={boardThemes[temaPapan] ?? boardThemes[0]}
           setBidak={setBidak}
           orientasi={orientasi}

@@ -1296,7 +1296,7 @@ export const analisa = {
         kecepatanAnimasi: "Lama luncuran bidak saat animasi menyala.",
         tampilanMaterial: "Bidak tertangkap dan selisih material di sisi papan.",
         notasiLangkah: "Gaya penulisan langkah pada daftar langkah.",
-        pratinjauHover: "Tampilkan papan mini posisi setelah langkah saat kursor di atas daftar langkah.",
+        pratinjauHover: "Tampilkan papan mini posisi setelah langkah saat kursor di atas notasi di Analisa atau Papan Analisis.",
         gulirLangkah: "Telusuri langkah partai dengan roda mouse di atas papan.",
         koleksiSuara: "Set bunyi langkah/makan/skak; peristiwa lain tetap memakai suara standar.",
         tema: "Tema antarmuka halaman analisis: terang, gelap, atau ikuti sistem.",

@@ -78,7 +78,7 @@ function Notasi({ riwayat, indeks, navigasi, duaKolom, pohon, label, labelPenila
 
 /** Controlled view: canonical history, UI state, refs and handlers stay in the parents. */
 export default function PanelNotasi({
-  aktif = true, tema, setBidak, orientasi,
+  aktif = true, pratinjauAktif = false, tema, setBidak, orientasi,
   riwayat,
   indeks,
   navigasi,
@@ -107,7 +107,7 @@ export default function PanelNotasi({
   gaya,
 }) {
   const { ikon, navTombol } = gaya;
-  const { pratinjau, tampilkan, tutup } = usePratinjauNotasi({ riwayat, indeks, aktif, duaKolom, pohon });
+  const { pratinjau, tampilkan, tutup } = usePratinjauNotasi({ riwayat, indeks, aktif, duaKolom, pohon, pratinjauAktif });
   return (
     <>
       <section
