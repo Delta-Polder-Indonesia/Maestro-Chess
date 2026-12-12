@@ -19,7 +19,7 @@ const muat = buatPemuatJsx({
   "src/halaman/PapanAnalisis/logika/useNamaPembukaan.js": { default: () => "" },
   "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
   "src/halaman/TekaTeki/papan/papanTekaTeki.jsx": { default: Board },
-  "src/components/svg/index.js": { ...ikonNavigasi, IkonJeda: ikon, PieceSVG: ikon },
+  "src/components/svg/index.js": { ...ikonNavigasi, IkonJeda: ikon, IkonResetPapan: ikon, PieceSVG: ikon },
   "src/components/ui/index.js": { PilihRingkas: ikon, PanelLayar: ({ children }) => React.createElement("section", null, children) },
   "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
   "src/modul/sesi/preferensi.js": { ConfigContext: Context, boardThemes: [{ white: "white", black: "black", highlight: "yellow" }] },
@@ -78,11 +78,13 @@ test("draw otomatis lima kali pengulangan menampilkan 1/2-1/2 dan Seri", (t) => 
   act(() => view.unmount());
 });
 
-test("tiga kali pengulangan belum bisa diklaim bukan hasil seri", (t) => {
+test("hak klaim tiga kali pengulangan tidak otomatis mencatat hasil di mode analisis", (t) => {
   const view = buatPapan(t, "1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 5. Nf3 Nf6");
   klik(view, "akhir");
   assert.equal(cariPeraturan(view).length, 0);
   assert.equal(cariHasil(view).length, 0);
+  assert.equal(view.root.findAllByProps({ "data-uji": "klaim-draw-papan" }).length, 0);
+  assert.equal(teksSemua(view).join(" ").toLowerCase().includes("klaim"), false);
   act(() => view.unmount());
 });
 

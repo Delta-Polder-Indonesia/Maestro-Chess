@@ -70,7 +70,7 @@ const muat = buatPemuatJsx({
     cariEngine: (id) => DAFTAR_PALSU.find((e) => e.id === id) ?? DAFTAR_PALSU[3],
   },
   "src/halaman/TekaTeki/papan/papanTekaTeki.jsx": { default: Board },
-  "src/components/svg/index.js": { ...ikonNavigasi, IkonJeda, PieceSVG },
+  "src/components/svg/index.js": { ...ikonNavigasi, IkonJeda, IkonResetPapan: () => null, PieceSVG },
   "src/components/ui/index.js": { PilihRingkas, PanelLayar: ({ children }) => React.createElement("section", null, children) },
   "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
   "src/modul/sesi/preferensi.js": { ConfigContext, boardThemes: [{ white: "white", black: "black", highlight: "yellow" }] },
@@ -1317,6 +1317,14 @@ test("Info: metadata, PGN dan FEN memperbarui sumber data papan secara atomik", 
   assert.equal(view.root.findByType(Board).props.fen, fenSebelum);
   assert.ok(view.root.findByProps({ role: "alert" }));
 
+  // chess.js accepts this FEN and even offers O-O, although there is no rook.
+  const rokadeTanpaBenteng = "4k3/8/8/8/8/8/8/4K3 w K - 0 1";
+  assert.ok(new Chess(rokadeTanpaBenteng).moves().includes("O-O"));
+  act(() => champ("FEN").props.onChange({ target: { value: rokadeTanpaBenteng } }));
+  act(() => appliquer(0).props.onClick());
+  assert.equal(view.root.findByType(Board).props.fen, fenSebelum);
+  assert.ok(view.root.findByProps({ role: "alert" }));
+
   act(() => champ("PGN").props.onChange({ target: { value: '[White "Carol"]\n\n1. d4 d5 *' } }));
   act(() => appliquer(1).props.onClick());
   assert.match(champ("PGN").props.value, /Carol/);
@@ -1644,6 +1652,30 @@ test("Anotasi mempertahankan komentar, NAG dan perluasan simbol lintas tab serta
   assert.equal(komentar().props.value, "Catatan e4 belum selesai");
   act(() => view.root.findByType(Panel).props.navigasi(2));
   assert.equal(komentar().props.value, "Balasan e5");
+});
+
+test("override NAG tidak bocor ke jalur transposisi setelah kelanjutan diganti", (t) => {
+  const dokumen = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  t.after(() => { if (dokumen === undefined) delete globalThis.document; else globalThis.document = dokumen; });
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(PapanAnalisis, { aktif: false })); });
+  t.after(() => act(() => view.unmount()));
+  act(() => view.root.findAllByProps({ role: "tab" }).find((n) => n.findAllByType("span").some((s) => s.children.includes("analisa.papanAnalisis.anotasi"))).props.onClick());
+  const Panel = muat("src/halaman/PapanAnalisis/PanelAnalisis.jsx").default;
+  const langkah = (daftar) => {
+    for (const [from, to] of daftar) act(() => view.root.findByType(Board).props.onLangkah({ from, to }));
+  };
+  langkah([["g1", "f3"], ["b8", "c6"], ["b1", "c3"], ["g8", "f6"]]);
+  const posisiA = view.root.findByType(Panel).props.riwayat[4].fen;
+  act(() => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.brilian" }).props.onClick());
+  assert.equal(view.root.findByType(Panel).props.riwayat[4].nag, "!!");
+
+  act(() => view.root.findByType(Panel).props.navigasi(0));
+  langkah([["b1", "c3"], ["g8", "f6"], ["g1", "f3"], ["b8", "c6"]]);
+  const posisiB = view.root.findByType(Panel).props.riwayat[4];
+  assert.equal(posisiB.fen, posisiA, "dua jalur berbeda mencapai FEN identik pada ply yang sama");
+  assert.equal(posisiB.nag, "", "anotasi eksplisit dari kelanjutan yang dibuang tidak diwariskan");
 });
 
 test("toolbar Anotasi tetap menyunting komentar kanonis dengan ref seleksi milik induk", (t) => {

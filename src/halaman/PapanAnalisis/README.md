@@ -231,7 +231,7 @@ abort. Koneksi nyata/CORS dari browser ke Explorer belum diverifikasi dalam
 lingkungan pengerjaan yang membatasi host keluar. CSP sudah mengizinkan host,
 tetapi kelolosan build dan tes mock tidak membuktikan API dapat diakses langsung.
 
-## Rambu peraturan dan klaim draw
+## Rambu peraturan dan hasil terminal
 
 Rambu menggunakan posisi dan jalur hingga indeks aktif, dibangun kembali dengan
 chess.js. Skakmat menyebut pemenang dan pihak kalah; skak ditampilkan terpisah.
@@ -243,12 +243,12 @@ FEN yang dinormalisasi chess.js, termasuk giliran, hak rokade dan en passant
 legal; jam setengah langkah diambil dari FEN. Impor FEN/editor tidak memiliki
 riwayat sebelum akar, sehingga tidak dapat membuktikan pengulangan sebelumnya.
 
-Tombol **Klaim draw** mencatat klaim lokal pada posisi aktif dan membuang
-kelanjutan setelahnya; ekspor PGN pada posisi tersebut memakai hasil 1/2-1/2.
-Navigasi tetap tersedia dan langkah baru dari posisi yang diklaim menghapus
-klaim untuk mengeksplorasi cabang. Aksi ini bukan tawaran kepada lawan atau
-permainan jaringan, dan tidak memutar suara. Klaim berdasarkan langkah yang
-baru akan diumumkan (sebelum langkah dimainkan) belum didukung. Deteksi materi
+Mode ini adalah papan analisis, bukan permainan aktif, jadi tidak menyediakan
+aksi klaim remis. Hasil terminal yang otomatis (stalemate, materi tidak cukup,
+pengulangan lima kali, atau 75 langkah) dan skakmat langsung dicatat di bawah
+notasi sebagai seri atau kemenangan. Hak klaim tiga kali pengulangan dan 50
+langkah tetap bukan hasil otomatis; fitur klaim remis akan ditempatkan di mode
+Main Catur saat mode bermain itu dikembangkan. Deteksi materi
 mengikuti `isInsufficientMaterial()` chess.js, bukan pembuktian umum seluruh
 posisi mati menurut aturan FIDE.
 

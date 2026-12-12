@@ -35,6 +35,21 @@ test("Info preserves attached/multiple NAGs and root comments", () => {
   assert.equal(game.history().length, 2);
 });
 
+test("Info restores its custom non-SAN NAG marker on PGN round trips", () => {
+  const data = bacaInfoPgn('1. e4 {[%maestro_nag +-] hello} *');
+  assert.equal(data.riwayat[1].nag, "+-");
+  assert.equal(data.riwayat[1].komentar, "hello");
+  const pgn = eksporInfoPgn(data.riwayat, data.headers);
+  const restored = bacaInfoPgn(pgn);
+  assert.equal(restored.riwayat[1].nag, "+-");
+  assert.equal(restored.riwayat[1].komentar, "hello");
+});
+
+test("Info rejects a syntactically accepted FEN with castling rights but no rook", () => {
+  const pgn = '[SetUp "1"]\n[FEN "4k3/8/8/8/8/8/8/4K3 w K - 0 1"]\n\n1. Kd2 *';
+  assert.throws(() => bacaInfoPgn(pgn), /fenTidakValid/);
+});
+
 test("Info header edits escape values, regenerate setup tags and retain draw claims", () => {
   const data = bacaInfoPgn('1. e4 *');
   const pgn = eksporInfoPgn(data.riwayat, { White: 'A "quoted" name', FEN: 'stale', SetUp: '1', Result: '*' });

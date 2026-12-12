@@ -36,8 +36,8 @@ function TabelPembukaan({ data, adaLangkah, onBukaGaris, label }) {
       ) : <p className="text-[12.5px] text-foregroundGrey">{label(adaLangkah ? "pembukaanKosong" : "pembukaanAwal")}</p>}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs"><thead><tr><th>{label("pembukaan")}</th><th>{label("putih")}</th><th>{label("seri")}</th><th>{label("hitam")}</th><th>{label("pertandingan")}</th></tr></thead>
-          <tbody>{lanjutan.map((l) => (
-            <tr key={l.eco + l.moves} className="border-t border-border">
+          <tbody>{lanjutan.map((l, i) => (
+            <tr key={`${l.eco}|${l.moves}|${l.nama}|${i}`} className="border-t border-border">
               <td className="max-w-0 py-1.5 pr-2">
                 <TooltipLabel stabil label={label("pembukaanBuka")}><button type="button" disabled={!onBukaGaris} onClick={() => onBukaGaris?.(l)} className="block w-full min-w-0 text-left disabled:cursor-default">
                   <span className="flex min-w-0 items-center gap-1.5"><span className="shrink-0 rounded bg-backgroundBox px-1 text-[9px] font-semibold uppercase text-foregroundGrey">{l.eco}</span><span className="truncate font-semibold text-foreground">{l.nama}</span></span>

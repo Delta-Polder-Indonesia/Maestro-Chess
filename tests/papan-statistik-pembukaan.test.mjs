@@ -60,3 +60,37 @@ test("buku produksi: e4 dan Scotch memilih entri tercapai, bukan Marshall/Yurdan
     assert.ok(hasil.lanjutan.length > 0);
   }
 });
+
+test("baris buku dengan ECO dan langkah sama tetap mendapat key React unik", () => {
+  const moves = "e2e4 c7c5";
+  const sicilianB = { eco: "B20", opening: "Sicilian B", moves, games: 50, white_win_rate: 0.4, draw_rate: 0.3, black_win_rate: 0.3 };
+  const hasil = cocokkanPembukaan([
+    { eco: "B20", opening: "Sicilian A", moves, games: 100, white_win_rate: 0.5, draw_rate: 0.2, black_win_rate: 0.3 },
+    sicilianB,
+    { ...sicilianB },
+  ], moves.split(" "));
+  assert.equal(hasil.terbaik.nama, "Sicilian A", "entri dengan sampel terbanyak mewakili posisi tercapai");
+  assert.deepEqual(hasil.lanjutan.map((line) => line.nama), ["Sicilian A", "Sicilian B", "Sicilian B"]);
+  const muat = buatPemuatJsx({
+    "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
+    "src/components/ui/index.js": { PilihRingkas: () => null },
+  }, { "lucide-react": { ExternalLink: () => null } });
+  const Panel = muat("src/halaman/PapanAnalisis/komponen/database/PanelDatabase.jsx").default;
+  const galat = [];
+  const consoleAsli = console.error;
+  let view;
+  console.error = (...args) => { galat.push(args.join(" ")); };
+  try {
+    view = TestRenderer.create(React.createElement(Panel, {
+      label: (k) => k, sumber: "lokal", pembukaanMode: true, adaLangkah: true, gaya: {},
+      pembukaan: { status: "siap", ...hasil },
+    }));
+    const tombol = view.root.findAllByType("button");
+    assert.equal(tombol.filter((node) => node.findAllByType("span").some((span) => span.children.includes("Sicilian A"))).length, 1);
+    assert.equal(tombol.filter((node) => node.findAllByType("span").some((span) => span.children.includes("Sicilian B"))).length, 2);
+  } finally {
+    view?.unmount();
+    console.error = consoleAsli;
+  }
+  assert.equal(galat.some((pesan) => /same key/i.test(pesan)), false);
+});

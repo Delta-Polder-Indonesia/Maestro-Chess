@@ -30,6 +30,7 @@ export { default as LencanaGelar } from "./catur/LencanaGelar.jsx";
 export { default as IkonJeda } from "./ikon/IkonJeda.jsx";
 export { default as Check } from "./ikon/check.jsx";
 export { default as Refresh } from "./ikon/refresh.jsx";
+export { default as IkonResetPapan } from "./ikon/IkonResetPapan.jsx";
 export { default as Back } from "./ikon/back.jsx";
 export { default as Database } from "./ikon/database.jsx";
 export { default as Trash } from "./ikon/trash.jsx";

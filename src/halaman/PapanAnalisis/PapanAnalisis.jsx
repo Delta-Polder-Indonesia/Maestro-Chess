@@ -53,6 +53,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
     setGalatImpor("");
   }
   function perbaruiFen(teks) {
+    if (!fenValid(teks)) throw new Error("fenTidakValid");
     const game = new Chess(teks);
     setKunciGame((n) => n + 1);
     setRiwayat([{ fen: game.fen(), san: null, from: null, to: null, nag: "", komentar: "" }]);
@@ -219,6 +220,13 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
     if (!hasil) return;
     setRiwayat(hasil.riwayat);
     setIndeks(hasil.riwayat.length - 1);
+    setHeaders((sebelum) => ({ ...sebelum, Result: "*" }));
+    // A move from the middle replaces every later position. Discard explicit
+    // NAG overrides for that removed continuation so an unrelated transposed
+    // position cannot inherit them through the FEN+ply lookup key.
+    setPilihanNag((sebelum) => Object.fromEntries(
+      Object.entries(sebelum).filter(([kunci]) => Number(kunci.split("|", 1)[0]) <= indeks),
+    ));
     if (config?.boardSounds?.[0] ?? true) mainkanSuaraLangkah(hasil.hasil, hasil.game);
   }
   function ubahAnotasi(patch) {
