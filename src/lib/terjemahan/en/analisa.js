@@ -5,6 +5,7 @@
 
 export const analisa = {
     papanAnalisis: {
+      pembukaanStatistikTidakTersedia: "Statistics for this position are unavailable. Figures in the list apply to each individual line.",
       pembukaanBelumDikenali: "Opening not identified yet",
       menangPutih: "White wins", menangHitam: "Black wins",
       kelolaEngine: "Manage Engines", buatReport: "Generate report", pilihDatabase: "add a database", tulisKomentar: "Write here...", posisiAwal: "Starting Position", editPosisi: "Edit position",

@@ -461,6 +461,7 @@ export default function PanelAnalisis({
               pilihanRating={pilihanRating}
               pembukaanMode={pembukaanMode}
               pembukaan={pembukaan}
+              namaPembukaan={namaPembukaan}
               adaLangkah={movesUci.length > 0}
               onBukaGaris={onBukaPartaiDatabase ? bukaGaris : null}
               database={database}

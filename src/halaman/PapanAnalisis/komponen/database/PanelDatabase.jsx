@@ -13,9 +13,9 @@ function TabelStatistik({ langkah, editor, onLangkah, label }) {
   );
 }
 
-function TabelPembukaan({ data, adaLangkah, onBukaGaris, label }) {
-  const { status, galat, terbaik, lanjutan, totalGaris } = data;
-  const persen = (v) => `${(v * 100).toFixed(1)}%`;
+function TabelPembukaan({ data, namaPembukaan, adaLangkah, onBukaGaris, label }) {
+  const { status, galat, lanjutan, totalGaris } = data;
+  const persen = (v, games) => games > 0 && Number.isFinite(v) && v >= 0 && v <= 1 ? `${(v * 100).toFixed(1)}%` : "—";
   if (status === "memuat") {
     return <p role="status" className="text-xs text-foregroundGrey">{label("pembukaanMemuat")}</p>;
   }
@@ -25,19 +25,12 @@ function TabelPembukaan({ data, adaLangkah, onBukaGaris, label }) {
   if (status !== "siap") return null;
   return (
     <div className="space-y-2" data-uji="database-pembukaan">
-      {terbaik ? (
-        <div className="rounded border border-border bg-backgroundBox p-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="shrink-0 rounded bg-backgroundBoxBox px-1.5 py-0.5 text-[10px] font-semibold uppercase text-foregroundGrey">{terbaik.eco}</span>
-            <TooltipLabel stabil label={terbaik.nama}><span className="truncate text-[13px] font-semibold text-foreground">{terbaik.nama}</span></TooltipLabel>
-          </div>
-          <p className="mt-1 text-[11px] text-foregroundGrey">{persen(terbaik.putih)} {label("putih").toLowerCase()} · {persen(terbaik.seri)} {label("seri").toLowerCase()} · {persen(terbaik.hitam)} {label("hitam").toLowerCase()} · {terbaik.games.toLocaleString()} {label("pertandingan")} · Ø {terbaik.rating}</p>
+      {adaLangkah ? (
+        <div className="rounded border border-border bg-backgroundBox p-2" data-uji="pembukaan-posisi">
+          <TooltipLabel stabil label={namaPembukaan || label("pembukaanBelumDikenali")}><span className="block min-w-0 truncate text-[13px] font-semibold text-foreground">{namaPembukaan || label("pembukaanBelumDikenali")}</span></TooltipLabel>
+          <p className="mt-1 text-[11px] text-foregroundGrey">{label("pembukaanStatistikTidakTersedia")}</p>
         </div>
-      ) : adaLangkah ? (
-        <p className="text-[12.5px] text-foregroundGrey">{label("pembukaanKosong")}</p>
-      ) : (
-        <p className="text-[12.5px] text-foregroundGrey">{label("pembukaanAwal")}</p>
-      )}
+      ) : <p className="text-[12.5px] text-foregroundGrey">{label("pembukaanAwal")}</p>}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs"><thead><tr><th>{label("pembukaan")}</th><th>{label("putih")}</th><th>{label("seri")}</th><th>{label("hitam")}</th><th>{label("pertandingan")}</th></tr></thead>
           <tbody>{lanjutan.map((l) => (
@@ -48,7 +41,7 @@ function TabelPembukaan({ data, adaLangkah, onBukaGaris, label }) {
                   <span className="mt-0.5 block truncate text-[10px] text-foregroundGrey">{l.san}</span>
                 </button></TooltipLabel>
               </td>
-              <td>{persen(l.putih)}</td><td>{persen(l.seri)}</td><td>{persen(l.hitam)}</td><td>{l.games.toLocaleString()}</td>
+              <td>{persen(l.putih, l.games)}</td><td>{persen(l.seri, l.games)}</td><td>{persen(l.hitam, l.games)}</td><td>{l.games > 0 ? l.games.toLocaleString() : "—"}</td>
             </tr>
           ))}</tbody>
         </table>
@@ -66,7 +59,7 @@ function TabelPembukaan({ data, adaLangkah, onBukaGaris, label }) {
 export default function PanelDatabase({
   label, sumber, setSumber, databaseDipilih, setDatabaseDipilih,
   kecepatan, setKecepatan, pilihanKecepatan, ratingFilter, setRatingFilter, pilihanRating,
-  pembukaanMode, pembukaan, adaLangkah, onBukaGaris,
+  pembukaanMode, pembukaan, namaPembukaan, adaLangkah, onBukaGaris,
   database, databaseLichess, dbSub, editor, onLangkahDatabase,
   unavailable, id, tokenInput, setTokenInput, terapkanToken, strip, gaya,
 }) {
@@ -130,7 +123,7 @@ export default function PanelDatabase({
         </div>
         <span className="text-right text-[11px] leading-none text-foregroundGrey">{pembukaanMode ? `${pembukaan.totalGaris} ${label("pembukaanGaris")}` : `${sumber === "lokal" ? (database.data ? `${database.data.ids.length.toLocaleString()} ` : "— ") : (databaseLichess.status === "siap" && databaseLichess.data ? `${databaseLichess.data.total.toLocaleString()} ` : "— ")}${label("pertandingan")}`}</span>
         {sumber === "lokal" && pembukaanMode ? (
-          <TabelPembukaan data={pembukaan} adaLangkah={adaLangkah} onBukaGaris={onBukaGaris} label={label} />
+          <TabelPembukaan data={pembukaan} namaPembukaan={namaPembukaan} adaLangkah={adaLangkah} onBukaGaris={onBukaGaris} label={label} />
         ) : sumber === "lokal" ? (
           <>
             {(database.status === "impor" || database.status === "cari") && <p role="status" className="text-xs text-foregroundGrey">{label(database.status === "impor" ? "databaseIndeks" : "databaseCari")} {database.total ? `${database.selesai.toLocaleString()} / ${database.total.toLocaleString()}` : "…"}</p>}

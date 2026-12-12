@@ -471,3 +471,10 @@ setelah keluar teori, mengikuti navigasi mundur dan tidak membawa nama dari
 partai sebelumnya. Nama panjang tetap truncate dengan tooltip lengkap.
 Jika buku belum tersedia atau posisi belum dikenali, header memakai label
 Pembukaan belum dikenali. Pesan tindakan sementara tetap memiliki prioritas.
+
+Kartu Database › Lokal › Pembukaan memakai `namaPembukaan` yang sama dengan
+header notasi, bukan kandidat garis terpanjang. Buku lokal tidak menyediakan
+agregat statistik posisi yang aman dijumlahkan (garis dapat tumpang tindih),
+sehingga kartu menyatakan statistik posisi tidak tersedia. Angka daftar tetap
+milik tiap garis; tanpa sampel pertandingan atau nilai rasio valid, sel memakai
+`—`, bukan nol buatan. Nol rasio dengan sampel positif tetap ditampilkan 0.0%.

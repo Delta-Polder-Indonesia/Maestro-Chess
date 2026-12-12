@@ -1190,8 +1190,9 @@ test("sumber lokal › Pembukaan menampilkan garis buku dan membuka garis di tab
   assert.ok(isi);
   assert.ok(view.root.findAllByType("span").some((span) => span.children.includes("Sicilian Defense")));
   assert.ok(view.root.findAllByType("span").some((span) => span.children.includes("B20")));
-  // Garis terbaik ditampilkan sebagai kartu
-  assert.ok(view.root.findAllByType("p").some((p) => /2[.,]055/.test(p.children.join(""))));
+  // Posisi awal tidak mengaku sebagai calon garis terpanjang atau statistiknya.
+  assert.equal(view.root.findAllByProps({ "data-uji": "pembukaan-posisi" }).length, 0);
+  assert.ok(!view.root.findAllByType("p").some((p) => /Ø/.test(p.children.join(""))));
   // Klik garis membuka tab analisis baru berisi PGN garis buku
   const tombolGaris = view.root.findAll((node) => typeof node.type === "function" && node.props.label === "analisa.papanAnalisis.pembukaanBuka").map((node) => node.findByType("button"));
   assert.equal(tombolGaris.length, 2);

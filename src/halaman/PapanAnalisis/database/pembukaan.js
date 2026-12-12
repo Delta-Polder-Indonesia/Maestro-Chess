@@ -33,16 +33,22 @@ export function pgnGaris(garis) {
   return `[Event "${nama} (${eco})"]\n[Site "?"]\n[Date "????.??.??"]\n[Round "?"]\n[White "?"]\n[Black "?"]\n[Result "*"]\n\n${sanGaris(garis?.moves)} *\n`;
 }
 
+function angkaStatistik(nilai, maksimum = Infinity) {
+  if (nilai == null || nilai === "") return null;
+  const angka = Number(nilai);
+  return Number.isFinite(angka) && angka >= 0 && angka <= maksimum ? angka : null;
+}
+
 function normalisasi(baris) {
   return {
     eco: String(baris?.eco ?? ""),
     nama: String(baris?.opening ?? ""),
     moves: String(baris?.moves ?? "").trim(),
-    games: Number(baris?.games) || 0,
-    putih: Number(baris?.white_win_rate) || 0,
-    seri: Number(baris?.draw_rate) || 0,
-    hitam: Number(baris?.black_win_rate) || 0,
-    rating: Number(baris?.avg_rating) || 0,
+    games: angkaStatistik(baris?.games),
+    putih: angkaStatistik(baris?.white_win_rate, 1),
+    seri: angkaStatistik(baris?.draw_rate, 1),
+    hitam: angkaStatistik(baris?.black_win_rate, 1),
+    rating: angkaStatistik(baris?.avg_rating),
   };
 }
 
