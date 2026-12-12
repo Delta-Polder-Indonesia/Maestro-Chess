@@ -602,15 +602,28 @@ function documentPapanPalsu() {
   if (papanPalsuAktif === 0) {
     documentPapanAsli = globalThis.document;
     const petaTitik = new Map();
+    const pendengar = new Map();
+    const kunciPendengar = (jenis, tangkap) => `${jenis}:${Boolean(tangkap)}`;
     globalThis.document = {
       petaTitik,
+      pendengar,
       elementFromPoint(x, y) {
         const sq = petaTitik.get(`${x},${y}`);
         return sq ? { closest: () => ({ getAttribute: () => sq }) } : null;
       },
       // Papan memasang pendengar global pointer/klik; uji memanggil handler
-      // lewat props, jadi pendengar cukup dicatat tanpa efek.
-      addEventListener() {}, removeEventListener() {},
+      // lewat props, jadi pendengar dicatat tanpa menjalankan event.
+      addEventListener(jenis, handler, tangkap) {
+        const kunci = kunciPendengar(jenis, tangkap);
+        if (!pendengar.has(kunci)) pendengar.set(kunci, new Set());
+        pendengar.get(kunci).add(handler);
+      },
+      removeEventListener(jenis, handler, tangkap) {
+        const kunci = kunciPendengar(jenis, tangkap);
+        const daftar = pendengar.get(kunci);
+        daftar?.delete(handler);
+        if (daftar?.size === 0) pendengar.delete(kunci);
+      },
     };
   }
   return globalThis.document;
@@ -628,7 +641,7 @@ function pasangPapanInteraktif(tes, { fen = new Chess().fen(), ...props } = {}) 
     "../../../modul/sesi/preferensi.js": { boardThemes: [{ white: "#ebecd0", black: "#779556" }] },
     "../../../lib/i18n.jsx": { useI18n: () => ({ t: (k) => k }) },
   }).default;
-  const { petaTitik } = documentPapanPalsu();
+  const { petaTitik, pendengar } = documentPapanPalsu();
   let renderer;
   act(() => {
     renderer = TestRenderer.create(React.createElement(Komponen, {
@@ -659,6 +672,7 @@ function pasangPapanInteraktif(tes, { fen = new Chess().fen(), ...props } = {}) 
   return {
     renderer,
     panggilan,
+    pendengar,
     // Tekan tombol pada petak; kembalikan koordinat untuk gerak/lepas.
     tekan(sq, { button = 2, shiftKey = false, ctrlKey = false, altKey = false, metaKey = false, pointerType = "mouse" } = {}) {
       titik += 10;
@@ -682,6 +696,17 @@ function pasangPapanInteraktif(tes, { fen = new Chess().fen(), ...props } = {}) 
     },
   };
 }
+
+test("papan terkunci melepas pendengar global dan memasangnya kembali saat aktif", (tes) => {
+  const papan = pasangPapanInteraktif(tes);
+  const jumlahPendengar = () => [...papan.pendengar.values()].reduce((jumlah, daftar) => jumlah + daftar.size, 0);
+  assert.equal(jumlahPendengar(), 6, "papan aktif memasang enam listener delegasi");
+  const akar = papan.renderer.root;
+  act(() => papan.renderer.update(React.createElement(akar.type, { ...akar.props, terkunci: true })));
+  assert.equal(jumlahPendengar(), 0, "listener dilepas ketika panel terkunci/tersembunyi");
+  act(() => papan.renderer.update(React.createElement(akar.type, { ...akar.props, terkunci: false })));
+  assert.equal(jumlahPendengar(), 6, "listener dipasang lagi saat panel diaktifkan");
+});
 
 test("gesture mengabaikan pointer lain dan membatalkan drag saat posisi berubah", (tes) => {
   const papan = pasangPapanInteraktif(tes);

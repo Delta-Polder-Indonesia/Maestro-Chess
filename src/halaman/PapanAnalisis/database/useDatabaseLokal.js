@@ -16,17 +16,47 @@ export function useDatabaseLokal({ aktif, fen, onBuka }) {
   const bukaRef = useRef(onBuka);
   bukaRef.current = onBuka;
   const dipilih = useRef(null);
+  const halamanPilihan = useRef({ fen: null, halaman: 1 });
   const [state, setState] = useState(AWAL);
   const [siap, setSiap] = useState(false);
+  const [ulang, setUlang] = useState(0);
+
+  const hentikanWorker = useCallback(() => {
+    const mesin = worker.current;
+    worker.current = null;
+    if (!mesin) return;
+    mesin.onmessage = null;
+    mesin.onerror = null;
+    try { mesin.terminate(); } catch { /* worker mungkin sudah berhenti */ }
+  }, []);
+
   useEffect(() => {
-    if (!aktif || worker.current) return;
+    if (!aktif) {
+      // Tiap Papan Analisis tetap terpasang saat workspace berpindah tab.
+      // Lepaskan indeks PGN besar saat layar/sumber tidak lagi aktif; cache
+      // halaman kecil disimpan terpisah untuk pemulihan setelah indeks ulang.
+      hentikanWorker();
+      dataRef.current = null;
+      dipilih.current = null;
+      setSiap(false);
+      setState(AWAL);
+      return undefined;
+    }
+    if (worker.current) return undefined;
     let mesin;
     try { mesin = new Worker(new URL("./worker.js", import.meta.url), { type: "module" }); }
-    catch (error) { setState((s) => ({ ...s, status: "galat", galat: String(error) })); return; }
+    catch (error) {
+      setSiap(false);
+      setState({ ...AWAL, status: "galat", galat: String(error) });
+      return undefined;
+    }
     worker.current = mesin;
     mesin.onerror = () => {
       if (worker.current !== mesin) return;
+      hentikanWorker();
       dataRef.current = null;
+      dipilih.current = null;
+      setSiap(false);
       setState((s) => ({ ...s, data: null, daftar: [], status: "galat", galat: "worker" }));
     };
     mesin.onmessage = ({ data }) => {
@@ -36,42 +66,79 @@ export function useDatabaseLokal({ aktif, fen, onBuka }) {
       if (data.nomor !== undefined && data.nomor !== nomor.current) return;
       if (data.jenis === "halaman" && data.nomorHalaman !== halamanUrut.current) return;
       if (data.jenis === "impor") setState((s) => ({ ...s, status: "impor", ...data }));
-      if (data.jenis === "siap") { setState((s) => ({ ...s, status: "siap", gagal: data.gagal })); setSiap(true); }
-      if (data.jenis === "galat") { dataRef.current = null; setState((s) => ({ ...s, data: null, daftar: [], status: "galat", galat: data.pesan })); }
+      if (data.jenis === "siap") setState((s) => ({ ...s, status: "siap", gagal: data.gagal }));
+      if (data.jenis === "galat") {
+        dataRef.current = null;
+        dipilih.current = null;
+        setSiap(false);
+        setState((s) => ({ ...s, data: null, daftar: [], status: "galat", galat: data.pesan }));
+        hentikanWorker();
+      }
       if (data.jenis === "cari") setState((s) => ({ ...s, identitas: identitasRef.current, status: "cari", selesai: data.selesai, total: data.total }));
       if (data.jenis === "hasil") {
-        dataRef.current = data;
-        setState((s) => ({ ...s, status: "siap", data, identitas: identitasRef.current, cache: data.cache, halaman: 1, daftar: [] }));
-        mesin.postMessage({ jenis: "halaman", nomor: data.nomor, nomorHalaman: ++halamanUrut.current, ids: data.ids, halaman: 1 });
+        const ids = Array.isArray(data.ids) ? data.ids : [];
+        const hasil = { ...data, ids };
+        const fenHasil = identitasRef.current.fen;
+        const maksHalaman = Math.max(1, Math.ceil(ids.length / 20));
+        const halamanSebelumnya = halamanPilihan.current.fen === fenHasil ? halamanPilihan.current.halaman : 1;
+        const halamanHasil = Math.min(maksHalaman, Math.max(1, halamanSebelumnya));
+        halamanPilihan.current = { fen: fenHasil, halaman: halamanHasil };
+        dataRef.current = { ...hasil, fen: fenHasil };
+        setState((s) => ({ ...s, status: "siap", data: hasil, identitas: identitasRef.current, cache: data.cache, halaman: halamanHasil, daftar: [] }));
+        mesin.postMessage({ jenis: "halaman", nomor: data.nomor, nomorHalaman: ++halamanUrut.current, ids, halaman: halamanHasil });
       }
-      if (data.jenis === "halaman") setState((s) => ({ ...s, halaman: data.halaman, daftar: data.daftar }));
+      if (data.jenis === "halaman") setState((s) => ({ ...s, halaman: data.halaman, daftar: Array.isArray(data.daftar) ? data.daftar : [] }));
       if (data.jenis === "partai" && data.id === dipilih.current?.id && data.nomor === dipilih.current?.nomor) { dipilih.current = null; bukaRef.current?.(data.pgn); }
     };
     setState((s) => ({ ...s, status: "impor" }));
     // A02 has exactly the same bytes as A00; exclude it before transfer.
     mesin.postMessage({ jenis: "impor", urls: ["pgn/Grandmaster/A00.pgn", "pgn/Grandmaster/A01.pgn"].map((path) => new URL(berkasPublik(path), globalThis.location.href).href) });
-  }, [aktif]);
-  useEffect(() => () => { worker.current?.terminate(); worker.current = null; }, []);
+    return undefined;
+  }, [aktif, hentikanWorker, ulang]);
+
+  useEffect(() => () => {
+    hentikanWorker();
+    dataRef.current = null;
+    dipilih.current = null;
+  }, [hentikanWorker]);
+
   useEffect(() => {
     dipilih.current = null;
+    if (!aktif || !siap || !fen) {
+      dataRef.current = null;
+      return undefined;
+    }
+    if (halamanPilihan.current.fen !== fen) halamanPilihan.current = { fen, halaman: 1 };
+    const nomorCari = nomor.current + 1;
+    nomor.current = nomorCari;
     dataRef.current = null;
-    if (!aktif || !siap || !fen) return;
-    nomor.current += 1;
-    dataRef.current = null;
-    setState((s) => ({ ...s, identitas, status: "cari", selesai: 0, total: 0, data: null, daftar: [], halaman: 1 }));
-    worker.current?.postMessage({ jenis: "cari", fen, nomor: nomor.current });
-    return () => { nomor.current += 1; };
+    setState((s) => ({ ...s, identitas, status: "cari", selesai: 0, total: 0, data: null, daftar: [], halaman: halamanPilihan.current.halaman }));
+    worker.current?.postMessage({ jenis: "cari", fen, nomor: nomorCari });
+    return () => { if (nomor.current === nomorCari) nomor.current += 1; };
   }, [aktif, siap, fen, identitas]);
+
+  const cobaUlang = useCallback(() => {
+    if (!aktifRef.current) return;
+    hentikanWorker();
+    dataRef.current = null;
+    dipilih.current = null;
+    setSiap(false);
+    setState({ ...AWAL, status: "impor" });
+    setUlang((n) => n + 1);
+  }, [hentikanWorker]);
+
   const halaman = useCallback((ke) => {
     const data = dataRef.current;
-    if (!aktifRef.current || !Number.isInteger(ke) || !data || ke < 1 || ke > Math.max(1, Math.ceil(data.ids.length / 20))) return;
+    if (!aktifRef.current || !data || data.fen !== identitasRef.current.fen || !Number.isInteger(ke) || ke < 1 || ke > Math.max(1, Math.ceil(data.ids.length / 20))) return;
+    halamanPilihan.current = { fen: data.fen, halaman: ke };
     worker.current?.postMessage({ jenis: "halaman", nomor: nomor.current, nomorHalaman: ++halamanUrut.current, ids: data.ids, halaman: ke });
   }, []);
   const buka = useCallback((id) => {
-    if (!aktifRef.current || !dataRef.current?.ids.includes(id)) return;
+    const data = dataRef.current;
+    if (!aktifRef.current || !data || data.fen !== identitasRef.current.fen || !data.ids.includes(id)) return;
     dipilih.current = { id, nomor: nomor.current };
     worker.current?.postMessage({ jenis: "partai", id, nomor: nomor.current });
   }, []);
   const tampil = !aktif ? AWAL : state.identitas === identitas ? state : { ...state, data: null, daftar: [] };
-  return { ...tampil, ubahHalaman: halaman, buka };
+  return { ...tampil, ubahHalaman: halaman, buka, cobaUlang };
 }

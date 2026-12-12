@@ -95,10 +95,16 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   const posisi = riwayat[indeks];
   const peraturan = useMemo(() => statusPeraturan(riwayat, indeks), [riwayat, indeks]);
   const akhirDibunyikan = useRef(new Set());
+  useEffect(() => { akhirDibunyikan.current.clear(); }, [kunciGame]);
   useEffect(() => {
     if (!aktif || editor || !hasilPermainan(peraturan)) return;
     const kunci = `${kunciGame}:${indeks}:${posisi.fen}`;
     if (akhirDibunyikan.current.has(kunci)) return;
+    // Batas defensif: pengguna dapat berulang kali mengganti kelanjutan/
+    // mengimpor game panjang dalam satu sesi.
+    if (akhirDibunyikan.current.size >= 64) {
+      akhirDibunyikan.current.delete(akhirDibunyikan.current.values().next().value);
+    }
     akhirDibunyikan.current.add(kunci);
     if (!(config?.boardSounds?.[0] ?? true)) return;
     mainkanSuara(SUARA.selesai);
@@ -252,7 +258,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
                 />
               </div>
             )}
-            <PapanTekaTeki fen={editor ? fenDraft(editor.draft) : posisi.fen} pihak={orientasi} ukuran={ukuran} onLangkah={jalan} langkahAkhir={!editor && indeks ? posisi : null} langkahLuncur={!editor && indeks ? posisi : null} terkunci={false} panahAnalisis={editor ? [] : panah} panahBalasan={editor ? [] : panahBalasanArr} onHoverSasaran={handleHoverSasaran} chips={editor || !tujuanBidak ? null : chipsPeta} tampilkanBidak={editor ? true : tampilkanBidak}
+            <PapanTekaTeki fen={editor ? fenDraft(editor.draft) : posisi.fen} pihak={orientasi} ukuran={ukuran} onLangkah={jalan} langkahAkhir={!editor && indeks ? posisi : null} langkahLuncur={!editor && indeks ? posisi : null} terkunci={!aktif} panahAnalisis={editor ? [] : panah} panahBalasan={editor ? [] : panahBalasanArr} onHoverSasaran={handleHoverSasaran} chips={editor || !tujuanBidak ? null : chipsPeta} tampilkanBidak={editor ? true : tampilkanBidak}
               editor={editor ? { bidak: editor.bidak, onLetak: (sq, bidak) => aturDraft(ubahPetak(editor.draft, null, sq, bidak)), onPindah: (from, to) => aturDraft(ubahPetak(editor.draft, from, to)) } : null} />
           </div>
         </div>

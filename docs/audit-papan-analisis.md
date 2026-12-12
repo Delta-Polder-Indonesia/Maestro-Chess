@@ -1,72 +1,44 @@
 # Audit Papan Analisis
 
-Cakupan: `src/halaman/PapanAnalisis/` (pemilik state, panel dan metadata,
-engine live/penilaian anak/laporan, navigasi/notasi, editor/anotasi, ekspor,
-Database lokal/Lichess/Pembukaan, model pohon yang belum diintegrasikan).
-Metode: review sumber, pemetaan callback/disabled, tes unit/integrasi React dan
-worker Node, seluruh suite, lint, typecheck dan build. Ini bukan sertifikasi
-bahwa tidak mungkin ada bug; uji browser/WASM dan layanan nyata dipisahkan.
+**Pembaruan audit: 12 Desember 2026.** Cakupan meliputi `src/halaman/PapanAnalisis/`, integrasi panel tersembunyi di `Analisa/komponen/areaKerja.jsx`, serta lifecycle papan bersama yang dipakai Papan Analisis. Ditinjau: pemilik state per tab, engine live/anak/report, worker dan fetch Database, callback/identitas query, navigasi/notasi, editor/anotasi, ekspor, suara akhir partai, serta controller pointer/animasi.
 
-## Temuan yang diperbaiki
+Metode: review sumber, pelacakan lifecycle dari komponen ke hook/worker, tes regresi React/Node, suite penuh, lint, typecheck, build produksi, dan pemeriksaan hasil static/Vercel. Ini bukan sertifikasi bahwa tidak mungkin ada bug. Uji browser nyata, profiling heap/WASM, CORS Explorer, dan layanan jaringan eksternal dipisahkan.
+
+## Temuan yang diperbaiki pada audit ini
 
 | Risiko | Temuan | Perbaikan / bukti regresi |
 |---|---|---|
-| Tinggi | Baris MultiPV posisi lama bertahan saat navigasi/loading | Identitas query membatasi render dan state, baris dibersihkan; tes hasil lama yang terlambat dan kegagalan sinkron `cari` |
-| Tinggi | Worker penilaian anak menggunakan engine lama setelah pilihan engine diganti | Worker lama diterminasi saat ID engine berubah, identitas hasil mencegah label FEN baru pada baris lama; tes dua engine berbeda |
-| Tinggi | Galat pencarian Database lokal tidak diberi nomor; respons halaman lama bisa mengganti halaman terakhir; respons partai dapat membuka konteks yang ditinggalkan | Worker mengembalikan nomor query/halaman, hook memvalidasi generasi dan sumber aktif, membersihkan data lama, membatasi buka pada ID hasil; tes respons dibalik dan pergantian FEN/sumber |
-| Sedang | Kegagalan konstruktor worker report/anak atau `cari` sinkron dapat lolos dari penanganan async | Ditangani sebagai status gagal; cleanup report tahan worker yang sudah diterminasi; tes factory report melempar |
-| Sedang | Salin/unduh melaporkan sukses meski API tidak tersedia, izin ditolak, atau blob PNG kosong | Clipboard mengembalikan status; download PNG menunggu encoding; download teks memeriksa dispatch; tes clipboard ditolak, encoding null/throw dan download gagal |
-| Sedang | Reset lewat editor papan mempertahankan Result partai lama; draft FEN dapat tertimpa perubahan anotasi | Reset memakai handler FEN yang sama dan membersihkan galat impor; draft FEN bergantung pada FEN aktual, bukan identitas array; tes integrasi |
-| Sedang | Lepas Tautan memakai hapus-format sehingga format lain ikut terhapus dan URL tertinggal | Fungsi khusus link Markdown pada seleksi/kursor, mempertahankan bold/italic; tes seleksi dan kursor |
-| Rendah | Timer pesan sukses lama dapat menghapus pesan identik yang lebih baru | Timer lama dibatalkan, dibersihkan saat unmount; hasil async setelah unmount tidak membuat timer pesan baru |
+| Tinggi (sumber daya) | Workspace mempertahankan panel lama dengan `hidden`, bukan unmount. Hook Database lokal tidak menerima status layar aktif; indeks PGN dan worker dapat bertahan/berjalan di tiap tab workspace tersembunyi. Query Lichess dan pencarian buku juga tidak seluruhnya dibatasi oleh visibilitas layar/subtab. | Status layar/tab Database diteruskan ke hook. Worker lokal melepas handler, diterminasi, dan mengosongkan indeks/data ketika tidak aktif; query Lichess/pembukaan dibatalkan atau dinonaktifkan. Tes memverifikasi berhenti, cegah hasil basi, dan startup kembali. Trade-off: memilih Grandmaster lagi mengunduh/mengindeks ulang. |
+| Sedang (sumber daya) | Worker Stockfish kedua untuk penilaian langkah anak tetap memegang instance/WASM setelah panel disembunyikan; posisi akar terminal juga tidak memerlukan worker. | Hook memanggil `tamat()` dan mengosongkan referensi pada penonaktifan/posisi tanpa langkah. Tes memakai engine palsu untuk memverifikasi terminasi saat layar tersembunyi, aktivasi kembali, dan posisi terminal. |
+| Sedang (pemulihan) | Jika worker engine bersama gagal setelah izin papan aktif, klik berikutnya hanya mencabut izin; pengguna harus menekan lagi untuk meminta startup ulang. | Toggle mengikuti kesiapan aktual worker provider. Klik saat status gagal mencoba ulang; penolakan promise dan throw sinkron ditangani. Tes regresi memastikan klik kedua benar-benar memanggil startup lagi, tanpa mematikan worker milik Report. |
+| Sedang (pemulihan) | Galat impor/kegagalan worker Database lokal hanya menampilkan status, tanpa aksi coba ulang setara dengan sumber Lichess. | Hook mengekspos `cobaUlang`; UI lokal menyediakan tombol retry, menghentikan worker gagal, dan memulai impor baru. Tes mencakup UI dan pergantian worker. |
+| Sedang (listener) | Papan yang tersembunyi tetap terpasang, sehingga listener pointer/klik pada `document` dapat tertahan untuk setiap papan workspace yang tidak aktif. Drag/hover sementara juga perlu dibersihkan saat layar dikunci. | Papan Analisis mengunci papan ketika layar tidak aktif. Controller membatalkan gesture, membersihkan hover/indikator sementara, dan melepas listener global sampai aktif lagi. Tes menghitung transisi listener aktif → terkunci → aktif; suite Teka-Teki penuh juga lulus. |
+| Rendah (memori) | Set penanda suara akhir partai memakai kunci per game/posisi dan hanya bertambah sepanjang umur instance, termasuk setelah impor game baru. | Set dikosongkan saat identitas game berubah dan dibatasi maksimal 64 entri per game. |
+| Rendah (kepemilikan tab) | Peta PGN hasil Database dan peta panel yang dipertahankan per tab memiliki pemilik berbeda; pembersihan PGN sebelumnya berada di jalur tutup-tab, bukan helper pelepasan bersama. | Pembersihan PGN dipusatkan di `lepaskanTab`, bersama pembersihan panel, agar seluruh jalur penghapusan satu tab melepaskan referensi. Tidak ditemukan bukti bahwa jalur tutup-tab yang ada sebelumnya melewatkan `delete`; ini penguatan kepemilikan, bukan klaim kebocoran reproduksi. |
+| Rendah (dokumentasi) | README Papan Analisis menyatakan Database belum aktif di bagian awal, tetapi menyebutnya terhubung di bagian berikutnya. | Klaim awal diselaraskan dengan integrasi Database saat ini; perilaku pelepasan dan pemuatan ulang indeks lokal juga dijelaskan. |
 
-Tes baru: `tests/papan-audit-race.test.mjs` dan tambahan regresi dalam
-`tests/papan-analisis.test.mjs`. Tes worker/fetch memakai stub yang dapat
-mengirim respons terlambat; tidak diasumsikan bahwa abort selalu dihormati.
+Temuan dari audit terdahulu tetap tercakup: hasil engine/Database basi, pagination dan pembukaan partai, penanganan kegagalan report/ekspor, reset/editor FEN, penghapusan tautan anotasi, serta cleanup timer pesan. Tes terkait tersebar di `tests/papan-audit-race.test.mjs`, `tests/papan-analisis.test.mjs`, `tests/penilaian-anak.test.mjs`, `tests/papan-interaksi-bersama.test.mjs`, dan `tests/teka-teki-layar.test.mjs`.
 
-## Pemetaan fungsi / batas yang dipertahankan
+## Batas yang dipertahankan
 
-- Engine: sakelar, penggantian engine, mode, MultiPV, Hash, panah, sematkan,
-  menu salin dan Kelola Engine dipetakan ke handler; ketergantungan context/
-  callback yang tidak ada menonaktifkan kontrol terkait. Hash tetap 16–128 MB;
-  thread sengaja terkunci di 1. Tes pengaturan/engine lama dipertahankan.
-- Report: jalankan/batal, progres, grafik dan navigasi titik mengikuti jalur;
-  pembatalan/unmount dan hasil terlambat dicakup tes yang ada.
-- Database: Grandmaster, pagination dan pembukaan lokal; query Lichess,
-  filter, cache, retry, klik SAN, serta perpindahan subtab diuji. Filter Masters
-  sengaja tidak berlaku. Tidak ada panel baru atau perubahan layout utama.
-- Info: metadata inline (Enter/blur/Escape), validasi FEN/PGN, hasil partai,
-  komentar/NAG, salin serta ekspor tetap tercakup tes lama/baru.
-- Anotasi: simbol, textarea dan format hanya aktif pada langkah, bukan root.
-  Komentar dirender sebagai teks/textarea, bukan HTML yang dieksekusi.
-- Navigasi/notasi: awal/sebelum/sesudah/akhir, keyboard, dua kolom, daftar
-  vertikal, balik papan, editor bidak dan snapshot dipetakan ke handler.
-- Log: refresh/salin/pilih engine belum terhubung dan sengaja disabled;
-  filter Log belum mempunyai data backend. Tidak mengimplementasikan Log.
-- Model pohon 1A tetap modul murni; mode daftar vertikal bukan UI cabang.
-  Parser/editor tetap menolak PGN bercabang agar cabang tidak dibuang.
-- Tautan eksternal memakai origin tetap dan `rel=noreferrer`; ID partai
-  Lichess divalidasi sebelum dipakai sebagai segmen URL. Audit ini tidak
-  mengganti kebijakan token opsional di localStorage yang sudah didokumentasikan.
+- Analisis live menggunakan worker bersama `MesinProvider`; worker anak dan Report tetap terpisah agar pencarian tidak saling menghentikan.
+- Hash tetap dibatasi 16–128 MB dan thread Stockfish Lite dikunci 1. Log dan model pohon variasi tetap belum terintegrasi ke UI.
+- Database Grandmaster, buku pembukaan lokal, dan sumber Lichess/Masters tetap memakai jalur masing-masing. Token opsional hanya disimpan di `localStorage` browser dan dikirim ke host Explorer.
+- Notasi, editor, aturan chess.js, komentar/NAG, impor/ekspor PGN/FEN, dan perilaku papan tetap dijaga melalui tes regresi yang ada.
 
 ## Yang tidak dibuktikan oleh tes otomatis
 
-- Koneksi langsung/CORS Explorer serta rate limit/autentikasi produksi:
-  host tidak diizinkan oleh jaringan lingkungan pengerjaan; fetch diuji mock.
-- Perilaku drag/drop, pointer capture, fokus visual, resize/responsivitas,
-  izin clipboard asli, dialog download dan encoding gambar di berbagai browser.
-- Performa/memori Stockfish WASM nyata pada perangkat pengguna; tes orkestrasi
-  memakai engine stub. Tidak ada jaminan bebas race di seluruh implementasi
-  browser hanya berdasarkan tes Node/React.
-- Berhasil dispatch download tidak membuktikan pengguna menyimpan file ke disk.
-- Multi-partai, pencarian FEN dari nama pembukaan, dan UI pohon variasi bukan
-  fitur yang diaktifkan oleh audit ini.
+- Heap browser dan memori WASM nyata belum diprofilkan. Tes lifecycle memastikan `terminate()`/`tamat()` dipanggil pada jalur tertentu, bukan mengukur pelepasan memori browser secara empiris.
+- Pointer capture, hit testing, fokus visual, resize, dialog unduhan, izin clipboard, dan animasi belum diuji lintas browser/perangkat. TestRenderer memakai DOM/event tiruan.
+- Koneksi langsung/CORS Explorer, rate limit/autentikasi produksi, serta pemulihan jaringan nyata tidak diuji; fetch memakai mock.
+- Keandalan worker Stockfish/WASM nyata pada perangkat pengguna tidak dibuktikan oleh engine stub atau build produksi.
+- Tes tidak membuktikan bahwa pengguna berhasil menyimpan file setelah browser menerima dispatch unduhan.
 
-## Hasil verifikasi
+## Hasil verifikasi terkini
 
-- Suite terkait (race audit, panel, worker Database, aturan, Info, Lichess):
-  84/84 lolos.
-- Suite penuh: 1583/1583 lolos (1575 sebelumnya + 8 tes baru).
-- Tes audit/panel diulang setelah peninjauan akhir: 60/60 lolos.
-- ESLint (0 warning), TypeScript dan production build lolos.
-- Tidak ada tombol sengaja disabled yang diaktifkan oleh audit ini.
+- `npm test`: **1.650/1.650** lulus.
+- `npm run lint`: lulus tanpa warning.
+- `npm run typecheck`: lulus.
+- `npm run build`: lulus; static export menghasilkan 89 file dan direktori aset Next.js.
+- `npm run test:build` dan `npm run test:vercel`: lulus.
+- `git diff --check`: lulus.

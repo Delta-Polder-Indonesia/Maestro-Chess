@@ -172,11 +172,11 @@ export default function PanelAnalisis({
   const setBidak = config?.pieceSet?.[0] ?? "cburnett";
   const id = useId();
   const posisi = riwayat[indeks];
-  const database = useDatabaseLokal({ aktif: sumber === "lokal" && databaseDipilih === "grandmaster", fen: posisi.fen, onBuka: onBukaPartaiDatabase });
-  const databaseLichess = useDatabaseLichess({ aktif: tab === "database" && sumber !== "lokal", sumber, fen: posisi.fen, kecepatan, rating: ratingFilter, token: tokenTerpakai });
+  const database = useDatabaseLokal({ aktif: aktif && sumber === "lokal" && databaseDipilih === "grandmaster", fen: posisi.fen, onBuka: onBukaPartaiDatabase });
+  const databaseLichess = useDatabaseLichess({ aktif: aktif && tab === "database" && sumber !== "lokal", sumber, fen: posisi.fen, kecepatan, rating: ratingFilter, token: tokenTerpakai });
   const pembukaanMode = sumber === "lokal" && databaseDipilih === "pembukaan";
   const movesUci = useMemo(() => riwayat.slice(1, indeks + 1).filter((e) => e?.from).map((e) => e.from + e.to + (e.promotion ?? "")), [riwayat, indeks]);
-  const pembukaan = useDatabasePembukaan({ aktif: pembukaanMode, moves: movesUci });
+  const pembukaan = useDatabasePembukaan({ aktif: aktif && tab === "database" && pembukaanMode, moves: movesUci });
   const bukaGaris = (garis) => onBukaPartaiDatabase?.(pgnGaris(garis));
   const pilihanKecepatan = [{ id: "", label: label("semua") }, ...KECEPATAN_LICHESS.slice(1).map((k) => ({ id: k, label: k[0].toUpperCase() + k.slice(1) }))];
   const pilihanRating = [{ id: "", label: label("semua") }, ...RATING_LICHESS.slice(1).map((r, i, daftar) => ({ id: r, label: i === daftar.length - 1 ? `${r}+` : `${r}–${Number(daftar[i + 1]) - 1}` }))];
@@ -226,12 +226,20 @@ export default function PanelAnalisis({
   }
   const timerPesan = useRef(null);
   const terpasang = useRef(true);
+  const aktifRef = useRef(aktif);
+  aktifRef.current = aktif;
   useEffect(() => {
     terpasang.current = true;
     return () => { terpasang.current = false; clearTimeout(timerPesan.current); };
   }, []);
+  useEffect(() => {
+    if (aktif) return;
+    clearTimeout(timerPesan.current);
+    timerPesan.current = null;
+    setPesan("");
+  }, [aktif]);
   function beriPesan(teks) {
-    if (!terpasang.current) return;
+    if (!terpasang.current || !aktifRef.current) return;
     clearTimeout(timerPesan.current);
     setPesan(teks);
     timerPesan.current = setTimeout(() => setPesan(""), 2200);
@@ -302,17 +310,21 @@ export default function PanelAnalisis({
 
   function jalankanEngine() {
     if (!mesin || engineMemuat) return;
-    // Izin papan terpisah dari kesiapan worker bersama. Jangan mematikan
-    // worker milik Report; cleanup hook hanya membatalkan pencarian papan.
-    if (engineDiizinkan) {
+    // Sakelar mengatur izin pencarian lokal, bukan worker bersama. Status siap
+    // harus dibaca dari provider: `statusEngine` sengaja disamarkan menjadi
+    // mati ketika izin lokal off. Jika pencarian mati karena worker gagal,
+    // klik berikutnya mencoba startup lagi tanpa pernah mematikan worker Report.
+    if (engineSiap) {
       onIzinEngine?.(false);
       return;
     }
     onIzinEngine?.(true);
     if (mesin.status === "siap") return;
-    Promise.resolve(mesin.siapkan()).catch(() => {
+    try {
+      Promise.resolve(mesin.siapkan()).catch(() => onIzinEngine?.(false));
+    } catch {
       onIzinEngine?.(false);
-    });
+    }
   }
   const unavailable = label("belumTerhubung");
   const tabs = [
