@@ -239,6 +239,15 @@ test("hover baris tabel engine melapor panah balasan ke papan (gaya PeshkaChess)
   // terurut terbaik dulu (cp 40 = e4, cp −10 = d4, sisanya −50).
   const barisTabel = view.root.findAllByType("tr").filter((node) => typeof node.props.onMouseEnter === "function");
   assert.equal(barisTabel.length, 20);
+  const tabelEngine = view.root.findByProps({ "data-uji": "baris-analisis" }).findByType("table");
+  assert.match(tabelEngine.props.className, /text-center/);
+  for (const header of tabelEngine.findAllByType("th").filter((node) => !node.props["aria-hidden"])) {
+    assert.match(header.props.className, /text-center/);
+    assert.doesNotMatch(header.props.className, /text-left|text-right/);
+  }
+  for (const sel of barisTabel[0].findAllByType("td")) {
+    assert.doesNotMatch(sel.props.className ?? "", /text-left|text-right|pr-2/);
+  }
   const teksNode = (node) => typeof node === "string" ? node : node.children.map(teksNode).join("");
   const sanBaris = (node) => teksNode(node.findAllByType("button")[0]);
   const ikonBaris = barisTabel[0].findAllByType(PieceSVG);
