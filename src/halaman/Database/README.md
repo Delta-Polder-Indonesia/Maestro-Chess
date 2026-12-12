@@ -19,8 +19,10 @@ tidak berubah.
 
 ## Jelajahi pada HP
 
-Toolbar Jelajahi menempatkan koleksi pada baris penuh dan filter Hasil/Waktu
-pada dua kolom. Tab Partai/Pemain/Event berbagi lebar pada HP. Wadah tabel
+Header Jelajahi menempatkan tombol kembali dan nama koleksi di kiri, dengan
+pemilih koleksi di kanan. Toolbar mendukung bagian `koleksi` dan `filter` agar
+kontrol tidak diduplikasi: filter Hasil/Waktu berada pada baris tersendiri selebar
+konten sebelum tab, dalam dua kolom pada HP dan tetap ringkas pada desktop. Tab Partai/Pemain/Event berbagi lebar pada HP. Wadah tabel
 sejajar dengan konten (tanpa margin negatif); kolom yang tidak muat dapat
 dijangkau melalui scroll horizontal di dalam wadah. Baris tabel Partai tidak
 dipaksa meregang untuk memenuhi seluruh tinggi panel. Pagination memisahkan
