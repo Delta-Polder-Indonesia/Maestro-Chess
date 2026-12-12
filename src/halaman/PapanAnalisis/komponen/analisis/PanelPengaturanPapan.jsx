@@ -3,7 +3,7 @@ function SegmentedToggle({ label, value, onChange }) {
     <div
       role="group"
       aria-label={label}
-      className="grid h-[31px] w-[213px] max-w-[48%] min-w-0 shrink-0 grid-cols-2 overflow-hidden select-none rounded-[4px] border border-border bg-backgroundBoxDarker p-[2px] text-[11px] font-semibold leading-[16.5px] text-foreground"
+      className="grid w-[213.438px] max-w-[48%] min-w-0 shrink-0 grid-cols-2 overflow-hidden select-none rounded-[4px] border border-border bg-backgroundBoxDarker p-[2px] text-[11px] font-semibold leading-[16.5px] text-foreground"
     >
       {[false, true].map((pilihan) => {
         const aktif = value === pilihan;
@@ -15,7 +15,7 @@ function SegmentedToggle({ label, value, onChange }) {
             aria-pressed={aktif}
             disabled={aktif}
             onClick={() => onChange?.(pilihan)}
-            className={`flex items-center justify-center rounded-[3px] px-1 py-1 text-center leading-none transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-backgroundBoxBoxHighlighted disabled:cursor-default disabled:opacity-100 ${
+            className={`flex items-center justify-center rounded-[3px] px-1 py-1 text-center transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-backgroundBoxBoxHighlighted disabled:cursor-default disabled:opacity-100 ${
               aktif
                 ? "bg-backgroundBoxBoxHighlighted text-backgroundBoxDarker"
                 : "cursor-pointer bg-transparent text-foregroundGrey hover:bg-white/5 hover:text-foreground"
