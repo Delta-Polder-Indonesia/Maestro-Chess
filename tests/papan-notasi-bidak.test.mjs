@@ -39,10 +39,12 @@ test("komponen mempertahankan SAN dan memakai set bidak pilihan, fallback tanpa 
   assert.equal(view.root.findByType(Piece).props.piece, "p");
   assert.equal(view.root.findByType(Piece).props.color, "w");
   assert.equal(view.root.findByType(Piece).props.set, "alpha");
-  assert.ok(view.root.findByProps({ "aria-hidden": "true" }));
+  assert.match(view.root.findByProps({ "aria-hidden": "true" }).props.className, /bg-backgroundBlackClock/);
+  assert.doesNotMatch(view.root.findByType("span").props.className, /bg-/);
   assert.ok(view.root.findAllByType("span").some((s) => s.children.includes("e4")));
   view.update(React.createElement(Notasi, { fen: awal, san: "e5", langkahSebelum: "e4" }));
   assert.equal(view.root.findByType(Piece).props.color, "b");
+  assert.match(view.root.findByProps({ "aria-hidden": "true" }).props.className, /bg-backgroundWhiteClock/);
   view.update(React.createElement(Notasi, { fen: "invalid", san: "e5" }));
   assert.equal(view.root.findAllByType(Piece).length, 0);
   assert.ok(view.root.findAllByType("span").some((s) => s.children.includes("e5")));
