@@ -41,6 +41,8 @@ async function siapkan(kamus = id, koleksiList = [{ id: "akun:a", label: "Nama C
 test("tiga filter Database memakai PilihRingkas dengan daftar dan label ID/EN yang sama", async () => {
   for (const kamus of [id, en]) {
     const h = await siapkan(kamus);
+    assert.match(h.view.root.findByProps({ "data-uji": "database-jelajahi-filter" }).props.className, /grid-cols-2/);
+    assert.match(h.kontrol(0).props.lebar, /col-span-2/);
     for (const [i, kunci] of ["koleksi", "filterHasil", "filterWaktu"].entries()) {
       assert.equal(h.pemicu(i).props["aria-label"], h.t(`analisa.basisData.${kunci}`));
       assert.equal(h.pemicu(i).props["aria-expanded"], false);

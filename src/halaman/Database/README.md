@@ -15,3 +15,15 @@ boleh membungkus antaritem (bukan memecah label), lalu nomor halaman berada di
 atas dua tombol sejajar. Pada layar lebar (`xl`) statistik dan pagination dapat
 berdampingan kembali. Kueri, state filter, ukuran halaman, dan callback tabel
 tidak berubah.
+
+
+## Jelajahi pada HP
+
+Toolbar Jelajahi menempatkan koleksi pada baris penuh dan filter Hasil/Waktu
+pada dua kolom. Tab Partai/Pemain/Event berbagi lebar pada HP. Wadah tabel
+sejajar dengan konten (tanpa margin negatif); kolom yang tidak muat dapat
+dijangkau melalui scroll horizontal di dalam wadah. Baris tabel Partai tidak
+dipaksa meregang untuk memenuhi seluruh tinggi panel. Pagination memisahkan
+informasi halaman, nomor halaman, dan dua tombol arah pada HP; layar lebar
+tetap memakai susunan ringkas. State, kueri, sorting, dan callback tetap pada
+pemilik sebelumnya.
