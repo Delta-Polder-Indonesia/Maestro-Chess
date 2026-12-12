@@ -1293,6 +1293,7 @@ test("konsol engine di strip Pengaturan: lines/hash fungsional, threads terkunci
   await act(async () => { await new Promise((selesai) => setTimeout(selesai, 300)); });
   const tombolPengaturan = view.root.findAllByType("button").find((n) => n.props["aria-label"] === "analisa.papanAnalisis.pengaturanEngine");
   act(() => tombolPengaturan.props.onClick());
+  assert.equal(view.root.findByProps({ "data-uji": "pengaturan-mesin-panel" }).findByType("h3").children[0], "analisa.papanAnalisis.pengaturanEngine");
   const grup = (label) => view.root.findAllByProps({ role: "group", "aria-label": label })[0];
   // Number of lines: 5 sel, aktif = multiPv dari opsi (3); klik 5 → ubahOpsi multiPv 5.
   const tombolBaris = grup("analisa.papanAnalisis.baris").findAllByType("button");

@@ -39,6 +39,9 @@ export default function PanelPengaturanMesin({
 }) {
   return (
     <div className="flex shrink-0 flex-col gap-3.5 rounded-[6px] border border-borderKartu bg-backgroundKartuIsi p-3" data-uji="pengaturan-mesin-panel">
+      <header className="border-b border-borderKartu pb-2">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-foregroundGrey">{label("pengaturanEngine")}</h3>
+      </header>
       {/* Mode pencarian menggunakan dropdown bersama, seperti pengaturan lain. */}
       <TooltipLabel stabil label={!ubahOpsi ? unavailable : undefined}><fieldset
         disabled={!ubahOpsi}
