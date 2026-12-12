@@ -1298,7 +1298,7 @@ export const analisa = {
         kecepatanAnimasi: "How long pieces glide when animation is on.",
         tampilanMaterial: "Captured pieces and material difference beside the board.",
         notasiLangkah: "Move writing style in the move list.",
-        pratinjauHover: "Show a mini board of the position after a move while hovering notation in Analysis or Analysis Board.",
+        pratinjauHover: "Show a mini board of the position after a move when hovering over notation.",
         gulirLangkah: "Step through the game with the mouse wheel over the board.",
         koleksiSuara: "Move/capture/check sound set; other events keep the standard sound.",
         tema: "Analysis page interface theme: light, dark, or follow the system.",
