@@ -1,3 +1,4 @@
+import NotasiBidak from "./NotasiBidak.jsx";
 import { TooltipLabel } from "../../../../components/ui/tooltip.jsx";
 import { Pin, Play, RefreshCw, Settings, Target } from "lucide-react";
 import { IkonJeda } from "../../../../components/svg/index.js";
@@ -11,7 +12,7 @@ function ringkasNodes(nodes) {
 
 /** Controlled view; state and engine/report lifecycles remain in the existing owners. */
 export default function PanelEngine({
-  tampilPanah, onTampilPanah, analisa, daftarEngine, editor, engineLabel, engineMemuat, engineSiap, jalankanEngine, label, mesin, onHoverBaris, onKelolaEngine, onLangkahAnalisis, sematkan, setDaftarEngine, setSematkan, setSub, skor, statistik, statusEngine, sub, unavailable, DAFTAR_ENGINE, cariEngine, gaya
+  fen, setBidak, tampilPanah, onTampilPanah, analisa, daftarEngine, editor, engineLabel, engineMemuat, engineSiap, jalankanEngine, label, mesin, onHoverBaris, onKelolaEngine, onLangkahAnalisis, sematkan, setDaftarEngine, setSematkan, setSub, skor, statistik, statusEngine, sub, unavailable, DAFTAR_ENGINE, cariEngine, gaya
 }) {
   const { kartu, ikon, tombol } = gaya;
   return (
@@ -121,9 +122,9 @@ export default function PanelEngine({
                     onMouseEnter={() => onHoverBaris?.(baris)}
                     onMouseLeave={() => onHoverBaris?.(null)}>
                     <td><TooltipLabel stabil label={label(`kualitas_${mutu}`)}><span role="img" aria-label={label(`kualitas_${mutu}`)} className={`inline-block size-2.5 rounded-full align-middle ${mutu === "ok" ? "bg-green-500" : mutu === "mi" ? "bg-yellow-500" : "bg-red-500"}`} /></TooltipLabel></td>
-                    <td><button type="button" className="py-1 font-mono font-semibold text-foreground disabled:cursor-default disabled:opacity-70" disabled={!onLangkahAnalisis || !!editor || !baris.langkah} onClick={() => onLangkahAnalisis?.(baris.langkah)} onFocus={() => onHoverBaris?.(baris)} onBlur={() => onHoverBaris?.(null)}>{baris.langkah || "—"}</button></td>
+                    <td><button type="button" className="py-1 font-mono font-semibold text-foreground disabled:cursor-default disabled:opacity-70" disabled={!onLangkahAnalisis || !!editor || !baris.langkah} onClick={() => onLangkahAnalisis?.(baris.langkah)} onFocus={() => onHoverBaris?.(baris)} onBlur={() => onHoverBaris?.(null)}><NotasiBidak fen={fen} san={baris.langkah} setBidak={setBidak} /></button></td>
                     <td className="pr-2 font-mono text-foreground">{baris.skor || "—"}</td>
-                    <td className="pr-2 font-mono text-foregroundGrey">{baris.balasan || "—"}</td>
+                    <td className="pr-2 font-mono text-foregroundGrey"><NotasiBidak fen={baris.langkah ? fen : null} san={baris.balasan} langkahSebelum={baris.langkah} setBidak={setBidak} /></td>
                     <td className="text-right font-mono text-foregroundGrey">{baris.kedalaman || analisa.kedalaman || "?"}</td>
                   </tr></TooltipLabel>
                 );

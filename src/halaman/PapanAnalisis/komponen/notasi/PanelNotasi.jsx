@@ -1,17 +1,23 @@
+import usePratinjauNotasi from "../../logika/usePratinjauNotasi.js";
+import PratinjauNotasi from "./PratinjauNotasi.jsx";
 import { IkonAwalPartai, IkonLangkahMundur, IkonLangkahMaju, IkonAkhirPartai } from "../../../../components/svg/index.js";
 import { TooltipLabel } from "../../../../components/ui/tooltip.jsx";
 import { Fragment } from "react";
 import { ArrowDownUp, Camera, Copy, RotateCcw, Eye, FileText, List, Save, Share2, SquarePen, Target } from "lucide-react";
 import { kategoriReport } from "../../logika/penilaianReport.js";
 
-function Notasi({ riwayat, indeks, navigasi, duaKolom, pohon, label, labelPenilaian }) {
+function Notasi({ riwayat, indeks, navigasi, duaKolom, pohon, label, labelPenilaian, tampilkanPratinjau, tutupPratinjau }) {
   if (riwayat.length === 1) {
     return <p className="text-xs italic text-foregroundGrey">{label("petunjuk")}</p>;
   }
   const tombolLangkah = (gerak, i) => (
     <TooltipLabel stabil label={gerak.komentar || undefined} key={i}><button
       type="button"
-      onClick={() => navigasi(i + 1)}
+      onClick={() => { tutupPratinjau(); navigasi(i + 1); }}
+      onMouseEnter={(event) => tampilkanPratinjau(event, gerak)}
+      onMouseLeave={tutupPratinjau}
+      onFocus={(event) => tampilkanPratinjau(event, gerak)}
+      onBlur={tutupPratinjau}
       aria-current={indeks === i + 1 ? "step" : undefined}
       className={`rounded px-1.5 py-0.5 text-left font-mono text-xs transition-colors ${
         indeks === i + 1
@@ -72,6 +78,7 @@ function Notasi({ riwayat, indeks, navigasi, duaKolom, pohon, label, labelPenila
 
 /** Controlled view: canonical history, UI state, refs and handlers stay in the parents. */
 export default function PanelNotasi({
+  aktif = true, tema, setBidak, orientasi,
   riwayat,
   indeks,
   navigasi,
@@ -100,6 +107,7 @@ export default function PanelNotasi({
   gaya,
 }) {
   const { ikon, navTombol } = gaya;
+  const { pratinjau, tampilkan, tutup } = usePratinjauNotasi({ riwayat, indeks, aktif, duaKolom, pohon });
   return (
     <>
       <section
@@ -194,7 +202,7 @@ export default function PanelNotasi({
             </div>
           )}
           <div className="min-h-0 flex-1 overflow-y-auto p-2.5">
-            <Notasi riwayat={riwayat} indeks={indeks} navigasi={navigasi} duaKolom={duaKolom} pohon={pohon} label={label} labelPenilaian={labelPenilaian} />
+            <Notasi riwayat={riwayat} indeks={indeks} navigasi={navigasi} duaKolom={duaKolom} pohon={pohon} label={label} labelPenilaian={labelPenilaian} tampilkanPratinjau={tampilkan} tutupPratinjau={tutup} />
           </div>
           {hasil && (
             <div data-uji="hasil-papan" role="status" className="shrink-0 border-t border-border px-3 py-1.5 text-center">
@@ -205,6 +213,7 @@ export default function PanelNotasi({
         </div>
       </section>
 
+      {pratinjau ? <PratinjauNotasi gerak={pratinjau.gerak} rect={pratinjau.rect} tema={tema} setBidak={setBidak} orientasi={orientasi} /> : null}
       <nav aria-label={label("navigasi")} className="grid h-8 shrink-0 grid-cols-4 gap-2">
         {[
           [IkonAwalPartai, "awal", 0],

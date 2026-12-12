@@ -432,3 +432,31 @@ Tab Log dan `PanelLog.jsx` telah dihapus karena masih berupa placeholder, bukan
 log engine yang terhubung. State filter dan wiring khusus Log ikut dihapus.
 Strip analisis kini hanya Engine, Report dan Setting; lifecycle mesin/laporan
 tidak berubah. Catatan Log pada bagian sebelumnya adalah riwayat implementasi.
+
+
+## Ikon bidak pada hasil engine
+
+Kolom Langkah dan Balasan menampilkan ikon bidak di samping SAN asli melalui
+`komponen/analisis/NotasiBidak.jsx`. Helper murni `logika/bidakNotasi.js` membaca
+jenis dan warna bidak dengan memainkan SAN pada salinan FEN posisi aktif;
+Balasan dibaca setelah Langkah diterapkan. Promosi tetap memakai ikon pion yang
+bergerak, sedangkan SAN menjelaskan hasil promosinya. Ikon memakai `PieceSVG`
+dan set bidak preferensi pengguna. FEN/SAN kosong atau tidak valid tetap
+menampilkan notasi tanpa ikon. Tidak ada perubahan skor, pencarian, worker,
+riwayat kanonis, hover panah, atau callback klik langkah.
+
+
+## Pratinjau hover riwayat notasi
+
+Mengadopsi pola `DaftarRiwayat`/`PratinjauLangkah` ChessClub: hover atau fokus
+pada langkah menampilkan papan view-only maksimal 250 px setelah langkah itu,
+dengan petak asal/tujuan dan raja yang diskak disorot. FEN berasal langsung dari
+entri riwayat, bukan dari engine atau state posisi baru. Tema, set bidak, dan
+orientasi mengikuti papan utama. Portal ke `document.body` mencegah popup
+terpotong panel scroll; letaknya dijepit ke viewport dan berpindah ke atas bila
+ruang bawah tidak cukup. Preview tidak menerima pointer dan ditutup saat keluar,
+blur, klik langkah, Escape, scroll, resize, navigasi, riwayat berubah, ganti mode
+notasi, tab dinonaktifkan, atau unmount. Ketiga tampilan notasi (inline, dua kolom,
+dan pohon linear) memakai handler yang sama; callback klik tetap milik induk.
+Implementasi berada di `komponen/notasi/PratinjauNotasi.jsx` dan hook
+`logika/usePratinjauNotasi.js`, memakai komponen bidak bersama Maestro.

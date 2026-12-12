@@ -1,3 +1,4 @@
+import { boardThemes } from "../../modul/sesi/preferensi.js";
 import PanelNotasi from "./komponen/notasi/PanelNotasi.jsx";
 import PanelEditorPosisi from "./komponen/editor/PanelEditorPosisi.jsx";
 import PanelReport from "./komponen/analisis/PanelReport.jsx";
@@ -98,6 +99,7 @@ function Strip({ items, nilai, pilih, label }) {
 }
 
 export default function PanelAnalisis({
+  aktif = true,
   headers = {}, onHeaders, onPerbaruiPgn, onPerbaruiFen,
   label,
   labelPenilaian,
@@ -366,6 +368,8 @@ export default function PanelAnalisis({
               <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
                 {sub === "engine" && (
                   <PanelEngine
+                    fen={posisi.fen}
+                    setBidak={setBidak}
                     tampilPanah={tampilPanah}
                     onTampilPanah={onTampilPanah}
                     analisa={analisa}
@@ -530,6 +534,10 @@ export default function PanelAnalisis({
         />
       ) : (
         <PanelNotasi
+          aktif={aktif}
+          tema={boardThemes[temaPapan] ?? boardThemes[0]}
+          setBidak={setBidak}
+          orientasi={orientasi}
           riwayat={riwayat}
           indeks={indeks}
           navigasi={navigasi}

@@ -72,12 +72,12 @@ const muat = buatPemuatJsx({
   "src/components/svg/index.js": { ...ikonNavigasi, IkonJeda, PieceSVG },
   "src/components/ui/index.js": { PilihRingkas, PanelLayar: ({ children }) => React.createElement("section", null, children) },
   "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
-  "src/modul/sesi/preferensi.js": { ConfigContext },
+  "src/modul/sesi/preferensi.js": { ConfigContext, boardThemes: [{ white: "white", black: "black", highlight: "yellow" }] },
   "src/lib/suara.js": { mainkanSuaraLangkah: () => {} },
   "src/halaman/PapanAnalisis/database/useDatabaseLokal.js": { useDatabaseLokal: ({ aktif }) => { databaseAktif = aktif; return databaseLokalKeadaan; } },
   "src/halaman/PapanAnalisis/database/useDatabaseLichess.js": { useDatabaseLichess: (masukan) => { databaseLichessMasukan = masukan; return databaseLichessKeadaan; }, KECEPATAN_LICHESS: ["", "bullet", "blitz", "rapid", "classical", "correspondence"], RATING_LICHESS: ["", "1600", "1800", "2000", "2200", "2500"] },
   "src/halaman/PapanAnalisis/database/useDatabasePembukaan.js": { useDatabasePembukaan: ({ aktif }) => { pembukaanAktif = aktif; return pembukaanKeadaan; } },
-}, { "recharts": {
+}, { "react-dom": { createPortal: (node) => node }, "recharts": {
   Area: () => null, AreaChart: ({ children }) => React.createElement("div", null, children),
   ResponsiveContainer: ({ children }) => React.createElement("div", null, children), XAxis: () => null, YAxis: () => null,
 }, "lucide-react": Object.fromEntries(["ArrowDownUp", "Camera", "ChevronDown", "ChevronLeft", "ChevronRight", "ChevronsLeft", "ChevronsRight", "Copy", "Database", "ExternalLink", "Eye", "FileText", "GripVertical", "Info", "List", "Pin", "Play", "RefreshCw", "RotateCcw", "Save", "Search", "Settings", "Share2", "SquarePen", "Target", "Terminal", "X"].map((key) => [key, key === "Play" ? IkonPlay : key === "RefreshCw" ? IkonMemuat : () => null])) });
@@ -239,7 +239,14 @@ test("hover baris tabel engine melapor panah balasan ke papan (gaya PeshkaChess)
   // terurut terbaik dulu (cp 40 = e4, cp −10 = d4, sisanya −50).
   const barisTabel = view.root.findAllByType("tr").filter((node) => typeof node.props.onMouseEnter === "function");
   assert.equal(barisTabel.length, 20);
-  const sanBaris = (node) => node.findAllByType("button").map((b) => String(b.children[0] ?? ""))[0];
+  const teksNode = (node) => typeof node === "string" ? node : node.children.map(teksNode).join("");
+  const sanBaris = (node) => teksNode(node.findAllByType("button")[0]);
+  const ikonBaris = barisTabel[0].findAllByType(PieceSVG);
+  assert.equal(ikonBaris.length, 2);
+  assert.equal(ikonBaris[0].props.piece, "p");
+  assert.equal(ikonBaris[0].props.color, "w");
+  assert.equal(ikonBaris[1].props.piece, "p");
+  assert.equal(ikonBaris[1].props.color, "b");
   assert.equal(sanBaris(barisTabel[0]), "e4");
   assert.equal(sanBaris(barisTabel[1]), "d4");
   act(() => barisTabel[0].props.onMouseEnter());

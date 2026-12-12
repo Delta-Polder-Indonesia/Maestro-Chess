@@ -21,10 +21,11 @@ const muat = buatPemuatJsx({
   "src/components/svg/index.js": { ...ikonNavigasi, IkonJeda: ikon, PieceSVG: ikon },
   "src/components/ui/index.js": { PilihRingkas: ikon, PanelLayar: ({ children }) => React.createElement("section", null, children) },
   "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
-  "src/modul/sesi/preferensi.js": { ConfigContext: Context },
+  "src/modul/sesi/preferensi.js": { ConfigContext: Context, boardThemes: [{ white: "white", black: "black", highlight: "yellow" }] },
   "src/lib/suara.js": { mainkanSuaraLangkah: () => {}, mainkanSuara: (nama) => bunyi.push(nama), SUARA: { mulai: "game-start", selesai: "game-end" } },
   "src/halaman/PapanAnalisis/database/useDatabaseLokal.js": { useDatabaseLokal: () => ({ status: "kosong" }) },
 }, {
+  "react-dom": { createPortal: (node) => node },
   recharts: Object.fromEntries(["Area", "AreaChart", "ResponsiveContainer", "XAxis", "YAxis"].map((k) => [k, ikon])),
   "lucide-react": Object.fromEntries(["ArrowDownUp", "Camera", "ChevronDown", "ChevronLeft", "ChevronRight", "ChevronsLeft", "ChevronsRight", "Copy", "Database", "Eye", "FileText", "GripVertical", "Info", "List", "Pin", "Play", "RefreshCw", "RotateCcw", "Save", "Search", "Settings", "Share2", "SquarePen", "Target", "Terminal", "X"].map((k) => [k, ikon])),
 });

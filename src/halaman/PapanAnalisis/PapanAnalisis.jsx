@@ -259,6 +259,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
       </div>
     </section>
     <PanelAnalisis
+      aktif={aktif}
       headers={headers}
       onHeaders={setHeaders}
       onPerbaruiPgn={perbaruiPgn}
