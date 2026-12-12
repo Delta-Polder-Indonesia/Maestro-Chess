@@ -236,6 +236,7 @@ test("only the mapped application callers import opening-book symbols through th
     ["src/halaman/Analisa/komponen/game/useAnalisisPapan.js", ["cariNamaPembukaan"]],
     ["src/halaman/Analisa/komponen/game/useMuatPartai.js", ["cariNamaPembukaan"]],
     ["src/halaman/PapanAnalisis/logika/laporan.js", ["cariNamaPembukaan"]],
+    ["src/halaman/PapanAnalisis/logika/useNamaPembukaan.js", ["cariNamaPembukaan"]],
   ]);
   for (const path of berkasKode(src)) {
     const imports = astBerkas(path).statements.filter((node) => ts.isImportDeclaration(node) && node.moduleSpecifier

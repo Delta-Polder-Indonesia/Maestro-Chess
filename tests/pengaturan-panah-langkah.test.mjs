@@ -9,6 +9,8 @@ import React from "react";
 import TestRenderer from "react-test-renderer";
 import ts from "typescript";
 import { ConfigContext } from "../src/modul/sesi/configKonteks.js";
+import { analisa as terjemahanId } from "../src/lib/terjemahan/id/analisa.js";
+import { analisa as terjemahanEn } from "../src/lib/terjemahan/en/analisa.js";
 
 const require = createRequire(import.meta.url);
 const { act } = TestRenderer;
@@ -32,6 +34,13 @@ function kompilasi(path, dependencies) {
 
 const BarisPengaturan = kompilasi("../src/halaman/Pengaturan/komponen/barisPengaturan.jsx", {}).default;
 const SakelarPengaturan = kompilasi("../src/halaman/Pengaturan/komponen/sakelarPengaturan.jsx", {}).default;
+
+test("Move Feedback memakai label terjemahan dan deskripsi petak tujuan legal", () => {
+  assert.equal(terjemahanEn.pengaturan.tujuanBidak, "Move Feedback");
+  assert.equal(terjemahanId.pengaturan.tujuanBidak, "Umpan Balik Langkah");
+  assert.equal(terjemahanEn.pengaturan.deskripsi.tujuanBidak, "Show legal destination squares for each piece.");
+  assert.equal(terjemahanId.pengaturan.deskripsi.tujuanBidak, "Tampilkan petak tujuan legal untuk setiap bidak.");
+});
 
 test("tab Panah menampilkan lima perilaku panah dengan sakelar tersimpan", async () => {
   const tulisan = [];
@@ -77,7 +86,7 @@ test("tab Panah menampilkan lima perilaku panah dengan sakelar tersimpan", async
   await act(async () => { renderer.unmount(); });
 });
 
-test("tab Langkah menampilkan notasi & Tujuan Bidak dengan sakelar tersimpan", async () => {
+test("tab Langkah menampilkan notasi & Move Feedback dengan sakelar tersimpan", async () => {
   const tulisan = [];
   let ubahTujuanBidak;
   const Langkah = kompilasi("../src/halaman/Pengaturan/komponen/langkah.jsx", {

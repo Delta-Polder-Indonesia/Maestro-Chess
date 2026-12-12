@@ -1,3 +1,4 @@
+import NotasiBidak from "./NotasiBidak.jsx";
 import { TooltipLabel } from "../../../../components/ui/tooltip.jsx";
 import { Pin, Play, RefreshCw, Settings, Target } from "lucide-react";
 import { IkonJeda } from "../../../../components/svg/index.js";
@@ -11,7 +12,7 @@ function ringkasNodes(nodes) {
 
 /** Controlled view; state and engine/report lifecycles remain in the existing owners. */
 export default function PanelEngine({
-  tampilPanah, onTampilPanah, analisa, daftarEngine, editor, engineLabel, engineMemuat, engineSiap, jalankanEngine, label, mesin, onHoverBaris, onKelolaEngine, onLangkahAnalisis, sematkan, setDaftarEngine, setSematkan, setSub, skor, statistik, statusEngine, sub, unavailable, DAFTAR_ENGINE, cariEngine, gaya
+  fen, setBidak, tampilPanah, onTampilPanah, analisa, tampilGarisEngine = true, daftarEngine, editor, engineLabel, engineMemuat, engineSiap, jalankanEngine, label, mesin, onHoverBaris, onKelolaEngine, onLangkahAnalisis, sematkan, setDaftarEngine, setSematkan, setSub, skor, statistik, statusEngine, sub, unavailable, DAFTAR_ENGINE, cariEngine, gaya
 }) {
   const { kartu, ikon, tombol } = gaya;
   return (
@@ -106,10 +107,14 @@ export default function PanelEngine({
           </div>
 
         </div>
-        {analisa.baris.length > 0 ? (
-          <div className="min-h-0 w-full flex-1 overflow-y-auto overflow-x-auto px-3 py-2 text-left" data-uji="baris-analisis">
-            <table className="w-full text-left text-[11.5px]" aria-label={label("analisis")}>
-              <thead><tr className="text-foregroundGrey"><th scope="col" className="sticky top-0 z-10 w-5 bg-backgroundBox" aria-hidden="true"></th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox pr-2 text-left">{label("langkahHdr")}</th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox pr-2 text-left">{label("evaluasiHdr")}</th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox pr-2 text-left">{label("balasan")}</th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox text-right">{label("kedalamanHdr")}</th></tr></thead>
+        {!tampilGarisEngine ? (
+          <div role="status" className="grid min-h-0 flex-1 place-items-center px-3 text-center text-[13px] text-foregroundGrey">
+            {label("garisEngineMati")}
+          </div>
+        ) : analisa.baris.length > 0 ? (
+          <div className="min-h-0 w-full flex-1 overflow-y-auto overflow-x-auto px-3 py-2 text-center" data-uji="baris-analisis">
+            <table className="w-full text-center text-[11.5px]" aria-label={label("analisis")}>
+              <thead><tr className="text-foregroundGrey"><th scope="col" className="sticky top-0 z-10 w-5 bg-backgroundBox" aria-hidden="true"></th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox px-1 text-center">{label("langkahHdr")}</th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox px-1 text-center">{label("evaluasiHdr")}</th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox px-1 text-center">{label("balasan")}</th><th scope="col" className="sticky top-0 z-10 bg-backgroundBox text-center">{label("kedalamanHdr")}</th></tr></thead>
               <tbody>{analisa.baris.map((baris) => {
                 // Baris belum dinilai (nilaiCp null) tidak boleh
                 // tampil merah penuh — titik kuning netral.
@@ -121,10 +126,10 @@ export default function PanelEngine({
                     onMouseEnter={() => onHoverBaris?.(baris)}
                     onMouseLeave={() => onHoverBaris?.(null)}>
                     <td><TooltipLabel stabil label={label(`kualitas_${mutu}`)}><span role="img" aria-label={label(`kualitas_${mutu}`)} className={`inline-block size-2.5 rounded-full align-middle ${mutu === "ok" ? "bg-green-500" : mutu === "mi" ? "bg-yellow-500" : "bg-red-500"}`} /></TooltipLabel></td>
-                    <td><button type="button" className="py-1 font-mono font-semibold text-foreground disabled:cursor-default disabled:opacity-70" disabled={!onLangkahAnalisis || !!editor || !baris.langkah} onClick={() => onLangkahAnalisis?.(baris.langkah)} onFocus={() => onHoverBaris?.(baris)} onBlur={() => onHoverBaris?.(null)}>{baris.langkah || "—"}</button></td>
-                    <td className="pr-2 font-mono text-foreground">{baris.skor || "—"}</td>
-                    <td className="pr-2 font-mono text-foregroundGrey">{baris.balasan || "—"}</td>
-                    <td className="text-right font-mono text-foregroundGrey">{baris.kedalaman || analisa.kedalaman || "?"}</td>
+                    <td className="text-center"><button type="button" className="inline-flex w-[5.5rem] items-center justify-center px-0 py-1 text-center font-mono font-semibold text-foreground disabled:cursor-default disabled:opacity-70" disabled={!onLangkahAnalisis || !!editor || !baris.langkah} onClick={() => onLangkahAnalisis?.(baris.langkah)} onFocus={() => onHoverBaris?.(baris)} onBlur={() => onHoverBaris?.(null)}><NotasiBidak fen={fen} san={baris.langkah} setBidak={setBidak} /></button></td>
+                    <td className="px-1 font-mono text-foreground">{baris.skor || "—"}</td>
+                    <td className="px-1 font-mono text-foregroundGrey"><NotasiBidak fen={baris.langkah ? fen : null} san={baris.balasan} langkahSebelum={baris.langkah} setBidak={setBidak} /></td>
+                    <td className="text-center font-mono text-foregroundGrey">{baris.kedalaman || analisa.kedalaman || "?"}</td>
                   </tr></TooltipLabel>
                 );
               })}</tbody>

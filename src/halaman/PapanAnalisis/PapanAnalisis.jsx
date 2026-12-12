@@ -53,6 +53,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
     setGalatImpor("");
   }
   function perbaruiFen(teks) {
+    if (!fenValid(teks)) throw new Error("fenTidakValid");
     const game = new Chess(teks);
     setKunciGame((n) => n + 1);
     setRiwayat([{ fen: game.fen(), san: null, from: null, to: null, nag: "", komentar: "" }]);
@@ -71,7 +72,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   const multiPv = mesin?.opsi?.multiPv ?? 3;
   const opsi = mesin?.opsi;
   const kunciPengaturan = JSON.stringify([mesin?.idEngine, kedalaman, opsi?.mode, opsi?.movetime, opsi?.nodes, opsi?.hash, opsi?.threads, opsi?.skill, opsi?.limitStrength, opsi?.elo, multiPv]);
-  // Panah Berantai & sakelar panah lain: tab Pengaturan → Panah; Tujuan Bidak:
+  // Panah Berantai & sakelar panah lain: tab Pengaturan → Panah; Move Feedback:
   // tab Pengaturan → Langkah (semuanya tersimpan di localStorage). panahBerantai
   // = rantai panah jalur engine terbaik bila bidak yang sama bergerak lagi
   // (gaya En Croissant Consecutive Arrows); tujuanBidak = paket PeshkaChess
@@ -84,6 +85,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   const tujuanBidak = config?.tujuanBidak?.[0] ?? true;
   const panahBalasanAktif = config?.panahBalasan?.[0] ?? true;
   const tampilPanah = config?.showArrows?.[0] ?? true;
+  const tampilBilahEvaluasi = config?.showEvaluationBar?.[0] ?? true;
   const setTampilPanah = useCallback((baru) => {
     const nilai = typeof baru === "boolean" ? baru : !tampilPanah;
     tulis("showArrows", String(Number(nilai)));
@@ -95,10 +97,16 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   const posisi = riwayat[indeks];
   const peraturan = useMemo(() => statusPeraturan(riwayat, indeks), [riwayat, indeks]);
   const akhirDibunyikan = useRef(new Set());
+  useEffect(() => { akhirDibunyikan.current.clear(); }, [kunciGame]);
   useEffect(() => {
     if (!aktif || editor || !hasilPermainan(peraturan)) return;
     const kunci = `${kunciGame}:${indeks}:${posisi.fen}`;
     if (akhirDibunyikan.current.has(kunci)) return;
+    // Batas defensif: pengguna dapat berulang kali mengganti kelanjutan/
+    // mengimpor game panjang dalam satu sesi.
+    if (akhirDibunyikan.current.size >= 64) {
+      akhirDibunyikan.current.delete(akhirDibunyikan.current.values().next().value);
+    }
     akhirDibunyikan.current.add(kunci);
     if (!(config?.boardSounds?.[0] ?? true)) return;
     mainkanSuara(SUARA.selesai);
@@ -213,6 +221,13 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
     if (!hasil) return;
     setRiwayat(hasil.riwayat);
     setIndeks(hasil.riwayat.length - 1);
+    setHeaders((sebelum) => ({ ...sebelum, Result: "*" }));
+    // A move from the middle replaces every later position. Discard explicit
+    // NAG overrides for that removed continuation so an unrelated transposed
+    // position cannot inherit them through the FEN+ply lookup key.
+    setPilihanNag((sebelum) => Object.fromEntries(
+      Object.entries(sebelum).filter(([kunci]) => Number(kunci.split("|", 1)[0]) <= indeks),
+    ));
     if (config?.boardSounds?.[0] ?? true) mainkanSuaraLangkah(hasil.hasil, hasil.game);
   }
   function ubahAnotasi(patch) {
@@ -242,7 +257,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
         <div className="w-9 shrink-0" aria-hidden="true" />
         <div ref={refPapan} className="flex min-w-0 flex-1 items-center justify-center">
           <div className="relative shrink-0" style={{ width: ukuran }}>
-            {!editor && engineSiap && terbaik && (
+            {!editor && engineSiap && terbaik && tampilBilahEvaluasi && (
               <div className="absolute right-full top-0 mr-2">
                 <Evaluation
                   size={ukuran}
@@ -252,13 +267,14 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
                 />
               </div>
             )}
-            <PapanTekaTeki fen={editor ? fenDraft(editor.draft) : posisi.fen} pihak={orientasi} ukuran={ukuran} onLangkah={jalan} langkahAkhir={!editor && indeks ? posisi : null} langkahLuncur={!editor && indeks ? posisi : null} terkunci={false} panahAnalisis={editor ? [] : panah} panahBalasan={editor ? [] : panahBalasanArr} onHoverSasaran={handleHoverSasaran} chips={editor || !tujuanBidak ? null : chipsPeta} tampilkanBidak={editor ? true : tampilkanBidak}
+            <PapanTekaTeki fen={editor ? fenDraft(editor.draft) : posisi.fen} pihak={orientasi} ukuran={ukuran} onLangkah={jalan} langkahAkhir={!editor && indeks ? posisi : null} langkahLuncur={!editor && indeks ? posisi : null} terkunci={!aktif} panahAnalisis={editor ? [] : panah} panahBalasan={editor ? [] : panahBalasanArr} onHoverSasaran={handleHoverSasaran} chips={editor || !tujuanBidak ? null : chipsPeta} tampilkanBidak={editor ? true : tampilkanBidak}
               editor={editor ? { bidak: editor.bidak, onLetak: (sq, bidak) => aturDraft(ubahPetak(editor.draft, null, sq, bidak)), onPindah: (from, to) => aturDraft(ubahPetak(editor.draft, from, to)) } : null} />
           </div>
         </div>
       </div>
     </section>
     <PanelAnalisis
+      aktif={aktif}
       headers={headers}
       onHeaders={setHeaders}
       onPerbaruiPgn={perbaruiPgn}

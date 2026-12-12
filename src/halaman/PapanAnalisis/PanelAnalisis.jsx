@@ -1,7 +1,10 @@
+import { boardThemes, ConfigContext, tulis } from "../../modul/sesi/preferensi.js";
+import useNamaPembukaan from "./logika/useNamaPembukaan.js";
 import PanelNotasi from "./komponen/notasi/PanelNotasi.jsx";
 import PanelEditorPosisi from "./komponen/editor/PanelEditorPosisi.jsx";
 import PanelReport from "./komponen/analisis/PanelReport.jsx";
 import PanelPengaturanMesin from "./komponen/analisis/PanelPengaturanMesin.jsx";
+import PanelPengaturanPapan from "./komponen/analisis/PanelPengaturanPapan.jsx";
 import PanelEngine from "./komponen/analisis/PanelEngine.jsx";
 import PanelAnotasi from "./komponen/anotasi/PanelAnotasi.jsx";
 import PanelInfo from "./komponen/info/PanelInfo.jsx";
@@ -11,12 +14,11 @@ import {
   Database,
   FileText,
   Info,
-  Search,
 } from "lucide-react";
+import { IkonMagnifierChecker } from "../../components/svg/index.js";
 import { tekanPanahTab } from "../../components/ui/navigasi/index.js";
 import { DAFTAR_ENGINE, cariEngine } from "../../modul/analisis/mesin.js";
 import { KonteksMesin } from "../../modul/sesi/mesin.js";
-import { ConfigContext } from "../../modul/sesi/preferensi.js";
 import { skorPutih } from "./logika/analisaPapan.js";
 import { hitungPenilaianReport } from "./logika/penilaianReport.js";
 import { saringPgn } from "./posisi.js";
@@ -79,6 +81,11 @@ function simpanTokenLichess(nilai) {
   }
 }
 
+function simpanBooleanPreferensi(kunci, setNilai, nilai) {
+  tulis(kunci, String(Number(Boolean(nilai))));
+  setNilai?.(Boolean(nilai));
+}
+
 function Strip({ items, nilai, pilih, label }) {
   return (
     <div className="flex w-[74px] shrink-0 flex-col border-l border-border bg-backgroundBox">
@@ -98,6 +105,7 @@ function Strip({ items, nilai, pilih, label }) {
 }
 
 export default function PanelAnalisis({
+  aktif = true,
   headers = {}, onHeaders, onPerbaruiPgn, onPerbaruiFen,
   label,
   labelPenilaian,
@@ -167,13 +175,17 @@ export default function PanelAnalisis({
   const config = useContext(ConfigContext);
   const temaPapan = config?.boardTheme?.[0] ?? 0;
   const setBidak = config?.pieceSet?.[0] ?? "cburnett";
+  const pratinjauHoverAktif = config?.previewBoardOnHover?.[0] ?? false;
+  const [showEvaluationBar, setShowEvaluationBar] = config?.showEvaluationBar ?? [true, () => {}];
+  const [showEngineLine, setShowEngineLine] = config?.showEngineLine ?? [true, () => {}];
+  const [tujuanBidak, setTujuanBidak] = config?.tujuanBidak ?? [true, () => {}];
   const id = useId();
   const posisi = riwayat[indeks];
-  const database = useDatabaseLokal({ aktif: sumber === "lokal" && databaseDipilih === "grandmaster", fen: posisi.fen, onBuka: onBukaPartaiDatabase });
-  const databaseLichess = useDatabaseLichess({ aktif: tab === "database" && sumber !== "lokal", sumber, fen: posisi.fen, kecepatan, rating: ratingFilter, token: tokenTerpakai });
+  const database = useDatabaseLokal({ aktif: aktif && sumber === "lokal" && databaseDipilih === "grandmaster", fen: posisi.fen, onBuka: onBukaPartaiDatabase });
+  const databaseLichess = useDatabaseLichess({ aktif: aktif && tab === "database" && sumber !== "lokal", sumber, fen: posisi.fen, kecepatan, rating: ratingFilter, token: tokenTerpakai });
   const pembukaanMode = sumber === "lokal" && databaseDipilih === "pembukaan";
   const movesUci = useMemo(() => riwayat.slice(1, indeks + 1).filter((e) => e?.from).map((e) => e.from + e.to + (e.promotion ?? "")), [riwayat, indeks]);
-  const pembukaan = useDatabasePembukaan({ aktif: pembukaanMode, moves: movesUci });
+  const pembukaan = useDatabasePembukaan({ aktif: aktif && tab === "database" && pembukaanMode, moves: movesUci });
   const bukaGaris = (garis) => onBukaPartaiDatabase?.(pgnGaris(garis));
   const pilihanKecepatan = [{ id: "", label: label("semua") }, ...KECEPATAN_LICHESS.slice(1).map((k) => ({ id: k, label: k[0].toUpperCase() + k.slice(1) }))];
   const pilihanRating = [{ id: "", label: label("semua") }, ...RATING_LICHESS.slice(1).map((r, i, daftar) => ({ id: r, label: i === daftar.length - 1 ? `${r}+` : `${r}–${Number(daftar[i + 1]) - 1}` }))];
@@ -223,12 +235,20 @@ export default function PanelAnalisis({
   }
   const timerPesan = useRef(null);
   const terpasang = useRef(true);
+  const aktifRef = useRef(aktif);
+  aktifRef.current = aktif;
   useEffect(() => {
     terpasang.current = true;
     return () => { terpasang.current = false; clearTimeout(timerPesan.current); };
   }, []);
+  useEffect(() => {
+    if (aktif) return;
+    clearTimeout(timerPesan.current);
+    timerPesan.current = null;
+    setPesan("");
+  }, [aktif]);
   function beriPesan(teks) {
-    if (!terpasang.current) return;
+    if (!terpasang.current || !aktifRef.current) return;
     clearTimeout(timerPesan.current);
     setPesan(teks);
     timerPesan.current = setTimeout(() => setPesan(""), 2200);
@@ -299,26 +319,31 @@ export default function PanelAnalisis({
 
   function jalankanEngine() {
     if (!mesin || engineMemuat) return;
-    // Izin papan terpisah dari kesiapan worker bersama. Jangan mematikan
-    // worker milik Report; cleanup hook hanya membatalkan pencarian papan.
-    if (engineDiizinkan) {
+    // Sakelar mengatur izin pencarian lokal, bukan worker bersama. Status siap
+    // harus dibaca dari provider: `statusEngine` sengaja disamarkan menjadi
+    // mati ketika izin lokal off. Jika pencarian mati karena worker gagal,
+    // klik berikutnya mencoba startup lagi tanpa pernah mematikan worker Report.
+    if (engineSiap) {
       onIzinEngine?.(false);
       return;
     }
     onIzinEngine?.(true);
     if (mesin.status === "siap") return;
-    Promise.resolve(mesin.siapkan()).catch(() => {
+    try {
+      Promise.resolve(mesin.siapkan()).catch(() => onIzinEngine?.(false));
+    } catch {
       onIzinEngine?.(false);
-    });
+    }
   }
   const unavailable = label("belumTerhubung");
   const tabs = [
-    ["analisis", Search],
-    ["database", Database],
-    ["anotasi", FileText],
-    ["info", Info],
+    ["analisis", IkonMagnifierChecker, 16],
+    ["database", Database, 14],
+    ["anotasi", FileText, 14],
+    ["info", Info, 14],
   ];
-  const judulNotasi = label("posisiAwal");
+  const namaPembukaan = useNamaPembukaan({ riwayat, indeks, aktif });
+  const judulNotasi = indeks === 0 ? label("posisiAwal") : namaPembukaan || label("pembukaanBelumDikenali");
   const hasil = hasilPermainan(peraturan);
   return (
     <aside
@@ -332,7 +357,7 @@ export default function PanelAnalisis({
           onKeyDown={tekanPanahTab}
           className="grid shrink-0 grid-cols-4 border-b border-border"
         >
-          {tabs.map(([v, Icon]) => (
+          {tabs.map(([v, Icon, iconSize]) => (
             <button
               key={v}
               type="button"
@@ -348,7 +373,7 @@ export default function PanelAnalisis({
                   : "border-transparent text-foregroundGrey hover:bg-backgroundBoxBoxHover hover:text-foreground"
               }`}
             >
-              <Icon size={14} />
+              <Icon size={iconSize} />
               <span className="truncate">{label(v)}</span>
             </button>
           ))}
@@ -366,9 +391,12 @@ export default function PanelAnalisis({
               <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
                 {sub === "engine" && (
                   <PanelEngine
+                    fen={posisi.fen}
+                    setBidak={setBidak}
                     tampilPanah={tampilPanah}
                     onTampilPanah={onTampilPanah}
                     analisa={analisa}
+                    tampilGarisEngine={showEngineLine}
                     daftarEngine={daftarEngine}
                     editor={editor}
                     engineLabel={engineLabel}
@@ -396,21 +424,34 @@ export default function PanelAnalisis({
                 )}
 
                 {sub === "setting" && (
-                  <PanelPengaturanMesin
-                    opsiMode={opsiMode}
-                    gantiModeCari={gantiModeCari}
-                    ubahOpsi={ubahOpsi}
-                    t={t}
-                    unavailable={unavailable}
-                    label={label}
-                    linesAktif={linesAktif}
-                    HASH_MIN={HASH_MIN}
-                    HASH_MAKS={HASH_MAKS}
-                    hashGeser={hashGeser}
-                    setHashGeser={setHashGeser}
-                    terapkanHash={terapkanHash}
-                    persenHash={persenHash}
-                  />
+                  <>
+                    <PanelPengaturanMesin
+                      opsiMode={opsiMode}
+                      gantiModeCari={gantiModeCari}
+                      ubahOpsi={ubahOpsi}
+                      t={t}
+                      unavailable={unavailable}
+                      label={label}
+                      linesAktif={linesAktif}
+                      HASH_MIN={HASH_MIN}
+                      HASH_MAKS={HASH_MAKS}
+                      hashGeser={hashGeser}
+                      setHashGeser={setHashGeser}
+                      terapkanHash={terapkanHash}
+                      persenHash={persenHash}
+                    />
+                    <PanelPengaturanPapan
+                      t={t}
+                      evaluationBar={showEvaluationBar}
+                      engineLine={showEngineLine}
+                      suggestionArrow={tampilPanah}
+                      moveFeedback={tujuanBidak}
+                      onEvaluationBarChange={(nilai) => simpanBooleanPreferensi("showEvaluationBar", setShowEvaluationBar, nilai)}
+                      onEngineLineChange={(nilai) => simpanBooleanPreferensi("showEngineLine", setShowEngineLine, nilai)}
+                      onSuggestionArrowChange={onTampilPanah}
+                      onMoveFeedbackChange={(nilai) => simpanBooleanPreferensi("tujuanBidak", setTujuanBidak, nilai)}
+                    />
+                  </>
                 )}
 
                 {sub === "report" && (
@@ -530,6 +571,11 @@ export default function PanelAnalisis({
         />
       ) : (
         <PanelNotasi
+          aktif={aktif}
+          pratinjauAktif={pratinjauHoverAktif}
+          tema={boardThemes[temaPapan] ?? boardThemes[0]}
+          setBidak={setBidak}
+          orientasi={orientasi}
           riwayat={riwayat}
           indeks={indeks}
           navigasi={navigasi}
@@ -540,13 +586,12 @@ export default function PanelAnalisis({
           label={label}
           labelPenilaian={labelPenilaian}
           ambilTangkapan={ambilTangkapan}
-          onTampilPanah={onTampilPanah}
-          tampilPanah={tampilPanah}
           onMulaiEditor={onMulaiEditor}
           simpanPgn={simpanPgn}
           balik={balik}
           pesan={pesan}
           judulNotasi={judulNotasi}
+          pembukaanDikenali={Boolean(namaPembukaan)}
           tampilkanBidak={tampilkanBidak}
           onTampilkanBidak={onTampilkanBidak}
           setDuaKolom={setDuaKolom}

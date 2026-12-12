@@ -1,5 +1,6 @@
 import { TooltipLabel } from "../../../../components/ui/tooltip.jsx";
-import { Search, X } from "lucide-react";
+import { IkonMagnifierChecker } from "../../../../components/svg/index.js";
+import { X } from "lucide-react";
 import GrafikLaporan from "../grafikLaporan.jsx";
 import { KATEGORI_REPORT, kategoriReport } from "../../logika/penilaianReport.js";
 
@@ -25,7 +26,7 @@ export default function PanelReport({
           aria-label={laporanJalan ? label("batalLaporan") : label("buatReport")}
           data-uji="buat-report"
         >
-          {laporanJalan ? <X size={14} /> : <Search size={14} />}
+          {laporanJalan ? <X size={14} /> : <IkonMagnifierChecker size={16} />}
           {laporanJalan ? label("batalLaporan") : label("buatReport")}
         </button></TooltipLabel>
         {laporanJalan && (

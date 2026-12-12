@@ -347,6 +347,7 @@ function LapisanLayar({
   // jalur muatan baru agar pembatalan worker dan snapshot tetap milik Game.
   function lepaskanTab(id, gantiLaporan = false) {
     panelTerpasangRef.current.delete(id);
+    pgnTabDatabaseRef.current.delete(id);
     const laporanId = daftarTabRef.current.find((tab) => tab.id === id)?.laporanId;
     if (gantiLaporan || !laporanId || laporanId !== dataRef.current?.pekerjaanId) return;
     if (daftarTabRef.current.some((tab) => tab.id !== id && tab.laporanId === laporanId)) return;
@@ -551,7 +552,6 @@ function LapisanLayar({
   }
 
   function tutupTab(id) {
-    pgnTabDatabaseRef.current.delete(id);
     if (id !== tabAktifRef.current) {
       // Pembacaan target yang baru ditutup tidak boleh selesai belakangan
       // lalu mengganti papan pada tab yang masih aktif.

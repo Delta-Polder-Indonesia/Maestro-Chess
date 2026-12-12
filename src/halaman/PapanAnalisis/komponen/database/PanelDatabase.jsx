@@ -15,7 +15,7 @@ function TabelStatistik({ langkah, editor, onLangkah, label }) {
 
 function TabelPembukaan({ data, adaLangkah, onBukaGaris, label }) {
   const { status, galat, terbaik, lanjutan, totalGaris } = data;
-  const persen = (v) => `${(v * 100).toFixed(1)}%`;
+  const persen = (v, games) => games > 0 && Number.isFinite(v) && v >= 0 && v <= 1 ? `${(v * 100).toFixed(1)}%` : "—";
   if (status === "memuat") {
     return <p role="status" className="text-xs text-foregroundGrey">{label("pembukaanMemuat")}</p>;
   }
@@ -25,30 +25,26 @@ function TabelPembukaan({ data, adaLangkah, onBukaGaris, label }) {
   if (status !== "siap") return null;
   return (
     <div className="space-y-2" data-uji="database-pembukaan">
-      {terbaik ? (
-        <div className="rounded border border-border bg-backgroundBox p-2">
+      {adaLangkah && terbaik ? (
+        <div className="rounded border border-border bg-backgroundBox p-2" data-uji="pembukaan-posisi">
           <div className="flex min-w-0 items-center gap-2">
             <span className="shrink-0 rounded bg-backgroundBoxBox px-1.5 py-0.5 text-[10px] font-semibold uppercase text-foregroundGrey">{terbaik.eco}</span>
-            <TooltipLabel stabil label={terbaik.nama}><span className="truncate text-[13px] font-semibold text-foreground">{terbaik.nama}</span></TooltipLabel>
+            <TooltipLabel stabil label={terbaik.nama}><span className="min-w-0 truncate text-[13px] font-semibold text-foreground">{terbaik.nama}</span></TooltipLabel>
           </div>
-          <p className="mt-1 text-[11px] text-foregroundGrey">{persen(terbaik.putih)} {label("putih").toLowerCase()} · {persen(terbaik.seri)} {label("seri").toLowerCase()} · {persen(terbaik.hitam)} {label("hitam").toLowerCase()} · {terbaik.games.toLocaleString()} {label("pertandingan")} · Ø {terbaik.rating}</p>
+          <p className="mt-1 text-[11px] text-foregroundGrey">{persen(terbaik.putih, terbaik.games)} {label("putih").toLowerCase()} · {persen(terbaik.seri, terbaik.games)} {label("seri").toLowerCase()} · {persen(terbaik.hitam, terbaik.games)} {label("hitam").toLowerCase()} · {terbaik.games > 0 ? terbaik.games.toLocaleString() : "—"} {label("pertandingan")} · Ø {terbaik.games > 0 && terbaik.rating > 0 ? terbaik.rating : "—"}</p>
         </div>
-      ) : adaLangkah ? (
-        <p className="text-[12.5px] text-foregroundGrey">{label("pembukaanKosong")}</p>
-      ) : (
-        <p className="text-[12.5px] text-foregroundGrey">{label("pembukaanAwal")}</p>
-      )}
+      ) : <p className="text-[12.5px] text-foregroundGrey">{label(adaLangkah ? "pembukaanKosong" : "pembukaanAwal")}</p>}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs"><thead><tr><th>{label("pembukaan")}</th><th>{label("putih")}</th><th>{label("seri")}</th><th>{label("hitam")}</th><th>{label("pertandingan")}</th></tr></thead>
-          <tbody>{lanjutan.map((l) => (
-            <tr key={l.eco + l.moves} className="border-t border-border">
+          <tbody>{lanjutan.map((l, i) => (
+            <tr key={`${l.eco}|${l.moves}|${l.nama}|${i}`} className="border-t border-border">
               <td className="max-w-0 py-1.5 pr-2">
                 <TooltipLabel stabil label={label("pembukaanBuka")}><button type="button" disabled={!onBukaGaris} onClick={() => onBukaGaris?.(l)} className="block w-full min-w-0 text-left disabled:cursor-default">
                   <span className="flex min-w-0 items-center gap-1.5"><span className="shrink-0 rounded bg-backgroundBox px-1 text-[9px] font-semibold uppercase text-foregroundGrey">{l.eco}</span><span className="truncate font-semibold text-foreground">{l.nama}</span></span>
                   <span className="mt-0.5 block truncate text-[10px] text-foregroundGrey">{l.san}</span>
                 </button></TooltipLabel>
               </td>
-              <td>{persen(l.putih)}</td><td>{persen(l.seri)}</td><td>{persen(l.hitam)}</td><td>{l.games.toLocaleString()}</td>
+              <td>{persen(l.putih, l.games)}</td><td>{persen(l.seri, l.games)}</td><td>{persen(l.hitam, l.games)}</td><td>{l.games > 0 ? l.games.toLocaleString() : "—"}</td>
             </tr>
           ))}</tbody>
         </table>
@@ -134,7 +130,7 @@ export default function PanelDatabase({
         ) : sumber === "lokal" ? (
           <>
             {(database.status === "impor" || database.status === "cari") && <p role="status" className="text-xs text-foregroundGrey">{label(database.status === "impor" ? "databaseIndeks" : "databaseCari")} {database.total ? `${database.selesai.toLocaleString()} / ${database.total.toLocaleString()}` : "…"}</p>}
-            {database.status === "galat" && <p role="alert" className="text-xs text-foregroundGrey">{label("databaseGalat")}: {database.galat}</p>}
+            {database.status === "galat" && <p role="alert" className="flex flex-wrap items-center gap-2 text-xs text-foregroundGrey">{label("databaseGalat")}: {database.galat} <button type="button" className={tombol} onClick={database.cobaUlang}>{label("databaseCobaUlang")}</button></p>}
             {database.status === "siap" && database.data && database.cache && <p className="text-xs text-foregroundGrey">{label("databaseCache")}</p>}
             {database.gagal > 0 && <p className="text-xs text-foregroundGrey">{label("databaseDilewati")}: {database.gagal}</p>}
             {database.status === "siap" && database.data && dbSub === "statistik" && (

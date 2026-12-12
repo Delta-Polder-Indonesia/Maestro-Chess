@@ -11,7 +11,7 @@ navigasi. Info menunjukkan FEN dan PGN posisi saat ini. Tab Engine sudah
 terhubung ke konteks mesin bersama: tombol putar memuat/menghentikan engine,
 tombol urutkan membuka daftar engine untuk dipilih tanpa meninggalkan panel,
 dan tombol Kelola Engine membuka layar Engine untuk mengatur kedalaman. Panel
-Report dan Anotasi sudah aktif; Log dan Database masih nonaktif. Tab Engine kini menampilkan
+Report, Anotasi, dan Database sudah terhubung; Log belum terhubung. Tab Engine kini menampilkan
 evaluasi MultiPV nyata dari posisi aktif (skor dan PV SAN), bukan data contoh.
 Header menampilkan evaluasi, depth, nodes, waktu, serta kecepatan kn/s dari
 informasi UCI engine bila tersedia; angka tidak disimulasikan.
@@ -24,9 +24,9 @@ masih memakai perhitungan ukurannya sendiri dan belum dimigrasikan ke hook ini.
 Panel kanan mengikuti susunan visual referensi en-croissant: tab utama,
 subtab vertikal, panel notasi, navigasi dan tampilan editor FEN. Tombol kontak
 engine (putar, daftar engine, Kelola Engine), Report, dan Anotasi sudah aktif;
-Log dan Database belum terhubung. Kontrol yang belum
-tersedia tetap ditampilkan di tempatnya dalam keadaan nonaktif agar siap
-dihubungkan pada pembaruan berikutnya. Editor posisi menyediakan FEN, tombol Mulai/Kosong, giliran, hak rokade, dan palet 12 bidak yang memakai set bidak papan. Data report tidak diisi angka palsu.
+Database sudah terhubung; Log belum terhubung. Kontrol Log yang belum tersedia
+tetap ditampilkan di tempatnya dalam keadaan nonaktif agar siap dihubungkan
+pada pembaruan berikutnya. Editor posisi menyediakan FEN, tombol Mulai/Kosong, giliran, hak rokade, dan palet 12 bidak yang memakai set bidak papan. Data report tidak diisi angka palsu.
 
 Analisa live berada di `logika/analisaPapan.js`: hook memakai worker engine
 bersama dari `MesinProvider` (tidak membuat worker kedua), membatasi pencarian
@@ -44,12 +44,12 @@ dan mematikan engine membersihkan hasil posisi aktif. Report menggunakan worker
 terpisah agar analisa live tetap berjalan. Tombol sematkan engine sudah
 terhubung; Log tetap belum terhubung; Database sudah terhubung.
 
-Saat engine menyala, papan kiri menampilkan bilah evaluasi yang sama dengan
-Report Analisa — komponen `Evaluation` di
+Saat engine menyala dan **Evaluation Bar** aktif, papan kiri menampilkan
+bilah evaluasi yang sama dengan Report Analisa — komponen `Evaluation` di
 `src/halaman/Analisa/komponen/game/evaluation.jsx` dipakai ulang lewat kontrak
 `size`/`white`/`whiteMoving`/`advantage`, jadi angka dan tampilannya identik,
 bukan komponen kedua — dan panah jalur terbaik. Baris pertama MultiPV digambar sebagai satu panah; opsi
-**Panah Berantai** di Pengaturan → tab Langkah (adopsi En Croissant
+**Panah Berantai** di Pengaturan → tab Panah (adopsi En Croissant
 "Consecutive Arrows"; sakelar tersimpan sebagai preferensi global, bawaan
 mati) menyambung jalur engine terbaik hanya bila bidak yang sama bergerak
 lagi berturut-turut (ply 0, 2, 4), maksimal tiga panah dan rantai berhenti
@@ -65,10 +65,18 @@ hover — lewat prop `panahBalasan` pada papan yang sama. Baris hanya
 memberi panah bila hasil pencarian adalah posisi yang sedang tampil (baris
 berasal dari posisi lain yang kedaluwarsa tidak pernah digambar).
 
-**Tujuan Bidak** di Pengaturan → tab Langkah (nama mengikuti En Croissant
-"Piece Destinations"; sakelar tersimpan sebagai preferensi global, bawaan
-menyala) mengendalikan paket PeshkaChess penuh ini. Mematikannya mengembalikan
-tabel MultiPV dan menyembunyikan chip eval/panah balasan.
+**Umpan Balik Langkah (Move Feedback)** di Pengaturan → tab Langkah (sakelar
+tersimpan sebagai preferensi global, bawaan menyala) mengendalikan paket
+PeshkaChess penuh ini. Mematikannya mengembalikan tabel MultiPV dan
+menyembunyikan chip eval/panah balasan.
+
+Subtab Pengaturan pada panel Engine mempertahankan kontrol mode pencarian,
+jumlah garis, utas, dan Hash. Kartu **Pengaturan papan** di bawahnya memberi
+akses cepat ke **Evaluation Bar**, **Engine Line**, **Suggestion Arrow**, dan
+**Move Feedback** melalui toggle OFF/ON. Semuanya menyala secara bawaan untuk
+mempertahankan tampilan sekarang dan tersimpan sebagai preferensi. **Engine
+Line** hanya menyembunyikan tabel PV; engine tetap berjalan untuk evaluasi dan
+panah.
 
 **Satu paket PeshkaChess untuk klik DAN seret**: bidak yang dipilih (klik)
 maupun diangkat (seret) sama-sama mendapat chip eval pada petak tujuan sah,
@@ -162,9 +170,12 @@ Pilih Grandmaster pada tab Database untuk mengunduh dan mengindeks PGN A00 dan
 A01 dalam Web Worker. A02 tidak dimuat karena identik dengan A00; sumber yang
 byte-nya identik juga disaring dengan SHA-256. Partai berbeda yang kebetulan
 berisi permainan yang sama tidak dideduplikasi. Indeks dan cache 16 posisi hanya
-berada di memori tab dan dibangun ulang setelah reload atau di tab lain; tidak
-ada penyimpanan persisten. File PGN dan indeks disimpan di memori, sehingga beban
-memori dan waktu impor dapat tinggi. Partai yang tidak dapat dibaca dilewati
+berada di memori worker dan tidak disimpan persisten. Worker dihentikan saat
+layar Papan Analisis tidak aktif atau pilihan berpindah dari Grandmaster; saat
+Grandmaster dibuka lagi, PGN perlu diunduh dan diindeks ulang. File PGN dan
+indeks disimpan di memori, sehingga beban memori dan waktu impor dapat tinggi.
+Galat impor/worker menampilkan **Coba ulang**; percobaan baru memulai worker dan
+indeks dari awal. Partai yang tidak dapat dibaca dilewati
 dan jumlahnya ditampilkan; data tanpa langkah tetap dihitung pada posisi
 awalnya sebagai akhir partai. Hasil belum selesai dihitung dalam total tetapi
 tidak dalam kolom menang atau seri.
@@ -228,7 +239,7 @@ abort. Koneksi nyata/CORS dari browser ke Explorer belum diverifikasi dalam
 lingkungan pengerjaan yang membatasi host keluar. CSP sudah mengizinkan host,
 tetapi kelolosan build dan tes mock tidak membuktikan API dapat diakses langsung.
 
-## Rambu peraturan dan klaim draw
+## Rambu peraturan dan hasil terminal
 
 Rambu menggunakan posisi dan jalur hingga indeks aktif, dibangun kembali dengan
 chess.js. Skakmat menyebut pemenang dan pihak kalah; skak ditampilkan terpisah.
@@ -240,12 +251,12 @@ FEN yang dinormalisasi chess.js, termasuk giliran, hak rokade dan en passant
 legal; jam setengah langkah diambil dari FEN. Impor FEN/editor tidak memiliki
 riwayat sebelum akar, sehingga tidak dapat membuktikan pengulangan sebelumnya.
 
-Tombol **Klaim draw** mencatat klaim lokal pada posisi aktif dan membuang
-kelanjutan setelahnya; ekspor PGN pada posisi tersebut memakai hasil 1/2-1/2.
-Navigasi tetap tersedia dan langkah baru dari posisi yang diklaim menghapus
-klaim untuk mengeksplorasi cabang. Aksi ini bukan tawaran kepada lawan atau
-permainan jaringan, dan tidak memutar suara. Klaim berdasarkan langkah yang
-baru akan diumumkan (sebelum langkah dimainkan) belum didukung. Deteksi materi
+Mode ini adalah papan analisis, bukan permainan aktif, jadi tidak menyediakan
+aksi klaim remis. Hasil terminal yang otomatis (stalemate, materi tidak cukup,
+pengulangan lima kali, atau 75 langkah) dan skakmat langsung dicatat di bawah
+notasi sebagai seri atau kemenangan. Hak klaim tiga kali pengulangan dan 50
+langkah tetap bukan hasil otomatis; fitur klaim remis akan ditempatkan di mode
+Main Catur saat mode bermain itu dikembangkan. Deteksi materi
 mengikuti `isInsufficientMaterial()` chess.js, bukan pembuktian umum seluruh
 posisi mati menurut aturan FIDE.
 
@@ -432,3 +443,50 @@ Tab Log dan `PanelLog.jsx` telah dihapus karena masih berupa placeholder, bukan
 log engine yang terhubung. State filter dan wiring khusus Log ikut dihapus.
 Strip analisis kini hanya Engine, Report dan Setting; lifecycle mesin/laporan
 tidak berubah. Catatan Log pada bagian sebelumnya adalah riwayat implementasi.
+
+
+## Ikon bidak pada hasil engine
+
+Kolom Langkah dan Balasan menampilkan ikon bidak di samping SAN asli melalui
+`komponen/analisis/NotasiBidak.jsx`. Helper murni `logika/bidakNotasi.js` membaca
+jenis dan warna bidak dengan memainkan SAN pada salinan FEN posisi aktif;
+Balasan dibaca setelah Langkah diterapkan. Promosi tetap memakai ikon pion yang
+bergerak, sedangkan SAN menjelaskan hasil promosinya. Ikon memakai `PieceSVG`
+dan set bidak preferensi pengguna. FEN/SAN kosong atau tidak valid tetap
+menampilkan notasi tanpa ikon. Tidak ada perubahan skor, pencarian, worker,
+riwayat kanonis, hover panah, atau callback klik langkah.
+
+
+## Pratinjau hover riwayat notasi
+
+Mengadopsi pola `DaftarRiwayat`/`PratinjauLangkah` ChessClub: hover atau fokus
+pada langkah menampilkan papan view-only maksimal 250 px setelah langkah itu,
+dengan petak asal/tujuan dan raja yang diskak disorot. FEN berasal langsung dari
+entri riwayat, bukan dari engine atau state posisi baru. Tema, set bidak, dan
+orientasi mengikuti papan utama. Portal ke `document.body` mencegah popup
+terpotong panel scroll; letaknya dijepit ke viewport dan berpindah ke atas bila
+ruang bawah tidak cukup. Preview tidak menerima pointer dan ditutup saat keluar,
+blur, klik langkah, Escape, scroll, resize, navigasi, riwayat berubah, ganti mode
+notasi, tab dinonaktifkan, atau unmount. Ketiga tampilan notasi (inline, dua kolom,
+dan pohon linear) memakai handler yang sama; callback klik tetap milik induk.
+Implementasi berada di `komponen/notasi/PratinjauNotasi.jsx` dan hook
+`logika/usePratinjauNotasi.js`, memakai komponen bidak bersama Maestro.
+
+## Nama pembukaan pada header notasi
+
+Header menampilkan Posisi Awal pada indeks 0. Setelah ada langkah, hook
+`logika/useNamaPembukaan.js` memuat pencari dari fasad buku analisis bersama
+(cache yang sama dengan Report), tanpa menyalakan engine. Nama diambil dari
+FEN buku terakhir pada prefix riwayat sampai indeks terpilih: tetap tersedia
+setelah keluar teori, mengikuti navigasi mundur dan tidak membawa nama dari
+partai sebelumnya. Nama panjang tetap truncate dengan tooltip lengkap.
+Jika buku belum tersedia atau posisi belum dikenali, header memakai label
+Pembukaan belum dikenali. Pesan tindakan sementara tetap memiliki prioritas.
+
+Kartu Database › Lokal › Pembukaan diturunkan langsung dari entri buku lokal:
+memilih garis terpanjang yang sudah dimainkan, bukan calon garis kelanjutan.
+Nama, ECO dan statistik kartu berasal dari entri yang sama; tidak dipasok dari
+header notasi atau dijumlahkan dari variasi lain. Daftar tetap menampilkan
+calon kelanjutan. Saat keluar buku, kartu mempertahankan entri terakhir yang
+sudah tercapai. Bidang statistik yang tidak tersedia ditampilkan `—`, bukan
+nol buatan; rasio nol dengan sampel pertandingan positif tetap tampil 0.0%.

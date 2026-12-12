@@ -165,7 +165,7 @@ test("each tab opens only its own settings groups", () => {
 
   act(() => tab()[2].props.onClick());
   assert.deepEqual(judulGrup(renderer), ["Moves"]);
-  assert.deepEqual(saklar(renderer), ["Move notation", "Piece Destinations"]);
+  assert.deepEqual(saklar(renderer), ["Move notation", "Move Feedback"]);
 
   act(() => tab()[3].props.onClick());
   assert.deepEqual(judulGrup(renderer), ["Arrows"]);

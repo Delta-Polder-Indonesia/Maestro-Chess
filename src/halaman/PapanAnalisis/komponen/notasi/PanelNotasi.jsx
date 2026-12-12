@@ -1,17 +1,23 @@
-import { IkonAwalPartai, IkonLangkahMundur, IkonLangkahMaju, IkonAkhirPartai } from "../../../../components/svg/index.js";
+import usePratinjauNotasi from "../../logika/usePratinjauNotasi.js";
+import PratinjauNotasi from "./PratinjauNotasi.jsx";
+import { IkonAwalPartai, IkonLangkahMundur, IkonLangkahMaju, IkonAkhirPartai, IkonMagnifierChecker, IkonBalikPapan, IkonHandPawn, IkonDocumentBookPawn } from "../../../../components/svg/index.js";
 import { TooltipLabel } from "../../../../components/ui/tooltip.jsx";
 import { Fragment } from "react";
-import { ArrowDownUp, Camera, Copy, RotateCcw, Eye, FileText, List, Save, Share2, SquarePen, Target } from "lucide-react";
+import { Camera, Copy, Eye, FileText, List, Save, Share2 } from "lucide-react";
 import { kategoriReport } from "../../logika/penilaianReport.js";
 
-function Notasi({ riwayat, indeks, navigasi, duaKolom, pohon, label, labelPenilaian }) {
+function Notasi({ riwayat, indeks, navigasi, duaKolom, pohon, label, labelPenilaian, tampilkanPratinjau, tutupPratinjau }) {
   if (riwayat.length === 1) {
     return <p className="text-xs italic text-foregroundGrey">{label("petunjuk")}</p>;
   }
   const tombolLangkah = (gerak, i) => (
     <TooltipLabel stabil label={gerak.komentar || undefined} key={i}><button
       type="button"
-      onClick={() => navigasi(i + 1)}
+      onClick={() => { tutupPratinjau(); navigasi(i + 1); }}
+      onMouseEnter={(event) => tampilkanPratinjau(event, gerak)}
+      onMouseLeave={tutupPratinjau}
+      onFocus={(event) => tampilkanPratinjau(event, gerak)}
+      onBlur={tutupPratinjau}
       aria-current={indeks === i + 1 ? "step" : undefined}
       className={`rounded px-1.5 py-0.5 text-left font-mono text-xs transition-colors ${
         indeks === i + 1
@@ -72,6 +78,7 @@ function Notasi({ riwayat, indeks, navigasi, duaKolom, pohon, label, labelPenila
 
 /** Controlled view: canonical history, UI state, refs and handlers stay in the parents. */
 export default function PanelNotasi({
+  aktif = true, pratinjauAktif = false, tema, setBidak, orientasi,
   riwayat,
   indeks,
   navigasi,
@@ -82,13 +89,12 @@ export default function PanelNotasi({
   label,
   labelPenilaian,
   ambilTangkapan,
-  onTampilPanah,
-  tampilPanah,
   onMulaiEditor,
   simpanPgn,
   balik,
   pesan,
   judulNotasi,
+  pembukaanDikenali = false,
   tampilkanBidak,
   onTampilkanBidak,
   setDuaKolom,
@@ -100,6 +106,7 @@ export default function PanelNotasi({
   gaya,
 }) {
   const { ikon, navTombol } = gaya;
+  const { pratinjau, tampilkan, tutup } = usePratinjauNotasi({ riwayat, indeks, aktif, duaKolom, pohon, pratinjauAktif });
   return (
     <>
       <section
@@ -108,42 +115,42 @@ export default function PanelNotasi({
       >
         <div className="papan-notasi-toolbar flex min-h-0 w-[38px] shrink-0 flex-col items-center gap-1 overflow-y-auto overflow-x-hidden border-r border-border py-2">
           {[
-            [SquarePen, "editPosisi", onMulaiEditor],
-            [RotateCcw, "resetPapan", onResetPapan],
-            [ArrowDownUp, "balik", balik],
-          ].map(([Icon, kunci, aksi]) => (
+            [IkonHandPawn, "editPosisi", onMulaiEditor, 16],
+            [IkonMagnifierChecker, "resetPapan", onResetPapan, 16],
+            [IkonBalikPapan, "balik", balik, 16],
+          ].map(([Icon, kunci, aksi, size]) => (
             <TooltipLabel key={kunci} label={label(kunci)} side="right">
               <button
                 type="button"
-                className={`${ikon} ${kunci === "tandaiLangkah" && tampilPanah ? "text-backgroundBoxBoxHighlighted" : ""}`}
+                className={ikon}
                 onClick={aksi}
                 aria-label={label(kunci)}
-                aria-pressed={kunci === "tandaiLangkah" ? tampilPanah : undefined}
               >
-                <Icon size={16} />
+                <Icon size={size} />
               </button>
             </TooltipLabel>
           ))}
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
-            <span className="min-w-0 truncate text-[12.5px] font-medium text-foreground">
-              {pesan || judulNotasi}
-            </span>
-            <div className="flex min-w-0 items-center gap-1 overflow-x-auto text-foregroundGrey" data-uji="notasi-aksi-header">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 text-foreground">
+              {pembukaanDikenali && !pesan ? <IkonDocumentBookPawn size={20} /> : null}
+              <TooltipLabel stabil label={pesan || judulNotasi}><span data-uji="judul-notasi" className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-foreground">
+                {pesan || judulNotasi}
+              </span></TooltipLabel>
+            </div>
+            <div className="flex max-w-full shrink-0 items-center gap-1 overflow-x-auto text-foregroundGrey" data-uji="notasi-aksi-header">
               {[
                 [Camera, "ambilSnapshot", ambilTangkapan],
-                [Target, "tandaiLangkah", () => onTampilPanah?.(!tampilPanah)],
                 [Save, "simpanPgn", simpanPgn],
                 [Copy, "salinPgn", salinPgn],
               ].map(([Icon, kunci, aksi]) => (
                 <TooltipLabel key={kunci} label={label(kunci)} side="top">
                   <button
                     type="button"
-                    className={`${ikon} ${kunci === "tandaiLangkah" && tampilPanah ? "text-backgroundBoxBoxHighlighted" : ""}`}
+                    className={ikon}
                     onClick={aksi}
                     aria-label={label(kunci)}
-                    aria-pressed={kunci === "tandaiLangkah" ? tampilPanah : undefined}
                   >
                     <Icon size={16} />
                   </button>
@@ -194,7 +201,7 @@ export default function PanelNotasi({
             </div>
           )}
           <div className="min-h-0 flex-1 overflow-y-auto p-2.5">
-            <Notasi riwayat={riwayat} indeks={indeks} navigasi={navigasi} duaKolom={duaKolom} pohon={pohon} label={label} labelPenilaian={labelPenilaian} />
+            <Notasi riwayat={riwayat} indeks={indeks} navigasi={navigasi} duaKolom={duaKolom} pohon={pohon} label={label} labelPenilaian={labelPenilaian} tampilkanPratinjau={tampilkan} tutupPratinjau={tutup} />
           </div>
           {hasil && (
             <div data-uji="hasil-papan" role="status" className="shrink-0 border-t border-border px-3 py-1.5 text-center">
@@ -205,6 +212,7 @@ export default function PanelNotasi({
         </div>
       </section>
 
+      {pratinjau ? <PratinjauNotasi gerak={pratinjau.gerak} rect={pratinjau.rect} tema={tema} setBidak={setBidak} orientasi={orientasi} /> : null}
       <nav aria-label={label("navigasi")} className="grid h-8 shrink-0 grid-cols-4 gap-2">
         {[
           [IkonAwalPartai, "awal", 0],

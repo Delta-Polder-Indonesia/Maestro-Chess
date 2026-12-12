@@ -1,4 +1,4 @@
-/* Tab Pengaturan → Langkah: notasi langkah dan Tujuan Bidak (paket PeshkaChess).
+/* Tab Pengaturan → Langkah: notasi langkah dan Move Feedback (paket PeshkaChess).
    "Panah Berantai" dan sakelar panah lain pindah ke tab Pengaturan → Panah. */
 import { ConfigContext, tulis } from "../../../modul/sesi/preferensi.js";
 import { memo, useContext } from "react";

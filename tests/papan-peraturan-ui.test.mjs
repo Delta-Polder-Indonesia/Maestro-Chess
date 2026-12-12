@@ -8,6 +8,7 @@ const { act } = TestRenderer;
 const Board = () => null;
 const Context = React.createContext({ boardSounds: [true] });
 const ikon = () => null;
+const IkonMagnifierChecker = buatPemuatJsx()("src/components/svg/ikon/IkonMagnifierChecker.jsx").default;
 const bunyi = [];
 const ikonNavigasi = {
   IkonAwalPartai: buatPemuatJsx()("src/components/svg/navigasi/IkonAwalPartai.jsx").default,
@@ -16,15 +17,17 @@ const ikonNavigasi = {
   IkonAkhirPartai: buatPemuatJsx()("src/components/svg/navigasi/IkonAkhirPartai.jsx").default,
 };
 const muat = buatPemuatJsx({
+  "src/halaman/PapanAnalisis/logika/useNamaPembukaan.js": { default: () => "" },
   "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
   "src/halaman/TekaTeki/papan/papanTekaTeki.jsx": { default: Board },
-  "src/components/svg/index.js": { ...ikonNavigasi, IkonJeda: ikon, PieceSVG: ikon },
+  "src/components/svg/index.js": { ...ikonNavigasi, IkonJeda: ikon, IkonResetPapan: IkonMagnifierChecker, IkonMagnifierChecker, IkonBalikPapan: ikon, IkonHandPawn: ikon, IkonDocumentBookPawn: ikon, PieceSVG: ikon },
   "src/components/ui/index.js": { PilihRingkas: ikon, PanelLayar: ({ children }) => React.createElement("section", null, children) },
   "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
-  "src/modul/sesi/preferensi.js": { ConfigContext: Context },
+  "src/modul/sesi/preferensi.js": { ConfigContext: Context, boardThemes: [{ white: "white", black: "black", highlight: "yellow" }] },
   "src/lib/suara.js": { mainkanSuaraLangkah: () => {}, mainkanSuara: (nama) => bunyi.push(nama), SUARA: { mulai: "game-start", selesai: "game-end" } },
   "src/halaman/PapanAnalisis/database/useDatabaseLokal.js": { useDatabaseLokal: () => ({ status: "kosong" }) },
 }, {
+  "react-dom": { createPortal: (node) => node },
   recharts: Object.fromEntries(["Area", "AreaChart", "ResponsiveContainer", "XAxis", "YAxis"].map((k) => [k, ikon])),
   "lucide-react": Object.fromEntries(["ArrowDownUp", "Camera", "ChevronDown", "ChevronLeft", "ChevronRight", "ChevronsLeft", "ChevronsRight", "Copy", "Database", "Eye", "FileText", "GripVertical", "Info", "List", "Pin", "Play", "RefreshCw", "RotateCcw", "Save", "Search", "Settings", "Share2", "SquarePen", "Target", "Terminal", "X"].map((k) => [k, ikon])),
 });
@@ -42,6 +45,22 @@ const klik = (view, nama) => act(() => view.root.findByProps({ "aria-label": `an
 const cariHasil = (view) => view.root.findAll((n) => n.props?.["data-uji"] === "hasil-papan");
 const cariPeraturan = (view) => view.root.findAll((n) => n.props?.["data-uji"] === "peraturan-papan");
 const teksSemua = (view) => view.root.findAll(() => true).flatMap((n) => [n.children].flat()).filter((c) => typeof c === "string");
+
+test("tab Analisis dan tombol Laporan memakai SVG magnifier-checker berukuran 16 px", (t) => {
+  const view = buatPapan(t, "1. e4 *");
+  t.after(() => act(() => view.unmount()));
+  const tabAnalisis = view.root.findAllByProps({ role: "tab" }).find((n) => n.props.id.endsWith("-analisis"));
+  const ikonTab = tabAnalisis.findByType("svg");
+  assert.equal(ikonTab.props["data-glyph"], "tool-magnifier-checker-1");
+  assert.equal(ikonTab.props.width, 16);
+  assert.equal(ikonTab.props.height, 16);
+  const tombolStripReport = view.root.findAllByType("button").find((n) => n.children.some((c) => typeof c === "string" && c.endsWith(".report")));
+  act(() => tombolStripReport.props.onClick());
+  const ikonLaporan = view.root.findByProps({ "data-uji": "buat-report" }).findByType("svg");
+  assert.equal(ikonLaporan.props["data-glyph"], "tool-magnifier-checker-1");
+  assert.equal(ikonLaporan.props.width, 16);
+  assert.equal(ikonLaporan.props.height, 16);
+});
 
 test("skakmat: note bawah menampilkan skor dan label hasil, tanpa kotak peraturan", (t) => {
   const view = buatPapan(t, "1. f3 e5 2. g4 Qh4#");
@@ -76,11 +95,13 @@ test("draw otomatis lima kali pengulangan menampilkan 1/2-1/2 dan Seri", (t) => 
   act(() => view.unmount());
 });
 
-test("tiga kali pengulangan belum bisa diklaim bukan hasil seri", (t) => {
+test("hak klaim tiga kali pengulangan tidak otomatis mencatat hasil di mode analisis", (t) => {
   const view = buatPapan(t, "1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 5. Nf3 Nf6");
   klik(view, "akhir");
   assert.equal(cariPeraturan(view).length, 0);
   assert.equal(cariHasil(view).length, 0);
+  assert.equal(view.root.findAllByProps({ "data-uji": "klaim-draw-papan" }).length, 0);
+  assert.equal(teksSemua(view).join(" ").toLowerCase().includes("klaim"), false);
   act(() => view.unmount());
 });
 

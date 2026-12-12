@@ -82,7 +82,7 @@ test("ConfigContext outside a provider retains neutral default pairs and the sha
   assert.equal(nilai.openedMenu[0], null);
   assert.equal(nilai.boardTheme[0], 0);
   assert.strictEqual(nilai.usedRatings[0], defaultUsedRatings);
-  for (const nama of ["highlightByRating", "showArrows", "arrowAfterMove", "showLegalMoves", "animateMoves", "boardSounds"]) {
+  for (const nama of ["highlightByRating", "showArrows", "showEvaluationBar", "showEngineLine", "arrowAfterMove", "showLegalMoves", "animateMoves", "boardSounds"]) {
     assert.equal(nilai[nama][0], true, nama);
     assert.equal(typeof nilai[nama][1], "function", nama);
     assert.doesNotThrow(() => nilai[nama][1](false));
@@ -99,7 +99,7 @@ test("the original provider exposes only a default export and initializes defaul
   assert.equal(nilai.openedMenu[0], null);
   assert.equal(nilai.boardTheme[0], 0);
   assert.strictEqual(nilai.usedRatings[0], config.konteks.defaultUsedRatings);
-  for (const nama of ["highlightByRating", "showArrows", "arrowAfterMove", "showLegalMoves", "animateMoves", "boardSounds"]) assert.equal(nilai[nama][0], true, nama);
+  for (const nama of ["highlightByRating", "showArrows", "showEvaluationBar", "showEngineLine", "arrowAfterMove", "showLegalMoves", "animateMoves", "boardSounds"]) assert.equal(nilai[nama][0], true, nama);
   assert.deepEqual(nilai.boardMenuSettingsRef, { current: null });
   assert.deepEqual(storage.tulisan, []);
 });
@@ -108,6 +108,7 @@ test("the provider loads current values and the twelve ratings bits in existing 
   const storage = pasangStorage(tes, [
     ["maestro-analisa-boardTheme", "2"], ["maestro-analisa-usedRatings", "101001011010"],
     ["maestro-analisa-highlightByRating", "0"], ["maestro-analisa-showArrows", "2"],
+    ["maestro-analisa-showEvaluationBar", "0"], ["maestro-analisa-showEngineLine", "1"],
     ["maestro-analisa-arrowAfterMove", "-1"], ["maestro-analisa-showLegalMoves", "0"],
     ["maestro-analisa-animateMoves", "1"], ["maestro-analisa-boardSounds", "0"],
   ]);
@@ -117,7 +118,7 @@ test("the provider loads current values and the twelve ratings bits in existing 
   assert.equal(nilai.boardTheme[0], 2);
   assert.deepEqual(nilai.usedRatings[0], Object.fromEntries(namaRating.map((nama, i) => [nama, "101001011010"[i] === "1"])));
   assert.notStrictEqual(nilai.usedRatings[0], config.konteks.defaultUsedRatings);
-  assert.deepEqual([nilai.highlightByRating[0], nilai.showArrows[0], nilai.arrowAfterMove[0], nilai.showLegalMoves[0], nilai.animateMoves[0], nilai.boardSounds[0]], [false, true, true, false, true, false]);
+  assert.deepEqual([nilai.highlightByRating[0], nilai.showArrows[0], nilai.showEvaluationBar[0], nilai.showEngineLine[0], nilai.arrowAfterMove[0], nilai.showLegalMoves[0], nilai.animateMoves[0], nilai.boardSounds[0]], [false, true, false, true, true, false, true, false]);
   assert.deepEqual(storage.tulisan, []);
 });
 
@@ -203,13 +204,13 @@ test("blocked reads log failures and the provider keeps its default state", asyn
   assert.equal(config.amatan.nilai.boardTheme[0], 0);
   assert.strictEqual(config.amatan.nilai.usedRatings[0], config.konteks.defaultUsedRatings);
   assert.equal(config.amatan.nilai.boardSounds[0], true);
-  // 28 preferensi UMUM dibaca (pieceSet + Tier 1 koordinat/sorotLangkah/
+  // 30 preferensi UMUM dibaca (pieceSet + Tier 1 koordinat/sorotLangkah/
   // autoPromosi/hapusPanah + Tier 2 volume/kecepatanAnimasi/material/notasi/
-  // panahBerantai/tujuanBidak/panahBalasan + Tier 3 pratinjauHover/gulirLangkah/koleksiSuara/
+  // panahBerantai/tujuanBidak/panahBalasan/bilahEvaluasi/garisEngine + Tier 3 pratinjauHover/gulirLangkah/koleksiSuara/
   // ukuranFont/warnaAksen + tema terang/gelap + format skor WDL + tablebase);
   // semuanya gagal saat storage diblokir. Preferensi latihan teka-teki tidak
   // lagi di sini — ia milik fitur.
-  assert.equal(galat.length, 28);
+  assert.equal(galat.length, 30);
   assert.ok(galat.every(([, error]) => /read blocked/.test(String(error))));
 });
 

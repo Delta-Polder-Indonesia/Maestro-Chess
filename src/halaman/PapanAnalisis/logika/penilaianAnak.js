@@ -202,6 +202,11 @@ export function usePenilaianAnak({ fen, aktif = true, kedalaman = 8, idEngine })
     }
     if (langkah.length === 0) {
       setStatus("siap");
+      // Posisi terminal tidak perlu mempertahankan worker/WASM anak yang
+      // mungkin dipakai oleh posisi sebelumnya.
+      const engine = engineRef.current;
+      engineRef.current = null;
+      try { engine?.tamat(); } catch { /* worker sudah berhenti */ }
       return undefined;
     }
     const nomor = nomorRef.current + 1;
@@ -281,10 +286,22 @@ export function usePenilaianAnak({ fen, aktif = true, kedalaman = 8, idEngine })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aktif, fen, batas, idEngine, identitas]);
 
+  // Panel Papan Analisis sengaja tetap terpasang saat tab kerja lain dibuka.
+  // Hentikan dan lepaskan worker anak ketika analisis tidak dibutuhkan agar
+  // heap/WASM-nya tidak tertahan untuk setiap panel tersembunyi.
+  useEffect(() => {
+    if (aktif) return undefined;
+    const engine = engineRef.current;
+    engineRef.current = null;
+    try { engine?.tamat(); } catch { /* worker sudah berhenti */ }
+    return undefined;
+  }, [aktif]);
+
   useEffect(
     () => () => {
-      engineRef.current?.tamat();
+      const engine = engineRef.current;
       engineRef.current = null;
+      try { engine?.tamat(); } catch { /* worker sudah berhenti */ }
     },
     [idEngine],
   );
