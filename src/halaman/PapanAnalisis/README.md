@@ -472,9 +472,10 @@ partai sebelumnya. Nama panjang tetap truncate dengan tooltip lengkap.
 Jika buku belum tersedia atau posisi belum dikenali, header memakai label
 Pembukaan belum dikenali. Pesan tindakan sementara tetap memiliki prioritas.
 
-Kartu Database › Lokal › Pembukaan memakai `namaPembukaan` yang sama dengan
-header notasi, bukan kandidat garis terpanjang. Buku lokal tidak menyediakan
-agregat statistik posisi yang aman dijumlahkan (garis dapat tumpang tindih),
-sehingga kartu menyatakan statistik posisi tidak tersedia. Angka daftar tetap
-milik tiap garis; tanpa sampel pertandingan atau nilai rasio valid, sel memakai
-`—`, bukan nol buatan. Nol rasio dengan sampel positif tetap ditampilkan 0.0%.
+Kartu Database › Lokal › Pembukaan diturunkan langsung dari entri buku lokal:
+memilih garis terpanjang yang sudah dimainkan, bukan calon garis kelanjutan.
+Nama, ECO dan statistik kartu berasal dari entri yang sama; tidak dipasok dari
+header notasi atau dijumlahkan dari variasi lain. Daftar tetap menampilkan
+calon kelanjutan. Saat keluar buku, kartu mempertahankan entri terakhir yang
+sudah tercapai. Bidang statistik yang tidak tersedia ditampilkan `—`, bukan
+nol buatan; rasio nol dengan sampel pertandingan positif tetap tampil 0.0%.

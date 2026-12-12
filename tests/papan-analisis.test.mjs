@@ -1137,7 +1137,7 @@ test("report mencari posisi dengan hak klaim 50 langkah dan memakai hasil seri s
   act(() => view.unmount());
 });
 
-test("cocokkanPembukaan mencocokkan awalan UCI dan memilih garis terpanjang", () => {
+test("cocokkanPembukaan memisahkan garis tercapai dari calon kelanjutan", () => {
   const lines = [
     { eco: "B00", opening: "King's Pawn", moves: "e2e4", games: 4000, white_win_rate: 0.53, black_win_rate: 0.42, draw_rate: 0.05, avg_rating: 1500 },
     { eco: "B20", opening: "Sicilian Defense", moves: "e2e4 c7c5", games: 3000, white_win_rate: 0.51, black_win_rate: 0.44, draw_rate: 0.05, avg_rating: 1650 },
@@ -1146,13 +1146,13 @@ test("cocokkanPembukaan mencocokkan awalan UCI dan memilih garis terpanjang", ()
   ];
   const awalan = cocokkanPembukaan(lines, ["e2e4"]);
   assert.equal(awalan.totalGaris, 3);
-  assert.equal(awalan.terbaik.moves, "e2e4 e7e5");
+  assert.equal(awalan.terbaik.moves, "e2e4");
   assert.deepEqual(awalan.lanjutan.map((l) => l.eco), ["C20", "B00", "B20"]);
   const kosong = cocokkanPembukaan(lines, []);
   assert.equal(kosong.terbaik, null);
   assert.equal(kosong.totalGaris, 4);
   const luarBuku = cocokkanPembukaan(lines, ["e2e4", "c7c5", "g1f3", "d7d6", "h2h4"]);
-  assert.equal(luarBuku.terbaik, null);
+  assert.equal(luarBuku.terbaik.moves, "e2e4 c7c5");
   assert.equal(luarBuku.lanjutan.length, 0);
   assert.equal(luarBuku.totalGaris, 0);
 });

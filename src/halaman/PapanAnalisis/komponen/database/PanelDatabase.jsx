@@ -13,8 +13,8 @@ function TabelStatistik({ langkah, editor, onLangkah, label }) {
   );
 }
 
-function TabelPembukaan({ data, namaPembukaan, adaLangkah, onBukaGaris, label }) {
-  const { status, galat, lanjutan, totalGaris } = data;
+function TabelPembukaan({ data, adaLangkah, onBukaGaris, label }) {
+  const { status, galat, terbaik, lanjutan, totalGaris } = data;
   const persen = (v, games) => games > 0 && Number.isFinite(v) && v >= 0 && v <= 1 ? `${(v * 100).toFixed(1)}%` : "—";
   if (status === "memuat") {
     return <p role="status" className="text-xs text-foregroundGrey">{label("pembukaanMemuat")}</p>;
@@ -25,12 +25,15 @@ function TabelPembukaan({ data, namaPembukaan, adaLangkah, onBukaGaris, label })
   if (status !== "siap") return null;
   return (
     <div className="space-y-2" data-uji="database-pembukaan">
-      {adaLangkah ? (
+      {adaLangkah && terbaik ? (
         <div className="rounded border border-border bg-backgroundBox p-2" data-uji="pembukaan-posisi">
-          <TooltipLabel stabil label={namaPembukaan || label("pembukaanBelumDikenali")}><span className="block min-w-0 truncate text-[13px] font-semibold text-foreground">{namaPembukaan || label("pembukaanBelumDikenali")}</span></TooltipLabel>
-          <p className="mt-1 text-[11px] text-foregroundGrey">{label("pembukaanStatistikTidakTersedia")}</p>
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="shrink-0 rounded bg-backgroundBoxBox px-1.5 py-0.5 text-[10px] font-semibold uppercase text-foregroundGrey">{terbaik.eco}</span>
+            <TooltipLabel stabil label={terbaik.nama}><span className="min-w-0 truncate text-[13px] font-semibold text-foreground">{terbaik.nama}</span></TooltipLabel>
+          </div>
+          <p className="mt-1 text-[11px] text-foregroundGrey">{persen(terbaik.putih, terbaik.games)} {label("putih").toLowerCase()} · {persen(terbaik.seri, terbaik.games)} {label("seri").toLowerCase()} · {persen(terbaik.hitam, terbaik.games)} {label("hitam").toLowerCase()} · {terbaik.games > 0 ? terbaik.games.toLocaleString() : "—"} {label("pertandingan")} · Ø {terbaik.games > 0 && terbaik.rating > 0 ? terbaik.rating : "—"}</p>
         </div>
-      ) : <p className="text-[12.5px] text-foregroundGrey">{label("pembukaanAwal")}</p>}
+      ) : <p className="text-[12.5px] text-foregroundGrey">{label(adaLangkah ? "pembukaanKosong" : "pembukaanAwal")}</p>}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs"><thead><tr><th>{label("pembukaan")}</th><th>{label("putih")}</th><th>{label("seri")}</th><th>{label("hitam")}</th><th>{label("pertandingan")}</th></tr></thead>
           <tbody>{lanjutan.map((l) => (
@@ -59,7 +62,7 @@ function TabelPembukaan({ data, namaPembukaan, adaLangkah, onBukaGaris, label })
 export default function PanelDatabase({
   label, sumber, setSumber, databaseDipilih, setDatabaseDipilih,
   kecepatan, setKecepatan, pilihanKecepatan, ratingFilter, setRatingFilter, pilihanRating,
-  pembukaanMode, pembukaan, namaPembukaan, adaLangkah, onBukaGaris,
+  pembukaanMode, pembukaan, adaLangkah, onBukaGaris,
   database, databaseLichess, dbSub, editor, onLangkahDatabase,
   unavailable, id, tokenInput, setTokenInput, terapkanToken, strip, gaya,
 }) {
@@ -123,7 +126,7 @@ export default function PanelDatabase({
         </div>
         <span className="text-right text-[11px] leading-none text-foregroundGrey">{pembukaanMode ? `${pembukaan.totalGaris} ${label("pembukaanGaris")}` : `${sumber === "lokal" ? (database.data ? `${database.data.ids.length.toLocaleString()} ` : "— ") : (databaseLichess.status === "siap" && databaseLichess.data ? `${databaseLichess.data.total.toLocaleString()} ` : "— ")}${label("pertandingan")}`}</span>
         {sumber === "lokal" && pembukaanMode ? (
-          <TabelPembukaan data={pembukaan} namaPembukaan={namaPembukaan} adaLangkah={adaLangkah} onBukaGaris={onBukaGaris} label={label} />
+          <TabelPembukaan data={pembukaan} adaLangkah={adaLangkah} onBukaGaris={onBukaGaris} label={label} />
         ) : sumber === "lokal" ? (
           <>
             {(database.status === "impor" || database.status === "cari") && <p role="status" className="text-xs text-foregroundGrey">{label(database.status === "impor" ? "databaseIndeks" : "databaseCari")} {database.total ? `${database.selesai.toLocaleString()} / ${database.total.toLocaleString()}` : "…"}</p>}

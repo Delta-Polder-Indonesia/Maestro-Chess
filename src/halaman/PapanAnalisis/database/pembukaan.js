@@ -55,7 +55,7 @@ function normalisasi(baris) {
 /**
  * Cocokkan garis buku dengan langkah UCI yang sudah dimainkan (dari posisi
  * awal). Mengembalikan:
- * - `terbaik`: garis cocok terpanjang (bila ada langkah & ada cocok), dengan SAN;
+ * - `terbaik`: garis terpanjang yang sudah dimainkan (bukan calon kelanjutan), dengan SAN;
  * - `lanjutan`: daftar garis cocok, terpopuler dulu (games), dibatasi `batas`;
  * - `totalGaris`: jumlah seluruh garis cocok (sebelum pembatasan).
  */
@@ -67,10 +67,10 @@ export function cocokkanPembukaan(lines, uciMoves, batas = 50) {
     const line = normalisasi(baris);
     if (!line.moves) continue;
     const cocokPrefix = prefix === "" ? true : line.moves === prefix || line.moves.startsWith(`${prefix} `);
-    if (!cocokPrefix) continue;
-    cocok.push(line);
-    if (!terbaik || line.moves.length > terbaik.moves.length
-        || (line.moves.length === terbaik.moves.length && line.games > terbaik.games)) {
+    if (cocokPrefix) cocok.push(line);
+    const sudahDimainkan = prefix === line.moves || prefix.startsWith(`${line.moves} `);
+    if (sudahDimainkan && (!terbaik || line.moves.length > terbaik.moves.length
+        || (line.moves.length === terbaik.moves.length && line.games > terbaik.games))) {
       terbaik = line;
     }
   }
