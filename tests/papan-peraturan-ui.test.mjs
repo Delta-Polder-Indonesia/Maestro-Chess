@@ -20,7 +20,7 @@ const muat = buatPemuatJsx({
   "src/halaman/PapanAnalisis/logika/useNamaPembukaan.js": { default: () => "" },
   "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
   "src/halaman/TekaTeki/papan/papanTekaTeki.jsx": { default: Board },
-  "src/components/svg/index.js": { ...ikonNavigasi, IkonJeda: ikon, IkonResetPapan: IkonMagnifierChecker, IkonMagnifierChecker, IkonBalikPapan: ikon, IkonHandPawn: ikon, PieceSVG: ikon },
+  "src/components/svg/index.js": { ...ikonNavigasi, IkonJeda: ikon, IkonResetPapan: IkonMagnifierChecker, IkonMagnifierChecker, IkonBalikPapan: ikon, IkonHandPawn: ikon, IkonDocumentBookPawn: ikon, PieceSVG: ikon },
   "src/components/ui/index.js": { PilihRingkas: ikon, PanelLayar: ({ children }) => React.createElement("section", null, children) },
   "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
   "src/modul/sesi/preferensi.js": { ConfigContext: Context, boardThemes: [{ white: "white", black: "black", highlight: "yellow" }] },

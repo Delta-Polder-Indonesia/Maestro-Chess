@@ -1,6 +1,6 @@
 import usePratinjauNotasi from "../../logika/usePratinjauNotasi.js";
 import PratinjauNotasi from "./PratinjauNotasi.jsx";
-import { IkonAwalPartai, IkonLangkahMundur, IkonLangkahMaju, IkonAkhirPartai, IkonMagnifierChecker, IkonBalikPapan, IkonHandPawn } from "../../../../components/svg/index.js";
+import { IkonAwalPartai, IkonLangkahMundur, IkonLangkahMaju, IkonAkhirPartai, IkonMagnifierChecker, IkonBalikPapan, IkonHandPawn, IkonDocumentBookPawn } from "../../../../components/svg/index.js";
 import { TooltipLabel } from "../../../../components/ui/tooltip.jsx";
 import { Fragment } from "react";
 import { Camera, Copy, Eye, FileText, List, Save, Share2, Target } from "lucide-react";
@@ -96,6 +96,7 @@ export default function PanelNotasi({
   balik,
   pesan,
   judulNotasi,
+  pembukaanDikenali = false,
   tampilkanBidak,
   onTampilkanBidak,
   setDuaKolom,
@@ -135,9 +136,12 @@ export default function PanelNotasi({
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
-            <TooltipLabel stabil label={pesan || judulNotasi}><span data-uji="judul-notasi" className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-foreground">
-              {pesan || judulNotasi}
-            </span></TooltipLabel>
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 text-foreground">
+              {pembukaanDikenali && !pesan ? <IkonDocumentBookPawn size={20} /> : null}
+              <TooltipLabel stabil label={pesan || judulNotasi}><span data-uji="judul-notasi" className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-foreground">
+                {pesan || judulNotasi}
+              </span></TooltipLabel>
+            </div>
             <div className="flex max-w-full shrink-0 items-center gap-1 overflow-x-auto text-foregroundGrey" data-uji="notasi-aksi-header">
               {[
                 [Camera, "ambilSnapshot", ambilTangkapan],

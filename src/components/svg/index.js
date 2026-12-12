@@ -32,6 +32,7 @@ export { default as Check } from "./ikon/check.jsx";
 export { default as Refresh } from "./ikon/refresh.jsx";
 export { default as IkonResetPapan } from "./ikon/IkonResetPapan.jsx";
 export { default as IkonMagnifierChecker } from "./ikon/IkonMagnifierChecker.jsx";
+export { default as IkonDocumentBookPawn } from "./ikon/IkonDocumentBookPawn.jsx";
 export { default as IkonHandPawn } from "./ikon/IkonHandPawn.jsx";
 export { default as IkonBalikPapan } from "./ikon/IkonBalikPapan.jsx";
 export { default as Back } from "./ikon/back.jsx";

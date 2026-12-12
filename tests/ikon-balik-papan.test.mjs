@@ -42,6 +42,7 @@ test("toolbar Papan Analisis menggunakan Ikon Balik papan 16 px dan mempertahank
       IkonMagnifierChecker,
       IkonBalikPapan,
       IkonHandPawn: kosong,
+      IkonDocumentBookPawn: kosong,
     },
   }, { "react-dom": { createPortal: (node) => node }, "lucide-react": icons });
   const PanelNotasi = muatPanel("src/halaman/PapanAnalisis/komponen/notasi/PanelNotasi.jsx").default;

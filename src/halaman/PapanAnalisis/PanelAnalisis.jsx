@@ -571,6 +571,7 @@ export default function PanelAnalisis({
           balik={balik}
           pesan={pesan}
           judulNotasi={judulNotasi}
+          pembukaanDikenali={Boolean(namaPembukaan)}
           tampilkanBidak={tampilkanBidak}
           onTampilkanBidak={onTampilkanBidak}
           setDuaKolom={setDuaKolom}

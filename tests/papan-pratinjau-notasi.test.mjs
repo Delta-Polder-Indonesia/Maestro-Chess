@@ -14,9 +14,10 @@ const muatIkon = buatPemuatJsx({ "src/components/ui/tooltip.jsx": { TooltipLabel
 const IkonMagnifierChecker = muatIkon("src/components/svg/ikon/IkonMagnifierChecker.jsx").default;
 const IkonBalikPapan = muatIkon("src/components/svg/ikon/IkonBalikPapan.jsx").default;
 const IkonHandPawn = muatIkon("src/components/svg/ikon/IkonHandPawn.jsx").default;
+const IkonDocumentBookPawn = muatIkon("src/components/svg/ikon/IkonDocumentBookPawn.jsx").default;
 const muat = buatPemuatJsx({
   "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
-  "src/components/svg/index.js": { PieceSVG: Piece, IkonAwalPartai: kosong, IkonLangkahMundur: kosong, IkonLangkahMaju: kosong, IkonAkhirPartai: kosong, IkonResetPapan: IkonMagnifierChecker, IkonMagnifierChecker, IkonBalikPapan, IkonHandPawn },
+  "src/components/svg/index.js": { PieceSVG: Piece, IkonAwalPartai: kosong, IkonLangkahMundur: kosong, IkonLangkahMaju: kosong, IkonAkhirPartai: kosong, IkonResetPapan: IkonMagnifierChecker, IkonMagnifierChecker, IkonBalikPapan, IkonHandPawn, IkonDocumentBookPawn },
 }, { "lucide-react": icons, "react-dom": { createPortal: (node) => node } });
 const Panel = muat("src/halaman/PapanAnalisis/komponen/notasi/PanelNotasi.jsx").default;
 const Preview = muat("src/halaman/PapanAnalisis/komponen/notasi/PratinjauNotasi.jsx").default;
@@ -137,6 +138,37 @@ test("toolbar notasi memakai ikon Editor posisi dan Reset papan yang diminta pad
   act(() => view.root.findByProps({ "aria-label": "editPosisi" }).props.onClick());
   act(() => view.root.findByProps({ "aria-label": "resetPapan" }).props.onClick());
   assert.deepEqual(aksi, ["editor", "reset"]);
+});
+
+test("nama opening book yang dikenali menampilkan ikon document-book-pawn 20 px", (t) => {
+  const nama = "King's Pawn Game (B00)";
+  const props = {
+    aktif: false,
+    pratinjauAktif: false,
+    tema,
+    setBidak: "alpha",
+    orientasi: "w",
+    riwayat: riwayatDariPgn("1. e4 *"),
+    indeks: 1,
+    navigasi() {},
+    balik() {},
+    label: (kunci) => kunci,
+    labelPenilaian: (kunci) => kunci,
+    judulNotasi: nama,
+    pembukaanDikenali: true,
+    gaya: { ikon: "toolbar-icon", navTombol: "nav-icon" },
+  };
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(Panel, props)); });
+  t.after(() => act(() => view.unmount()));
+  assert.equal(view.root.findByProps({ "data-uji": "judul-notasi" }).children[0], nama);
+  const ikon = view.root.findByProps({ "data-glyph": "document-book-pawn" });
+  assert.equal(ikon.props.width, 20);
+  assert.equal(ikon.props.height, 20);
+  act(() => view.update(React.createElement(Panel, { ...props, pembukaanDikenali: false })));
+  assert.equal(view.root.findAllByProps({ "data-glyph": "document-book-pawn" }).length, 0);
+  act(() => view.update(React.createElement(Panel, { ...props, pesan: "PGN tersalin" })));
+  assert.equal(view.root.findAllByProps({ "data-glyph": "document-book-pawn" }).length, 0);
 });
 
 test("preview menyorot raja skak dan menolak FEN rusak", (t) => {
