@@ -10,9 +10,13 @@ const { act } = TestRenderer;
 const kosong = () => null;
 const Piece = () => null;
 const tema = { white: "#fff", black: "#000", highlight: "#ff0" };
+const muatIkon = buatPemuatJsx({ "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children } });
+const IkonResetPapan = muatIkon("src/components/svg/ikon/IkonResetPapan.jsx").default;
+const IkonBalikPapan = muatIkon("src/components/svg/ikon/IkonBalikPapan.jsx").default;
+const IkonHandPawn = muatIkon("src/components/svg/ikon/IkonHandPawn.jsx").default;
 const muat = buatPemuatJsx({
   "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
-  "src/components/svg/index.js": { PieceSVG: Piece, IkonAwalPartai: kosong, IkonLangkahMundur: kosong, IkonLangkahMaju: kosong, IkonAkhirPartai: kosong, IkonResetPapan: kosong, IkonBalikPapan: kosong },
+  "src/components/svg/index.js": { PieceSVG: Piece, IkonAwalPartai: kosong, IkonLangkahMundur: kosong, IkonLangkahMaju: kosong, IkonAkhirPartai: kosong, IkonResetPapan, IkonBalikPapan, IkonHandPawn },
 }, { "lucide-react": icons, "react-dom": { createPortal: (node) => node } });
 const Panel = muat("src/halaman/PapanAnalisis/komponen/notasi/PanelNotasi.jsx").default;
 const Preview = muat("src/halaman/PapanAnalisis/komponen/notasi/PratinjauNotasi.jsx").default;
@@ -97,6 +101,42 @@ test("sakelar Pengaturan menonaktifkan pratinjau notasi dan menutup popup yang s
   assert.equal(popup().length, 0, "popup aktif langsung ditutup ketika preferensi dimatikan");
   act(() => tombol().props.onMouseEnter(event));
   assert.equal(popup().length, 0, "hover berikutnya tetap tidak menampilkan popup");
+});
+
+test("toolbar notasi memakai ikon Editor posisi dan Reset papan yang diminta pada ukuran 16 px", (t) => {
+  const aksi = [];
+  const props = {
+    aktif: false,
+    pratinjauAktif: false,
+    tema,
+    setBidak: "alpha",
+    orientasi: "w",
+    riwayat: riwayatDariPgn("1. e4 *"),
+    indeks: 0,
+    navigasi() {},
+    onMulaiEditor: () => aksi.push("editor"),
+    onResetPapan: () => aksi.push("reset"),
+    balik() {},
+    label: (kunci) => kunci,
+    labelPenilaian: (kunci) => kunci,
+    gaya: { ikon: "toolbar-icon", navTombol: "nav-icon" },
+  };
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(Panel, props)); });
+  t.after(() => act(() => view.unmount()));
+  const editor = view.root.findByProps({ "aria-label": "editPosisi" }).findByType("svg");
+  assert.equal(editor.props["data-glyph"], "hand-pawn");
+  assert.equal(editor.props.width, 16);
+  assert.equal(editor.props.height, 16);
+  assert.equal(editor.props.fill, "currentColor");
+  const reset = view.root.findByProps({ "aria-label": "resetPapan" }).findByType("svg");
+  assert.equal(reset.props["data-glyph"], "tool-magnifier-checker-1");
+  assert.equal(reset.props.width, 16);
+  assert.equal(reset.props.height, 16);
+  assert.equal(reset.props.fill, "#e3e3e3");
+  act(() => view.root.findByProps({ "aria-label": "editPosisi" }).props.onClick());
+  act(() => view.root.findByProps({ "aria-label": "resetPapan" }).props.onClick());
+  assert.deepEqual(aksi, ["editor", "reset"]);
 });
 
 test("preview menyorot raja skak dan menolak FEN rusak", (t) => {
