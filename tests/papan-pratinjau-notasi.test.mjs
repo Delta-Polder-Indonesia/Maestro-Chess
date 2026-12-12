@@ -12,7 +12,7 @@ const Piece = () => null;
 const tema = { white: "#fff", black: "#000", highlight: "#ff0" };
 const muat = buatPemuatJsx({
   "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
-  "src/components/svg/index.js": { PieceSVG: Piece, IkonAwalPartai: kosong, IkonLangkahMundur: kosong, IkonLangkahMaju: kosong, IkonAkhirPartai: kosong, IkonResetPapan: kosong },
+  "src/components/svg/index.js": { PieceSVG: Piece, IkonAwalPartai: kosong, IkonLangkahMundur: kosong, IkonLangkahMaju: kosong, IkonAkhirPartai: kosong, IkonResetPapan: kosong, IkonBalikPapan: kosong },
 }, { "lucide-react": icons, "react-dom": { createPortal: (node) => node } });
 const Panel = muat("src/halaman/PapanAnalisis/komponen/notasi/PanelNotasi.jsx").default;
 const Preview = muat("src/halaman/PapanAnalisis/komponen/notasi/PratinjauNotasi.jsx").default;
