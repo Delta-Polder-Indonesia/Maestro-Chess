@@ -261,6 +261,21 @@ export default function PapanInteraktif({
   // Klik kanan di seluruh dokumen selama seret → batalkan; telan klik "hantu"
   // pasca-seret HANYA di dalam papan (tombol di luar papan tetap bereaksi).
   useEffect(() => {
+    if (terkunci) {
+      if (controller.aktif) batalkanSeretRef.current();
+      kananRef.current = null;
+      setPanahSementara(null);
+      if (hoverPetakRef.current != null || hoverSeretRef.current != null) {
+        hoverPetakRef.current = null;
+        hoverSeretRef.current = null;
+        onHoverSasaranRef.current?.(null);
+      }
+      // Listener pointerup tidak lagi terpasang saat terkunci; jangan bawa
+      // flag klik kompatibilitas/gestur lama ke layar yang diaktifkan lagi.
+      baruBatalRef.current = false;
+      controller.resetKlik();
+      return undefined;
+    }
     if (typeof document === "undefined") return undefined;
     const dok = document;
     function saatKlikKanan(e) {
@@ -297,7 +312,7 @@ export default function PapanInteraktif({
       dok.removeEventListener("click", onClick, true);
       dok.removeEventListener("pointerup", onPointerUp, true);
     };
-  }, [controller]);
+  }, [controller, terkunci]);
 
   function bacaGeometri() {
     const rect = akar.current?.getBoundingClientRect();

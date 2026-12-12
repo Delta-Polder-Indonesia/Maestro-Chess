@@ -157,6 +157,32 @@ test("usePenilaianAnak menolak hasil basi saat posisi berganti", async () => {
   act(() => view.unmount());
 });
 
+test("usePenilaianAnak melepas worker saat panel nonaktif dan posisi terminal", async () => {
+  Instansi.length = 0;
+  Panggilan.length = 0;
+  const nilaiRef = { current: null };
+  function Harness(props) {
+    nilaiRef.current = usePenilaianAnak(props);
+    return null;
+  }
+  const awal = new Chess().fen();
+  const terminal = "7k/6Q1/6K1/8/8/8/8/8 b - - 0 1";
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(Harness, { aktif: true, fen: awal, kedalaman: 8 })); });
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 210)); });
+  assert.equal(Instansi.length, 1);
+  assert.equal(Instansi[0].mati, false);
+  act(() => view.update(React.createElement(Harness, { aktif: false, fen: awal, kedalaman: 8 })));
+  assert.equal(Instansi[0].mati, true, "worker anak dihentikan ketika layar disembunyikan");
+  act(() => view.update(React.createElement(Harness, { aktif: true, fen: awal, kedalaman: 8 })));
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 210)); });
+  assert.equal(Instansi.length, 2, "worker baru dibuat saat analisis aktif kembali");
+  act(() => view.update(React.createElement(Harness, { aktif: true, fen: terminal, kedalaman: 8 })));
+  assert.equal(Instansi[1].mati, true, "worker dilepas jika posisi akar terminal");
+  assert.equal(nilaiRef.current.baris.length, 0);
+  act(() => view.unmount());
+});
+
 test("susunLangkah mendeteksi posisi anak terminal tanpa engine", () => {
   // Skakmat madani (Qxf7#) — anak skakmat dilaporkan "mat".
   const matFen = "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4";

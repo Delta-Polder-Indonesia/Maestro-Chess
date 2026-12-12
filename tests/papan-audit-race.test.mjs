@@ -17,10 +17,10 @@ test("audit: local database ignores stale errors, pagination and game responses"
   let worker;
   const workers = [];
   globalThis.Worker = class {
-    constructor() { workers.push(this); this.messages = []; }
+    constructor() { workers.push(this); this.messages = []; this.terminated = false; }
     postMessage(m) { this.messages.push(m); }
-    terminate() {}
-    emit(m) { act(() => this.onmessage({ data: m })); }
+    terminate() { this.terminated = true; }
+    emit(m) { if (this.onmessage) act(() => this.onmessage({ data: m })); }
   };
   globalThis.location = { href: "https://example.test/" };
   let state; let props = { aktif: true, fen, onBuka: () => { opened++; } }; let view; let opened = 0;
@@ -53,8 +53,22 @@ test("audit: local database ignores stale errors, pagination and game responses"
   worker.emit({ ...worker.messages.at(-1), pgn: "1. d4 *" });
   assert.equal(opened, 1);
   update({ aktif: false });
-  worker.emit({ jenis: "hasil", nomor: current.nomor, ids: [0], langkah: [] });
+  assert.equal(worker.terminated, true, "worker dihentikan segera ketika panel dinonaktifkan");
+  const workerTersembunyi = workers[0];
+  assert.equal(workerTersembunyi.onmessage, null, "listener pesan dilepas dari worker yang telah dihentikan");
+  workerTersembunyi.emit({ jenis: "hasil", nomor: current.nomor, ids: [0], langkah: [] });
   assert.equal(state.data, null);
+  update({ aktif: true });
+  assert.equal(workers.length, 2, "worker dibuat ulang hanya setelah panel aktif kembali");
+  assert.notEqual(workers[1], worker);
+  assert.equal(workerTersembunyi.terminated, true);
+  workers[1].emit({ jenis: "galat", pesan: "HTTP 503" });
+  assert.equal(state.status, "galat");
+  assert.equal(workers[1].terminated, true, "worker rusak dihentikan sebelum percobaan ulang");
+  act(() => state.cobaUlang());
+  assert.equal(workers.length, 3, "aksi coba ulang membuat worker dan memulai impor baru");
+  assert.equal(workers[2].messages[0].jenis, "impor");
+  assert.equal(state.status, "impor");
 });
 
 test("audit: old live engine rows hidden during navigation; late result and sync throws handled", async (t) => {

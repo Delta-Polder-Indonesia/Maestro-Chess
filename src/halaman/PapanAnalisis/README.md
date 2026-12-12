@@ -11,7 +11,7 @@ navigasi. Info menunjukkan FEN dan PGN posisi saat ini. Tab Engine sudah
 terhubung ke konteks mesin bersama: tombol putar memuat/menghentikan engine,
 tombol urutkan membuka daftar engine untuk dipilih tanpa meninggalkan panel,
 dan tombol Kelola Engine membuka layar Engine untuk mengatur kedalaman. Panel
-Report dan Anotasi sudah aktif; Log dan Database masih nonaktif. Tab Engine kini menampilkan
+Report, Anotasi, dan Database sudah terhubung; Log belum terhubung. Tab Engine kini menampilkan
 evaluasi MultiPV nyata dari posisi aktif (skor dan PV SAN), bukan data contoh.
 Header menampilkan evaluasi, depth, nodes, waktu, serta kecepatan kn/s dari
 informasi UCI engine bila tersedia; angka tidak disimulasikan.
@@ -24,9 +24,9 @@ masih memakai perhitungan ukurannya sendiri dan belum dimigrasikan ke hook ini.
 Panel kanan mengikuti susunan visual referensi en-croissant: tab utama,
 subtab vertikal, panel notasi, navigasi dan tampilan editor FEN. Tombol kontak
 engine (putar, daftar engine, Kelola Engine), Report, dan Anotasi sudah aktif;
-Log dan Database belum terhubung. Kontrol yang belum
-tersedia tetap ditampilkan di tempatnya dalam keadaan nonaktif agar siap
-dihubungkan pada pembaruan berikutnya. Editor posisi menyediakan FEN, tombol Mulai/Kosong, giliran, hak rokade, dan palet 12 bidak yang memakai set bidak papan. Data report tidak diisi angka palsu.
+Database sudah terhubung; Log belum terhubung. Kontrol Log yang belum tersedia
+tetap ditampilkan di tempatnya dalam keadaan nonaktif agar siap dihubungkan
+pada pembaruan berikutnya. Editor posisi menyediakan FEN, tombol Mulai/Kosong, giliran, hak rokade, dan palet 12 bidak yang memakai set bidak papan. Data report tidak diisi angka palsu.
 
 Analisa live berada di `logika/analisaPapan.js`: hook memakai worker engine
 bersama dari `MesinProvider` (tidak membuat worker kedua), membatasi pencarian
@@ -162,9 +162,12 @@ Pilih Grandmaster pada tab Database untuk mengunduh dan mengindeks PGN A00 dan
 A01 dalam Web Worker. A02 tidak dimuat karena identik dengan A00; sumber yang
 byte-nya identik juga disaring dengan SHA-256. Partai berbeda yang kebetulan
 berisi permainan yang sama tidak dideduplikasi. Indeks dan cache 16 posisi hanya
-berada di memori tab dan dibangun ulang setelah reload atau di tab lain; tidak
-ada penyimpanan persisten. File PGN dan indeks disimpan di memori, sehingga beban
-memori dan waktu impor dapat tinggi. Partai yang tidak dapat dibaca dilewati
+berada di memori worker dan tidak disimpan persisten. Worker dihentikan saat
+layar Papan Analisis tidak aktif atau pilihan berpindah dari Grandmaster; saat
+Grandmaster dibuka lagi, PGN perlu diunduh dan diindeks ulang. File PGN dan
+indeks disimpan di memori, sehingga beban memori dan waktu impor dapat tinggi.
+Galat impor/worker menampilkan **Coba ulang**; percobaan baru memulai worker dan
+indeks dari awal. Partai yang tidak dapat dibaca dilewati
 dan jumlahnya ditampilkan; data tanpa langkah tetap dihitung pada posisi
 awalnya sebagai akhir partai. Hasil belum selesai dihitung dalam total tetapi
 tidak dalam kolom menang atau seri.
