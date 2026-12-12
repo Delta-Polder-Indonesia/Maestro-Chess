@@ -11,6 +11,7 @@ const PATH = "m11 18.33c4.15 0 7.33-3.19 7.33-7.33 0-4.15-3.19-7.33-7.33-7.33-4.
 
 test("ikon Reset papan memakai SVG yang diminta dan diekspor dari barrel pusat", () => {
   assert.strictEqual(barrel.IkonResetPapan, implementasi.default);
+  assert.strictEqual(barrel.IkonMagnifierChecker, implementasi.default);
   const view = TestRenderer.create(React.createElement(barrel.IkonResetPapan));
   const svg = view.root.findByType("svg");
   assert.equal(svg.props.viewBox, "0 0 24 24");

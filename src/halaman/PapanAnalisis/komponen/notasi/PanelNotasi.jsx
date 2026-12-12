@@ -1,6 +1,6 @@
 import usePratinjauNotasi from "../../logika/usePratinjauNotasi.js";
 import PratinjauNotasi from "./PratinjauNotasi.jsx";
-import { IkonAwalPartai, IkonLangkahMundur, IkonLangkahMaju, IkonAkhirPartai, IkonResetPapan, IkonBalikPapan, IkonHandPawn } from "../../../../components/svg/index.js";
+import { IkonAwalPartai, IkonLangkahMundur, IkonLangkahMaju, IkonAkhirPartai, IkonMagnifierChecker, IkonBalikPapan, IkonHandPawn } from "../../../../components/svg/index.js";
 import { TooltipLabel } from "../../../../components/ui/tooltip.jsx";
 import { Fragment } from "react";
 import { Camera, Copy, Eye, FileText, List, Save, Share2, Target } from "lucide-react";
@@ -117,7 +117,7 @@ export default function PanelNotasi({
         <div className="papan-notasi-toolbar flex min-h-0 w-[38px] shrink-0 flex-col items-center gap-1 overflow-y-auto overflow-x-hidden border-r border-border py-2">
           {[
             [IkonHandPawn, "editPosisi", onMulaiEditor, 16],
-            [IkonResetPapan, "resetPapan", onResetPapan, 16],
+            [IkonMagnifierChecker, "resetPapan", onResetPapan, 16],
             [IkonBalikPapan, "balik", balik, 16],
           ].map(([Icon, kunci, aksi, size]) => (
             <TooltipLabel key={kunci} label={label(kunci)} side="right">

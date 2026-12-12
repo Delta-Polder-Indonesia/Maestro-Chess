@@ -70,7 +70,7 @@ const muat = buatPemuatJsx({
     cariEngine: (id) => DAFTAR_PALSU.find((e) => e.id === id) ?? DAFTAR_PALSU[3],
   },
   "src/halaman/TekaTeki/papan/papanTekaTeki.jsx": { default: Board },
-  "src/components/svg/index.js": { ...ikonNavigasi, IkonJeda, IkonResetPapan: () => null, IkonBalikPapan: () => null, IkonHandPawn: () => null, PieceSVG },
+  "src/components/svg/index.js": { ...ikonNavigasi, IkonJeda, IkonResetPapan: () => null, IkonMagnifierChecker: () => null, IkonBalikPapan: () => null, IkonHandPawn: () => null, PieceSVG },
   "src/components/ui/index.js": { PilihRingkas, PanelLayar: ({ children }) => React.createElement("section", null, children) },
   "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
   "src/modul/sesi/preferensi.js": { ConfigContext, boardThemes: [{ white: "white", black: "black", highlight: "yellow" }] },

@@ -13,8 +13,8 @@ import {
   Database,
   FileText,
   Info,
-  Search,
 } from "lucide-react";
+import { IkonMagnifierChecker } from "../../components/svg/index.js";
 import { tekanPanahTab } from "../../components/ui/navigasi/index.js";
 import { DAFTAR_ENGINE, cariEngine } from "../../modul/analisis/mesin.js";
 import { KonteksMesin } from "../../modul/sesi/mesin.js";
@@ -329,10 +329,10 @@ export default function PanelAnalisis({
   }
   const unavailable = label("belumTerhubung");
   const tabs = [
-    ["analisis", Search],
-    ["database", Database],
-    ["anotasi", FileText],
-    ["info", Info],
+    ["analisis", IkonMagnifierChecker, 16],
+    ["database", Database, 14],
+    ["anotasi", FileText, 14],
+    ["info", Info, 14],
   ];
   const namaPembukaan = useNamaPembukaan({ riwayat, indeks, aktif });
   const judulNotasi = indeks === 0 ? label("posisiAwal") : namaPembukaan || label("pembukaanBelumDikenali");
@@ -349,7 +349,7 @@ export default function PanelAnalisis({
           onKeyDown={tekanPanahTab}
           className="grid shrink-0 grid-cols-4 border-b border-border"
         >
-          {tabs.map(([v, Icon]) => (
+          {tabs.map(([v, Icon, iconSize]) => (
             <button
               key={v}
               type="button"
@@ -365,7 +365,7 @@ export default function PanelAnalisis({
                   : "border-transparent text-foregroundGrey hover:bg-backgroundBoxBoxHover hover:text-foreground"
               }`}
             >
-              <Icon size={14} />
+              <Icon size={iconSize} />
               <span className="truncate">{label(v)}</span>
             </button>
           ))}

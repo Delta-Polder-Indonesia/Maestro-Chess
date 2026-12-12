@@ -9,6 +9,7 @@ import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 const kosong = () => null;
 const muatIkon = buatPemuatJsx({ "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children } });
 const IkonBalikPapan = muatIkon("src/components/svg/ikon/IkonBalikPapan.jsx").default;
+const IkonMagnifierChecker = muatIkon("src/components/svg/ikon/IkonMagnifierChecker.jsx").default;
 const barrel = muatIkon("src/components/svg/index.js");
 const PATH = "m18 8.13c0-1.6-.53-2.13-2.13-2.13h-2.43c-1.03 0-1.43-.4-1.43-1.43v-.13c0-1.03.4-1.43 1.43-1.43h2.23c4 0 5.33 1.33 5.33 5.33v8.83h-3zm-7.43 12.87h-2.23c-4 0-5.33-1.33-5.33-5.33v-8.83h3v9.03c0 1.6.53 2.13 2.13 2.13h2.43c1.03 0 1.43.4 1.43 1.43v.13c0 1.03-.4 1.43-1.43 1.43zm-10.14-15.17 3.2-4.07c.67-.83 1.13-.83 1.8 0l3.2 4.1c.57.7.33 1.13-.57 1.13h-7.07c-.93 0-1.13-.43-.57-1.17zm23.14 12.34-3.2 4.07c-.67.83-1.13.83-1.8 0l-3.2-4.1c-.57-.7-.33-1.13.57-1.13h7.07c.93 0 1.13-.43.57-1.17zm0 0";
 
@@ -37,7 +38,8 @@ test("toolbar Papan Analisis menggunakan Ikon Balik papan 16 px dan mempertahank
       IkonLangkahMundur: kosong,
       IkonLangkahMaju: kosong,
       IkonAkhirPartai: kosong,
-      IkonResetPapan: kosong,
+      IkonResetPapan: IkonMagnifierChecker,
+      IkonMagnifierChecker,
       IkonBalikPapan,
       IkonHandPawn: kosong,
     },

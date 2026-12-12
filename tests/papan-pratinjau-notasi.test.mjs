@@ -11,12 +11,12 @@ const kosong = () => null;
 const Piece = () => null;
 const tema = { white: "#fff", black: "#000", highlight: "#ff0" };
 const muatIkon = buatPemuatJsx({ "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children } });
-const IkonResetPapan = muatIkon("src/components/svg/ikon/IkonResetPapan.jsx").default;
+const IkonMagnifierChecker = muatIkon("src/components/svg/ikon/IkonMagnifierChecker.jsx").default;
 const IkonBalikPapan = muatIkon("src/components/svg/ikon/IkonBalikPapan.jsx").default;
 const IkonHandPawn = muatIkon("src/components/svg/ikon/IkonHandPawn.jsx").default;
 const muat = buatPemuatJsx({
   "src/components/ui/tooltip.jsx": { TooltipLabel: ({ children }) => children },
-  "src/components/svg/index.js": { PieceSVG: Piece, IkonAwalPartai: kosong, IkonLangkahMundur: kosong, IkonLangkahMaju: kosong, IkonAkhirPartai: kosong, IkonResetPapan, IkonBalikPapan, IkonHandPawn },
+  "src/components/svg/index.js": { PieceSVG: Piece, IkonAwalPartai: kosong, IkonLangkahMundur: kosong, IkonLangkahMaju: kosong, IkonAkhirPartai: kosong, IkonResetPapan: IkonMagnifierChecker, IkonMagnifierChecker, IkonBalikPapan, IkonHandPawn },
 }, { "lucide-react": icons, "react-dom": { createPortal: (node) => node } });
 const Panel = muat("src/halaman/PapanAnalisis/komponen/notasi/PanelNotasi.jsx").default;
 const Preview = muat("src/halaman/PapanAnalisis/komponen/notasi/PratinjauNotasi.jsx").default;
