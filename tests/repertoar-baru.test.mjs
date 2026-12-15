@@ -36,3 +36,31 @@ test('koleksi kosong langsung membuka dialog tanpa tombol pemicu atau ruang pemb
  assert.equal(tree.root.findAllByProps({role:'dialog'}).length,1);
  await act(async()=>tree.unmount());
 });
+
+// DialogFormulir asli (hanya primitive alert-dialog yang dimock) — kontrak:
+// klik area kosong/Escape/fokus luar tidak pernah menutup; hanya Tutup yang menutup.
+const loadNyata=buatPemuatJsx({
+ 'src/components/ui/alert-dialog.jsx':{
+  AlertDialog:({open,children})=>open?React.createElement('div',{'data-slot':'alert-dialog-root'},children):null,
+  AlertDialogContent:({children,posisi,onEscapeKeyDown,onPointerDownOutside,onFocusOutside,onInteractOutside})=>React.createElement('div',{'data-slot':'alert-dialog-content','data-posisi':posisi,onEscapeKeyDown,onPointerDownOutside,onFocusOutside,onInteractOutside},children),
+  AlertDialogTitle:({children,...props})=>React.createElement('h2',props,children),
+  AlertDialogDescription:({children,...props})=>React.createElement('p',props,children),
+ },
+});
+const BaruNyata=loadNyata('src/halaman/LatihanRepertoar/RepertoarBaru.jsx').default;
+test('klik area kosong dan Escape tidak menutup dialog formulir; hanya tombol Tutup yang menutup',async()=>{
+ let tree;await act(async()=>{tree=TestRenderer.create(React.createElement(BaruNyata,{t,kosong:true,aktif:true,sibuk:false,onBuat:async()=>true}));});
+ const konten=()=>tree.root.findAllByProps({'data-slot':'alert-dialog-content'});
+ assert.equal(konten().length,1,'dialog terbuka');
+ for(const nama of ['onPointerDownOutside','onFocusOutside','onInteractOutside','onEscapeKeyDown']){
+  let dibatalkan=0;
+  await act(async()=>konten()[0].props[nama]({preventDefault(){dibatalkan++;}}));
+  assert.equal(dibatalkan,1,`${nama} wajib membatalkan penutupan`);
+ }
+ assert.equal(konten().length,1,'dialog tetap terbuka setelah klik luar dan Escape');
+ const tutup=tree.root.findAllByType('button').find((b)=>b.props.children===t('papan.repertoarTutup'));
+ assert.ok(tutup,'tombol Tutup tersedia');
+ await act(async()=>tutup.props.onClick());
+ assert.equal(konten().length,0,'tombol Tutup menutup dialog');
+ await act(async()=>tree.unmount());
+});

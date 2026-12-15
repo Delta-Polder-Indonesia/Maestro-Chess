@@ -1,4 +1,3 @@
-import { forwardRef } from "react";
 import * as AlertDialogPrimitive from "@radix-ui/react-dialog";
 import { cn } from "@/lib/utils.js";
 
@@ -11,40 +10,11 @@ function AlertDialog(props) {
   return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} modal={false} />;
 }
 
-function AlertDialogTrigger(props) {
-  return (
-    <AlertDialogPrimitive.Trigger
-      data-slot="alert-dialog-trigger"
-      {...props}
-    />
-  );
-}
-
 function AlertDialogPortal(props) {
   return (
     <AlertDialogPrimitive.Portal data-slot="alert-dialog-portal" {...props} />
   );
 }
-
-/*
- * Overlay WAJIB meneruskan ref: Radix membungkus isi `Portal` dengan `Presence`
- * yang menyalin elemen anak sambil menyisipkan ref (untuk animasi keluar/masuk).
- * Sebelum ini komponennya fungsi biasa, sehingga React memperingatkan
- * "Function components cannot be given refs" setiap dialog dibuka.
- */
-const AlertDialogOverlay = forwardRef(function AlertDialogOverlay(
-  { className, ...props },
-  ref
-) {
-  return (
-    <AlertDialogPrimitive.Overlay
-      ref={ref}
-      data-slot="alert-dialog-overlay"
-      className={cn("fixed inset-0 z-[1100] bg-slate-900/60", className)}
-      {...props}
-    />
-  );
-});
 
 function AlertDialogContent({ className, container, posisi = "kanan-bawah", ...props }) {
   const diSudut = posisi === "kanan-bawah";
@@ -137,9 +107,6 @@ function AlertDialogCancel({ className, ...props }) {
 
 export {
   AlertDialog,
-  AlertDialogPortal,
-  AlertDialogOverlay,
-  AlertDialogTrigger,
   AlertDialogContent,
   AlertDialogHeader,
   AlertDialogFooter,
