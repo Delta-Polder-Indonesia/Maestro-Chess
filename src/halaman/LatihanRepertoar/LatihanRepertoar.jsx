@@ -10,8 +10,8 @@ import TantanganSumber from "./TantanganSumber.jsx";
 import StatistikSumber from "./StatistikSumber.jsx";
 
 /** Markup layar disalin dari ChessClub; shell/tab dan penyimpanan milik Maestro. */
-export default function LatihanRepertoar({ aktif = true, onKembali, onJelajah }) {
-  const model = useRepertoarSumber({ aktif, onKembali, onJelajah });
+export default function LatihanRepertoar({ aktif = true, onJelajah }) {
+  const model = useRepertoarSumber({ aktif, onJelajah });
   const { t, tampilan, tantangan, pesan, setPesan, jalurAkanDihapus, setJalurAkanDihapus, hapusJalur, sibuk } = model;
   const notifikasi = useMemo(() => pesan ? { teks: pesan, jenis: "info" } : null, [pesan]);
   return <PanelLayar className="bg-[#262421]" kelasKonten="p-0">

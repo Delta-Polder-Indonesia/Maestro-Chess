@@ -28,6 +28,11 @@ export default function PapanTekaTeki({
   onMulaiSeret,
   onHoverSasaran,
   editor = null,
+  // Penanda terkendali opsional: { tanda, tandaPetak, tandaPanah, hapusSemuaTanda }.
+  // Bila disampaikan (mis. Latihan Repertoar yang mengosongkan tanda antar kartu),
+  // state tanda hidup di pemakai dan papan hanya merendernya. Tanpa prop ini papan
+  // memakai state internal seperti biasa — pemakai lain tidak terpengaruh.
+  kontrolTanda = null,
 }) {
   const modeEditor = !!editor;
   const config = useContext(ConfigContext);
@@ -51,7 +56,8 @@ export default function PapanTekaTeki({
     const timer = setTimeout(() => setPromosiKeluar(null), 150);
     return () => clearTimeout(timer);
   }, [promosiKeluar]);
-  const { tanda, tandaPetak, tandaPanah, hapusSemuaTanda } = useTandaBantu();
+  const tandaInternal = useTandaBantu();
+  const { tanda, tandaPetak, tandaPanah, hapusSemuaTanda } = kontrolTanda ?? tandaInternal;
 
   // Posisi berganti (langkah dimainkan / soal baru) atau papan terkunci →
   // pilihan DAN dialog promosi lama dibersihkan. Dialog yang dibiarkan terbuka

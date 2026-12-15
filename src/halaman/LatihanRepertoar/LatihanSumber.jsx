@@ -3,7 +3,7 @@ import { useId, useState } from "react";
 import { PapanTekaTeki } from "./sumberBersama.jsx";
 import { WARNA_PETUNJUK } from "./sumberKonstanta.js";
 export default function LatihanSumber({ model }) {
-const { t, pp, kembaliSetelahLatihan, kartuAktif, fen, langkahAkhir, terpilih, sasaran, statusLatihan, langkahSalah, menyimpan, massalAktif, antreanMassal, tanda, tandaPetak, tandaPanah, hapusSemuaTanda, pilihPetak, jawabLangkah, nilaiKartu, sesiLatihan } = model;
+const { t, pp, kembaliSetelahLatihan, kartuAktif, fen, langkahAkhir, statusLatihan, langkahSalah, menyimpan, massalAktif, antreanMassal, tanda, tandaPetak, tandaPanah, hapusSemuaTanda, jawabLangkah, nilaiKartu, sesiLatihan } = model;
 const [tabAktif, setTabAktif] = useState("latihan");
 const idTab = useId();
 const daftarTab = ["latihan", "langkah", "progres"];
@@ -37,21 +37,14 @@ return (<>
                   <PapanTekaTeki
                     fen={fen}
                     orientasi={kartuAktif?.warna ?? sesiLatihan?.warna ?? "w"}
-                    terpilih={terpilih}
-                    sasaran={sasaran}
                     langkahAkhir={langkahAkhir}
                     terkunci={statusLatihan !== "menunggu"}
-                    membeku={false}
                     tanda={tanda}
                     setBidak={pp.bidak}
                     tema={pp.warnaPapan}
                     tampilKoordinat={pp.tampilKoordinat ?? "tepi"}
                     tampilTitikLangkah={pp.tampilTitikLangkah !== false}
                     sorotLangkahAkhir={pp.sorotLangkahAkhir !== false}
-                    onKlik={(square) => {
-                      if (terpilih && sasaran.includes(square)) jawabLangkah(terpilih, square);
-                      else pilihPetak(square);
-                    }}
                     onJatuh={jawabLangkah}
                     onTandaPetak={tandaPetak}
                     onTandaPanah={tandaPanah}

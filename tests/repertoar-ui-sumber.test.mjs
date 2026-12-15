@@ -21,7 +21,7 @@ function preparasi(){
   'src/lib/suara.js':{SUARA:{},mainkanSuara:()=>{},mainkanSuaraLangkah:()=>{}},
   'src/modul/analisis/garisPembukaan.js':{muatGarisPembukaan:async()=>[jalur]},
   'src/halaman/LatihanRepertoar/useKoleksi.js':{useKoleksi},
-  'src/halaman/LatihanRepertoar/sumberBersama.jsx':{Back:()=>null,PapanStatis:Static,PapanTekaTeki:Static,SimpulPohon:()=>null},
+  'src/halaman/LatihanRepertoar/sumberBersama.jsx':{Back:()=>null,PapanStatis:Static,PapanTekaTeki:Static},
  });
  const useHook=load('src/halaman/LatihanRepertoar/useRepertoarSumber.js').default;
  const Challenge=load('src/halaman/LatihanRepertoar/TantanganSumber.jsx').default;
@@ -170,5 +170,43 @@ test('Buat repertoar langsung membuka detail repertoar tersimpan, bukan koleksi'
  const challenge=tree.root.findAllByType('button').find(n=>n.children.join('')==='Mulai tantangan');assert.equal(challenge.props.disabled,true);
  await act(async()=>h.model.setTampilan('koleksi'));
  await act(async()=>h.model.bukaRepertoarKosong(h.model.repertoar[0].id));assert.equal(h.model.tampilan,'pembukaan');
+ await act(async()=>tree.unmount());
+});
+
+test('waktu tantangan habis: melompat 60 detik lalu layar aktif kembali membuat tantangan selesai dengan alasan waktu',async()=>{
+ const h=preparasi();h.seed=awal;let tree;const asli=Date.now;
+ try{
+  await act(async()=>{tree=TestRenderer.create(React.createElement(h.Harness));});
+  await act(async()=>h.model.mulaiTantangan(h.model.daftarRepertoar[0]));
+  assert.ok(h.model.tantangan&&!h.model.tantangan.selesai,'tantangan berjalan');
+  Date.now=()=>asli()+60_000;
+  await act(async()=>tree.update(React.createElement(h.Harness,{aktif:false})));
+  assert.equal(h.model.tantangan.selesai,null,'layar inert tidak menyelesaikan tantangan');
+  await act(async()=>tree.update(React.createElement(h.Harness,{aktif:true})));
+  assert.ok(h.model.tantangan.selesai,'timer berjalan lagi dan waktu habis');
+  assert.equal(h.model.tantangan.selesai.alasan,'waktu');
+ }finally{Date.now=asli;await act(async()=>tree&&tree.unmount());}
+});
+
+test('alur hapus jalur: konfirmasi → sukses mengosongkan kartu dan kembali ke koleksi; gagal simpan menampilkan pesan tanpa mengubah tampilan',async()=>{
+ const h=preparasi();h.seed=awal;let tree;const lineId=awal[0].lineId;
+ await act(async()=>{tree=TestRenderer.create(React.createElement(h.Harness));});
+ assert.equal(h.model.kartu.length,2);
+ await act(async()=>h.model.bukaPembukaan(h.model.daftarRepertoar[0]));
+ assert.equal(h.model.tampilan,'pembukaan');
+ h.fail=true;
+ await act(async()=>h.model.setJalurAkanDihapus({lineId,nama:'Barnes',jumlah:2}));
+ assert.equal(h.model.jalurAkanDihapus?.lineId,lineId,'konfirmasi menunggu keputusan');
+ await act(async()=>h.model.hapusJalur(lineId));
+ assert.equal(h.model.tampilan,'pembukaan','tampilan tidak berubah saat simpan gagal');
+ assert.equal(h.model.kartu.length,2,'kartu tetap ada saat simpan gagal');
+ assert.ok(h.model.pesan,'pesan kegagalan ditampilkan');
+ assert.equal(h.model.jalurAkanDihapus?.lineId,lineId,'konfirmasi tetap menunggu');
+ h.fail=false;
+ await act(async()=>h.model.hapusJalur(lineId));
+ assert.equal(h.model.kartu.length,0,'kartu jalur terhapus');
+ assert.equal(h.model.tampilan,'koleksi','kembali ke koleksi setelah hapus sukses');
+ assert.equal(h.model.jalurAkanDihapus,null,'konfirmasi tertutup');
+ assert.equal(h.model.pesan,'');
  await act(async()=>tree.unmount());
 });

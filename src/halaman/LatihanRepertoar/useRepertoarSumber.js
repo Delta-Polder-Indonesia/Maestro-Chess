@@ -15,7 +15,6 @@ import {
   posisiAkhirJalur,
   progresJalur,
   ringkasStatistik,
-  susunPohonCabang,
   uraiUci,
 } from "./repertoarLogika.js";
 import { useKoleksi } from "./useKoleksi.js";
@@ -44,7 +43,7 @@ function bacaSemuaRekor() {
 }
 
 
-export default function useRepertoarSumber({ aktif, onKembali, onJelajah }) {
+export default function useRepertoarSumber({ aktif, onJelajah }) {
 const { t } = useTeksSumber();
 
 
@@ -53,7 +52,6 @@ const config = useContext(ConfigContext);
 const hidup = useRef(false);
 const aktifRef = useRef(aktif); aktifRef.current = aktif;
 const tulisRef = useRef(false);
-const jawabRef = useRef(false);
 const tantanganRef = useRef(null);
 const akhirTantanganRef = useRef(false);
 useEffect(() => { hidup.current = true; return () => { hidup.current = false; }; }, []);
@@ -88,10 +86,6 @@ const [kartuAktif, setKartuAktif] = useState(null);
 const [fen, setFen] = useState(FEN_AWAL);
 
 const [langkahAkhir, setLangkahAkhir] = useState(null);
-
-const [terpilih, setTerpilih] = useState(null);
-
-const [sasaran, setSasaran] = useState([]);
 
 const [statusLatihan, setStatusLatihan] = useState("menunggu");
 
@@ -273,18 +267,10 @@ const pembukaanTerpilih = useMemo(() => {
 
 const garisAktif = pembukaanTerpilih?.garis[indeksGaris] || null;
 
-const pohonCabang = useMemo(() => susunPohonCabang(daftarRepertoar), [daftarRepertoar]);
-
 const statistik = useMemo(
     () => ringkasStatistik(kartu, { sekarang, rekor: rekorPerJalur }),
     [kartu, sekarang, rekorPerJalur],
   );
-
-function pilihGarisPohon(lineId) {
-    if (!aktifRef.current || sibuk) return;
-    const jalur = daftarRepertoar.find((baris) => baris.lineId === lineId);
-    if (jalur) bukaPembukaan(jalur);
-  }
 
 function bukaPembukaan(jalur) {
     if (!aktifRef.current || sibuk) return;
@@ -356,22 +342,15 @@ async function tambahJalur() {
     const berhasil = await simpan(baru);
     if (!berhasil || !hidup.current) return;
     setSekarang(Date.now());
-    if (!berhasil) {
-      setPesan(t("papan.repertoarPenyimpananTerbatas"));
-    } else {
-      setPesan(t("papan.repertoarBerhasilTambah", { jumlah: baru.length }));
-    }
+    setPesan(t("papan.repertoarBerhasilTambah", { jumlah: baru.length }));
     setTampilan("koleksi");
   }
 
 function bukaKartuLatihan(kartuBerikut, lineId) {
-    jawabRef.current = false;
     setJalurAktif(lineId);
     setKartuAktif(kartuBerikut);
     setFen(kartuBerikut.fen);
     setLangkahAkhir(null);
-    setTerpilih(null);
-    setSasaran([]);
     setLangkahSalah(null);
     setStatusLatihan("menunggu");
     hapusSemuaTanda();
@@ -407,35 +386,6 @@ function mulaiLatihanMassal() {
     bukaKartuLatihan(siap[0], siap[0].lineId);
   }
 
-function pilihPetak(square) {
-    if (!aktifRef.current || sibuk) return;
-    if (statusLatihan !== "menunggu" || !kartuAktif || jawabRef.current) return;
-    if (!POLA_PETAK.test(square)) {
-      setTerpilih(null);
-      setSasaran([]);
-      return;
-    }
-    if (terpilih === square) {
-      setTerpilih(null);
-      setSasaran([]);
-      return;
-    }
-    try {
-      const game = new Chess(fen);
-      const piece = game.get(square);
-      if (piece && piece.color === kartuAktif.warna && game.turn() === kartuAktif.warna) {
-        setTerpilih(square);
-        setSasaran(game.moves({ square, verbose: true }).map((move) => move.to));
-      } else {
-        setTerpilih(null);
-        setSasaran([]);
-      }
-    } catch {
-      setTerpilih(null);
-      setSasaran([]);
-    }
-  }
-
 function jawabLangkah(from, to) {
     if (!aktifRef.current || sibuk) return;
     if (statusLatihan !== "menunggu" || !kartuAktif) return;
@@ -453,15 +403,10 @@ function jawabLangkah(from, to) {
       // Langkah ilegal (mis. seret jatuh ke petak yang tidak sah) — beri
       // feedback singkat ke pengguna alih-alih diam saja.
       setPesan(t("papan.repertoarLangkahIlegal"));
-      setTerpilih(null);
-      setSasaran([]);
       suara.mainkan(SUARA.ilegal);
       return;
     }
 
-    jawabRef.current = true;
-    setTerpilih(null);
-    setSasaran([]);
     setLangkahSalah(null);
     setPesan("");
     if (cocokLangkahBuku(pindah, kartuAktif.expectedUci)) {
@@ -527,11 +472,8 @@ async function nilaiKartu(nilai) {
       } else {
         berikutnya = kartuBerikutnya(daftarBaru, jalurAktif, waktu);
       }
-      jawabRef.current = false;
       setKartuAktif(berikutnya);
       setLangkahSalah(null);
-      setTerpilih(null);
-      setSasaran([]);
       if (berikutnya) {
         if (massalAktif) setJalurAktif(berikutnya.lineId);
         setFen(berikutnya.fen);
@@ -540,7 +482,6 @@ async function nilaiKartu(nilai) {
       } else {
         setStatusLatihan("selesai");
       }
-      if (!berhasil) setPesan(t("papan.repertoarPenyimpananTerbatas"));
     } finally {
       tulisRef.current = false;
       setMenyimpan(false);
@@ -582,8 +523,6 @@ function mulaiTantangan(jalur, asalPaksa = null) {
     setDetikTantangan(Math.ceil(BATAS_WAKTU_LANGKAH_MS / 1000));
     setFen(soal[0].fen);
     setLangkahAkhir(null);
-    setTerpilih(null);
-    setSasaran([]);
     setLangkahSalah(null);
     setPesan("");
     hapusSemuaTanda();
@@ -594,35 +533,6 @@ function cobaLagiTantangan() {
     if (!aktifRef.current || sibuk) return;
     const jalur = daftarRepertoar.find((item) => item.lineId === tantangan?.lineId);
     if (jalur) mulaiTantangan(jalur, tantangan.asal);
-  }
-
-function pilihPetakTantangan(square) {
-    if (!aktifRef.current || sibuk) return;
-    if (!tantangan || tantangan.selesai) return;
-    if (!POLA_PETAK.test(square)) {
-      setTerpilih(null);
-      setSasaran([]);
-      return;
-    }
-    if (terpilih === square) {
-      setTerpilih(null);
-      setSasaran([]);
-      return;
-    }
-    try {
-      const game = new Chess(fen);
-      const piece = game.get(square);
-      if (piece && piece.color === tantangan.warna && game.turn() === tantangan.warna) {
-        setTerpilih(square);
-        setSasaran(game.moves({ square, verbose: true }).map((move) => move.to));
-      } else {
-        setTerpilih(null);
-        setSasaran([]);
-      }
-    } catch {
-      setTerpilih(null);
-      setSasaran([]);
-    }
   }
 
 function jawabTantangan(from, to) {
@@ -643,15 +553,11 @@ function jawabTantangan(from, to) {
     }
     if (!pindah) {
       setPesan(t("papan.repertoarLangkahIlegal"));
-      setTerpilih(null);
-      setSasaran([]);
       suara.mainkan(SUARA.ilegal);
       return;
     }
 
     tantanganRef.current = null;
-    setTerpilih(null);
-    setSasaran([]);
     setPesan("");
 
     const nilai = nilaiLangkahTantangan({
@@ -729,12 +635,7 @@ function kembaliKeInduk() {
       setTampilan("koleksi");
       setKartuAktif(null);
       setJalurAktif(null);
-      return;
     }
-    // Halaman ini mandiri (bukan mode di dalam sidebar Workspace), jadi
-    // tanpa riwayat pengguna dikembalikan ke halaman penjelas mode ini —
-    // bukan ke papan Analisa yang sudah jadi alamat lain.
-    onKembali?.();
   }
 
 const jumlahJatuhTempo = kartu.filter((item) => Number(item.dueAt) <= sekarang).length;
@@ -767,5 +668,5 @@ const sesiLatihan = useMemo(() => {
       riwayat: kartuAktif ? kartuJalur.filter((item) => item.ply < kartuAktif.ply) : statusLatihan === "selesai" ? kartuJalur : [],
     };
   }, [kartu, kartuAktif, daftarRepertoar, jalurAktif, statusLatihan]);
-return { t, pp, repertoar, buatRepertoar, bukaRepertoarKosong, tampilan, setTampilan, jalurBuku, setJalurBuku, bukuSiap, setBukuSiap, memuatKatalogRepertoar, setMemuatKatalogRepertoar, galatBuku, setGalatBuku, pencarian, setPencarian, jalurTerpilih, setJalurTerpilih, warnaLatihan, setWarnaLatihan, pesan, setPesan, sekarang, setSekarang, jalurAktif, setJalurAktif, kartuAktif, setKartuAktif, fen, setFen, langkahAkhir, setLangkahAkhir, terpilih, setTerpilih, sasaran, setSasaran, statusLatihan, setStatusLatihan, langkahSalah, setLangkahSalah, menyimpan, setMenyimpan, jalurAkanDihapus, setJalurAkanDihapus, pembukaanAktif, setPembukaanAktif, indeksGaris, setIndeksGaris, massalAktif, setMassalAktif, antreanMassal, setAntreanMassal, rekorPerJalur, setRekorPerJalur, tantangan, setTantangan, detikTantangan, setDetikTantangan, rekorTantangan, setRekorTantangan, tanda, tandaPetak, tandaPanah, hapusSemuaTanda, kartu, memuatKartu, simpan, hapus, selesaikanTantangan, muatKatalogRepertoar, bukaTambah, batasKatalog, setBatasKatalog, jalurCocok, jalurTersaring, pratinjauJalur, teksLangkahPratinjau, daftarRepertoar, daftarPembukaan, pembukaanTerpilih, garisAktif, pohonCabang, statistik, pilihGarisPohon, bukaPembukaan, pindahGaris, tambahJalur, bukaKartuLatihan, mulaiLatihan, mulaiLatihanMassal, pilihPetak, jawabLangkah, nilaiKartu, kembaliSetelahLatihan, hapusJalur, mulaiTantangan, cobaLagiTantangan, pilihPetakTantangan, jawabTantangan, kembaliKeInduk, jumlahJatuhTempo, sesiLatihan, aktif, sibuk, onJelajah };
+return { t, pp, repertoar, buatRepertoar, bukaRepertoarKosong, tampilan, setTampilan, bukuSiap, memuatKatalogRepertoar, galatBuku, pencarian, setPencarian, jalurTerpilih, setJalurTerpilih, warnaLatihan, setWarnaLatihan, pesan, setPesan, sekarang, kartuAktif, fen, langkahAkhir, statusLatihan, langkahSalah, menyimpan, setMenyimpan, jalurAkanDihapus, setJalurAkanDihapus, pembukaanAktif, indeksGaris, massalAktif, antreanMassal, rekorPerJalur, tantangan, setTantangan, detikTantangan, rekorTantangan, tanda, tandaPetak, tandaPanah, hapusSemuaTanda, kartu, memuatKartu, simpan, hapus, muatKatalogRepertoar, bukaTambah, setBatasKatalog, jalurCocok, jalurTersaring, pratinjauJalur, teksLangkahPratinjau, daftarRepertoar, daftarPembukaan, pembukaanTerpilih, garisAktif, statistik, bukaPembukaan, pindahGaris, tambahJalur, mulaiLatihan, mulaiLatihanMassal, jawabLangkah, nilaiKartu, kembaliSetelahLatihan, hapusJalur, mulaiTantangan, cobaLagiTantangan, jawabTantangan, kembaliKeInduk, jumlahJatuhTempo, sesiLatihan, aktif, sibuk, onJelajah };
 }
