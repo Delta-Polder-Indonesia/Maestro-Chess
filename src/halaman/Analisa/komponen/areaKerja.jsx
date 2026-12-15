@@ -727,7 +727,7 @@ function LapisanLayar({
                     ) : null}
                     {layar === TAMPILAN_ANALISA.TURING_TEST ? <LayarTuring aktif={aktif} /> : null}
                     {layar === TAMPILAN_ANALISA.HAND_BRAIN ? <LayarHandBrain aktif={aktif} /> : null}
-                    {layar === TAMPILAN_ANALISA.REPERTOAR ? <LayarRepertoar aktif={aktif} onKembali={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PAPAN); }} onJelajah={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PAPAN_ANALISIS); }} /> : null}
+                    {layar === TAMPILAN_ANALISA.REPERTOAR ? <LayarRepertoar aktif={aktif} onJelajah={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PAPAN_ANALISIS); }} /> : null}
                     {layar === TAMPILAN_ANALISA.KUIS_CATUR ? <LayarKuisCatur aktif={aktif} /> : null}
                     {layar === TAMPILAN_ANALISA.WAWASAN ? <LayarWawasan aktif={aktif} akunTab={akunTab} /> : null}
                     {layar === TAMPILAN_ANALISA.BASIS_DATA ? (

@@ -89,7 +89,7 @@ return (<>
           </div>
 
           {memuatKatalogRepertoar ? (
-            <p className="rounded-md bg-[#211f1c] p-4 text-sm text-gray-400">{t("papan.repertoarMemuatKatalogRepertoar")}</p>
+            <p className="rounded-md bg-[#211f1c] p-4 text-sm text-gray-400">{t("papan.repertoarMemuatBuku")}</p>
           ) : galatBuku ? (
             <div className="rounded-md border border-red-900 bg-red-950/30 p-4 text-sm text-red-300">
               <p>{t("papan.repertoarGagalMuat")}</p>

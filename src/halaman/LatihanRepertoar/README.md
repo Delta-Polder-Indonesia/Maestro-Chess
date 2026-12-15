@@ -8,12 +8,12 @@ UI disalin langsung dari ChessClub revisi `7871f2415ab60c78765f358bc6d44df003456
 - `LatihanSumber.jsx` menyalin papan kiri dan dasbor kanan, identitas, progres, posisi, akurasi, petunjuk, penilaian, riwayat dan target.
 - `TantanganSumber.jsx` dan `StatistikSumber.jsx` menyalin layar tantangan dan statistik sumber.
 - `PapanStatis.jsx` menyalin renderer pratinjau sumber, disambungkan ke aset/tema papan Maestro. Tidak memiliki interaksi langkah.
-- `SimpulPohon.jsx`, `sumberKonstanta.js` dan `teksSumber.js` berasal dari sumber yang sama. Ikon kembali sumber tersedia lewat pusat ikon Maestro.
+- `sumberKonstanta.js` dan `teksSumber.js` berasal dari sumber yang sama. Ikon kembali sumber tersedia lewat pusat ikon Maestro.
 - `sumberBersama.jsx` menghubungkan markup profil dan adapter papan interaktif Maestro. Tidak menyalin shell sidebar, router, font, atau dependensi ChessClub.
 - `useRepertoarSumber.js` memisahkan state/handler sumber dari markup. Menjaga batas tab tidak aktif, timer, penguncian langkah/penilaian dan API penyimpanan Maestro.
 - `LatihanRepertoar.jsx` memilih layar di dalam tab Maestro. Konfirmasi hapus dan notifikasi tetap komponen bersama Maestro. Warna, jarak, radius, ukuran dan label konten fitur mengikuti ChessClub, bukan tema desain baru. Header sumber dengan navigasi aksinya dipulihkan sebagai bagian UI sumber yang diminta.
 
-Tautan Jelajah Buku Pembukaan membuka Papan Analisis Maestro. Kembali pada koleksi kembali ke beranda Papan; kembali dari sublayar kembali ke koleksi. Identitas tab tetap `latihan-repertoar` dan instance dipertahankan saat pindah menu.
+Tautan Jelajah Buku Pembukaan membuka Papan Analisis Maestro. Kembali dari sublayar kembali ke koleksi; pada koleksi, keluar dari fitur lewat tab bar Workspace karena header disembunyikan di halaman utama. Identitas tab tetap `latihan-repertoar` dan instance dipertahankan saat pindah menu.
 
 ## Data dan aturan
 
@@ -27,7 +27,7 @@ Penyimpanan lokal tetap IndexedDB `maestro-repertoar-v1`, cermin localStorage `m
 
 ## Verifikasi
 
-Tes aturan/penyimpanan tetap di `tests/repertoar.test.mjs`. Tes UI sumber dan state ada di `tests/repertoar-ui-sumber.test.mjs`. Pengujian browser mencakup katalog, pratinjau, simpan koleksi, langkah nyata, penilaian, statistik, batas waktu tantangan saat tersembunyi, reload dan konfirmasi hapus. Hasil lokal bukan bukti deployment produksi.
+Aturan dan penyimpanan diuji `tests/repertoar.test.mjs` (SRS, tantangan, statistik murni, antrean/tombstone IndexedDB). `tests/repertoar-ui-sumber.test.mjs` menguji state dan markup dengan react-test-renderer (papan dimock): katalog, pratinjau, simpan koleksi, langkah nyata, penilaian, dasbor tab, akhir sesi, batas waktu tantangan (termasuk saat tab tidak aktif) dan alur konfirmasi hapus (sukses serta kegagalan simpan). `tests/repertoar-baru.test.mjs` menguji dialog repertoar kosong; `tests/repertoar-tanda-terkendali.test.mjs` menguji adapter penanda papan. Belum ada pengujian browser end-to-end; layar statistik, reload halaman dan navigasi keyboard belum tercakup otomatis. Hasil lokal bukan bukti deployment produksi.
 
 ## Tab dasbor latihan
 

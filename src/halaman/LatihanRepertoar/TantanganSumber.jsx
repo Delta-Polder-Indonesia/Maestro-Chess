@@ -2,7 +2,7 @@
 import { PapanTekaTeki } from "./sumberBersama.jsx";
 import { BATAS_WAKTU_LANGKAH_MS } from "./sumberKonstanta.js";
 export default function TantanganSumber({ model }) {
-const { t, pp, setTampilan, fen, langkahAkhir, terpilih, sasaran, tantangan, setTantangan, detikTantangan, rekorTantangan, tanda, tandaPetak, tandaPanah, hapusSemuaTanda, cobaLagiTantangan, pilihPetakTantangan, jawabTantangan } = model;
+const { t, pp, setTampilan, fen, langkahAkhir, tantangan, setTantangan, detikTantangan, rekorTantangan, tanda, tandaPetak, tandaPanah, hapusSemuaTanda, cobaLagiTantangan, jawabTantangan } = model;
 const sisiTantangan = tantangan.warna === "w" ? t("papan.pvePutih") : t("papan.pveHitam");
 const jumlahSoal = tantangan.soal.length;
 const nomorSoal = Math.min(tantangan.indeks + 1, jumlahSoal);
@@ -32,21 +32,14 @@ return (<>
                 <PapanTekaTeki
                   fen={fen}
                   orientasi={tantangan.warna}
-                  terpilih={terpilih}
-                  sasaran={sasaran}
                   langkahAkhir={langkahAkhir}
                   terkunci={Boolean(hasil)}
-                  membeku={false}
                   tanda={tanda}
                   setBidak={pp.bidak}
                   tema={pp.warnaPapan}
                   tampilKoordinat={pp.tampilKoordinat ?? "tepi"}
                   tampilTitikLangkah={pp.tampilTitikLangkah !== false}
                   sorotLangkahAkhir={pp.sorotLangkahAkhir !== false}
-                  onKlik={(square) => {
-                    if (terpilih && sasaran.includes(square)) jawabTantangan(terpilih, square);
-                    else pilihPetakTantangan(square);
-                  }}
                   onJatuh={jawabTantangan}
                   onTandaPetak={tandaPetak}
                   onTandaPanah={tandaPanah}
