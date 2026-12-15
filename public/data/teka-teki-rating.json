@@ -1,0 +1,1688 @@
+{
+ "versi": 1,
+ "sumber": "Contoh bucket soal open-chess-main (Lichess puzzle database, CC0), subset kecil untuk mode Soal Rating.",
+ "konvensi": "FEN sebelum langkah lawan; moves[0] adalah langkah pembuka lawan, berikutnya bergantian pemain/lawan.",
+ "jumlah": 240,
+ "problems": [
+  {
+   "problemid": "r1000-0009B",
+   "fen": "r2qr1k1/b1p2ppp/pp4n1/P1P1p3/4P1n1/B2P2Pb/3NBP1P/RN1QR1K1 b - - 1 16",
+   "moves": "b6c5 e2g4 h3g4 d1g4",
+   "rating": 1084,
+   "tema": "advantage middlegame short"
+  },
+  {
+   "problemid": "r1000-002O7",
+   "fen": "r3qrk1/2p2pp1/p2bpn1p/2ppNb2/3P1P2/1PP1P1B1/P2N2PP/R2Q1RK1 b - - 0 14",
+   "moves": "f5g4 e5g4 f6g4 d1g4",
+   "rating": 1008,
+   "tema": "crushing middlegame short"
+  },
+  {
+   "problemid": "r1000-003jH",
+   "fen": "rn3rk1/p5pp/3N4/4np1q/5Q2/1P3K2/PB1P2P1/2R4R w - - 0 25",
+   "moves": "f3f2 e5d3 f2e3 d3f4 h1h5 f4h5",
+   "rating": 1089,
+   "tema": "crushing fork long middlegame"
+  },
+  {
+   "problemid": "r1000-003jv",
+   "fen": "1R6/1p2k2p/p2n2p1/4K3/8/6P1/P6P/8 w - - 10 37",
+   "moves": "b8h8 d6f7 e5e4 f7h8",
+   "rating": 1006,
+   "tema": "crushing endgame fork short"
+  },
+  {
+   "problemid": "r1000-003o0",
+   "fen": "r1bqk2r/pp1nbppp/3p4/1B1p4/3P1B2/8/PPP2PPP/R2QK1NR w KQkq - 2 9",
+   "moves": "g1f3 d8a5 d1d2 a5b5",
+   "rating": 1001,
+   "tema": "advantage fork master opening short"
+  },
+  {
+   "problemid": "r1000-008Y3",
+   "fen": "r5k1/1p1rqpp1/p3pnp1/2PN4/8/1Q5P/PP3PP1/3RR1K1 b - - 0 24",
+   "moves": "e7c5 d5f6 g7f6 d1d7",
+   "rating": 1054,
+   "tema": "advantage discoveredAttack kingsideAttack master middlegame short"
+  },
+  {
+   "problemid": "r1000-009Wc",
+   "fen": "1r3rk1/1pq2pbp/p1p1pnp1/2N1N3/3P4/1QP5/PP3PPP/3RR1K1 w - - 2 19",
+   "moves": "e5d7 f6d7 c5d7 c7d7",
+   "rating": 1076,
+   "tema": "crushing middlegame short"
+  },
+  {
+   "problemid": "r1000-009uB",
+   "fen": "3br2r/5k1p/4p1pQ/P5P1/1B5P/P6q/5R2/6K1 b - - 1 35",
+   "moves": "f7g8 f2f8 e8f8 h6f8",
+   "rating": 1081,
+   "tema": "mate mateIn2 middlegame short"
+  },
+  {
+   "problemid": "r1000-00Aae",
+   "fen": "1R6/1P6/4pkp1/5p2/3P3p/3KP3/8/1r6 b - - 0 43",
+   "moves": "h4h3 b8f8 f6e7 b7b8q b1b8 f8b8",
+   "rating": 1015,
+   "tema": "advancedPawn clearance crushing endgame long promotion rookEndgame"
+  },
+  {
+   "problemid": "r1000-00AoZ",
+   "fen": "8/1R6/p1pk4/6bp/1QP5/P7/KP6/3r2q1 b - - 2 44",
+   "moves": "g1c5 b7d7 d6d7 b4c5",
+   "rating": 1090,
+   "tema": "advantage deflection endgame short"
+  },
+  {
+   "problemid": "r1000-00BJm",
+   "fen": "r2q1rk1/1Q2bppp/p1N1p3/1p6/2pP1n2/2P5/PP3PPP/R4RK1 b - - 1 18",
+   "moves": "d8d5 c6e7 g8h8 e7d5",
+   "rating": 1088,
+   "tema": "advantage fork hangingPiece middlegame short"
+  },
+  {
+   "problemid": "r1000-00BNd",
+   "fen": "1rr3k1/3bppbp/3p1np1/1B1N4/P2BP3/5P2/P2R2PP/R5K1 b - - 0 21",
+   "moves": "d7b5 d5e7 g8f8 e7c8",
+   "rating": 1026,
+   "tema": "advantage fork middlegame short"
+  },
+  {
+   "problemid": "r1000-00Evs",
+   "fen": "5qk1/pQ3pp1/7p/b2N1b2/P3r3/5K2/7P/R4B2 b - - 1 24",
+   "moves": "g7g5 d5f6 g8h8 f6e4",
+   "rating": 1058,
+   "tema": "advantage fork middlegame short"
+  },
+  {
+   "problemid": "r1000-00LNB",
+   "fen": "kr6/1pR4p/p4R2/n2r4/P3p3/4B3/6PP/6K1 b - - 0 38",
+   "moves": "d5d3 f6a6 b7a6 c7a7",
+   "rating": 1074,
+   "tema": "endgame mate mateIn2 operaMate sacrifice short"
+  },
+  {
+   "problemid": "r1000-00M92",
+   "fen": "3q1r1k/p3r1pp/1p1b1p2/2p1n3/3pR2N/1QPP2P1/PP1B1P1P/R5K1 b - - 3 21",
+   "moves": "e5d3 h4g6 h7g6 e4h4",
+   "rating": 1026,
+   "tema": "clearance kingsideAttack mate mateIn2 middlegame sacrifice short"
+  },
+  {
+   "problemid": "r1000-00Nej",
+   "fen": "6k1/1p3pp1/pB2qb1p/2P5/1P6/6QP/4r1P1/3R3K b - - 4 33",
+   "moves": "f6e5 d1d8 g8h7 g3d3 e6g6 d3e2",
+   "rating": 1008,
+   "tema": "crushing endgame fork long"
+  },
+  {
+   "problemid": "r1000-00PGi",
+   "fen": "3r1q1k/pppb2pp/2np4/6N1/5B2/1Q4P1/PP4PP/4R2K b - - 11 24",
+   "moves": "b7b6 g5f7 f8f7 b3f7",
+   "rating": 1081,
+   "tema": "crushing fork middlegame short"
+  },
+  {
+   "problemid": "r1000-00Sz9",
+   "fen": "1r4k1/p4ppp/4p3/p5n1/4P3/1P1N1PPq/QB3b1P/R5K1 w - - 0 30",
+   "moves": "d3f2 g5f3 g1h1 h3h2",
+   "rating": 1008,
+   "tema": "kingsideAttack mate mateIn2 middlegame short"
+  },
+  {
+   "problemid": "r1000-00Tdk",
+   "fen": "r6r/4kppp/2pNpnq1/p1P1n3/8/B3P3/PP2QPPP/3R1RK1 w - - 7 20",
+   "moves": "e2d2 e5f3 g1h1 f3d2",
+   "rating": 1041,
+   "tema": "crushing middlegame pin short"
+  },
+  {
+   "problemid": "r1000-00UHZ",
+   "fen": "3n2k1/6p1/pp3p1p/8/2r1NR1P/6P1/1PP5/1K6 b - - 1 32",
+   "moves": "d8e6 e4f6 g7f6 f4c4",
+   "rating": 1071,
+   "tema": "advantage discoveredAttack endgame short"
+  },
+  {
+   "problemid": "r1000-00VFK",
+   "fen": "8/6pk/7p/Q7/6P1/3q3K/1P5P/8 w - - 1 45",
+   "moves": "h3h4 g7g5 a5g5 h6g5",
+   "rating": 1058,
+   "tema": "crushing endgame master queenEndgame short"
+  },
+  {
+   "problemid": "r1000-00VGt",
+   "fen": "3K4/8/2P5/6pp/1n6/5PkP/R5P1/8 w - - 3 61",
+   "moves": "a2a5 b4c6 d8d7 c6a5",
+   "rating": 1061,
+   "tema": "crushing endgame fork short"
+  },
+  {
+   "problemid": "r1000-00YJz",
+   "fen": "8/ppp3p1/2nb1kB1/3r3R/4Q3/4PPq1/PP3K2/R1B5 w - - 3 24",
+   "moves": "f2f1 d5d1 f1e2 g3e1",
+   "rating": 1076,
+   "tema": "mate mateIn2 middlegame short"
+  },
+  {
+   "problemid": "r1000-00Yy4",
+   "fen": "r7/pp4kp/6p1/2P2q1n/1PBb1p2/P4P2/3B2PP/2Q1R1K1 w - - 1 28",
+   "moves": "g1h1 h5g3 h2g3 f5h5",
+   "rating": 1049,
+   "tema": "clearance kingsideAttack mate mateIn2 middlegame sacrifice short"
+  },
+  {
+   "problemid": "r1000-00ZSZ",
+   "fen": "3r4/6pp/pNnNpk2/1p6/3pR3/8/PPP2PPK/8 w - - 4 32",
+   "moves": "e4f4 f6e5 d6f7 e5f4 f7d8 c6d8",
+   "rating": 1057,
+   "tema": "advantage defensiveMove endgame long"
+  },
+  {
+   "problemid": "r1000-00bTs",
+   "fen": "2r4k/6bP/8/3p4/pp1qn3/3N1Q2/PPP3R1/1K5R w - - 5 35",
+   "moves": "g2g7 e4d2 b1a1 d2f3",
+   "rating": 1096,
+   "tema": "advantage fork master middlegame short"
+  },
+  {
+   "problemid": "r1000-00bWA",
+   "fen": "2r1r1k1/3qbppp/pB6/3ppP2/2p1Q3/P6P/BPP3P1/R4RK1 w - - 0 22",
+   "moves": "e4e5 e7c5 e5d4 c5d4",
+   "rating": 1021,
+   "tema": "crushing middlegame short"
+  },
+  {
+   "problemid": "r1000-00d1o",
+   "fen": "r2qk1nr/pbpp1pbp/1p2p1p1/3Pn3/2P1P3/3B1N2/PP3PPP/RNBQ1RK1 w kq - 0 8",
+   "moves": "c1g5 e5f3 d1f3 d8g5",
+   "rating": 1062,
+   "tema": "crushing kingsideAttack opening short"
+  },
+  {
+   "problemid": "r1000-00d5g",
+   "fen": "2b2rk1/pp4p1/2p5/4r3/2B5/1P6/P4pK1/5R2 b - - 4 32",
+   "moves": "g8h8 f1h1 c8h3 h1h3 e5h5 h3h5",
+   "rating": 1090,
+   "tema": "endgame long mate mateIn3 pillsburysMate"
+  },
+  {
+   "problemid": "r1000-00eLW",
+   "fen": "8/8/3q3k/5Q2/4p3/4P2P/5pK1/8 w - - 0 42",
+   "moves": "f5f4 d6f4 e3f4 e4e3",
+   "rating": 1073,
+   "tema": "crushing endgame queenEndgame short"
+  },
+  {
+   "problemid": "r1000-00hNb",
+   "fen": "5k2/pp3ppp/4p3/3p4/1Pn2q2/2P3P1/P3Qn1P/R2R3K w - - 1 30",
+   "moves": "h1g2 c4e3 e2e3 f4e3",
+   "rating": 1091,
+   "tema": "crushing endgame fork short"
+  },
+  {
+   "problemid": "r1000-00jNk",
+   "fen": "7r/2Q2pb1/3ppk1p/5Bp1/3P4/1N2P1P1/Pr2qPP1/R5KR w - - 6 29",
+   "moves": "c7d6 e2f2 g1h2 f2g2",
+   "rating": 1063,
+   "tema": "fork mate mateIn2 middlegame short"
+  },
+  {
+   "problemid": "r1000-00mnZ",
+   "fen": "8/p5k1/1pp2pp1/4Pp1p/5P1P/2P3P1/PP4K1/8 b - - 0 35",
+   "moves": "f6e5 f4e5 g7f7 g2f3 f7e6 f3f4",
+   "rating": 1050,
+   "tema": "advantage endgame long pawnEndgame"
+  },
+  {
+   "problemid": "r1000-00nZE",
+   "fen": "r1b1r1k1/pp1p1p1Q/2n2Bp1/2p1qp2/2B1P3/3P1R2/PPP3PP/R5K1 b - - 0 16",
+   "moves": "g8h7 f3h3 h7g8 h3h8",
+   "rating": 1052,
+   "tema": "mate mateIn2 middlegame operaMate short"
+  },
+  {
+   "problemid": "r1000-00oYS",
+   "fen": "4K3/4P1k1/8/8/8/8/2p1R3/2r5 w - - 10 59",
+   "moves": "e8d7 c1d1 d7e6 c2c1q",
+   "rating": 1043,
+   "tema": "advancedPawn clearance crushing endgame master promotion rookEndgame short"
+  },
+  {
+   "problemid": "r1000-00piA",
+   "fen": "r3r1k1/pp3pp1/2p2q1p/3pP3/P3bP2/2P1N1P1/1P1Q1K1P/R3R3 b - - 0 23",
+   "moves": "e8e5 e3g4 f6f5 g4e5",
+   "rating": 1074,
+   "tema": "advantage fork middlegame short"
+  },
+  {
+   "problemid": "r1000-00rYo",
+   "fen": "8/p1p4p/6p1/2p2k2/2Pb4/1P3P1K/P2RN2P/6r1 b - - 9 35",
+   "moves": "g1f1 e2g3 f5f4 g3f1",
+   "rating": 1039,
+   "tema": "crushing endgame fork master masterVsMaster short"
+  },
+  {
+   "problemid": "r1000-00rzv",
+   "fen": "2k3rr/1pp1n3/p2qp1Bp/3p3Q/8/2N1P2P/PPPP2Rb/R1B2K2 w - - 0 24",
+   "moves": "g6f7 g8g2 f1g2 d6g3",
+   "rating": 1038,
+   "tema": "advantage attraction middlegame short"
+  },
+  {
+   "problemid": "r1000-00sCv",
+   "fen": "8/8/1p5p/p1k5/P3K3/1P5P/8/8 w - - 1 49",
+   "moves": "e4f5 c5b4 f5g6 b4b3 g6h6 b3a4",
+   "rating": 1086,
+   "tema": "crushing endgame long pawnEndgame"
+  },
+  {
+   "problemid": "r1000-00sd6",
+   "fen": "r2brk1Q/pp3pp1/1q1pb1n1/1Bp1p1P1/4P3/P1PPBN2/5P2/1R2K2R b K - 10 26",
+   "moves": "g6h8 h1h8 f8e7 h8e8",
+   "rating": 1097,
+   "tema": "mate mateIn2 middlegame operaMate short"
+  },
+  {
+   "problemid": "r1100-001wR",
+   "fen": "6nr/pp3p1p/k1p5/8/1QN5/2P1P3/4KPqP/8 b - - 5 26",
+   "moves": "b7b5 b4a5 a6b7 c4d6 b7b8 a5d8",
+   "rating": 1152,
+   "tema": "endgame long mate mateIn3"
+  },
+  {
+   "problemid": "r1100-002bK",
+   "fen": "8/7p/2b1k3/p2p1pPB/1n1P3P/N1p1P3/4K3/8 b - - 1 42",
+   "moves": "c6b5 a3b5 c3c2 e2d2",
+   "rating": 1100,
+   "tema": "advantage endgame hangingPiece short"
+  },
+  {
+   "problemid": "r1100-0039T",
+   "fen": "1r5r/p3kp2/4p2p/4P3/3R1Pp1/6P1/P1P4P/4K2R w K - 1 25",
+   "moves": "d4a4 b8b1 e1f2 b1h1 a4a7 e7f8",
+   "rating": 1121,
+   "tema": "crushing defensiveMove endgame long rookEndgame skewer"
+  },
+  {
+   "problemid": "r1100-003eP",
+   "fen": "8/r1b1q2k/2p3p1/2Pp4/1P2p1n1/2B1P3/NQ6/2K4R b - - 1 36",
+   "moves": "h7g8 h1h8 g8f7 h8h7 f7e8 h7e7",
+   "rating": 1156,
+   "tema": "crushing exposedKing long middlegame skewer"
+  },
+  {
+   "problemid": "r1100-003r5",
+   "fen": "r2qr1k1/ppp2ppp/4b3/3P4/1nP2Q2/2N2N1P/PP3KP1/R4R2 w - - 1 15",
+   "moves": "d5e6 b4d3 f2g1 d3f4",
+   "rating": 1130,
+   "tema": "crushing fork middlegame short"
+  },
+  {
+   "problemid": "r1100-0048h",
+   "fen": "4r3/p5k1/2p2R1p/2Pp4/1P1pr1P1/P6P/8/3R3K w - - 1 35",
+   "moves": "f6c6 e4e1 d1e1 e8e1 h1g2 d4d3",
+   "rating": 1152,
+   "tema": "crushing endgame exposedKing long rookEndgame"
+  },
+  {
+   "problemid": "r1100-004LZ",
+   "fen": "8/7R/5p2/p7/7P/2p5/3k2r1/1K2N3 w - - 3 48",
+   "moves": "e1g2 c3c2 b1a2 c2c1q h7d7 d2e2",
+   "rating": 1195,
+   "tema": "advancedPawn crushing defensiveMove deflection endgame long promotion"
+  },
+  {
+   "problemid": "r1100-0050w",
+   "fen": "5rk1/1p2p1rp/p2p4/2pPb2R/2P1P3/1P1BKP1R/8/8 b - - 4 30",
+   "moves": "g7g3 h3g3 e5g3 h5g5 g8f7 g5g3",
+   "rating": 1131,
+   "tema": "crushing endgame fork long"
+  },
+  {
+   "problemid": "r1100-005nD",
+   "fen": "3rk2r/2qn1pp1/p1Q1R3/3n3p/8/8/PP4PP/5R1K b k - 0 23",
+   "moves": "f7e6 c6e6 d5e7 e6f7",
+   "rating": 1111,
+   "tema": "fork mate mateIn2 middlegame short"
+  },
+  {
+   "problemid": "r1100-006HV",
+   "fen": "1r6/5k2/2p1pNp1/p5Pp/1pQ1P2P/2P4R/KP3P2/3q4 w - - 4 31",
+   "moves": "c4c6 b4b3 a2a3 d1a1",
+   "rating": 1159,
+   "tema": "endgame mate mateIn2 short"
+  },
+  {
+   "problemid": "r1100-0071K",
+   "fen": "3N1r2/6R1/kp6/p2pPp1Q/2pP2P1/2q5/2P5/2K5 w - - 0 38",
+   "moves": "g7a7 a6a7 h5h7 a7a6",
+   "rating": 1131,
+   "tema": "crushing defensiveMove endgame hangingPiece short"
+  },
+  {
+   "problemid": "r1100-007eS",
+   "fen": "6k1/p4p2/1p5p/4r3/P3B3/1P3P2/2PK2PP/8 w - - 0 29",
+   "moves": "d2e3 f7f5 g2g4 f5e4",
+   "rating": 1197,
+   "tema": "advantage endgame short"
+  },
+  {
+   "problemid": "r1100-007tv",
+   "fen": "r3k1nr/1pp2ppp/1pnp2q1/4p1B1/2B1P3/3P1Q1P/PPP2PP1/R4RK1 b kq - 0 11",
+   "moves": "g6g5 f3f7 e8d8 f7f8 d8d7 f8a8",
+   "rating": 1108,
+   "tema": "advantage attackingF2F7 long middlegame skewer"
+  },
+  {
+   "problemid": "r1100-0088O",
+   "fen": "7Q/2p5/1p2prp1/p4k1p/P4p1P/8/6RK/3q4 b - - 2 37",
+   "moves": "d1a4 g2g5 f5e4 h8f6",
+   "rating": 1133,
+   "tema": "crushing deflection endgame short"
+  },
+  {
+   "problemid": "r1100-008tL",
+   "fen": "8/7k/pR5p/3p4/5r2/2P1p2P/P5P1/6K1 w - - 0 40",
+   "moves": "b6a6 e3e2 a6e6 f4f1",
+   "rating": 1193,
+   "tema": "advancedPawn crushing endgame master rookEndgame short"
+  },
+  {
+   "problemid": "r1100-009IO",
+   "fen": "3rk3/5p1r/p2Np1p1/3bP3/P2n4/8/1P3RPP/5RK1 b - - 4 25",
+   "moves": "e8e7 f2f7 h7f7 f1f7",
+   "rating": 1162,
+   "tema": "hookMate mate mateIn2 middlegame short"
+  },
+  {
+   "problemid": "r1100-009oc",
+   "fen": "5Q2/pbp3np/1p1pB1pk/1P6/P3q2P/6K1/8/8 b - - 1 32",
+   "moves": "e4e6 f8f4 g6g5 f4g5",
+   "rating": 1165,
+   "tema": "endgame mate mateIn2 short"
+  },
+  {
+   "problemid": "r1100-00AB1",
+   "fen": "8/7Q/3p1kp1/1p6/2b5/2P4P/5PPK/4q3 b - - 8 36",
+   "moves": "e1c3 h7h8 f6e6 h8c3",
+   "rating": 1107,
+   "tema": "crushing endgame short skewer"
+  },
+  {
+   "problemid": "r1100-00Aas",
+   "fen": "3r1rk1/1p2q1pp/5p2/8/1P1n4/6Q1/PPbB1PPP/R2B1RK1 w - - 9 20",
+   "moves": "d1c2 d4e2 g1h1 e2g3 f2g3 d8d2",
+   "rating": 1111,
+   "tema": "crushing fork long middlegame"
+  },
+  {
+   "problemid": "r1100-00Af3",
+   "fen": "8/8/2B2p1p/P4Pp1/3p1kP1/1b1Pb2P/8/4K3 b - - 0 50",
+   "moves": "f4g3 a5a6 b3c4 a6a7",
+   "rating": 1171,
+   "tema": "advancedPawn bishopEndgame crushing endgame short"
+  },
+  {
+   "problemid": "r1100-00DBg",
+   "fen": "rn2kbnr/pp6/2p2p2/4P3/4P1pq/2N3N1/PPPB2B1/R2Q1RK1 w kq - 1 17",
+   "moves": "g1f2 f8c5 d2e3 c5e3 f2e3 h4g3",
+   "rating": 1114,
+   "tema": "advantage attraction exposedKing long middlegame"
+  },
+  {
+   "problemid": "r1100-00GuD",
+   "fen": "1n5k/4r1p1/p2q1rPp/1ppB4/8/3P4/PPP1RPQ1/2K4R b - - 4 25",
+   "moves": "e7e2 h1h6 g7h6 g6g7 h8h7 g7g8q",
+   "rating": 1152,
+   "tema": "advancedPawn kingsideAttack long mate mateIn3 middlegame promotion sacrifice"
+  },
+  {
+   "problemid": "r1100-00Gvr",
+   "fen": "8/1b3pp1/1k4Pp/4K2P/4PP2/8/8/8 b - - 0 46",
+   "moves": "f7f6 e5e6 b7e4 e6f7",
+   "rating": 1149,
+   "tema": "advantage bishopEndgame defensiveMove endgame master short"
+  },
+  {
+   "problemid": "r1100-00J1Y",
+   "fen": "1q3r2/p5k1/1p2pbpp/2p2p2/2P1N3/2P2PQP/PP3P2/6RK b - - 2 29",
+   "moves": "f5e4 g3g6 g7h8 g6h6",
+   "rating": 1139,
+   "tema": "deflection endgame mate mateIn2 short"
+  },
+  {
+   "problemid": "r1100-00L84",
+   "fen": "6k1/5pp1/7p/2p5/2P5/2rp2PP/PR3P2/5K2 w - - 0 37",
+   "moves": "b2b3 c3c1 f1g2 d3d2",
+   "rating": 1140,
+   "tema": "advancedPawn crushing endgame master rookEndgame short"
+  },
+  {
+   "problemid": "r1100-00Mke",
+   "fen": "6k1/p4p2/3P4/6pp/P2Q4/5qPP/r4P1K/3R4 w - - 1 42",
+   "moves": "d6d7 a2f2 d4f2 f3f2 h2h1 f2f3",
+   "rating": 1160,
+   "tema": "crushing endgame long"
+  },
+  {
+   "problemid": "r1100-00N3B",
+   "fen": "r2q1rk1/1bb2ppp/p1n1p3/4P3/Np1P4/1B2NP2/1P4PP/2RQ1RK1 b - - 0 20",
+   "moves": "d8d4 d1d4 c6d4 c1c7 d4b3 c7b7",
+   "rating": 1165,
+   "tema": "crushing long middlegame"
+  },
+  {
+   "problemid": "r1100-00O3h",
+   "fen": "5k2/R3Rp2/6p1/1p5p/1P5K/2nr4/7P/8 b - - 7 43",
+   "moves": "d3d4 h4g5 c3e4 g5h6",
+   "rating": 1136,
+   "tema": "crushing defensiveMove endgame short"
+  },
+  {
+   "problemid": "r1100-00OCQ",
+   "fen": "1rr3k1/5p1p/p5pQ/4p3/4q3/B3P3/PPPR1PPP/2KR4 w - - 6 27",
+   "moves": "c2c3 c8c3 b2c3 b8b1",
+   "rating": 1174,
+   "tema": "mate mateIn2 middlegame queensideAttack sacrifice short"
+  },
+  {
+   "problemid": "r1100-00PZo",
+   "fen": "7r/8/3b4/3p4/5PR1/2kN4/4KP2/8 w - - 1 67",
+   "moves": "f4f5 h8e8 e2f3 c3d3",
+   "rating": 1175,
+   "tema": "advantage deflection endgame short"
+  },
+  {
+   "problemid": "r1100-00Pc8",
+   "fen": "rnb2r2/pp4k1/2p3pp/4Np2/2BP4/8/PP4PP/2KRR3 b - - 0 18",
+   "moves": "b8d7 e5d7 c8d7 e1e7 g7f6 e7d7",
+   "rating": 1111,
+   "tema": "advantage clearance fork long middlegame"
+  },
+  {
+   "problemid": "r1100-00Q4m",
+   "fen": "5r2/1b3k2/1q4p1/p3Pp1p/2pn1P1P/4Q1P1/P6K/R1R2B2 w - - 2 34",
+   "moves": "f1g2 d4f3 e3f3 b7f3",
+   "rating": 1130,
+   "tema": "advantage middlegame short"
+  },
+  {
+   "problemid": "r1100-00SgB",
+   "fen": "b3rrk1/qn2R3/1p3ppp/1P1p4/1Q1PnB2/P3P3/4BPPP/5RK1 b - - 0 28",
+   "moves": "e8e7 b4e7 f8f7 e7e8 g8g7 f4h6",
+   "rating": 1184,
+   "tema": "advantage exposedKing kingsideAttack long middlegame"
+  },
+  {
+   "problemid": "r1100-00SsI",
+   "fen": "6R1/p4p1p/2p1pp1k/8/2N5/4b1R1/4K1PP/2q5 b - - 1 29",
+   "moves": "e3g5 g3h3 g5h4 h3h4",
+   "rating": 1154,
+   "tema": "endgame mate mateIn2 short"
+  },
+  {
+   "problemid": "r1100-00Ta0",
+   "fen": "4k3/1R6/6p1/4Np1p/7P/2r3PK/5b2/8 w - - 11 47",
+   "moves": "e5g6 c3g3 h3h2 g3g6",
+   "rating": 1178,
+   "tema": "crushing endgame fork short"
+  },
+  {
+   "problemid": "r1100-00Tge",
+   "fen": "8/5k2/8/1p1p2pN/1PpP1nP1/2P1KP2/8/8 b - - 10 58",
+   "moves": "f4h5 g4h5 f7g7 f3f4",
+   "rating": 1111,
+   "tema": "crushing endgame short"
+  },
+  {
+   "problemid": "r1100-00TiV",
+   "fen": "8/1kp5/4n3/3pN3/r2P3R/2K4P/8/8 w - - 5 48",
+   "moves": "e5f3 a4a3 c3c2 a3f3",
+   "rating": 1135,
+   "tema": "crushing endgame short skewer"
+  },
+  {
+   "problemid": "r1100-00Tya",
+   "fen": "r4rk1/6pp/1p1Bp3/p7/P1PP4/4nqP1/2QR3P/4R1K1 w - - 1 25",
+   "moves": "c2a2 f3f1 e1f1 f8f1",
+   "rating": 1167,
+   "tema": "kingsideAttack mate mateIn2 middlegame sacrifice short"
+  },
+  {
+   "problemid": "r1100-00Uo9",
+   "fen": "4Q3/5ppk/2p2b1p/1pq1pP2/2r1B3/5P1P/6P1/5R1K b - - 3 33",
+   "moves": "c5e7 e8e7 f6e7 f5f6 c4e4 f6e7",
+   "rating": 1198,
+   "tema": "advancedPawn crushing discoveredAttack discoveredCheck endgame long"
+  },
+  {
+   "problemid": "r1100-00UwP",
+   "fen": "5rk1/p4pp1/3qb2p/1B1p4/1r1P4/Q3PN2/P4PPP/2R3K1 b - - 5 19",
+   "moves": "b4b1 a3d6 b1c1 b5f1",
+   "rating": 1184,
+   "tema": "advantage master middlegame short"
+  },
+  {
+   "problemid": "r1200-001Fg",
+   "fen": "2R2r1k/pQ4pp/5rp1/3B4/q2n4/7P/P4PP1/5RK1 w - - 3 30",
+   "moves": "c8c7 d4e2 g1h2 a4f4 h2h1 e2g3 f2g3 f4f1",
+   "rating": 1256,
+   "tema": "advantage middlegame veryLong"
+  },
+  {
+   "problemid": "r1200-001xl",
+   "fen": "8/4R1k1/p5pp/3B4/5q2/8/5P1P/6K1 b - - 5 40",
+   "moves": "g7f6 e7f7 f6e5 f7f4",
+   "rating": 1299,
+   "tema": "advantage endgame master masterVsMaster short skewer superGM"
+  },
+  {
+   "problemid": "r1200-0040n",
+   "fen": "r7/p2k1pp1/p1p1pn2/3p4/3P4/P3PQp1/1PP2P1q/2K4R w - - 0 20",
+   "moves": "h1h2 g3h2 f3h3 f6g4",
+   "rating": 1268,
+   "tema": "advancedPawn advantage endgame short"
+  },
+  {
+   "problemid": "r1200-004Lu",
+   "fen": "8/p1p4p/4Pk2/2PP1p1P/1r3r2/5B2/P3RK2/8 b - - 3 38",
+   "moves": "f6e7 d5d6 c7d6 c5d6 e7d6 e6e7",
+   "rating": 1201,
+   "tema": "advancedPawn advantage endgame exposedKing long master"
+  },
+  {
+   "problemid": "r1200-009wR",
+   "fen": "1R2R3/p7/1p1k3p/1Pb5/P5p1/6P1/5rKP/8 w - - 6 41",
+   "moves": "g2h1 f2f1 h1g2 f1g1",
+   "rating": 1250,
+   "tema": "endgame mate mateIn2 operaMate short"
+  },
+  {
+   "problemid": "r1200-00AdI",
+   "fen": "3r4/4kp1p/1PQ1p1p1/p3b3/1p2P2P/1P6/6PK/8 w - - 1 36",
+   "moves": "h2h3 d8d3 g2g3 d3g3 h3h2 g3c3",
+   "rating": 1263,
+   "tema": "crushing discoveredAttack discoveredCheck endgame long master"
+  },
+  {
+   "problemid": "r1200-00AhO",
+   "fen": "r1b2rk1/2q2p1p/1p2pbp1/pP6/2P1Q3/P2B1N2/5PPP/3R1RK1 w - - 0 20",
+   "moves": "e4a8 c8b7 a8a7 f8a8 a7a8 b7a8",
+   "rating": 1229,
+   "tema": "advantage clearance long master middlegame trappedPiece"
+  },
+  {
+   "problemid": "r1200-00BCa",
+   "fen": "1r6/p2kp1P1/3p4/2pP4/2P2B2/pN6/5PK1/8 b - - 1 41",
+   "moves": "a3a2 b3c5 d6c5 f4b8 a2a1q g7g8q",
+   "rating": 1293,
+   "tema": "advancedPawn crushing endgame long master promotion"
+  },
+  {
+   "problemid": "r1200-00BSo",
+   "fen": "2r3k1/4R1pp/p1p2p2/2p5/2P5/1PbN3P/P4PP1/6K1 w - - 0 25",
+   "moves": "d3c5 c3b4 e7a7 b4c5",
+   "rating": 1266,
+   "tema": "advantage endgame short"
+  },
+  {
+   "problemid": "r1200-00Bp0",
+   "fen": "1r2kr2/pp3p1p/2b1pn2/4N3/2P5/1N1B4/P3KP1P/6R1 b - - 4 21",
+   "moves": "f6e4 e5c6 b7c6 d3e4",
+   "rating": 1229,
+   "tema": "advantage capturingDefender middlegame short"
+  },
+  {
+   "problemid": "r1200-00Bul",
+   "fen": "rnbqk2r/pp3ppp/5n2/3pN3/2B5/2P5/P1PPQPPP/R1B1K2R b KQkq - 1 8",
+   "moves": "d5c4 e5c6 c8e6 c6d8",
+   "rating": 1295,
+   "tema": "advantage discoveredAttack discoveredCheck opening short"
+  },
+  {
+   "problemid": "r1200-00G7g",
+   "fen": "3r1rk1/p4pp1/b1p4p/8/BPPq4/P2P3P/2Q3P1/RNB4K b - - 2 27",
+   "moves": "d4a1 c1b2 a1b2 c2b2",
+   "rating": 1297,
+   "tema": "advantage middlegame short"
+  },
+  {
+   "problemid": "r1200-00ICz",
+   "fen": "2k2rr1/1p1q3p/1p2p3/1NbpQ3/P1p2P2/6P1/6KP/R4R2 b - - 0 31",
+   "moves": "f8f5 b5a7 c8d8 e5b8 d8e7 b8g8",
+   "rating": 1205,
+   "tema": "crushing long middlegame skewer"
+  },
+  {
+   "problemid": "r1200-00IF1",
+   "fen": "1k6/p1p5/P2p4/3P4/1PK2N1p/4P3/5r2/4B3 b - - 12 57",
+   "moves": "f2f4 e3f4 h4h3 e1g3",
+   "rating": 1266,
+   "tema": "crushing defensiveMove endgame hangingPiece short"
+  },
+  {
+   "problemid": "r1200-00KYU",
+   "fen": "3r4/p2n2kp/1p2Bpp1/2r2N2/4q3/6QP/P5P1/5R1K b - - 1 40",
+   "moves": "g7f8 g3d6 f8e8 d6e7",
+   "rating": 1262,
+   "tema": "mate mateIn2 middlegame short"
+  },
+  {
+   "problemid": "r1200-00L4x",
+   "fen": "1r4k1/4Ppbp/p5p1/2q5/p2n4/P2Q2B1/r2N1PPP/3KR2R b - - 0 27",
+   "moves": "g7h6 e7e8q b8e8 e1e8",
+   "rating": 1260,
+   "tema": "advancedPawn crushing kingsideAttack middlegame promotion short"
+  },
+  {
+   "problemid": "r1200-00MFe",
+   "fen": "3r3k/p5pp/2r2q2/2p4Q/8/8/P5PP/3R1R1K b - - 5 29",
+   "moves": "d8d1 h5e8 f6f8 e8f8",
+   "rating": 1294,
+   "tema": "endgame mate mateIn2 short"
+  },
+  {
+   "problemid": "r1200-00Oim",
+   "fen": "1r3rk1/q5pp/2R5/3P4/8/1p2NpPb/1P3P1P/2QR2K1 w - - 0 32",
+   "moves": "c1c4 a7e3 f2e3 f3f2",
+   "rating": 1247,
+   "tema": "advancedPawn advantage middlegame sacrifice short"
+  },
+  {
+   "problemid": "r1200-00QZ3",
+   "fen": "r1bq3r/ppppnkpp/2n5/b5N1/4P3/B1P5/P4PPP/RN1QK2R b KQ - 1 9",
+   "moves": "f7f8 d1f3 f8e8 f3f7",
+   "rating": 1207,
+   "tema": "mate mateIn2 opening short"
+  },
+  {
+   "problemid": "r1200-00R0l",
+   "fen": "rnbqkb1r/pp3p1p/6pP/P1ppp3/6n1/3P1P2/1PP1P1P1/RNBQKBNR b KQkq - 0 7",
+   "moves": "g4h6 c1h6 f8h6 h1h6",
+   "rating": 1235,
+   "tema": "advantage opening short"
+  },
+  {
+   "problemid": "r1200-00SyL",
+   "fen": "1rb2rk1/4bppp/p1n1p3/1p1qP3/7N/P5P1/1PQ2PBP/R1B2RK1 b - - 1 15",
+   "moves": "d5c5 c2c5 e7c5 g2c6",
+   "rating": 1252,
+   "tema": "capturingDefender crushing opening short"
+  },
+  {
+   "problemid": "r1200-00TQf",
+   "fen": "4r1k1/p1R1n2p/4N3/5rK1/8/6PP/P3R3/8 w - - 3 46",
+   "moves": "g5g4 h7h5 g4h4 e7g6",
+   "rating": 1204,
+   "tema": "endgame mate mateIn2 short"
+  },
+  {
+   "problemid": "r1200-00Us6",
+   "fen": "3r1rk1/p3R2p/2p2p2/1pPq4/1n1P1P2/6P1/1B2Q2P/2K1R3 b - - 3 32",
+   "moves": "d5b3 e2g4 g8h8 g4g7",
+   "rating": 1240,
+   "tema": "kingsideAttack mate mateIn2 middlegame short"
+  },
+  {
+   "problemid": "r1200-00VJF",
+   "fen": "2rr2k1/1pq2pp1/1B2pnp1/1Q1p4/8/2P2B2/PP4Pb/3RR2K b - - 1 32",
+   "moves": "c7d7 b5d7 f6d7 b6d8",
+   "rating": 1272,
+   "tema": "advantage middlegame short"
+  },
+  {
+   "problemid": "r1200-00X5w",
+   "fen": "r2q1r1k/1ppbb1pn/p1n4p/3Qpp2/B3P3/2P2N1P/PP3PP1/R1B1RNK1 w - - 2 14",
+   "moves": "f3e5 c6e5 a4d7 e5d7",
+   "rating": 1250,
+   "tema": "advantage middlegame short"
+  },
+  {
+   "problemid": "r1200-00ZSd",
+   "fen": "2R5/5pk1/pb4p1/1p1q4/3P1P1p/P3r2P/1PQ3P1/3R2K1 w - - 6 45",
+   "moves": "g1h1 e3h3 h1g1 b6d4 d1d4 d5d4",
+   "rating": 1290,
+   "tema": "crushing endgame long pin"
+  },
+  {
+   "problemid": "r1200-00Zit",
+   "fen": "r3kb1r/ppp2pp1/3p4/1P2p3/2P3pn/2N1P2q/PB1P1P1N/R2Q1RK1 w kq - 0 15",
+   "moves": "d1g4 h4f3 h2f3 h3g4",
+   "rating": 1259,
+   "tema": "deflection kingsideAttack mate mateIn2 middlegame short"
+  },
+  {
+   "problemid": "r1200-00au3",
+   "fen": "4B3/8/1p1k1p1p/5Pp1/p1P3P1/1nK4P/1P6/8 b - - 9 48",
+   "moves": "d6c5 e8a4 b3c1 b2b4",
+   "rating": 1240,
+   "tema": "crushing endgame master masterVsMaster short"
+  },
+  {
+   "problemid": "r1200-00cy1",
+   "fen": "2rknb2/3q1pp1/p1pP3r/1pQ1P2p/5P2/1P4P1/PB4K1/3R4 b - - 0 27",
+   "moves": "h5h4 c5b6 e8c7 d6c7",
+   "rating": 1229,
+   "tema": "advancedPawn advantage master middlegame pin short"
+  },
+  {
+   "problemid": "r1200-00dCs",
+   "fen": "rn1q2k1/pbp1nrpp/1p2Q3/8/3P4/B1P1P3/P3NPPP/R4RK1 b - - 2 14",
+   "moves": "b7d5 a3e7 d8d7 e6d7",
+   "rating": 1271,
+   "tema": "advantage middlegame short"
+  },
+  {
+   "problemid": "r1200-00eGd",
+   "fen": "7R/8/p2kp3/2r4p/p4K2/6PP/P7/8 b - - 3 39",
+   "moves": "d6d5 h8h5 e6e5 h5e5",
+   "rating": 1263,
+   "tema": "crushing endgame rookEndgame short"
+  },
+  {
+   "problemid": "r1200-00ft3",
+   "fen": "8/p7/2R3p1/4Nnk1/2P4p/7K/Pr6/8 b - - 3 50",
+   "moves": "g5f4 e5d3 f4g5 d3b2",
+   "rating": 1267,
+   "tema": "crushing endgame fork short"
+  },
+  {
+   "problemid": "r1200-00hYk",
+   "fen": "8/8/1n4p1/4kp1p/7P/1B2KPP1/8/8 b - - 0 54",
+   "moves": "b6d5 b3d5 e5d5 e3f4",
+   "rating": 1277,
+   "tema": "crushing endgame short"
+  },
+  {
+   "problemid": "r1200-00hpL",
+   "fen": "8/7p/4K2P/8/4k3/8/8/8 b - - 4 53",
+   "moves": "e4f4 e6f6 f4e4 f6g7 e4f5 g7h7 f5f6 h7g8",
+   "rating": 1233,
+   "tema": "crushing endgame pawnEndgame veryLong"
+  },
+  {
+   "problemid": "r1200-00mFI",
+   "fen": "4r2k/2q1r3/2p4Q/p5P1/1p1Pp1P1/2P1N2P/PP6/4bRK1 b - - 0 28",
+   "moves": "e7h7 f1f8 e8f8 h6f8",
+   "rating": 1270,
+   "tema": "kingsideAttack mate mateIn2 middlegame short"
+  },
+  {
+   "problemid": "r1200-00nHy",
+   "fen": "r2q1rk1/p4pbp/1pp1p1p1/4n3/2PpN3/1P4P1/PB2PP1P/1R1Q1RK1 w - - 0 16",
+   "moves": "d1d4 e5f3 e2f3 g7d4",
+   "rating": 1283,
+   "tema": "crushing discoveredAttack middlegame short"
+  },
+  {
+   "problemid": "r1200-00pVS",
+   "fen": "r1b1kbnN/ppp3pp/3p4/8/8/2NP4/PPP4P/R2QKBq1 b Qq - 3 15",
+   "moves": "c8h3 d1h5 g7g6 h5h3",
+   "rating": 1293,
+   "tema": "advantage fork middlegame short"
+  },
+  {
+   "problemid": "r1200-00qX2",
+   "fen": "1r2r2k/Q1R4p/4q1p1/4Bb2/8/8/PP3PPP/3R2K1 b - - 0 28",
+   "moves": "e6e5 c7h7 h8g8 a7f7",
+   "rating": 1223,
+   "tema": "mate mateIn2 middlegame short triangleMate"
+  },
+  {
+   "problemid": "r1200-00rCs",
+   "fen": "3r3k/R5pp/5p2/2pN4/4P3/4n1qP/PPP3P1/5Q1K w - - 2 29",
+   "moves": "f1f3 g3e1 h1h2 e3f1 f3f1 e1f1",
+   "rating": 1288,
+   "tema": "advantage endgame long"
+  },
+  {
+   "problemid": "r1200-00uDH",
+   "fen": "2r5/3k1p2/5Pp1/PP1pP1P1/1K1B3P/5p2/8/8 w - - 1 45",
+   "moves": "d4c5 c8c5 b4c5 f3f2",
+   "rating": 1279,
+   "tema": "advancedPawn crushing endgame sacrifice short"
+  },
+  {
+   "problemid": "r1300-0008Q",
+   "fen": "8/4R3/1p2P3/p4r2/P6p/1P3Pk1/4K3/8 w - - 1 64",
+   "moves": "e7f7 f5e5 e2f1 e5e6",
+   "rating": 1383,
+   "tema": "advantage endgame rookEndgame short"
+  },
+  {
+   "problemid": "r1300-000Zo",
+   "fen": "4r3/1k6/pp3r2/1b2P2p/3R1p2/P1R2P2/1P4PP/6K1 w - - 0 35",
+   "moves": "e5f6 e8e1 g1f2 e1f1",
+   "rating": 1363,
+   "tema": "endgame mate mateIn2 operaMate short"
+  },
+  {
+   "problemid": "r1300-000hf",
+   "fen": "r1bqk2r/pp1nbNp1/2p1p2p/8/2BP4/1PN3P1/P3QP1P/3R1RK1 b kq - 0 19",
+   "moves": "e8f7 e2e6 f7f8 e6f7",
+   "rating": 1391,
+   "tema": "mate mateIn2 middlegame short"
+  },
+  {
+   "problemid": "r1300-000lC",
+   "fen": "3r3r/pQNk1ppp/1qnb1n2/1B6/8/8/PPP3PP/3R1R1K w - - 5 19",
+   "moves": "d1d6 d7d6 b7b6 a7b6",
+   "rating": 1356,
+   "tema": "advantage hangingPiece middlegame short"
+  },
+  {
+   "problemid": "r1300-003S3",
+   "fen": "r4k1r/pNqnppb1/6pn/2p3Np/7P/2P2Q2/PP3PP1/R1B1K2R b KQ - 2 15",
+   "moves": "a8b8 g5e6 f8g8 e6c7",
+   "rating": 1336,
+   "tema": "advantage middlegame pin short"
+  },
+  {
+   "problemid": "r1300-003mh",
+   "fen": "r4k1r/1pp2p2/p2p3p/3N4/3P2q1/8/PPP5/1K2Q1NR b - - 1 23",
+   "moves": "a8e8 e1e8 f8e8 d5f6 e8e7 f6g4",
+   "rating": 1325,
+   "tema": "advantage attraction fork long middlegame sacrifice"
+  },
+  {
+   "problemid": "r1300-004mT",
+   "fen": "5Q2/8/1b1kp1p1/5p2/3p4/5qPK/7P/8 b - - 1 51",
+   "moves": "d6c6 f8a8 c6d6 a8f3",
+   "rating": 1361,
+   "tema": "advantage endgame short skewer"
+  },
+  {
+   "problemid": "r1300-004u0",
+   "fen": "6k1/ppq3pp/2p1rp2/4r3/4p1Q1/P5RP/1P3PP1/3R2K1 b - - 3 34",
+   "moves": "e6e8 d1d7 c7d7 g4d7",
+   "rating": 1325,
+   "tema": "advantage endgame short"
+  },
+  {
+   "problemid": "r1300-006cZ",
+   "fen": "3r1rk1/1p4p1/p1p3Qp/2q5/8/3n1N1P/PP1R2P1/5R1K b - - 7 28",
+   "moves": "g8h8 d2d3 d8d3 g6d3",
+   "rating": 1374,
+   "tema": "advantage master masterVsMaster middlegame short"
+  },
+  {
+   "problemid": "r1300-00761",
+   "fen": "3r2k1/1b3pbR/p2P2P1/3p2N1/2p5/2P2N2/PP6/2K5 b - - 0 28",
+   "moves": "f7g6 h7g7 g8g7 g5e6 g7g8 e6d8",
+   "rating": 1357,
+   "tema": "attraction crushing endgame exposedKing fork long sacrifice"
+  },
+  {
+   "problemid": "r1300-009FP",
+   "fen": "r1b1k1nr/ppp2pbp/3ppqp1/8/2BnP3/N2P2QP/PPP2PP1/R1B1K2R b KQkq - 4 9",
+   "moves": "e6e5 c1g5 f6g5 g3g5",
+   "rating": 1339,
+   "tema": "advantage opening short trappedPiece"
+  },
+  {
+   "problemid": "r1300-00DBP",
+   "fen": "5k1r/pp1b1p2/4p2p/2KpP2B/5P2/P5R1/7P/8 b - - 4 34",
+   "moves": "h8g8 g3g8 f8g8 c5d6",
+   "rating": 1335,
+   "tema": "advantage endgame master short"
+  },
+  {
+   "problemid": "r1300-00Ea3",
+   "fen": "3r4/p5k1/1p1qprnp/1Q1pN1p1/3P1pP1/1PP5/P5PP/4RRK1 b - - 3 29",
+   "moves": "g6e5 d4e5 d6c5 b5c5 b6c5 e5f6",
+   "rating": 1316,
+   "tema": "crushing fork long middlegame"
+  },
+  {
+   "problemid": "r1300-00IUT",
+   "fen": "1r2r1k1/ppp1q1pp/4b3/4P3/1Q1p1P2/8/P5PP/R1BR2K1 w - - 6 19",
+   "moves": "d1d4 c7c5 b4a3 c5d4 a3e7 e8e7",
+   "rating": 1381,
+   "tema": "crushing fork long middlegame"
+  },
+  {
+   "problemid": "r1300-00J9b",
+   "fen": "4k2r/4bppp/5n2/4N3/3P4/2P3P1/rp1KQP1P/1R5q b k - 1 21",
+   "moves": "h1b1 e2b5 e8f8 b5b8 f6e8 e5d7 f8g8 b8e8 e7f8 e8f8",
+   "rating": 1399,
+   "tema": "middlegame"
+  },
+  {
+   "problemid": "r1300-00NUS",
+   "fen": "4rk2/pbp2pp1/1p1b4/3P1q2/QPBPN3/1KP2P2/P5r1/R3R3 w - - 0 25",
+   "moves": "e4d6 f5c2 b3a3 c2b2",
+   "rating": 1355,
+   "tema": "mate mateIn2 middlegame short"
+  },
+  {
+   "problemid": "r1300-00O8m",
+   "fen": "r3r1k1/ppp2ppp/2nn1q2/8/3P4/P1P1P1P1/2Q3BP/R1B1KR2 b Q - 4 16",
+   "moves": "f6e6 d4d5 e6e5 d5c6",
+   "rating": 1376,
+   "tema": "crushing fork middlegame short"
+  },
+  {
+   "problemid": "r1300-00PHg",
+   "fen": "R7/P4p2/5k1p/q5n1/5R2/7P/5PK1/8 b - - 2 46",
+   "moves": "f6e5 a8e8 e5f4 a7a8q a5a8 e8a8",
+   "rating": 1367,
+   "tema": "advancedPawn advantage clearance endgame long promotion"
+  },
+  {
+   "problemid": "r1300-00ROK",
+   "fen": "5k2/p1p2R2/1r2rp2/3p1Q2/2qP2R1/2P4P/6PK/4q3 b - - 0 33",
+   "moves": "f8f7 f5h7 f7f8 g4g8",
+   "rating": 1363,
+   "tema": "endgame mate mateIn2 short"
+  },
+  {
+   "problemid": "r1300-00SCA",
+   "fen": "8/2Q5/2p2nk1/8/2r2K2/8/8/8 w - - 4 71",
+   "moves": "f4e5 c4e4 e5d6 f6e8 d6d7 e8c7",
+   "rating": 1359,
+   "tema": "crushing endgame fork long"
+  },
+  {
+   "problemid": "r1300-00TOt",
+   "fen": "5bk1/5ppp/8/Q7/3p4/8/P1K1q2P/2R5 w - - 2 33",
+   "moves": "a5d2 d4d3 c2c3 f8b4",
+   "rating": 1379,
+   "tema": "crushing endgame short"
+  },
+  {
+   "problemid": "r1300-00WJN",
+   "fen": "5Q2/7K/8/8/4p2P/3kq3/8/8 b - - 1 53",
+   "moves": "e3g3 f8a3 d3d2 a3g3",
+   "rating": 1324,
+   "tema": "crushing endgame queenEndgame short skewer"
+  },
+  {
+   "problemid": "r1300-00WiB",
+   "fen": "3q1rk1/4pp1p/p4Pp1/4p1P1/b1PpP2Q/3n3P/Pr2N1B1/R4RK1 b - - 1 22",
+   "moves": "b2e2 h4h6 e7f6 g5f6 d8f6 f1f6",
+   "rating": 1335,
+   "tema": "advantage long master middlegame"
+  },
+  {
+   "problemid": "r1300-00YbZ",
+   "fen": "b6k/8/6p1/4q2p/1Q3r1P/P1N3R1/1PP3PK/8 w - - 3 35",
+   "moves": "b4b6 f4h4 h2g1 e5e1",
+   "rating": 1344,
+   "tema": "endgame mate mateIn2 pin short"
+  },
+  {
+   "problemid": "r1300-00ZWf",
+   "fen": "r1b2bnr/ppQp3p/2n2q1k/6pP/2B1P3/3P4/PPP2PP1/RNB1K2R w KQ - 1 11",
+   "moves": "c2c3 f8d6 c7d6 f6d6",
+   "rating": 1398,
+   "tema": "crushing middlegame short trappedPiece"
+  },
+  {
+   "problemid": "r1300-00ZeT",
+   "fen": "1Q1k4/4r3/2q4p/2p1pp1P/2Bb4/1P6/P6K/4R3 b - - 4 43",
+   "moves": "d8d7 c4b5 c6b5 b8b5",
+   "rating": 1385,
+   "tema": "crushing endgame pin short"
+  },
+  {
+   "problemid": "r1300-00aDl",
+   "fen": "r5k1/1p3p2/2p1ppp1/3p4/2nP4/1QB2B1P/rPP2PP1/qNKR3R w - - 3 22",
+   "moves": "f3e2 a1b1 c1b1 a2a1",
+   "rating": 1358,
+   "tema": "attraction mate mateIn2 middlegame queensideAttack sacrifice short"
+  },
+  {
+   "problemid": "r1300-00aME",
+   "fen": "r1b2rk1/2qnbppp/3p1n2/1pp5/4PP2/1PNQ1N2/P3B1PP/1RB2RK1 w - - 0 14",
+   "moves": "d3b5 c8a6 b5a6 a8a6",
+   "rating": 1343,
+   "tema": "advantage middlegame short"
+  },
+  {
+   "problemid": "r1300-00b7t",
+   "fen": "r2qr1k1/pb3pp1/1p4n1/3p4/1P2p2p/P1P1N1P1/2Q1PPBP/3R1RK1 w - - 0 20",
+   "moves": "g2e4 e8e4 c2e4 d5e4 d1d8 a8d8",
+   "rating": 1356,
+   "tema": "advantage long middlegame"
+  },
+  {
+   "problemid": "r1300-00dnp",
+   "fen": "8/Q7/7r/8/6K1/1r2k1p1/6P1/8 b - - 2 64",
+   "moves": "e3e2 a7a2 e2e3 a2b3",
+   "rating": 1311,
+   "tema": "crushing endgame fork master queenRookEndgame short"
+  },
+  {
+   "problemid": "r1300-00g5H",
+   "fen": "2r3k1/p4pp1/1p5p/1Q6/8/5P2/qP4PP/3R2K1 b - - 3 30",
+   "moves": "a2c4 d1d8 c8d8 b5c4 d8d1 g1f2",
+   "rating": 1374,
+   "tema": "advantage deflection endgame long"
+  },
+  {
+   "problemid": "r1300-00i6P",
+   "fen": "1r2R2k/3P2p1/p4q1p/8/2P5/5P2/P4P1P/6K1 b - - 1 34",
+   "moves": "f6f8 e8f8 b8f8 c4c5 f8d8 c5c6",
+   "rating": 1348,
+   "tema": "advantage endgame long quietMove"
+  },
+  {
+   "problemid": "r1300-00jCD",
+   "fen": "r4r1k/ppp1b1pp/3qQn2/6B1/8/2N5/PPP2PPP/R4RK1 w - - 3 14",
+   "moves": "e6b3 f6g4 g2g3 e7g5",
+   "rating": 1377,
+   "tema": "advantage discoveredAttack middlegame short"
+  },
+  {
+   "problemid": "r1300-00jPH",
+   "fen": "1k1r3r/1b1p1p2/p3p3/1p2Pn2/3n2Np/P1Q5/1P3PPP/1B2NRK1 w - - 2 26",
+   "moves": "b1f5 d4e2 g1h1 e2c3",
+   "rating": 1376,
+   "tema": "advantage fork middlegame short"
+  },
+  {
+   "problemid": "r1300-00kZF",
+   "fen": "r3r3/1p1n2pk/2p1pq1p/2P5/1p2R3/P2Q1N1P/5PP1/R5K1 b - - 1 24",
+   "moves": "f6a1 e4e1 h7h8 e1a1",
+   "rating": 1307,
+   "tema": "crushing discoveredAttack discoveredCheck middlegame short"
+  },
+  {
+   "problemid": "r1300-00l68",
+   "fen": "3k2Q1/q7/3pB1p1/2pP1p2/2P2P2/rp2PK1P/8/8 b - - 2 37",
+   "moves": "d8c7 g8c8 c7b6 c8c6 b6a5 c6b5",
+   "rating": 1382,
+   "tema": "endgame long mate mateIn3"
+  },
+  {
+   "problemid": "r1300-00m6L",
+   "fen": "8/8/k6p/p4p1P/p1p1pP2/K1P1P3/1P6/8 w - - 1 49",
+   "moves": "a3a4 a6b6 a4a3 b6b5 a3a2 b5a4",
+   "rating": 1370,
+   "tema": "crushing defensiveMove endgame long pawnEndgame zugzwang"
+  },
+  {
+   "problemid": "r1300-00nFD",
+   "fen": "r4rk1/p1q2pb1/2p1b1pp/3np3/2B1N2P/4BP2/PPP3P1/2KRQ2R w - - 0 16",
+   "moves": "g2g4 d5e3 c4e6 e3d1",
+   "rating": 1303,
+   "tema": "advantage master middlegame short"
+  },
+  {
+   "problemid": "r1300-00ouE",
+   "fen": "2r5/2r3k1/1p2pp1p/p2pQ1p1/3P4/4P1P1/PPq2P1R/KR6 w - - 0 30",
+   "moves": "e5e6 c2b1 a1b1 c7c1",
+   "rating": 1345,
+   "tema": "attraction endgame mate mateIn2 sacrifice short"
+  },
+  {
+   "problemid": "r1300-00rx9",
+   "fen": "3k2q1/pp3pN1/2b5/2pp2Q1/6n1/3P1N2/PbP2PPP/5K2 b - - 3 26",
+   "moves": "b2f6 g7e6 d8e7 g5g8",
+   "rating": 1394,
+   "tema": "crushing discoveredAttack middlegame short"
+  },
+  {
+   "problemid": "r1400-000Sa",
+   "fen": "2Q2bk1/5p1p/p5p1/2p3P1/2r1B3/7P/qPQ2P2/2K4R b - - 0 32",
+   "moves": "c4c2 e4c2 a2a1 c2b1",
+   "rating": 1476,
+   "tema": "advantage endgame short"
+  },
+  {
+   "problemid": "r1400-003UW",
+   "fen": "8/6pk/7p/2p5/2qp4/5PP1/P3QK1P/8 b - - 1 40",
+   "moves": "c4d5 e2e4 d5e4 f3e4",
+   "rating": 1473,
+   "tema": "advantage endgame queenEndgame short"
+  },
+  {
+   "problemid": "r1400-0054a",
+   "fen": "r1b2rk1/ppq2ppp/8/4b2Q/4R3/3B4/PP3PPP/R1B3K1 b - - 1 15",
+   "moves": "g7g6 h5e5 c7e5 e4e5",
+   "rating": 1454,
+   "tema": "advantage middlegame short"
+  },
+  {
+   "problemid": "r1400-005Bm",
+   "fen": "4rk2/p1q5/1p3Q1b/8/1p5N/2P1p3/P3P3/2K5 b - - 0 43",
+   "moves": "c7f7 h4g6 f8g8 f6h8",
+   "rating": 1434,
+   "tema": "endgame mate mateIn2 pin short"
+  },
+  {
+   "problemid": "r1400-0068B",
+   "fen": "r1q3k1/4bppp/pp2pn2/4B3/8/2N2Q2/PPPR1PPP/6K1 b - - 0 18",
+   "moves": "f6d7 d2d7 c8d7 f3a8",
+   "rating": 1459,
+   "tema": "crushing deflection middlegame short"
+  },
+  {
+   "problemid": "r1400-008D5",
+   "fen": "r1bqk2r/pp3ppp/4p2n/3pP3/1b1P1P2/2N5/PP4PP/R1BQKB1R b KQkq - 2 9",
+   "moves": "h6f5 d1a4 c8d7 a4b4",
+   "rating": 1421,
+   "tema": "advantage fork master opening short"
+  },
+  {
+   "problemid": "r1400-009zS",
+   "fen": "r3r1k1/1p3p1p/p1p3p1/8/6bP/Q3b3/PP2B1P1/R3K2R w KQ - 2 20",
+   "moves": "g2g3 g4e2 e1e2 e3c5 e2f3 c5a3",
+   "rating": 1434,
+   "tema": "advantage discoveredAttack discoveredCheck exposedKing long middlegame"
+  },
+  {
+   "problemid": "r1400-00AFG",
+   "fen": "r4rk1/2q2ppp/p3bp2/2P2N1Q/Ppp5/8/1PP2PPP/R2R2K1 b - - 6 21",
+   "moves": "c7c5 f5h6 g7h6 h5c5",
+   "rating": 1486,
+   "tema": "advantage discoveredAttack middlegame short"
+  },
+  {
+   "problemid": "r1400-00B3B",
+   "fen": "2K5/3P4/5b2/p1B5/P7/3k4/6p1/8 w - - 7 77",
+   "moves": "d7d8q f6d8 c8d8 d3c4",
+   "rating": 1449,
+   "tema": "crushing endgame short"
+  },
+  {
+   "problemid": "r1400-00Dib",
+   "fen": "7k/8/4PKR1/3r4/6P1/6b1/8/8 b - - 2 46",
+   "moves": "g3h4 g4g5 h4g5 g6g5 d5g5 f6g5",
+   "rating": 1468,
+   "tema": "endgame master"
+  },
+  {
+   "problemid": "r1400-00G81",
+   "fen": "3r4/5k2/p4Pp1/2pK2Pp/2R5/P7/8/8 w - - 7 51",
+   "moves": "d5c5 d8c8 c5d4 c8c4 d4c4 h5h4",
+   "rating": 1442,
+   "tema": "crushing defensiveMove endgame long rookEndgame"
+  },
+  {
+   "problemid": "r1400-00GBV",
+   "fen": "3r1rk1/pp2n1pp/8/8/Nq6/1PB5/P3QPPP/4R1K1 b - - 1 25",
+   "moves": "b4d6 e2e7 d6e7 e1e7",
+   "rating": 1451,
+   "tema": "advantage middlegame short"
+  },
+  {
+   "problemid": "r1400-00InW",
+   "fen": "8/2p5/pp1p4/3PnN2/PPP1Pp2/5P1p/5K1k/8 b - - 3 46",
+   "moves": "e5f3 f2f3 h2g1 f3f4 h3h2 f5g3",
+   "rating": 1450,
+   "tema": "crushing defensiveMove endgame hangingPiece knightEndgame long"
+  },
+  {
+   "problemid": "r1400-00JR7",
+   "fen": "r4rk1/pp2q1p1/2p1p2p/3nP1pP/3P2P1/2PQ1R2/PPB5/R5K1 b - - 1 23",
+   "moves": "f8f3 d3h7 g8f7 c2g6 f7f8 h7h8",
+   "rating": 1405,
+   "tema": "kingsideAttack long mate mateIn3 middlegame"
+  },
+  {
+   "problemid": "r1400-00KAq",
+   "fen": "5rr1/3pk1q1/p2Rp3/1pP4p/1P3p2/2P2QP1/1P3P1P/5RK1 w - - 1 26",
+   "moves": "d6d4 f4g3 d4d7 e7d7 f3b7 d7e8",
+   "rating": 1429,
+   "tema": "advantage endgame long"
+  },
+  {
+   "problemid": "r1400-00KHR",
+   "fen": "8/6pk/1Q1p2n1/4p3/2P3P1/P2PP2P/1B4K1/4q3 w - - 1 35",
+   "moves": "g2f3 g6h4 f3e4 e1h1",
+   "rating": 1426,
+   "tema": "endgame mate mateIn2 short"
+  },
+  {
+   "problemid": "r1400-00KSB",
+   "fen": "r7/4kpRp/2p2p1P/p1P1n3/Pp6/1B6/5PP1/6K1 b - - 2 35",
+   "moves": "a8h8 f2f4 e5d7 g7f7",
+   "rating": 1462,
+   "tema": "crushing endgame short"
+  },
+  {
+   "problemid": "r1400-00Kbj",
+   "fen": "8/8/6p1/PR3p2/1P3k2/7P/r5P1/7K w - - 1 39",
+   "moves": "h3h4 f4g3 b5d5 a2a1 d5d1 a1d1",
+   "rating": 1479,
+   "tema": "endgame long mate mateIn3 rookEndgame"
+  },
+  {
+   "problemid": "r1400-00LOy",
+   "fen": "5k2/1p3pp1/p3pb2/r7/2P2B2/1P6/1PR1K1PP/8 b - - 0 33",
+   "moves": "f6e5 b3b4 a5a1 f4e5",
+   "rating": 1476,
+   "tema": "crushing endgame short"
+  },
+  {
+   "problemid": "r1400-00LUV",
+   "fen": "5r2/6k1/p3p2p/1p2P3/1P1p2R1/3Q3P/3r1qPK/8 b - - 1 31",
+   "moves": "g7h8 d3g6 f2g2 g4g2 d2g2 g6g2",
+   "rating": 1465,
+   "tema": "crushing endgame long"
+  },
+  {
+   "problemid": "r1400-00M1q",
+   "fen": "2r3k1/2r1q1p1/p3p1Q1/1p1p4/nP1P4/2P4R/P4PPP/2R3K1 b - - 0 30",
+   "moves": "e7f6 g6h7 g8f7 h3f3 f6f3 g2f3",
+   "rating": 1434,
+   "tema": "advantage long middlegame pin"
+  },
+  {
+   "problemid": "r1400-00MeO",
+   "fen": "r1b1kb1r/1p2np2/p1p4p/4PPp1/3PN3/8/PPP3PP/R1B2RK1 b kq - 0 15",
+   "moves": "c8f5 e4d6 e8d7 d6f5",
+   "rating": 1439,
+   "tema": "advantage middlegame short"
+  },
+  {
+   "problemid": "r1400-00Nf5",
+   "fen": "r1bq1rk1/pp2bppp/2pp1n2/8/5P2/5N2/PBPPB1PP/RN1Q1RK1 w - - 5 11",
+   "moves": "b1c3 d8b6 g1h1 b6b2 a1b1 b2a3",
+   "rating": 1491,
+   "tema": "advantage fork long opening"
+  },
+  {
+   "problemid": "r1400-00Ngg",
+   "fen": "3qk2r/1p1bbppp/4pn2/1BPp1n2/3P4/4PN2/5PPP/BN1QK2R w Kk - 1 15",
+   "moves": "d1e2 d8a5 a1c3 a5b5",
+   "rating": 1471,
+   "tema": "advantage fork middlegame short"
+  },
+  {
+   "problemid": "r1400-00Pr6",
+   "fen": "r1b2rk1/p4ppp/2p5/6q1/2p3P1/3P1Q1P/PPP5/1K2RR2 b - - 0 17",
+   "moves": "c4d3 f3f7 f8f7 e1e8 f7f8 f1f8",
+   "rating": 1487,
+   "tema": "kingsideAttack long mate mateIn3 middlegame sacrifice"
+  },
+  {
+   "problemid": "r1400-00QCe",
+   "fen": "1k5r/n2r2pp/5p2/ppN5/5P2/8/2R3PP/1R4K1 b - - 3 28",
+   "moves": "d7c7 c5a6 b8b7 a6c7",
+   "rating": 1427,
+   "tema": "crushing endgame fork short"
+  },
+  {
+   "problemid": "r1400-00QnO",
+   "fen": "1k1r1r2/pp4p1/6q1/2Qp4/5bP1/2P4p/PPN3NP/R4R1K w - - 0 30",
+   "moves": "g2f4 g6e4 h1g1 f8f4",
+   "rating": 1467,
+   "tema": "crushing fork intermezzo middlegame short"
+  },
+  {
+   "problemid": "r1400-00Rep",
+   "fen": "8/8/b1k5/p1N5/2p5/1P4P1/P6P/6K1 w - - 1 51",
+   "moves": "c5a6 c4c3 b3b4 c3c2",
+   "rating": 1451,
+   "tema": "advancedPawn crushing endgame knightEndgame short"
+  },
+  {
+   "problemid": "r1400-00Rmm",
+   "fen": "2rr2k1/5ppp/p7/1p1nP3/1B1P1PP1/PK5P/4R3/3R4 w - - 4 30",
+   "moves": "e2c2 c8c2 b3c2 d5e3 c2d3 e3d1",
+   "rating": 1492,
+   "tema": "advantage attraction endgame fork long"
+  },
+  {
+   "problemid": "r1400-00Vdx",
+   "fen": "2k3rr/ppp2p1p/2np1B2/8/4P3/2NB1b2/PPP2PPP/R4RK1 w - - 1 13",
+   "moves": "f6h8 g8g2 g1h1 g2g4",
+   "rating": 1453,
+   "tema": "discoveredAttack discoveredCheck kingsideAttack mate mateIn2 middlegame morphysMate short"
+  },
+  {
+   "problemid": "r1400-00VoA",
+   "fen": "r3r1k1/2pqbppp/ppn2n2/3p4/NP1P2b1/P3P1P1/1BQ1NPBP/2R1K2R b K - 1 14",
+   "moves": "g4f5 c2c6 d7c6 c1c6",
+   "rating": 1442,
+   "tema": "advantage middlegame short"
+  },
+  {
+   "problemid": "r1400-00WtH",
+   "fen": "8/2R2pk1/4p1pp/3p4/3Pq2P/1r2P1P1/5P1K/5Q2 w - - 2 45",
+   "moves": "f1c1 b3b1 c1b1 e4b1",
+   "rating": 1402,
+   "tema": "crushing endgame short"
+  },
+  {
+   "problemid": "r1400-00WzS",
+   "fen": "r2qk2r/2pn1p1n/pp1p2bp/3Pp1bB/PPP1P3/2N1B3/3N2PP/R2Q1RK1 w kq - 3 17",
+   "moves": "h5g6 g5e3 g1h1 f7g6",
+   "rating": 1447,
+   "tema": "advantage hangingPiece intermezzo middlegame short"
+  },
+  {
+   "problemid": "r1400-00X0Q",
+   "fen": "6R1/8/8/8/1KP5/3r4/PP3kp1/8 w - - 3 52",
+   "moves": "c4c5 d3g3 g8g3 f2g3 c5c6 g2g1q",
+   "rating": 1425,
+   "tema": "advancedPawn crushing endgame long promotion rookEndgame"
+  },
+  {
+   "problemid": "r1400-00Xr8",
+   "fen": "6k1/pp1n3p/2p1bppb/2q1p3/2P1P3/1PQN1PPP/PB4BK/8 b - - 5 25",
+   "moves": "c5e3 b2c1 e3d4 c3d4 e5d4 c1h6",
+   "rating": 1472,
+   "tema": "crushing long middlegame"
+  },
+  {
+   "problemid": "r1400-00Ygn",
+   "fen": "5rk1/p3Rp1p/5pp1/np1q4/r2P4/2P2N2/PQ3PPP/2R3K1 w - - 4 22",
+   "moves": "e7a7 a5c4 a7a4 c4b2",
+   "rating": 1495,
+   "tema": "crushing master middlegame short"
+  },
+  {
+   "problemid": "r1400-00eix",
+   "fen": "2r1r1k1/pb2qpbp/1p1p1np1/4P3/3B1P2/1P3BP1/PQ1N3P/1R2R1K1 b - - 0 21",
+   "moves": "b7f3 e5f6 e7e1 b1e1 e8e1 g1f2",
+   "rating": 1471,
+   "tema": "crushing fork long middlegame"
+  },
+  {
+   "problemid": "r1400-00gsT",
+   "fen": "1r3rk1/p4pp1/4p2p/1Q2Pn2/1b1P4/4BN2/q4PPP/2R2RK1 w - - 1 19",
+   "moves": "c1a1 a2a1 f1a1 b8b5",
+   "rating": 1477,
+   "tema": "crushing middlegame short"
+  },
+  {
+   "problemid": "r1400-00hAC",
+   "fen": "r1b2r2/p1p1qppk/1p1pp3/3Q4/8/2P2N2/P1P2PPP/R3R1K1 b - - 0 14",
+   "moves": "c7c6 d5h5 h7g8 f3g5 e7g5 h5g5",
+   "rating": 1470,
+   "tema": "advantage long middlegame"
+  },
+  {
+   "problemid": "r1400-00iWt",
+   "fen": "8/pk5p/1pp1Q3/8/3R2P1/P1P1K2n/1qP2r2/8 b - - 1 35",
+   "moves": "b2c2 d4d7 b7a6 e6c4 b6b5 c4c6 a6a5 d7a7",
+   "rating": 1405,
+   "tema": "deflection endgame mate mateIn4 veryLong"
+  },
+  {
+   "problemid": "r1500-0000D",
+   "fen": "5rk1/1p3ppp/pq3b2/8/8/1P1Q1N2/P4PPP/3R2K1 w - - 2 27",
+   "moves": "d3d6 f8d8 d6d8 f6d8",
+   "rating": 1529,
+   "tema": "advantage endgame short"
+  },
+  {
+   "problemid": "r1500-000Pw",
+   "fen": "6k1/5p1p/4p3/4q3/3nN3/2Q3P1/PP3P1P/6K1 w - - 2 37",
+   "moves": "e4d2 d4e2 g1f1 e2c3",
+   "rating": 1530,
+   "tema": "crushing endgame fork short"
+  },
+  {
+   "problemid": "r1500-002KJ",
+   "fen": "r3kb1r/ppq2ppp/4pn2/2Ppn3/1P4bP/2P2N2/P3BPP1/RNBQ1RK1 b kq - 2 10",
+   "moves": "f8e7 f3e5 c7e5 e2g4",
+   "rating": 1569,
+   "tema": "crushing discoveredAttack middlegame short"
+  },
+  {
+   "problemid": "r1500-002Uy",
+   "fen": "8/8/1p6/k7/P1R5/1K5r/8/8 w - - 26 64",
+   "moves": "c4c3 h3c3 b3c3 a5a4 c3b2 a4b4",
+   "rating": 1565,
+   "tema": "crushing defensiveMove endgame long rookEndgame"
+  },
+  {
+   "problemid": "r1500-004Ud",
+   "fen": "r1bqk2r/p3Bppp/3p4/1ppn4/4P3/4Q3/PPP2PPP/2KR1B1R b kq - 0 11",
+   "moves": "d5e7 f1b5 c8d7 d1d6 d7b5 d6d8",
+   "rating": 1575,
+   "tema": "advantage interference long middlegame"
+  },
+  {
+   "problemid": "r1500-006E1",
+   "fen": "5rk1/R4pp1/1p5p/3Q4/1PPp2q1/3P2P1/5P2/4nK2 w - - 0 34",
+   "moves": "f1e1 f8e8 e1f1 g4h3 d5g2 e8e1 f1e1 h3g2",
+   "rating": 1572,
+   "tema": "crushing deflection endgame veryLong"
+  },
+  {
+   "problemid": "r1500-006pe",
+   "fen": "r4r2/2q1NN2/4bQpk/2n4p/pp5P/8/1PP2PP1/2KR3R b - - 0 28",
+   "moves": "e6f7 e7f5 h6h7 f6g7",
+   "rating": 1588,
+   "tema": "master mate mateIn2 middlegame pin short"
+  },
+  {
+   "problemid": "r1500-009BH",
+   "fen": "3r2k1/6p1/4Q3/4B3/1p3P2/4PKP1/3q4/8 b - - 17 51",
+   "moves": "g8h8 e6h6 h8g8 h6g7",
+   "rating": 1513,
+   "tema": "endgame mate mateIn2 pin short"
+  },
+  {
+   "problemid": "r1500-00DkJ",
+   "fen": "3r1bnr/2p2ppp/2b5/R1k5/5P2/2N5/4N1PP/1R4K1 b - - 3 21",
+   "moves": "c5d6 b1d1 d6e7 a5e5 e7f6 d1d8",
+   "rating": 1575,
+   "tema": "crushing deflection exposedKing long middlegame"
+  },
+  {
+   "problemid": "r1500-00F5e",
+   "fen": "4k2r/1p2b1p1/p1q1Rp2/2p4p/8/1Q4B1/PP3PpP/6K1 b k - 1 22",
+   "moves": "c6d7 g3d6 d7d6 e6d6",
+   "rating": 1598,
+   "tema": "advantage endgame short"
+  },
+  {
+   "problemid": "r1500-00GVf",
+   "fen": "2b2k2/6q1/pn4p1/1rp2p2/8/8/1P2Q1P1/1K2R2R b - - 3 32",
+   "moves": "c8d7 h1h8 g7h8 e2e7 f8g8 e7d8",
+   "rating": 1544,
+   "tema": "crushing exposedKing long middlegame sacrifice"
+  },
+  {
+   "problemid": "r1500-00HzX",
+   "fen": "4r1k1/5pp1/2R4p/1p6/8/1PP3QP/2q2PP1/6K1 w - - 0 29",
+   "moves": "c6h6 c2c1 g1h2 c1h6",
+   "rating": 1565,
+   "tema": "crushing endgame fork short"
+  },
+  {
+   "problemid": "r1500-00LH7",
+   "fen": "6k1/6Bp/6pP/3q1p2/p2PnQ2/2r5/P5PK/4R3 b - - 1 39",
+   "moves": "d5d6 e1e4 d6f4 e4f4",
+   "rating": 1526,
+   "tema": "crushing endgame short"
+  },
+  {
+   "problemid": "r1500-00LNH",
+   "fen": "1k2r3/pp2r2p/2pqbpp1/3n4/2BP1p2/5N1P/PPQB1PP1/1K1RR3 w - - 2 22",
+   "moves": "c4b3 e6f5 c2f5 g6f5",
+   "rating": 1593,
+   "tema": "advantage middlegame pin short"
+  },
+  {
+   "problemid": "r1500-00Lt1",
+   "fen": "r4k2/pp3p2/2pNR2p/5Qp1/1P3n2/3P4/P1PK1qPP/8 w - - 6 31",
+   "moves": "d2c3 f4d5 c3b3 f2f5 d6f5 f7e6",
+   "rating": 1597,
+   "tema": "advantage discoveredAttack endgame long"
+  },
+  {
+   "problemid": "r1500-00Myw",
+   "fen": "r1b3r1/2q2p1k/1n2p2n/p2pP1NP/P1pP1QP1/1pP5/1P3PB1/R3R1K1 b - - 4 26",
+   "moves": "h7h8 f4f6 g8g7 f6h6",
+   "rating": 1523,
+   "tema": "crushing fork master middlegame short"
+  },
+  {
+   "problemid": "r1500-00PUc",
+   "fen": "3r3k/pp4bp/3Bn1p1/7n/8/8/PP3P1K/R4RN1 w - - 1 27",
+   "moves": "a1d1 d8d6 d1d6 g7e5 h2h1 e5d6",
+   "rating": 1536,
+   "tema": "advantage attraction exposedKing fork long middlegame sacrifice"
+  },
+  {
+   "problemid": "r1500-00SU7",
+   "fen": "2rqr1k1/B2b1ppp/5n2/8/3Q4/3B4/P1P2PPP/R3R1K1 w - - 3 22",
+   "moves": "d4h4 e8e1 a1e1 d8a5 e1a1 a5a7",
+   "rating": 1590,
+   "tema": "advantage fork long middlegame"
+  },
+  {
+   "problemid": "r1500-00T2k",
+   "fen": "2k5/p3qp2/bpp1p1p1/4P2r/P4n1p/5P2/BPQ2B1P/1K1R4 b - - 0 30",
+   "moves": "h5e5 c2c6 c8b8 d1d7 e7d7 c6d7",
+   "rating": 1583,
+   "tema": "advantage long middlegame queensideAttack"
+  },
+  {
+   "problemid": "r1500-00T4i",
+   "fen": "2r4k/q2b1Q1p/2p2P2/1p2p3/4P3/p2P3R/4N1rK/R7 w - - 0 38",
+   "moves": "h2g2 d7h3 g2h3 a7f7",
+   "rating": 1544,
+   "tema": "crushing discoveredAttack middlegame short"
+  },
+  {
+   "problemid": "r1500-00Tll",
+   "fen": "5r1k/1pp3p1/7p/pP1N4/P3P3/2PP3P/3BnbPK/R7 w - - 2 27",
+   "moves": "d5c7 f2g3 h2h1 g3c7",
+   "rating": 1544,
+   "tema": "advantage endgame fork short"
+  },
+  {
+   "problemid": "r1500-00UEs",
+   "fen": "8/3R3p/5kp1/8/2Bnp3/1P5P/P6r/4K3 b - - 1 40",
+   "moves": "f6e5 d7d5 e5f4 d5d4",
+   "rating": 1513,
+   "tema": "advantage deflection endgame master short"
+  },
+  {
+   "problemid": "r1500-00UF4",
+   "fen": "rnbQ1b1r/pp2n2p/2p2k2/1q2p1p1/3P4/5N2/P1P2PPP/R1B1K2R b KQ - 0 13",
+   "moves": "f8g7 c1g5 f6f7 d8e7",
+   "rating": 1563,
+   "tema": "crushing middlegame short"
+  },
+  {
+   "problemid": "r1500-00WUu",
+   "fen": "r3k1nr/pp3ppp/1q2b3/8/1n1p4/6P1/PB1QPPBP/R3K1NR w KQkq - 0 13",
+   "moves": "b2d4 b6d4 d2d4 b4c2 e1f1 c2d4",
+   "rating": 1505,
+   "tema": "attraction crushing fork long opening sacrifice"
+  },
+  {
+   "problemid": "r1500-00WqT",
+   "fen": "r4r2/1ppb1p2/p2p2pk/5P2/4P3/2PBB1R1/PKP2P1q/8 b - - 4 26",
+   "moves": "h6h5 d3e2 h5h4 e3g5",
+   "rating": 1592,
+   "tema": "mate mateIn2 middlegame short"
+  },
+  {
+   "problemid": "r1500-00X2j",
+   "fen": "8/5KP1/R1k5/8/2pp4/8/8/6r1 b - - 1 50",
+   "moves": "c6c5 a6g6 g1g6 f7g6 d4d3 g7g8q",
+   "rating": 1549,
+   "tema": "advancedPawn crushing endgame long promotion rookEndgame"
+  },
+  {
+   "problemid": "r1500-00XQ8",
+   "fen": "k4r2/pp6/2p3Q1/3p2P1/4r2P/8/PPP2q2/2KR3R w - - 1 30",
+   "moves": "h1f1 f2e3 c1b1 f8f1 g6g8 e4e8",
+   "rating": 1514,
+   "tema": "advantage discoveredAttack endgame long"
+  },
+  {
+   "problemid": "r1500-00XTV",
+   "fen": "8/2k4p/p2p2p1/2pP1p2/2P4P/3K4/P2R1PP1/4r3 w - - 0 28",
+   "moves": "d2e2 e1e2 d3e2 c7b6 e2f3 b6a5 a2a3 a5a4",
+   "rating": 1595,
+   "tema": "crushing endgame master rookEndgame veryLong"
+  },
+  {
+   "problemid": "r1500-00bnu",
+   "fen": "2r2rk1/2QR1p1p/p3p1p1/1p4q1/5P2/P1N5/BPP3bP/2K4R w - - 1 20",
+   "moves": "c7c8 g5f4 c1b1 f8c8",
+   "rating": 1587,
+   "tema": "advantage intermezzo middlegame short"
+  },
+  {
+   "problemid": "r1500-00coU",
+   "fen": "6k1/R7/5K2/1r6/5r2/p4N2/8/5R2 w - - 3 50",
+   "moves": "f6e7 f4f7 e7d6 f7a7",
+   "rating": 1526,
+   "tema": "crushing endgame short skewer"
+  },
+  {
+   "problemid": "r1500-00csH",
+   "fen": "2bqkb1r/4p1p1/p6p/1pNPpp2/2r3n1/P1N1B3/1P2QPPP/R4RK1 b k - 3 18",
+   "moves": "g4e3 e2h5 g7g6 h5g6",
+   "rating": 1536,
+   "tema": "mate mateIn2 middlegame short"
+  },
+  {
+   "problemid": "r1500-00fmc",
+   "fen": "1r1r2k1/2p3b1/p1q4p/3pP1pb/P2B1p2/1B3P2/1P4PP/R2QR1K1 w - - 7 29",
+   "moves": "e5e6 g7d4 d1d4 b8b3",
+   "rating": 1506,
+   "tema": "advantage middlegame short"
+  },
+  {
+   "problemid": "r1500-00gyK",
+   "fen": "5rk1/5pp1/3p3p/4p1N1/8/PR6/1p3PPP/6K1 w - - 0 33",
+   "moves": "g5e4 f8c8 g2g3 c8c1",
+   "rating": 1551,
+   "tema": "crushing endgame quietMove short"
+  },
+  {
+   "problemid": "r1500-00huW",
+   "fen": "8/3k4/p6p/1p2Q1pP/3P2b1/1PP2qP1/P3p3/1K2R3 w - - 3 44",
+   "moves": "d4d5 f3d3 b1b2 d3d2 b2a3 d2e1",
+   "rating": 1548,
+   "tema": "advantage endgame fork long"
+  },
+  {
+   "problemid": "r1500-00iQD",
+   "fen": "8/8/8/3K2kp/8/2P1P3/8/8 w - - 0 50",
+   "moves": "c3c4 h5h4 d5e4 g5g4 c4c5 h4h3 e4e5 h3h2 c5c6 h2h1q",
+   "rating": 1530,
+   "tema": "advancedPawn crushing endgame pawnEndgame promotion quietMove veryLong"
+  },
+  {
+   "problemid": "r1500-00ieR",
+   "fen": "6k1/1p3p1p/4p1p1/1P1pP3/P7/4r3/7P/1R4K1 b - - 0 33",
+   "moves": "e3e5 a4a5 d5d4 a5a6 e5b5 b1b5",
+   "rating": 1519,
+   "tema": "advantage endgame long quietMove rookEndgame"
+  },
+  {
+   "problemid": "r1500-00isY",
+   "fen": "rnbqkb1r/ppp3pp/5n2/3P1p2/4pB2/2N5/PP3PPP/R2QKBNR b KQkq - 0 7",
+   "moves": "f8b4 d1a4 c7c6 a4b4",
+   "rating": 1538,
+   "tema": "crushing fork master opening short"
+  },
+  {
+   "problemid": "r1500-00j3i",
+   "fen": "5rk1/R5p1/5q1p/8/3p4/1P4Q1/P3rPPP/5RK1 w - - 2 38",
+   "moves": "g3g4 f6f2 f1f2 e2e1 f2f1 e1f1",
+   "rating": 1534,
+   "tema": "endgame long mate mateIn3 sacrifice"
+  },
+  {
+   "problemid": "r1500-00k2Z",
+   "fen": "5rk1/8/8/p1pR4/P1Pb4/1P1p2P1/6P1/1R3K2 w - - 3 38",
+   "moves": "f1e1 d4c3 e1d1 f8f1",
+   "rating": 1509,
+   "tema": "endgame mate mateIn2 short"
+  },
+  {
+   "problemid": "r1500-00l7Y",
+   "fen": "r1b2q2/p3p1bk/2p3p1/3pn2p/8/2NB3P/PPPBQ1P1/5RK1 b - - 1 17",
+   "moves": "f8d8 e2h5 h7g8 d3g6 e5g6 h5g6",
+   "rating": 1522,
+   "tema": "advantage deflection long middlegame pin"
+  }
+ ]
+}

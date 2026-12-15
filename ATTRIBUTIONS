@@ -1,0 +1,227 @@
+Maestro Chess — third-party notices
+==================================
+
+Project license
+---------------
+Original Maestro Chess contributions are copyright (c) 2026 Delta Polder Indonesia,
+licensed under MIT; see LICENSE. Third-party code and assets retain their
+respective copyright notices and licenses listed below.
+
+Analysis workspace
+------------------
+The standalone analysis interface and supporting code are adapted from
+ChessClub, copyright (c) 2025–2026 Delta-Polder-Indonesia (Bintang Toba),
+MIT: https://github.com/Delta-Polder-Indonesia/ChessClub
+Reference revision: 7871f2415ab60c78765f358bc6d44df003456883.
+The original MIT notice is in public/licenses/chessclub-MIT.txt.
+
+The ChessClub analysis interface in turn adapts Brilliant-Chess,
+copyright (c) 2025 Delo, MIT:
+https://github.com/wdeloo/Brilliant-Chess
+Full notice: public/licenses/brilliant-chess-MIT.txt.
+
+Some analysis and insights components are adapted from ChessGameReviewer,
+copyright (c) 2026 Chess Game Reviewer contributors, MIT:
+https://github.com/SheyBoiCarti/ChessGameReviewer
+Full notice: public/licenses/chess-game-reviewer-MIT.txt.
+
+Chess pieces
+------------
+Cburnett chess pieces, https://en.wikipedia.org/wiki/User:Cburnett,
+Creative Commons Attribution-ShareAlike 3.0 Unported:
+https://creativecommons.org/licenses/by-sa/3.0/ .
+The pieces have been adapted into SVG/React components in this project.
+
+Additional selectable piece sets in public/bidak/ (Alpha, California,
+Cardinal, Chessnut, Dubrovny, Gioco, Governor, ICPieces, Maestro, Merida,
+Staunty, Tatiana, Chess.com, and the PNG-based sets) are copied from the
+owner's ChessClub repository, which sources them from the lichess-org/lila
+static piece collection (https://github.com/lichess-org/lila/tree/master/public/piece).
+Per-set authors and licenses vary: CC BY-SA 3.0/4.0, Apache 2.0 (Chessnut),
+GPLv2+ (Merida), and CC BY-NC-SA 4.0 for some sets (California, Cardinal,
+ICPieces). The per-set notices shipped with the assets are preserved
+(e.g. public/bidak/cburnett/license.txt, public/bidak/bidak/README.md);
+a consolidated summary is in public/bidak/CREDITS.md.
+
+Opening book
+------------
+public/data/buku-analisa.json is the ChessClub analysis table derived from
+lichess-org/chess-openings, CC0 1.0:
+https://github.com/lichess-org/chess-openings
+License: public/licenses/chess-openings-CC0.txt.
+
+The Maestro analysis book enriches that table to 27,826 theoretical positions:
+scripts/generasi-buku-analisa.mjs replays all 18,713 lines of
+public/data/buku-pembukaan.json (the ChessClub opening book, same CC0 source)
+and records every position along each line, not just its terminal position.
+Pre-existing labels are preserved verbatim; the most-played variant names any
+newly covered position.
+
+Puzzles
+-------
+public/data/teka-teki.json holds 5,486 mate puzzles copied from ChessClub,
+sourced from the Lichess puzzle database, CC0 1.0:
+https://database.lichess.org/#puzzles
+License: public/licenses/chess-openings-CC0.txt (CC0 1.0 Universal legal code).
+
+public/data/teka-teki-rating.json holds 240 rated tactical puzzles (ratings
+1001–1598 across 49 tactical themes, opponent-opening convention) derived from
+the Lichess puzzle database, CC0 1.0, and loaded by the Rated, Rush, Survival
+and Streak training modes:
+https://database.lichess.org/#puzzles
+License: public/licenses/chess-openings-CC0.txt.
+
+public/data/teka-teki-harian/ holds 7,097 daily puzzles (2007-2026) from the
+public Chess.com daily puzzle via the samuraitruong/chess.com-daily-puzzle
+archive: only dates, FEN positions and solution moves are stored — titles,
+authors and media are not taken.
+https://www.chess.com/daily-puzzle
+https://github.com/samuraitruong/chess.com-daily-puzzle
+
+public/data/teka-teki-video.json holds 6,551 tactics problems (1,681 with
+coach discussion videos) using Chess.com puzzle metadata and video links.
+Chess.com and Lichess names and logos are trademarks of their respective
+owners.
+
+Flags
+-----
+Flag SVGs are from flag-icons 7.6.0, copyright (c) 2013 Panayiotis Lipiridis,
+MIT: https://github.com/lipis/flag-icons
+License: public/licenses/flag-icons-MIT.txt.
+
+Board sounds
+------------
+The MP3 files in public/sounds/standard/ and public/sounds/klasik/ are from the
+Lichess standard sound set,
+https://github.com/lichess-org/lila/tree/master/public/sound/standard,
+AGPL-3.0. The klasik collection keeps the original Maestro naming but stores one
+file per distinct sound, reused by several events (move, game start/end). Full
+license: public/licenses/lichess-AGPL-3.0.txt.
+
+Additional sound collections (public/sounds/futuristic, lisp, nes, piano,
+robot, sfx, woodland) are the Lichess sound sets redistributed by En
+Croissant, https://github.com/franciscoBSalgueiro/en-croissant (GPL-3.0),
+upstream https://github.com/lichess-org/lila/tree/master/public/sound,
+AGPL-3.0. Each collection provides Move/Capture/Check (lisp also Castles);
+other board events keep the standard sound. Same license file as above.
+
+Font
+----
+Geist Variable, copyright 2024 The Geist Project Authors, SIL OFL 1.1:
+https://github.com/vercel/geist-font
+Full license: public/licenses/geist-OFL-1.1.txt.
+
+Archivo, copyright 2020 The Archivo Project Authors, SIL OFL 1.1:
+https://github.com/Omnibus-Type/Archivo
+Full license: public/licenses/archivo-OFL-1.1.txt.
+
+IBM Plex Mono, copyright 2017 IBM Corp., SIL OFL 1.1:
+https://github.com/IBM/plex
+Full license: public/licenses/ibm-plex-mono-OFL-1.1.txt.
+Both fonts are used on the attribution page.
+
+Attribution page design reference
+---------------------------------
+The previous attribution page's visual layout was independently adapted from
+the portfolio screenshots by CodeBucks:
+https://github.com/codebucks27/Next.js-Developer-Portfolio-Starter-Code
+No source code or image assets from that repository are included. The current
+page is inspired by Inspect Copy:
+https://github.com/Delta-Polder-Indonesia/Ekstensi-CSS-Viewer---periksa-salin-CSS
+
+Stockfish engines
+-----------------
+Stockfish and stockfish.js are GPL-3.0 software by the Stockfish authors and
+contributors, with the JavaScript/WebAssembly distribution by Nathan Rugg and
+contributors: https://github.com/nmrugg/stockfish.js .
+
+Stockfish 16's unmodified single-thread JS, WASM and NNUE network come from
+stockfish.js v16.0.0 (npm package stockfish@16.0.0), corresponding to:
+https://github.com/nmrugg/stockfish.js/tree/efc5758a1cf72ec7644fa771a1f17fcbfdae410e
+  JS SHA-256:      e2958bb89fc6ee0faedde87284bbb7e14da2ab224f06ca1bd82e62eaca87d00b
+  WASM SHA-256:    a7acf7f20cb81d755b39b3dd42a4bdfd6e8c8d3d203d9fbdc525e40e1f68df08
+  Network SHA-256: 5af11540bbfefcb54e38c5dd000cab4b469dfa7599a1d55be5d2722c20a8929b
+The corresponding v16 source is in public/engine/source/stockfish.js-
+efc5758a1cf72ec7644fa771a1f17fcbfdae410e-no-networks.tar.gz. This archive
+is repacked from that revision with *.nnue omitted to avoid duplicate large
+files; the required nn-5af11540bbfe.nnue is in public/engine/. Copy it into
+src/ after extracting the archive if rebuilding this engine. GPL text and
+Stockfish authors are in public/engine/source/.
+
+The Lite single-thread builds are unmodified stockfish.js distributions:
+
+* Stockfish 16.1: tag v16.1.0, revision
+  215df8c6a72847e306644d399733de18fb8e0d6c.
+  https://github.com/nmrugg/stockfish.js/tree/215df8c6a72847e306644d399733de18fb8e0d6c
+  JS SHA-256:   8f43669b56239aaeb96c0fe0b9ac9cc033bcab2a1ce101ddeafdeae115df2b85
+  WASM SHA-256: 1313432744224014a1a98604f34ee71b34187af9980e2336fc2d4f5c6747ebfb
+* Stockfish 17.1: npm stockfish@17.1.0, gitHead
+  602fd7e1a571a2be71f242942db90483731f2a1f.
+  https://github.com/nmrugg/stockfish.js/tree/602fd7e1a571a2be71f242942db90483731f2a1f
+  JS SHA-256:   1c8265e52fdaef797684b4979b42c5dcfe0350df3e11a87e48e4ec5f86e0ca5c
+  WASM SHA-256: 7ca31bedd166148931a1cc84dbd8dd9cf001744e9994caf23a3c6ff4988d7086
+* Stockfish 18: npm stockfish@18.0.0 and release v18.0.0:
+  https://github.com/nmrugg/stockfish.js/releases/tag/v18.0.0
+  The source archive is revision 082eeba46b0c5f8f8065e5386750aa0ecfa2062c:
+  https://github.com/nmrugg/stockfish.js/tree/082eeba46b0c5f8f8065e5386750aa0ecfa2062c
+  That revision is later than the release tag (its package.json says 18.0.5),
+  but has the identical src/ Git tree and build.js blob as the tag and the
+  npm package's gitHead 3f5d4d17bee569cbec41d5f6abed23717eb17c01.
+  Additional provenance:
+  https://github.com/ThuyTran735/MeowlChess/tree/main/third-party-source
+  JS SHA-256:   2278005057f381491f1c9bb3e44c9f5920b3a00bef9759e33cc6582769a1f1fe
+  WASM SHA-256: a8fbc05ec6920b56d7485826dcb02c5ffd2826bcbf751cf973046f237a9096f1
+* Stockfish 18 (JS 18.0.8): npm stockfish@18.0.8, gitHead
+  93c994592dcf3b4b21052ab925e9b534df9c0918.
+  https://github.com/nmrugg/stockfish.js/tree/93c994592dcf3b4b21052ab925e9b534df9c0918
+  JS SHA-256:   5243fd9b276cab7dfe3ad1d43ab9ead73568fac76468c614242977a210c4a391
+  WASM SHA-256: a8fbc05ec6920b56d7485826dcb02c5ffd2826bcbf751cf973046f237a9096f1
+  The WASM is identical to the Stockfish 18 option; 18.0.8 identifies the
+  stockfish.js package/loader, not a distinct Stockfish engine version.
+* Stockfish 19: npm stockfish@19.0.1 and release v19.0.1; the JS and WASM
+  hashes below also match that release's published assets:
+  https://github.com/nmrugg/stockfish.js/releases/tag/v19.0.1
+  The release tag resolves to source revision
+  0d5dd7944f88c817c07a26bc4fb1905d5f9c46d6. The npm metadata for 19.0.1
+  has no gitHead, so the source revision is identified by the release tag.
+  https://github.com/nmrugg/stockfish.js/tree/0d5dd7944f88c817c07a26bc4fb1905d5f9c46d6
+  JS SHA-256:   ccb130d7ff29408531c47d859a49f91d59d4f482d05a53eb1a3231a4f624c91a
+  WASM SHA-256: ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de
+
+The corresponding source archives, GPL text and author list are in
+public/engine/source/. The 16.1 and 17.1 source-only archives omit upstream
+prebuilt stockfish JS/WASM files, their convenience symlinks, and *.nnue;
+the relevant distributable JS/WASM is in public/engine/ and the required
+network is supplied separately. The other source archives are upstream
+snapshots. For Lite builds 16.1–18, copy nn-9067e33176e8.nnue from
+public/engine/source/ into src/ before building (SHA-256
+9067e33176e8c5edb7aa8db6a3aedd012f84a1f39872e86357c6c2d0993f314d).
+For Lite 19, copy nn-61e7af4bb97d.nnue into src/ (SHA-256
+61e7af4bb97d51eeeb25d322916f86513b5cd3a827ce189c98c6e31946f99e5b).
+That network was recovered from the distributed WASM's data segments and
+verified against the upstream Git LFS object ID:
+https://github.com/lichess-org/lila/blob/master/public/lifat/nnue/nn-61e7af4bb97d.nnue
+
+Chess.com and Lichess names and logos are trademarks of their respective
+owners. Their inclusion identifies supported public services and does not
+imply endorsement.
+
+Maia 3 preparation
+------------------
+The model was copied from ChessClub revision 7871f2415ab60c78765f358bc6d44df003456883.
+Its Git blob ID f8a21282b2a8e8a44257fba20d4b40f9b9678c38 matches both
+CSSLab's Maia platform frontend at 0013cc8e6ec52c88f5b3d694781d4cc8427cb91a
+and A.C.A.S. at aa2b26ac3b64bd98a8d24159381c4c590d88e2f1. This establishes
+byte identity for those revisions, not the model's conversion history or
+independent permission to redistribute weights.
+
+CSSLab's frontend and A.C.A.S. declare GPL-3.0; A.C.A.S. identifies the
+frontend as its source and describes modifications. ChessClub's MIT-licensed
+repository describes its own model-format implementation as not copied from
+upstream and compares it to A.C.A.S.; whether all code is independent of GPL
+material remains unverified. Maestro's worker and integration modules are
+adapted from ChessClub, not established as direct copies of A.C.A.S. MIT does
+not override third-party terms. ONNX Runtime Web 1.18.0 is MIT, Copyright (c)
+Microsoft Corporation. See public/engine/maia3/README.md for pinned sources,
+GPL distribution obligations, notices, source links and unresolved questions.
+No complete GPL compliance or specific model-weight license is asserted.

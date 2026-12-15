@@ -1,0 +1,284 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import test from "node:test";
+import { runInThisContext } from "node:vm";
+import React from "react";
+import * as lucide from "lucide-react";
+import TestRenderer from "react-test-renderer";
+import ts from "typescript";
+import { buatPemuatJsx } from "./bantuImporJsx.mjs";
+
+const RingkasanMIT = buatPemuatJsx({}, { "lucide-react": lucide })("src/app/attributions/RingkasanLisensiMIT.jsx").default;
+
+const nodeRequire = createRequire(import.meta.url);
+const filename = new URL("../src/app/attributions/page.tsx", import.meta.url);
+const compiled = ts.transpileModule(readFileSync(filename, "utf8"), {
+  fileName: filename.pathname,
+  compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const factory = runInThisContext(`(function (require, module, exports, process) {\n${compiled}\n})`);
+const Link = ({ children, ...props }) => React.createElement("a", props, children);
+const railFilename = new URL("../src/app/attributions/RailAtribusi.tsx", import.meta.url);
+const railCompiled = ts.transpileModule(readFileSync(railFilename, "utf8"), {
+  fileName: railFilename.pathname,
+  compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const railModule = { exports: {} };
+runInThisContext(`(function (require, module, exports) {\n${railCompiled}\n})`)(nodeRequire, railModule, railModule.exports);
+
+function renderPage(basePath = "") {
+  const pageModule = { exports: {} };
+  let attributionStylesheetLoaded = false;
+  factory((id) => {
+    if (id === "next/link") return { default: Link };
+    if (id === "./RingkasanLisensiMIT") return { default: RingkasanMIT };
+    if (id === "../../styles/ringkasan-lisensi-mit.css") { readFileSync(new URL(id, filename)); return {}; }
+    if (id === "./RailAtribusi") return railModule.exports;
+    if (id === "../../styles/attributions.css") {
+      // Node does not load CSS; still fail if the imported stylesheet is missing.
+      readFileSync(new URL(id, filename));
+      attributionStylesheetLoaded = true;
+      return {};
+    }
+    if (id === "react/jsx-runtime") return nodeRequire(id);
+    throw new Error(`Unexpected attribution dependency: ${id}`);
+  }, pageModule, pageModule.exports, { env: { NEXT_PUBLIC_BASE_PATH: basePath } });
+  assert.ok(attributionStylesheetLoaded, "the attribution page must import its attribution stylesheet");
+  return {
+    renderer: TestRenderer.create(React.createElement(pageModule.exports.default)),
+    metadata: pageModule.exports.metadata,
+  };
+}
+
+function text(node) {
+  if (typeof node === "string") return node;
+  if (node.props?.["aria-hidden"] === "true" || node.props?.className?.split(/\s+/).includes("sr-only")) return "";
+  return node.children.map(text).join("");
+}
+
+const localPaths = [
+  "licenses/maestro-chess-MIT.txt",
+  "licenses/chessclub-MIT.txt",
+  "licenses/brilliant-chess-MIT.txt",
+  "licenses/chess-game-reviewer-MIT.txt",
+  "engine/maia3/LICENSE-maia-chess-GPL-3.0.txt",
+  "engine/maia3/LICENSE-onnxruntime-MIT.txt",
+  "engine/maia3/README.md",
+  "engine/source/COPYING.txt",
+  "engine/source/AUTHORS.txt",
+  "engine/source/stockfish.js-efc5758a1cf72ec7644fa771a1f17fcbfdae410e-no-networks.tar.gz",
+  "engine/source/stockfish.js-215df8c6a72847e306644d399733de18fb8e0d6c-source-only.tar.gz",
+  "engine/source/stockfish.js-602fd7e1a571a2be71f242942db90483731f2a1f-source-only.tar.gz",
+  "engine/source/stockfish.js-082eeba46b0c5f8f8065e5386750aa0ecfa2062c.tar.gz",
+  "engine/source/stockfish.js-93c994592dcf3b4b21052ab925e9b534df9c0918.tar.gz",
+  "engine/source/stockfish.js-0d5dd7944f88c817c07a26bc4fb1905d5f9c46d6.tar.gz",
+  "engine/nn-5af11540bbfe.nnue",
+  "engine/source/nn-9067e33176e8.nnue",
+  "engine/source/nn-61e7af4bb97d.nnue",
+  "licenses/lichess-AGPL-3.0.txt",
+  "licenses/chess-openings-CC0.txt",
+  "licenses/flag-icons-MIT.txt",
+  "licenses/geist-OFL-1.1.txt",
+  "licenses/archivo-OFL-1.1.txt",
+  "licenses/ibm-plex-mono-OFL-1.1.txt",
+];
+const externalUrls = [
+  "https://github.com/Delta-Polder-Indonesia/ChessClub",
+  "https://github.com/Delta-Polder-Indonesia/Ekstensi-CSS-Viewer---periksa-salin-CSS",
+  "https://github.com/Delta-Polder-Indonesia/Maestro-Chess",
+  "https://github.com/wdeloo/Brilliant-Chess",
+  "https://github.com/SheyBoiCarti/ChessGameReviewer",
+  "https://github.com/nmrugg/stockfish.js",
+  "https://github.com/CSSLab/maia-platform-frontend/tree/0013cc8e6ec52c88f5b3d694781d4cc8427cb91a",
+  "https://github.com/Psyyke/A.C.A.S/tree/aa2b26ac3b64bd98a8d24159381c4c590d88e2f1",
+  "https://en.wikipedia.org/wiki/User:Cburnett",
+  "https://creativecommons.org/licenses/by-sa/3.0/",
+  "https://github.com/lichess-org/lila/tree/master/public/sound/standard",
+  "https://github.com/lichess-org/lila/tree/master/public/sound",
+  "https://github.com/franciscoBSalgueiro/en-croissant",
+  "https://github.com/lichess-org/chess-openings",
+  "https://database.lichess.org/#puzzles",
+  "https://www.chess.com/daily-puzzle",
+  "https://github.com/samuraitruong/chess.com-daily-puzzle",
+  "https://github.com/lipis/flag-icons",
+  "https://github.com/vercel/geist-font",
+  "https://github.com/Omnibus-Type/Archivo",
+  "https://github.com/IBM/plex",
+  "https://github.com/codebucks27/Next.js-Developer-Portfolio-Starter-Code",
+];
+
+test("attributions are an article with a clear heading hierarchy and eight labelled cards", () => {
+  const { renderer, metadata } = renderPage();
+  assert.equal(metadata.title, "Atribusi & lisensi — Maestro Chess");
+  assert.equal(text(renderer.root.findByType("h1")), "Atribusi & lisensi");
+  // The root body is overflow-hidden. Keep this route as the viewport's own
+  // scrolling area so in-page links cannot scroll the hidden body too.
+  const main = renderer.root.findByType("main");
+  assert.match(main.props.className, /\bfixed\b/);
+  assert.match(main.props.className, /\boverflow-y-auto\b/);
+  assert.equal(main.props.style, undefined);
+  const cards = renderer.root.findAllByType("article").filter((node) => node.props["aria-labelledby"]);
+  const titles = ["Antarmuka & analisis", "Engine Stockfish", "Bendera & huruf", "Bidak catur", "Suara papan", "Buku pembukaan", "Teka-teki", "Maia 3"];
+  assert.deepEqual(renderer.root.findAllByType("h2").map(text), ["Lisensi MIT", titles[0], titles[1], "Komponen & aset lainnya", "Pembaruan proyek", "Kode sumber dan jaringan NNUE", "Catatan merek"]);
+  assert.deepEqual(renderer.root.findAllByType("h3").map(text), ["Izin", "Keterbatasan", "Ketentuan", ...titles.slice(2), "Kode sumber Stockfish", "Jaringan NNUE"]);
+  assert.equal(cards.length, titles.length);
+  cards.forEach((card, index) => {
+    const heading = card.findByProps({ id: card.props["aria-labelledby"] });
+    assert.equal(heading.type, index < 2 ? "h2" : "h3");
+    assert.equal(text(heading), titles[index]);
+    assert.ok(card.findAllByType("a").length > 0, `${titles[index]} has attribution links`);
+  });
+  const section = renderer.root.findByProps({ id: "daftar-atribusi" });
+  assert.equal(section.props["aria-label"], "Daftar komponen dan aset");
+  const links = renderer.root.findAllByType("a");
+  assert.ok(links.some((link) => link.props.href === "#konten-atribusi"));
+  assert.ok(links.some((link) => link.props.href === "#daftar-atribusi"));
+  assert.ok(links.some((link) => link.props.href === "/"));
+  assert.deepEqual(renderer.root.findAllByType("nav").map((nav) => nav.props["aria-label"]), ["Indeks lembar", "Bagian halaman", "Tautan footer"]);
+  for (const link of links.filter((item) => item.props.href?.startsWith("#"))) {
+    assert.equal(renderer.root.findAll((node) => typeof node.type === "string" && node.props.id === link.props.href.slice(1)).length, 1, link.props.href);
+  }
+  renderer.unmount();
+});
+
+test("the footer keeps a single link back to the application", () => {
+  for (const basePath of ["", "/Maestro-Chess"]) {
+    const { renderer } = renderPage(basePath);
+    const image = renderer.root.findByProps({ className: "atribusi-hero-image" }).findByType("img");
+    assert.equal(image.props.src, `${basePath}/images/atribusi-editorial.jpg`);
+    assert.equal(image.props.alt, "");
+    const links = renderer.root.findAllByType("a");
+    const homeLinks = links.filter((link) => link.props.href === "/");
+    assert.deepEqual(homeLinks.filter((link) => link.props.className !== "atribusi-rail-logo").map(text), ["Beranda"]);
+    assert.equal(renderer.root.findByProps({ "aria-label": "Tautan footer" }).findAllByType("a").filter((link) => link.props.href === "/").length, 1);
+    assert.ok(!links.some((link) => ["Maestro Chess — Beranda", "Kembali ke Maestro Chess"].includes(link.props["aria-label"])));
+    assert.ok(!text(renderer.root).includes("Kembali ke aplikasi"));
+    renderer.unmount();
+  }
+});
+
+test("all attribution, license, source and NNUE links survive both static-export base paths", () => {
+  for (const basePath of ["", "/Maestro-Chess"]) {
+    const { renderer } = renderPage(basePath);
+    const links = renderer.root.findAllByType("a");
+    const local = links.filter((link) => link.props.href?.startsWith(`${basePath}/licenses/`) || link.props.href?.startsWith(`${basePath}/engine/`));
+    assert.deepEqual([...new Set(local.map((link) => link.props.href))].sort(), localPaths.map((path) => `${basePath}/${path}`).sort());
+    for (const link of local) {
+      assert.equal(link.props.target, undefined, link.props.href);
+      if (link.props.href.endsWith(".tar.gz")) assert.match(link.props["aria-label"], /^Kode sumber Stockfish /);
+      if (link.props.href.endsWith(".nnue")) assert.match(link.props["aria-label"], /^Jaringan NNUE /);
+    }
+    const external = links.filter((link) => link.props.href?.startsWith("https://"));
+    assert.deepEqual([...new Set(external.map((link) => link.props.href))].sort(), [...externalUrls].sort());
+    for (const link of external) {
+      assert.equal(link.props.target, "_blank");
+      assert.match(link.props.rel, /\bnoopener\b/);
+      assert.match(link.props.rel, /\bnoreferrer\b/);
+      assert.ok(link.findAll((node) => node.props.className === "sr-only" && text(node.children[0]).includes("terbuka di tab baru")).length, link.props.href);
+    }
+    renderer.unmount();
+  }
+});
+
+test("all local attribution resources exist in public", () => {
+  for (const path of localPaths) {
+    assert.ok(existsSync(new URL(`../public/${path}`, import.meta.url)), path);
+  }
+});
+
+test("the bundled fonts retain their full upstream licenses", () => {
+  const notices = readFileSync(new URL("../ATTRIBUTIONS", import.meta.url), "utf8");
+  for (const [name, packageName] of [["archivo", "archivo"], ["ibm-plex-mono", "ibm-plex-mono"]]) {
+    const bundled = readFileSync(new URL(`../public/licenses/${name}-OFL-1.1.txt`, import.meta.url), "utf8");
+    const upstream = readFileSync(nodeRequire.resolve(`@fontsource/${packageName}/LICENSE`), "utf8");
+    assert.equal(bundled.replace(/\r\n/g, "\n"), upstream.replace(/\r\n/g, "\n"));
+    assert.ok(notices.includes(`public/licenses/${name}-OFL-1.1.txt`));
+  }
+});
+
+test("copyright, license, engine and trademark notices remain visible", () => {
+  const { renderer } = renderPage();
+  const content = text(renderer.root).replace(/\s+/g, " ");
+  for (const notice of [
+    "© 2025–2026 Delta-Polder-Indonesia",
+    "© 2025 Delo",
+    "f8a21282b2a8e8a44257fba20d4b40f9b9678c38",
+    "pemenuhan kewajiban GPL untuk tiap distribusi masih perlu dipastikan",
+    "© 2026 Chess Game Reviewer contributors",
+    "dilisensikan GPL-3.0",
+    "memakai satu utas dan berjalan lokal di peramban",
+    "Stockfish 18 Lite (JS 18.0.8) memakai WASM yang sama dengan Stockfish 18 Lite bawaan, dengan pemuat JavaScript berbeda",
+    "Salin jaringan yang sesuai ke direktori src/ sumber jika membangun ulang engine",
+    "Desain bidak oleh Cburnett",
+    "CC BY-SA 3.0",
+    "Beberapa nama berkas menggunakan suara yang sama",
+    "CC0 1.0",
+    "© 2013 Panayiotis Lipiridis",
+    "Archivo oleh The Archivo Project Authors",
+    "IBM Plex Mono oleh IBM Corp.",
+    "© 2020, SIL OFL 1.1",
+    "© 2017, SIL OFL 1.1",
+    "Nama dan logo Chess.com serta Lichess merupakan merek pemiliknya masing-masing",
+  ]) assert.ok(content.includes(notice), notice);
+  renderer.unmount();
+});
+
+
+test("ringkasan MIT terpisah mendahului komponen dan menyertakan cakupan serta lisensi lengkap", () => {
+  for (const basePath of ["", "/maestro"]) {
+    const { renderer } = renderPage(basePath);
+    const panel = renderer.root.findByProps({ "aria-labelledby": "judul-lisensi-mit" });
+    const isi = text(panel);
+    for (const label of ["Lisensi MIT", "Penggunaan komersial", "Modifikasi", "Distribusi", "Penggunaan pribadi", "Tanpa tanggung jawab", "Tanpa garansi", "hak cipta", "pihak ketiga"]) assert.ok(isi.includes(label), label);
+    assert.equal(panel.findByType("a").props.href, `${basePath}/licenses/maestro-chess-MIT.txt`);
+    const html = JSON.stringify(renderer.toJSON());
+    assert.ok(html.indexOf('judul-lisensi-mit') < html.indexOf('"id":"daftar-atribusi"'));
+    renderer.unmount();
+  }
+  assert.equal(readFileSync(new URL("../public/licenses/maestro-chess-MIT.txt", import.meta.url), "utf8"), readFileSync(new URL("../LICENSE", import.meta.url), "utf8"));
+});
+
+
+test("panel pembaruan menampilkan pesan kredit tanpa tautan berulang", () => {
+  const { renderer } = renderPage();
+  const panel = renderer.root.findByProps({ "aria-labelledby": "judul-pembaruan" });
+  assert.equal(text(panel.findByType("h2")), "Pembaruan proyek");
+  const pesan = panel.findByProps({ className: "atribusi-pembaruan-pesan mt-3" });
+  assert.equal(text(pesan), "Dirilis dengan lisensi terbuka. Jangan lupa sertakan kredit pembuat asli saat menyalin atau memodifikasi kode ini.");
+  assert.equal(panel.findAllByType("a").length, 0);
+  assert.ok(!text(panel).includes("Tanpa langganan email"));
+  renderer.unmount();
+});
+
+
+test("footer tidak mengulang dokumen lisensi dan tujuan navigasi dengan label berbeda", () => {
+  const { renderer } = renderPage();
+  const footer = renderer.root.findByProps({ "aria-label": "Tautan footer" });
+  const tautan = footer.findAllByType("a");
+  const tujuan = tautan.map((a) => a.props.href);
+  assert.equal(new Set(tujuan).size, tujuan.length);
+  assert.ok(!tujuan.some((href) => href.includes("/licenses/")));
+  assert.ok(!tujuan.includes("#konten-atribusi"));
+  // Satu dokumen CC0 boleh dirujuk oleh dua dataset berbeda; bukan duplikasi pesan.
+  const kartu = renderer.root.findAllByType("article").filter((a) => a.props["aria-labelledby"]);
+  for (const bagian of kartu) {
+    const dokumen = bagian.findAllByType("a").filter((a) => a.props.href?.startsWith("/licenses/"));
+    assert.equal(new Set(dokumen.map((a) => a.props.href)).size, dokumen.length);
+  }
+  renderer.unmount();
+});
+
+
+test("logo rail keluar ke beranda pada tab yang sama dan mengikuti base path", () => {
+  for (const basePath of ["", "/Maestro-Chess"]) {
+    const { renderer } = renderPage(basePath);
+    const logo = renderer.root.findByProps({ className: "atribusi-rail-logo" });
+    assert.equal(logo.props.href, `${basePath}/`);
+    assert.equal(logo.props["aria-label"], "Kembali ke beranda");
+    assert.equal(logo.props.target, undefined);
+    assert.equal(logo.props.onClick, undefined);
+    assert.equal(logo.findByType("svg").props["aria-hidden"], "true");
+    renderer.unmount();
+  }
+});

@@ -1,0 +1,97 @@
+/**
+ * Panel khusus mode Soal Harian (Daily) — ringkas, mengikuti layar
+ * `PuzzleRated` dengan prop `daily` di open-chess.
+ */
+import { IkonKalenderHarian } from "../../../components/svg/index.js";
+import {
+  KELAS_TOMBOL_SEKUNDER,
+  KELAS_TOMBOL_UTAMA_PANEL,
+  ringkasStatusPanel,
+} from "../komponen/gayaPanelTekaTeki.js";
+import { IkonGiliran } from "../komponen/ikonGiliran.jsx";
+
+/** Tanggal singkat untuk kepala panel; ISO apa adanya bila Intl gagal. */
+function formatTanggal(tanggal, locale) {
+  const waktu = new Date(`${tanggal}T00:00:00`);
+  if (Number.isNaN(waktu.getTime())) return tanggal;
+  try {
+    return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(waktu);
+  } catch {
+    return tanggal;
+  }
+}
+
+export default function PanelHarian({ t, sesi, onAnalisa, locale = "id" }) {
+  const { soal, status } = sesi;
+  const selesai = Boolean(sesi.harian?.selesai);
+  const terbaik = sesi.harian?.terbaik ?? 0;
+  const tanggal = sesi.harian?.tanggal ?? new Date().toISOString().slice(0, 10);
+  const tanggalTampil = formatTanggal(tanggal, locale);
+  const cadangan = Boolean(sesi.harianCadangan);
+  const { tampilkanGiliran, judulStatus } = ringkasStatusPanel({ t, soal, status });
+
+  return (
+    <div className="flex shrink-0 flex-col overflow-hidden rounded-borderRoundness border border-border bg-backgroundBoxDarker">
+      <div className="flex items-center gap-2 border-b border-border px-4 py-3.5">
+        <IkonKalenderHarian />
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-[16px] font-extrabold text-foreground">
+            {t("tekaTeki.mode.harian")}
+          </h2>
+          <p className="truncate text-[11px] text-foregroundGrey">
+            {tanggalTampil}
+            {cadangan ? (
+              <span className="font-semibold text-[#e3a72f]"> · {t("tekaTeki.panel.soalCadangan")}</span>
+            ) : null}
+          </p>
+        </div>
+        <span className="tabular-nums shrink-0 text-[12px] font-semibold text-foregroundGrey">
+          {t("tekaTeki.panel.terbaik")}: <b className="text-foreground">{terbaik}</b>
+        </span>
+      </div>
+
+      <div className="flex flex-col gap-4 p-4">
+        <div className="flex min-h-[56px] items-center gap-2.5 rounded-[5px] border border-border bg-backgroundBox px-3.5 py-2.5">
+          {tampilkanGiliran ? <IkonGiliran pihak={soal.pihak} /> : null}
+          <p aria-live="polite" className="min-w-0 flex-1 truncate text-[13px] font-semibold text-foreground">
+            {judulStatus}
+          </p>
+        </div>
+
+        {!selesai ? (
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={sesi.ambilPetunjuk}
+              disabled={!soal || !sesi.belumSelesai || sesi.solusiBerjalan}
+              className={KELAS_TOMBOL_SEKUNDER}
+            >
+              {t("tekaTeki.panel.petunjuk")}
+            </button>
+            <button
+              type="button"
+              onClick={sesi.lihatSolusi}
+              disabled={!soal || sesi.solusiBerjalan}
+              className={KELAS_TOMBOL_SEKUNDER}
+            >
+              {t("tekaTeki.panel.lihatSolusi")}
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2.5">
+            <button
+              type="button"
+              onClick={() => sesi.mulaiUlangHarian?.(tanggal)}
+              className={KELAS_TOMBOL_UTAMA_PANEL}
+            >
+              {t("tekaTeki.panel.mainLagi")}
+            </button>
+            <button type="button" onClick={onAnalisa} disabled={!soal || sesi.solusiBerjalan} className={KELAS_TOMBOL_SEKUNDER}>
+              {t("tekaTeki.panel.analisaPosisi")}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

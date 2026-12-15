@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f7c630"/>
+      <stop offset="100%" stop-color="#f9cc40"/>
+    </linearGradient>
+    <g id="symbols">
+      <!-- Question Mark Top -->
+      <path d="M113 139 C136 116 168 106 202 107 C248 108 277 137 277 183 C277 215 260 237 234 261 C219 275 213 285 212 301 C212 305 209 307 205 307 L157 307 C153 307 151 304 151 300 C151 273 160 253 185 230 C205 212 213 200 213 185 C213 172 203 164 188 164 C172 164 159 171 149 181 C146 184 142 184 139 181 L113 149 C110 146 110 142 113 139 Z"/>
+      <!-- Question Mark Dot -->
+      <rect x="149" y="344" width="66" height="65" rx="7" ry="7"/>
+      <!-- Exclamation Mark Top -->
+      <path d="M304 114 C304 110 307 107 311 107 L368 107 C372 107 375 110 375 114 L370 296 C370 300 367 303 363 303 L314 303 C310 303 307 300 307 296 L304 114 Z"/>
+      <!-- Exclamation Mark Dot -->
+      <rect x="305" y="341" width="70" height="68" rx="7" ry="7"/>
+    </g>
+  </defs>
+
+  <!-- Bottom 3D Rim Shadow -->
+  <circle cx="256" cy="272" r="240" fill="#b27512"/>
+
+  <!-- Main Yellow Circle -->
+  <circle cx="256" cy="256" r="240" fill="url(#bgGrad)"/>
+
+  <!-- Symbol Drop Shadow -->
+  <use href="#symbols" transform="translate(0, 12)" fill="#ce8f1c"/>
+
+  <!-- Crisp White Symbols -->
+  <use href="#symbols" fill="#ffffff"/>
+</svg>

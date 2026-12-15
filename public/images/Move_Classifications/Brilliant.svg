@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="circleClip">
+      <circle cx="256" cy="252" r="236"/>
+    </clipPath>
+    <g id="doubleExclamation">
+      <!-- Left Exclamation Bar -->
+      <path d="M 167 98 L 225 98 Q 233 98 233 106 L 229 287 Q 229 295 221 295 L 171 295 Q 163 295 163 287 L 159 106 Q 159 98 167 98 Z"/>
+      <!-- Left Exclamation Dot -->
+      <rect x="161" y="331" width="70" height="68" rx="8" ry="8"/>
+      <!-- Right Exclamation Bar -->
+      <path d="M 287 98 L 345 98 Q 353 98 353 106 L 349 287 Q 349 295 341 295 L 291 295 Q 283 295 283 287 L 279 106 Q 279 98 287 98 Z"/>
+      <!-- Right Exclamation Dot -->
+      <rect x="281" y="331" width="70" height="68" rx="8" ry="8"/>
+    </g>
+  </defs>
+
+  <!-- Bottom 3D Rim Shadow -->
+  <circle cx="256" cy="264" r="236" fill="#0d665c"/>
+
+  <!-- Top Highlight Rim -->
+  <circle cx="256" cy="246" r="236" fill="#72e8d4"/>
+
+  <!-- Main Teal Circle -->
+  <g clip-path="url(#circleClip)">
+    <circle cx="256" cy="252" r="236" fill="#27c2a8"/>
+    <!-- Subtle Diagonal Lower Right Glossy Highlight -->
+    <path d="M 480 140 C 520 330, 380 495, 160 465 C 290 430, 415 320, 480 140 Z" fill="#47d4bc" opacity="0.6"/>
+  </g>
+
+  <!-- Double Exclamation Mark Drop Shadow -->
+  <use href="#doubleExclamation" transform="translate(0, 14)" fill="#0f7368"/>
+
+  <!-- Crisp White Double Exclamation Mark -->
+  <use href="#doubleExclamation" fill="#ffffff"/>
+</svg>

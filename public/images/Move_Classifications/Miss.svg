@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="circleClip">
+      <circle cx="256" cy="252" r="236"/>
+    </clipPath>
+    <g id="crossMark">
+      <rect x="219" y="96" width="74" height="312" rx="14" ry="14" transform="rotate(45 256 252)"/>
+      <rect x="219" y="96" width="74" height="312" rx="14" ry="14" transform="rotate(-45 256 252)"/>
+    </g>
+  </defs>
+
+  <!-- Bottom 3D Rim Shadow -->
+  <circle cx="256" cy="264" r="236" fill="#eb3a24"/>
+
+  <!-- Top Highlight Rim -->
+  <circle cx="256" cy="246" r="236" fill="#ff8f7c"/>
+
+  <!-- Main Coral Red Circle -->
+  <g clip-path="url(#circleClip)">
+    <circle cx="256" cy="252" r="236" fill="#ff7765"/>
+    <!-- Subtle Diagonal Lower Right Glossy Highlight -->
+    <path d="M 480 140 C 520 330, 380 495, 160 465 C 290 430, 415 320, 480 140 Z" fill="#ff8977" opacity="0.55"/>
+  </g>
+
+  <!-- Cross Drop Shadow -->
+  <use href="#crossMark" transform="translate(0, 13)" fill="#e85846"/>
+
+  <!-- Crisp White Cross -->
+  <use href="#crossMark" fill="#ffffff"/>
+</svg>

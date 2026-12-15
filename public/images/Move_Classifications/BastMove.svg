@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#80B64B"/>
+      <stop offset="100%" stop-color="#8BBF50"/>
+    </linearGradient>
+    <clipPath id="circleClip">
+      <circle cx="256" cy="256" r="240"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#circleClip)">
+    <!-- Lingkaran dasar hijau -->
+    <circle cx="256" cy="256" r="240" fill="url(#bgGrad)"/>
+
+    <!-- Efek highlight tipis di tepi atas dan bayangan bawah -->
+    <circle cx="256" cy="260" r="240" fill="none" stroke="#9CC963" stroke-width="8" opacity="0.75"/>
+    <circle cx="256" cy="250" r="240" fill="none" stroke="#3E6E2B" stroke-width="10" opacity="0.55"/>
+
+    <!-- Bayangan lembut di bawah bintang -->
+    <path d="M 242.15 129.30 Q 256.00 96.00 269.85 129.30 L 295.74 191.55 Q 298.32 197.75 305.02 198.29 L 372.22 203.68 Q 408.17 206.56 380.78 230.02 L 329.58 273.88 Q 324.48 278.25 326.04 284.78 L 341.68 350.36 Q 350.05 385.44 319.27 366.64 L 261.73 331.50 Q 256.00 328.00 250.27 331.50 L 192.73 366.64 Q 161.95 385.44 170.32 350.36 L 185.96 284.78 Q 187.52 278.25 182.42 273.88 L 131.22 230.02 Q 103.83 206.56 139.78 203.68 L 206.98 198.29 Q 213.68 197.75 216.26 191.55 Z" transform="translate(0, 14)" fill="#4D7A32" opacity="0.45"/>
+
+    <!-- Ikon bintang putih -->
+    <path d="M 242.15 129.30 Q 256.00 96.00 269.85 129.30 L 295.74 191.55 Q 298.32 197.75 305.02 198.29 L 372.22 203.68 Q 408.17 206.56 380.78 230.02 L 329.58 273.88 Q 324.48 278.25 326.04 284.78 L 341.68 350.36 Q 350.05 385.44 319.27 366.64 L 261.73 331.50 Q 256.00 328.00 250.27 331.50 L 192.73 366.64 Q 161.95 385.44 170.32 350.36 L 185.96 284.78 Q 187.52 278.25 182.42 273.88 L 131.22 230.02 Q 103.83 206.56 139.78 203.68 L 206.98 198.29 Q 213.68 197.75 216.26 191.55 Z" fill="#FFFFFF"/>
+  </g>
+</svg>

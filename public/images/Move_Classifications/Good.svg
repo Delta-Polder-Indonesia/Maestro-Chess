@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="greenBody" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#96bc73"/>
+      <stop offset="100%" stop-color="#8bb169"/>
+    </linearGradient>
+    <path id="checkmark" d="M366 135 C371 130 378 130 383 135 L418 170 C423 175 423 182 418 187 L229 376 C224 381 217 381 212 376 L94 258 C89 253 89 246 94 241 L129 206 C134 201 141 201 146 206 L220 280 L366 135 Z"/>
+  </defs>
+
+  <!-- Bottom 3D Rim Shadow -->
+  <circle cx="256" cy="264" r="240" fill="#365a36"/>
+
+  <!-- Top Highlight Rim -->
+  <circle cx="256" cy="248" r="240" fill="#a2c67c"/>
+
+  <!-- Main Green Circle -->
+  <circle cx="256" cy="256" r="240" fill="url(#greenBody)"/>
+
+  <!-- Checkmark Drop Shadow -->
+  <use href="#checkmark" transform="translate(0, 12)" fill="#365a36"/>
+
+  <!-- Crisp White Checkmark -->
+  <use href="#checkmark" fill="#ffffff"/>
+</svg>

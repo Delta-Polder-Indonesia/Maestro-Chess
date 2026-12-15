@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="circleClip">
+      <circle cx="256" cy="252" r="236"/>
+    </clipPath>
+    <g id="openBook">
+      <!-- Left Page -->
+      <path d="M 98 131 C 145 131, 198 139, 241 161 L 241 393 C 198 371, 145 363, 98 363 Z"/>
+      <!-- Right Page -->
+      <path d="M 414 131 C 367 131, 314 139, 271 161 L 271 393 C 314 371, 367 363, 414 363 Z"/>
+    </g>
+  </defs>
+
+  <!-- Bottom 3D Rim Shadow -->
+  <circle cx="256" cy="264" r="236" fill="#6b4d33"/>
+
+  <!-- Top Highlight Rim -->
+  <circle cx="256" cy="246" r="236" fill="#e2ba94"/>
+
+  <!-- Main Warm Tan Circle -->
+  <g clip-path="url(#circleClip)">
+    <circle cx="256" cy="252" r="236" fill="#d5a47d"/>
+    <!-- Subtle Diagonal Lower Right Glossy Highlight -->
+    <path d="M 480 140 C 520 330, 380 495, 160 465 C 290 430, 415 320, 480 140 Z" fill="#dfb38e" opacity="0.65"/>
+  </g>
+
+  <!-- Book Drop Shadow -->
+  <use href="#openBook" transform="translate(0, 14)" fill="#825f41"/>
+
+  <!-- Crisp White Open Book -->
+  <use href="#openBook" fill="#ffffff"/>
+</svg>
