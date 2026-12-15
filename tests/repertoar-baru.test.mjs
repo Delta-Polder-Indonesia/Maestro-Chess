@@ -64,3 +64,20 @@ test('klik area kosong dan Escape tidak menutup dialog formulir; hanya tombol Tu
  assert.equal(konten().length,0,'tombol Tutup menutup dialog');
  await act(async()=>tree.unmount());
 });
+
+test('menutup dialog pada koleksi kosong menyisakan tombol pemicu untuk membuka kembali',async()=>{
+ let tree;await act(async()=>{tree=TestRenderer.create(React.createElement(BaruNyata,{t,kosong:true,aktif:true,sibuk:false,onBuat:async()=>true}));});
+ const konten=()=>tree.root.findAllByProps({'data-slot':'alert-dialog-content'});
+ const tombol=(label)=>tree.root.findAllByType('button').find((b)=>b.props.children===t(label));
+ assert.equal(konten().length,1,'pembukaan pertama koleksi kosong langsung dialog');
+ const pertama=tree.root.findAllByType('button').filter((b)=>b.props.type==='button');
+ assert.equal(pertama.length,1,'pembukaan pertama hanya tombol Tutup — tanpa pemicu');
+ assert.equal(pertama[0].props.children,t('papan.repertoarTutup'));
+ await act(async()=>pertama[0].props.onClick());
+ assert.equal(konten().length,0,'tombol Tutup menutup dialog');
+ const pemicu=tombol('papan.repertoarBaruJudul');
+ assert.ok(pemicu,'tombol Repertoar baru muncul setelah ditutup pada koleksi kosong');
+ await act(async()=>pemicu.props.onClick());
+ assert.equal(konten().length,1,'dialog bisa dibuka kembali lewat pemicu');
+ await act(async()=>tree.unmount());
+});

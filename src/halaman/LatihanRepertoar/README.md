@@ -39,7 +39,7 @@ Setelah kartu terakhir dinilai dan penyimpanan berhasil, papan tetap menampilkan
 
 Ringkasan jumlah jalur/jatuh tempo dan panel Pohon cabang di koleksi dihapus atas permintaan pemilik. Koleksi langsung menampilkan kartu. Aturan pengelompokan, penyimpanan, statistik, dan tombol Latih jatuh tempo di header tidak berubah.
 
-Header judul, kembali, dan deretan aksi disembunyikan hanya pada halaman utama koleksi (`koleksi`) sesuai permintaan pemilik. Keadaan kosong tetap memiliki tombol Tambah jalur. Pada koleksi berisi, buka detail kartu untuk mengakses deretan aksi header; header tetap tampil pada detail pembukaan dan katalog tambah. Margin atas bekas header pada koleksi dihapus.
+Header judul, kembali, dan deretan aksi disembunyikan hanya pada halaman utama koleksi (`koleksi`) sesuai permintaan pemilik. Keadaan kosong tetap memiliki aksi lewat dialog Repertoar baru beserta tombol pemicunya setelah dialog ditutup. Pada koleksi berisi, buka detail kartu untuk mengakses deretan aksi header; header tetap tampil pada detail pembukaan dan katalog tambah. Margin atas bekas header pada koleksi dihapus.
 
 
 ## Repertoar kosong bernama
@@ -50,6 +50,6 @@ Metadata disimpan dalam field tambahan `repertoar` di snapshot versi 1 yang suda
 
 Koleksi menampilkan nama dan sisi yang tersimpan, dengan keterangan belum ada jalur. Tombol Repertoar baru tersedia untuk membuat lagi atau membuka ulang dialog. Penambahan jalur ke repertoar bernama sengaja belum tersedia, mengikuti keputusan pemilik untuk dilanjutkan pada pembaruan berikutnya. Jalur lama tetap dapat dibuka, dilatih dan dihapus seperti sebelumnya. Metadata kosong tidak dimasukkan ke statistik latihan.
 
-Pada koleksi kosong, tombol pemicu dan pembungkus `py-6` dihapus. Pembukaan pertama langsung menampilkan dialog. Tombol Repertoar baru hanya tersedia ketika koleksi berisi; menutup dialog kosong tidak menampilkan tombol pemicu lagi.
+Pada koleksi kosong, pembungkus `py-6` dihapus dan pembukaan pertama langsung menampilkan dialog tanpa tombol pemicu di belakangnya. Setelah dialog ditutup, tombol Repertoar baru tetap tampil — termasuk selama koleksi masih kosong — sehingga dialog selalu bisa dibuka kembali; tombol pemicu tidak pernah hilang begitu saja.
 
 Sesudah Buat berhasil disimpan, langsung buka detail repertoar tersebut memakai layout detail yang sudah ada, dengan papan posisi awal sesuai sisi dan nol posisi. Tidak berhenti di koleksi. Latihan dan tantangan dinonaktifkan selama belum ada jalur. Repertoar tersimpan dapat dibuka kembali melalui nama pada kartu koleksi. Tidak menambahkan editor atau mekanik jalur baru.
