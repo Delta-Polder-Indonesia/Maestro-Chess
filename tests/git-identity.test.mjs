@@ -10,6 +10,7 @@ test("identitas pemilik lulus; author, committer dan co-author yang salah ditola
   }
   assert.ok(masalahIdentitas({ ...bersih, message: "Fitur\n\nCo-authored-by: arena-ai-coding-agent[bot] <bot@example.invalid>" }).length);
   assert.ok(masalahIdentitas({ ...bersih, message: "Fitur\r\n  CO-AUTHORED-BY: Akun lain <lain@example.invalid>" }).length);
+  assert.ok(masalahIdentitas({ ...bersih, message: "Fitur\n\nSigned-off-by: arena-ai-coding-agent[bot] <bot@example.invalid>" }).length);
 });
 test("merge otomatis GitHub yang sah dikecualikan, bukan commit kerja atau merge dengan footer bot", () => {
   const merge = { ...bersih, authorEmail: "159487648+Delta-Polder-Indonesia@users.noreply.github.com", committerName: "GitHub", committerEmail: "noreply@github.com", parents: [base, head] };
@@ -35,5 +36,7 @@ test("pemeriksaan menolak rentang kosong dan benar-benar memeriksa footer setiap
   const git = args => args[0] === "rev-list" ? head : [OWNER_NAME, OWNER_EMAIL, OWNER_NAME, OWNER_EMAIL, base, message].join("\0");
   assert.equal(periksaRentang({ base, head }, git), 1);
   message = "Co-authored-by: arena-ai-coding-agent[bot] <bot@example.invalid>";
-  assert.throws(() => periksaRentang({ base, head }, git), /footer co-author/);
+  assert.throws(() => periksaRentang({ base, head }, git), /footer/);
+  message = "Generated-by: arena-agent";
+  assert.throws(() => periksaRentang({ base, head }, git), /metadata agen/);
 });

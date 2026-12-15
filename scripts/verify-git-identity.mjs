@@ -5,6 +5,15 @@ import { pathToFileURL } from "node:url";
 export const OWNER_NAME = "Delta-Polder-Indonesia";
 export const OWNER_EMAIL = "anakkostbgusop2@gmail.com";
 const OWNER_NOREPLY = "159487648+Delta-Polder-Indonesia@users.noreply.github.com";
+const OWNER_IDENTITAS = `${OWNER_NAME} <${OWNER_EMAIL}>`.toLowerCase();
+const TRAILER_ATRIBUSI = /^\s*(co-authored-by|signed-off-by|acked-by|reviewed-by|helped-by|reported-by|suggested-by)\s*:/i;
+const POLA_AGEN = [
+  /\barena-ai-coding-agent\b/i,
+  /\barena-agent\b/i,
+  /\b298482267\+arena-ai-coding-agent\[bot\]@users\.noreply\.github\.com\b/i,
+  /\b297053741\+arena-agent@users\.noreply\.github\.com\b/i,
+];
+const POLA_METADATA_AGEN = /^\s*(generated-by|agent|x-agent|ai-generated|ai-agent)\s*:/i;
 
 export function masalahIdentitas(commit) {
   const { authorName, authorEmail, committerName, committerEmail, parents, message } = commit;
@@ -18,11 +27,18 @@ export function masalahIdentitas(commit) {
     if (authorName !== OWNER_NAME || authorEmail !== OWNER_EMAIL) masalah.push("author bukan identitas pemilik");
     if (committerName !== OWNER_NAME || committerEmail !== OWNER_EMAIL) masalah.push("committer bukan identitas pemilik");
   }
-  // Co-author tidak boleh menyelundupkan atribusi akun lain ke commit pemilik.
+  // Trailer atribusi tidak boleh menyelundupkan akun/agen lain ke commit pemilik.
   for (const baris of message.split(/\r?\n/)) {
-    if (/^\s*co-authored-by\s*:/i.test(baris)
-      && baris.trim().toLowerCase() !== `Co-authored-by: ${OWNER_NAME} <${OWNER_EMAIL}>`.toLowerCase()) {
-      masalah.push("footer co-author bukan identitas pemilik");
+    const cocokTrailer = baris.match(TRAILER_ATRIBUSI);
+    if (cocokTrailer) {
+      const nilai = baris.slice(cocokTrailer[0].length).trim().toLowerCase();
+      if (nilai !== OWNER_IDENTITAS) masalah.push("footer atribusi bukan identitas pemilik");
+    }
+    if (POLA_AGEN.some((pola) => pola.test(baris))) {
+      masalah.push("pesan commit menyebut identitas agen");
+    }
+    if (POLA_METADATA_AGEN.test(baris)) {
+      masalah.push("metadata agen terdeteksi di pesan commit");
     }
   }
   return masalah;
