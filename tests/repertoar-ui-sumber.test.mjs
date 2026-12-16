@@ -19,7 +19,7 @@ function preparasi(){
   'src/lib/i18n.jsx':{useI18n:()=>({bahasa:'id'})},
   'src/modul/sesi/preferensi.js':{ConfigContext},
   'src/lib/suara.js':{SUARA:{},mainkanSuara:()=>{},mainkanSuaraLangkah:()=>{}},
-  'src/modul/analisis/garisPembukaan.js':{muatGarisPembukaan:async()=>[jalur]},
+  'src/modul/analisis/garisPembukaan.js':{muatGarisPembukaan:async()=>[{eco:'A00',opening:"Barnes Opening: Fool's Mate",moves:'f2f3 e7e5 g2g4 d8h4',games:10}]},
   'src/halaman/LatihanRepertoar/useKoleksi.js':{useKoleksi},
   'src/halaman/LatihanRepertoar/sumberBersama.jsx':{Back:()=>null,PapanStatis:Static,PapanTekaTeki:Static},
  });
@@ -30,11 +30,13 @@ function preparasi(){
  function Harness({aktif=true,view=false}){latest=useHook({aktif});return view?React.createElement(view==='tantangan'?Challenge:view==='latihan'?Practice:Catalog,{model:latest}):null;}
  return {Harness,get model(){return latest;},set fail(v){fail=v;},set seed(v){seed=v;},get writes(){return writes;}};
 }
-test('katalog memakai markup ChessClub dua kolom, toolbar tanpa pemilih sisi dan pratinjau 210px',async()=>{
+test('katalog memakai markup ChessClub dua kolom, toolbar pilih repertoar tanpa pemilih sisi, dan pratinjau 210px',async()=>{
  const h=preparasi();let tree;await act(async()=>{tree=TestRenderer.create(React.createElement(h.Harness,{view:true}));});
  await act(async()=>h.model.bukaTambah());
  assert.equal(tree.root.findAllByProps({'data-katalog':'pembukaan'}).length,1);
- assert.equal(tree.root.findAllByType('select').length,0,'pemilih sisi sudah diganti nama repertoar aktif');
+ const selects=tree.root.findAllByType('select');
+ assert.equal(selects.length,1,'toolbar hanya punya pilih repertoar');
+ assert.ok(!selects[0].children.some((c)=>['w','b'].includes(c.props.value)),'bukan pemilih sisi lagi');
  assert.ok(tree.root.findAllByType('div').some(n=>n.props.className?.includes('lg:grid-cols-[minmax(0,1fr)_minmax(250px,0.8fr)]')));
  await act(async()=>h.model.setJalurTerpilih(jalur));assert.equal(tree.root.findAllByType(Static).length,1);
  assert.ok(tree.root.findAllByType('div').some(n=>n.props.className==='w-full max-w-[210px]'));
@@ -131,53 +133,68 @@ test('selesai latihan mempertahankan papan akhir dan satu tombol footer langsung
  await act(async()=>tree.unmount());
 });
 
-test('koleksi langsung menampilkan kartu tanpa ringkasan jumlah dan pohon cabang',async()=>{
+test('tampilan awal langsung katalog tambah: tanpa halaman kartu, tanpa pohon cabang, daftar muncul setelah muat buku',async()=>{
  const h=preparasi();h.seed=awal;let tree;
  await act(async()=>{tree=TestRenderer.create(React.createElement(h.Harness,{view:true}));});
- assert.equal(tree.root.findAllByProps({'data-kartu-repertoar':awal[0].lineId}).length,1);
+ assert.equal(h.model.tampilan,'tambah');
+ assert.equal(tree.root.findAllByType('header').length,1);
+ assert.equal(tree.root.findAllByProps({'data-kartu-repertoar':awal[0].lineId}).length,0,'halaman kartu sudah dihapus');
  assert.equal(tree.root.findAllByType('details').length,0);
  assert.equal(tree.root.findAllByProps({'data-pohon-cabang':true}).length,0);
  const teks=JSON.stringify(tree.toJSON());
  assert.ok(!teks.includes('1 jalur'));assert.ok(!teks.includes('2 posisi jatuh tempo'));
- assert.ok(teks.includes(jalur.nama));
+ await act(async()=>{h.model.bukaTambah();await new Promise((r)=>setTimeout(r,0));});
+ assert.ok(JSON.stringify(tree.toJSON()).includes(jalur.nama),'katalog memuat daftar pembukaan');
  await act(async()=>tree.unmount());
 });
 
-test('header repertoar disembunyikan hanya di koleksi dan tetap ada di katalog serta detail',async()=>{
+test('header repertoar selalu tampil di katalog maupun detail; tombol kembali hanya di detail',async()=>{
  const h=preparasi();let tree;
  await act(async()=>{tree=TestRenderer.create(React.createElement(h.Harness,{view:true}));});
- assert.equal(tree.root.findAllByType('header').length,0);
+ assert.equal(tree.root.findAllByType('header').length,1);
+ assert.equal(tree.root.findAllByType('button').filter(n=>n.props['aria-label']==='Kembali ke repertoar').length,0,'katalog adalah akar, tanpa tombol kembali');
  await act(async()=>h.model.bukaTambah());assert.equal(h.model.tampilan,'tambah');
  assert.equal(tree.root.findAllByType('header').length,1);
  await act(async()=>tree.unmount());
  const filled=preparasi();filled.seed=awal;
  await act(async()=>{tree=TestRenderer.create(React.createElement(filled.Harness,{view:true}));});
- assert.equal(tree.root.findAllByType('header').length,0);
+ assert.equal(tree.root.findAllByType('header').length,1);
  await act(async()=>filled.model.bukaPembukaan(filled.model.daftarRepertoar[0]));
  assert.equal(filled.model.tampilan,'pembukaan');assert.equal(tree.root.findAllByType('header').length,1);
+ assert.equal(tree.root.findAllByType('button').filter(n=>n.props['aria-label']==='Kembali ke repertoar').length,1,'tombol kembali ada di detail');
  assert.ok(tree.root.findAllByType('button').some(n=>n.children.join('')==='Tambah jalur'));
  await act(async()=>tree.unmount());
 });
 
-test('Buat repertoar langsung membuka tampilan tambah jalur dengan nama repertoar aktif, bukan koleksi',async()=>{
+test('Buat repertoar tetap di katalog tambah; pilih repertoar memuat nama dan menyelaraskan sisi',async()=>{
  const h=preparasi();let tree;await act(async()=>{tree=TestRenderer.create(React.createElement(h.Harness,{view:true}));});
  h.fail=true;await act(async()=>{assert.equal(await h.model.buatRepertoar('Persiapan','b'),false);});
- assert.equal(h.model.tampilan,'koleksi');assert.equal(h.model.repertoar.length,0);
+ assert.equal(h.model.tampilan,'tambah');assert.equal(h.model.repertoar.length,0);
  h.fail=false;await act(async()=>{assert.equal(await h.model.buatRepertoar('Persiapan','b'),true);});
  assert.equal(h.model.tampilan,'tambah');assert.equal(h.model.pembukaanAktif,h.model.repertoar[0].id);
  assert.equal(h.model.warnaLatihan,'b','sisi latihan mengikuti warna repertoar yang dibuat');
  assert.equal(h.model.kartu.length,0);
  assert.equal(tree.root.findAllByProps({'data-katalog':'pembukaan'}).length,1);
- assert.equal(tree.root.findAllByType('select').length,0,'pemilih sisi sudah diganti nama repertoar');
- assert.ok(tree.root.findAll((n)=>n.children?.join?.('')==='Persiapan').length,'nama repertoar tampil di toolbar');
- await act(async()=>h.model.setTampilan('koleksi'));
- assert.equal(tree.root.findAllByProps({'data-repertoar-kosong':h.model.repertoar[0].id}).length,1,'kartu repertoar kosong tetap terbaca di koleksi');
- await act(async()=>h.model.bukaRepertoarKosong(h.model.repertoar[0].id));assert.equal(h.model.tampilan,'pembukaan');
- assert.equal(h.model.warnaLatihan,'b','membuka repertoar dari koleksi juga menyelaraskan sisi');
- assert.equal(h.model.garisAktif.nama,'Persiapan');assert.equal(h.model.garisAktif.warna,'b');assert.equal(h.model.garisAktif.jumlah,0);assert.equal(h.model.kartu.length,0);
- assert.ok(h.model.garisAktif.fenAkhir);
- const board=tree.root.findByType(Static);assert.equal(board.props.orientasi,'b');
- const challenge=tree.root.findAllByType('button').find(n=>n.children.join('')==='Mulai tantangan');assert.equal(challenge.props.disabled,true);
+ let selects=tree.root.findAllByType('select');
+ assert.equal(selects.length,1,'toolbar memakai pilih repertoar');
+ assert.equal(selects[0].props.value,h.model.repertoar[0].id);
+ assert.ok(selects[0].children.some((c)=>c.children?.join?.('')==='Persiapan'),'nama repertoar jadi opsi terpilih');
+ const hapus=tree.root.findAllByType('button').find((b)=>b.props['aria-label']==='Hapus');
+ assert.ok(hapus,'tombol hapus repertoar aktif ada di toolbar');
+ await act(async()=>hapus.props.onClick());
+ assert.equal(h.model.jalurAkanDihapus?.lineId,h.model.repertoar[0].id,'konfirmasi hapus repertoar terbuka');
+ await act(async()=>h.model.setJalurAkanDihapus(null));
+ await act(async()=>{assert.equal(await h.model.buatRepertoar('Kedua','w'),true);});
+ assert.equal(h.model.tampilan,'tambah');
+ selects=tree.root.findAllByType('select');
+ assert.equal(selects[0].props.value,h.model.repertoar[1].id);
+ assert.equal(selects[0].children.filter((c)=>c.props.value).length,2,'semua nama repertoar terdaftar');
+ assert.equal(h.model.warnaLatihan,'w');
+ await act(async()=>h.model.pilihRepertoar(h.model.repertoar[0].id));
+ assert.equal(h.model.pembukaanAktif,h.model.repertoar[0].id);
+ assert.equal(h.model.warnaLatihan,'b','pindah repertoar menyelaraskan sisi');
+ assert.equal(h.model.tampilan,'tambah','pindah repertoar tetap di katalog');
+ assert.equal(tree.root.findAllByType('select')[0].props.value,h.model.repertoar[0].id);
  await act(async()=>tree.unmount());
 });
 
@@ -196,7 +213,7 @@ test('waktu tantangan habis: melompat 60 detik lalu layar aktif kembali membuat 
  }finally{Date.now=asli;await act(async()=>tree&&tree.unmount());}
 });
 
-test('alur hapus jalur: konfirmasi → sukses mengosongkan kartu dan kembali ke koleksi; gagal simpan menampilkan pesan tanpa mengubah tampilan',async()=>{
+test('alur hapus jalur: konfirmasi → sukses mengosongkan kartu dan kembali ke katalog tambah; gagal simpan menampilkan pesan tanpa mengubah tampilan',async()=>{
  const h=preparasi();h.seed=awal;let tree;const lineId=awal[0].lineId;
  await act(async()=>{tree=TestRenderer.create(React.createElement(h.Harness));});
  assert.equal(h.model.kartu.length,2);
@@ -213,7 +230,7 @@ test('alur hapus jalur: konfirmasi → sukses mengosongkan kartu dan kembali ke 
  h.fail=false;
  await act(async()=>h.model.hapusJalur(lineId));
  assert.equal(h.model.kartu.length,0,'kartu jalur terhapus');
- assert.equal(h.model.tampilan,'koleksi','kembali ke koleksi setelah hapus sukses');
+ assert.equal(h.model.tampilan,'tambah','kembali ke katalog tambah setelah hapus sukses');
  assert.equal(h.model.jalurAkanDihapus,null,'konfirmasi tertutup');
  assert.equal(h.model.pesan,'');
  await act(async()=>tree.unmount());

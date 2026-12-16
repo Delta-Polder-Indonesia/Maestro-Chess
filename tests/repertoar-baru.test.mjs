@@ -24,7 +24,7 @@ test('dialog tidak tampil atau membuat data ketika fitur tidak aktif',async()=>{
  assert.equal(tree.root.findAllByProps({role:'dialog'}).length,0);assert.equal(calls,0);await act(async()=>tree.unmount());
 });
 
-test('koleksi kosong langsung membuka dialog tanpa tombol pemicu atau ruang pembungkus',async()=>{
+test('repertoar kosong langsung membuka dialog tanpa tombol pemicu atau ruang pembungkus',async()=>{
  let tree;await act(async()=>{tree=TestRenderer.create(React.createElement(Baru,{t,kosong:true,aktif:true,sibuk:false,onBuat:async()=>true}));});
  assert.equal(tree.root.findAllByProps({role:'dialog'}).length,1);
  assert.equal(tree.root.findAllByType('button').filter(n=>n.props.type==='button').length,0);
@@ -65,18 +65,18 @@ test('klik area kosong dan Escape tidak menutup dialog formulir; hanya tombol Tu
  await act(async()=>tree.unmount());
 });
 
-test('menutup dialog pada koleksi kosong menyisakan tombol pemicu untuk membuka kembali',async()=>{
+test('menutup dialog saat repertoar kosong menyisakan tombol pemicu untuk membuka kembali',async()=>{
  let tree;await act(async()=>{tree=TestRenderer.create(React.createElement(BaruNyata,{t,kosong:true,aktif:true,sibuk:false,onBuat:async()=>true}));});
  const konten=()=>tree.root.findAllByProps({'data-slot':'alert-dialog-content'});
  const tombol=(label)=>tree.root.findAllByType('button').find((b)=>b.props.children===t(label));
- assert.equal(konten().length,1,'pembukaan pertama koleksi kosong langsung dialog');
+ assert.equal(konten().length,1,'pembukaan pertama saat repertoar kosong langsung dialog');
  const pertama=tree.root.findAllByType('button').filter((b)=>b.props.type==='button');
  assert.equal(pertama.length,1,'pembukaan pertama hanya tombol Tutup — tanpa pemicu');
  assert.equal(pertama[0].props.children,t('papan.repertoarTutup'));
  await act(async()=>pertama[0].props.onClick());
  assert.equal(konten().length,0,'tombol Tutup menutup dialog');
  const pemicu=tombol('papan.repertoarBaruJudul');
- assert.ok(pemicu,'tombol Repertoar baru muncul setelah ditutup pada koleksi kosong');
+ assert.ok(pemicu,'tombol Repertoar baru muncul setelah ditutup saat repertoar kosong');
  await act(async()=>pemicu.props.onClick());
  assert.equal(konten().length,1,'dialog bisa dibuka kembali lewat pemicu');
  await act(async()=>tree.unmount());

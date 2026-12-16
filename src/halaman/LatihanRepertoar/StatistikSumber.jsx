@@ -24,7 +24,7 @@ return (<>
             <button
               type="button"
               onClick={() => {
-                setTampilan("koleksi");
+                setTampilan("tambah");
                 setPesan("");
               }}
               title={t("papan.repertoarKembali")}

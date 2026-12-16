@@ -4,7 +4,7 @@ UI disalin langsung dari ChessClub revisi `7871f2415ab60c78765f358bc6d44df003456
 
 ## Kepemilikan UI
 
-- `KatalogSumber.jsx` menyalin header, katalog dua kolom, nama repertoar aktif di toolbar, pratinjau 210 px, detail garis 380 px dan kartu koleksi dengan papan mini 88 px.
+- `KatalogSumber.jsx` menyalin header, katalog dua kolom, toolbar repertoar (cari, pilih repertoar, hapus, Repertoar baru), pratinjau 210 px dan detail garis 380 px.
 - `LatihanSumber.jsx` menyalin papan kiri dan dasbor kanan, identitas, progres, posisi, akurasi, petunjuk, penilaian, riwayat dan target.
 - `TantanganSumber.jsx` dan `StatistikSumber.jsx` menyalin layar tantangan dan statistik sumber.
 - `PapanStatis.jsx` menyalin renderer pratinjau sumber, disambungkan ke aset/tema papan Maestro. Tidak memiliki interaksi langkah.
@@ -13,7 +13,7 @@ UI disalin langsung dari ChessClub revisi `7871f2415ab60c78765f358bc6d44df003456
 - `useRepertoarSumber.js` memisahkan state/handler sumber dari markup. Menjaga batas tab tidak aktif, timer, penguncian langkah/penilaian dan API penyimpanan Maestro.
 - `LatihanRepertoar.jsx` memilih layar di dalam tab Maestro. Konfirmasi hapus dan notifikasi tetap komponen bersama Maestro. Warna, jarak, radius, ukuran dan label konten fitur mengikuti ChessClub, bukan tema desain baru. Header sumber dengan navigasi aksinya dipulihkan sebagai bagian UI sumber yang diminta.
 
-Tautan Jelajah Buku Pembukaan membuka Papan Analisis Maestro. Kembali dari sublayar kembali ke koleksi; pada koleksi, keluar dari fitur lewat tab bar Workspace karena header disembunyikan di halaman utama. Identitas tab tetap `latihan-repertoar` dan instance dipertahankan saat pindah menu.
+Tautan Jelajah Buku Pembukaan membuka Papan Analisis Maestro. Kembali dari sublayar detail menuju katalog tambah; keluar dari fitur lewat tab bar Workspace. Identitas tab tetap `latihan-repertoar` dan instance dipertahankan saat pindah menu.
 
 ## Data dan aturan
 
@@ -27,7 +27,7 @@ Penyimpanan lokal tetap IndexedDB `maestro-repertoar-v1`, cermin localStorage `m
 
 ## Verifikasi
 
-Aturan dan penyimpanan diuji `tests/repertoar.test.mjs` (SRS, tantangan, statistik murni, antrean/tombstone IndexedDB). `tests/repertoar-ui-sumber.test.mjs` menguji state dan markup dengan react-test-renderer (papan dimock): katalog, pratinjau, simpan koleksi, langkah nyata, penilaian, dasbor tab, akhir sesi, batas waktu tantangan (termasuk saat tab tidak aktif) dan alur konfirmasi hapus (sukses serta kegagalan simpan). `tests/repertoar-baru.test.mjs` menguji dialog repertoar kosong; `tests/repertoar-tanda-terkendali.test.mjs` menguji adapter penanda papan. Belum ada pengujian browser end-to-end; layar statistik, reload halaman dan navigasi keyboard belum tercakup otomatis. Hasil lokal bukan bukti deployment produksi.
+Aturan dan penyimpanan diuji `tests/repertoar.test.mjs` (SRS, tantangan, statistik murni, antrean/tombstone IndexedDB). `tests/repertoar-ui-sumber.test.mjs` menguji state dan markup dengan react-test-renderer (papan dimock): katalog, pratinjau, simpan jalur, pilih repertoar, langkah nyata, penilaian, dasbor tab, akhir sesi, batas waktu tantangan (termasuk saat tab tidak aktif) dan alur konfirmasi hapus (sukses serta kegagalan simpan). `tests/repertoar-baru.test.mjs` menguji dialog repertoar kosong; `tests/repertoar-tanda-terkendali.test.mjs` menguji adapter penanda papan. Belum ada pengujian browser end-to-end; layar statistik, reload halaman dan navigasi keyboard belum tercakup otomatis. Hasil lokal bukan bukti deployment produksi.
 
 ## Tab dasbor latihan
 
@@ -35,11 +35,11 @@ Atas permintaan pemilik, dasbor latihan menggunakan tab Latihan, Langkah dan Pro
 
 ## Akhir sesi latihan
 
-Setelah kartu terakhir dinilai dan penyimpanan berhasil, papan tetap menampilkan FEN terakhir dalam keadaan terkunci. Posisi tetap menunjukkan jumlah akhir dan riwayat tidak dikosongkan. Satu tombol Kembali ke repertoar tersedia di footer dasbor, di luar tab, menuju detail jalur yang terakhir dilatih (`pembukaan`), bukan kartu selesai pengganti papan. Untuk latihan massal, tombol membuka jalur terakhir dan membersihkan antrean massal. Bila jalur sudah tidak tersedia, kembali ke koleksi. Penjadwalan tetap membutuhkan penilaian eksplisit; kegagalan simpan tidak mengakhiri latihan.
+Setelah kartu terakhir dinilai dan penyimpanan berhasil, papan tetap menampilkan FEN terakhir dalam keadaan terkunci. Posisi tetap menunjukkan jumlah akhir dan riwayat tidak dikosongkan. Satu tombol Kembali ke repertoar tersedia di footer dasbor, di luar tab, menuju detail jalur yang terakhir dilatih (`pembukaan`), bukan kartu selesai pengganti papan. Untuk latihan massal, tombol membuka jalur terakhir dan membersihkan antrean massal. Bila jalur sudah tidak tersedia, kembali ke katalog tambah. Penjadwalan tetap membutuhkan penilaian eksplisit; kegagalan simpan tidak mengakhiri latihan.
 
-Ringkasan jumlah jalur/jatuh tempo dan panel Pohon cabang di koleksi dihapus atas permintaan pemilik. Koleksi langsung menampilkan kartu. Aturan pengelompokan, penyimpanan, statistik, dan tombol Latih jatuh tempo di header tidak berubah.
+Ringkasan jumlah jalur/jatuh tempo, panel Pohon cabang, dan seluruh halaman kartu koleksi dihapus atas permintaan pemilik. Daftar repertoar kini hidup sebagai pilih repertoar di toolbar katalog tambah. Aturan pengelompokan, penyimpanan, statistik, dan tombol Latih jatuh tempo di header tidak berubah.
 
-Header judul, kembali, dan deretan aksi disembunyikan hanya pada halaman utama koleksi (`koleksi`) sesuai permintaan pemilik. Keadaan kosong tetap memiliki aksi lewat dialog Repertoar baru beserta tombol pemicunya setelah dialog ditutup. Pada koleksi berisi, buka detail kartu untuk mengakses deretan aksi header; header tetap tampil pada detail pembukaan dan katalog tambah. Margin atas bekas header pada koleksi dihapus.
+Header judul dan deretan aksi selalu tampil; tombol kembali hanya ada di detail pembukaan karena katalog tambah adalah halaman akar. Keadaan kosong tetap memiliki aksi lewat dialog Repertoar baru beserta tombol pemicunya setelah dialog ditutup. Detail pembukaan terbuka lewat tombol Mulai belajar pada pratinjau jalur yang sudah ditambahkan.
 
 
 ## Repertoar kosong bernama
@@ -50,6 +50,6 @@ Metadata disimpan dalam field tambahan `repertoar` di snapshot versi 1 yang suda
 
 Koleksi menampilkan nama dan sisi yang tersimpan, dengan keterangan belum ada jalur. Tombol Repertoar baru tersedia untuk membuat lagi atau membuka ulang dialog. Penambahan jalur ke repertoar bernama sengaja belum tersedia, mengikuti keputusan pemilik untuk dilanjutkan pada pembaruan berikutnya. Jalur lama tetap dapat dibuka, dilatih dan dihapus seperti sebelumnya. Metadata kosong tidak dimasukkan ke statistik latihan.
 
-Pada koleksi kosong, pembungkus `py-6` dihapus dan pembukaan pertama langsung menampilkan dialog tanpa tombol pemicu di belakangnya. Setelah dialog ditutup, tombol Repertoar baru tetap tampil — termasuk selama koleksi masih kosong — sehingga dialog selalu bisa dibuka kembali; tombol pemicu tidak pernah hilang begitu saja.
+Saat belum ada repertoar sama sekali, pembukaan pertama langsung menampilkan dialog tanpa tombol pemicu di belakangnya. Setelah dialog ditutup, tombol Repertoar baru tetap tampil di toolbar — termasuk selama belum ada repertoar — sehingga dialog selalu bisa dibuka kembali; tombol pemicu tidak pernah hilang begitu saja.
 
-Sesudah Buat berhasil disimpan, langsung buka tampilan tambah jalur: katalog pembukaan dengan nama repertoar aktif ditampilkan di toolbar dan sisi latihan mengikuti pilihan warna saat pembuatan. Tidak berhenti di koleksi. Latihan dan tantangan dinonaktifkan selama belum ada jalur. Repertoar tersimpan dapat dibuka kembali melalui nama pada kartu koleksi. Tidak menambahkan editor atau mekanik jalur baru.
+Sesudah Buat berhasil disimpan, langsung tetap di tampilan tambah jalur dengan repertoar baru terpilih pada pilih repertoar di toolbar; sisi latihan mengikuti pilihan warna saat pembuatan. Tidak ada halaman koleksi. Latihan dan tantangan dinonaktifkan selama belum ada jalur. Repertoar tersimpan dapat dipilih ulang melalui pilih repertoar di toolbar, dan repertoar aktif dapat dihapus lewat tombol Hapus di sebelahnya. Tidak menambahkan editor atau mekanik jalur baru.
