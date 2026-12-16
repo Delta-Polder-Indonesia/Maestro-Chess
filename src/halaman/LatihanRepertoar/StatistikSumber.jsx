@@ -1,8 +1,16 @@
 // UI disalin dari ChessClub, MIT © 2025–2026 Delta-Polder-Indonesia (Bintang Toba).
+import { useState } from "react";
 import { Back } from "./sumberBersama.jsx";
 import { HARI_MS } from "./sumberKonstanta.js";
+import { kelompokkanPerPembukaan, ringkasStatistik, susunDaftarRepertoar } from "./repertoarLogika.js";
 export default function StatistikSumber({ model }) {
-const { t, kartu, setTampilan, setPesan, sekarang, daftarPembukaan, statistik } = model;
+const { t, kartu, setTampilan, setPesan, sekarang, repertoar, rekorPerJalur } = model;
+// Cakupan: "Semua repertoar" (kartu global) atau satu repertoar bernama —
+// kartu milik repertoar bernama hanya dihitung untuk repertoar itu.
+const [cakupan, setCakupan] = useState("");
+const kartuCakupan = cakupan ? kartu.filter((item) => item.repertoarId === cakupan) : kartu;
+const statistik = ringkasStatistik(kartuCakupan, { sekarang, rekor: rekorPerJalur });
+const daftarPembukaan = kelompokkanPerPembukaan(susunDaftarRepertoar(kartuCakupan, sekarang));
 const hariInterval = Math.round(statistik.intervalTertinggiMs / HARI_MS);
 const hariTerakhir = statistik.ditinjauTerakhirMs
       ? Math.max(0, Math.round((sekarang - statistik.ditinjauTerakhirMs) / HARI_MS))
@@ -35,9 +43,18 @@ return (<>
             </button>
             <h1 className="text-xl font-bold text-white">{t("papan.repertoarStatistikJudul")}</h1>
           </div>
+          <select
+            aria-label={t("papan.repertoarStatScope")}
+            value={cakupan}
+            onChange={(event) => setCakupan(event.target.value)}
+            className="rounded-md border border-[#363431] bg-[#262421] px-3 py-2 text-xs font-semibold text-white outline-none transition focus:border-[#81b64c]"
+          >
+            <option value="">{t("papan.repertoarStatScopeSemua")}</option>
+            {repertoar.map((item) => <option key={item.id} value={item.id}>{item.nama}</option>)}
+          </select>
         </header>
 
-        {!kartu.length ? (
+        {!kartuCakupan.length ? (
           <p className="mt-6 rounded-lg border border-dashed border-[#45423d] bg-[#211f1c] px-4 py-8 text-center text-sm text-gray-400">
             {t("papan.repertoarStatistikKosong")}
           </p>

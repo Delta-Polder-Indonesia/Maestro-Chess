@@ -13,8 +13,8 @@ import {
   kartuBerikutnya,
   kelompokkanPerPembukaan,
   posisiAkhirJalur,
-  progresJalur,
   ringkasStatistik,
+  susunDaftarRepertoar,
   susunPohonCabang,
   uraiUci,
 } from "./repertoarLogika.js";
@@ -231,30 +231,7 @@ const teksLangkahPratinjau = useMemo(() => {
       .join(" ");
   }, [pratinjauJalur]);
 
-const daftarRepertoar = useMemo(() => {
-    const map = new Map();
-    for (const item of kartu) {
-      let jalur = map.get(item.lineId);
-      if (!jalur) {
-        jalur = {
-          lineId: item.lineId,
-          eco: item.eco,
-          nama: item.nama,
-          warna: item.warna,
-          jumlah: 0,
-          jatuhTempo: 0,
-          daftarKartu: [],
-        };
-        map.set(item.lineId, jalur);
-      }
-      jalur.jumlah += 1;
-      jalur.daftarKartu.push(item);
-      if (Number(item.dueAt) <= sekarang) jalur.jatuhTempo += 1;
-    }
-    return [...map.values()]
-      .map((jalur) => ({ ...jalur, ...progresJalur(jalur.daftarKartu) }))
-      .sort((a, b) => a.nama.localeCompare(b.nama));
-  }, [kartu, sekarang]);
+const daftarRepertoar = useMemo(() => susunDaftarRepertoar(kartu, sekarang), [kartu, sekarang]);
 
 const daftarPembukaan = useMemo(
     () => kelompokkanPerPembukaan(daftarRepertoar),
@@ -266,10 +243,21 @@ const pembukaanTerpilih = useMemo(() => {
     if (lama) return lama;
     const baru = repertoar.find((item) => item.id === pembukaanAktif);
     if (!baru) return null;
-    // Ringkasan tampilan saja, tidak membuat kartu atau jadwal latihan.
+    // Repertoar bernama menampilkan garis miliknya sendiri (kartu dengan
+    // repertoarId sesuai) — statistiknya memang per repertoar.
+    const milik = susunDaftarRepertoar(
+      kartu.filter((item) => item.repertoarId === baru.id),
+      sekarang,
+    );
+    if (milik.length) {
+      return { kunci: baru.id, eco: "", nama: baru.nama, garis: milik,
+        jumlah: milik.reduce((jml, garis) => jml + garis.jumlah, 0),
+        jatuhTempo: milik.reduce((jml, garis) => jml + garis.jatuhTempo, 0) };
+    }
+    // Belum ada jalur: ringkasan tampilan saja, tidak membuat kartu atau jadwal.
     return { kunci: baru.id, garis: [{ lineId: baru.id, nama: baru.nama, warna: baru.warna,
       eco: "", jumlah: 0, jatuhTempo: 0, persen: 0, matang: 0, daftarKartu: [], fenAkhir: FEN_AWAL }] };
-  }, [daftarPembukaan, pembukaanAktif, repertoar]);
+  }, [daftarPembukaan, pembukaanAktif, repertoar, kartu, sekarang]);
 
 const garisAktif = pembukaanTerpilih?.garis[indeksGaris] || null;
 
@@ -323,8 +311,9 @@ async function buatRepertoar(nama, warna) {
       if (!sukses || !hidup.current) return false;
       setPembukaanAktif(id);
       setIndeksGaris(0);
-      setTampilan("pembukaan");
+      setTampilan("tambah");
       setPesan("");
+      void muatKatalogRepertoar();
       return true;
     } finally { tulisRef.current = false; }
   }
@@ -349,6 +338,12 @@ async function tambahJalur() {
       return;
     }
     const baru = buatKartuDariJalur(jalurTerpilih, warnaLatihan);
+    // Jalur yang ditambahkan saat repertoar bernama terbuka menjadi miliknya
+    // (kartu tanpa repertoarId tetap dihitung global).
+    const repertoarAktifId = repertoar.some((item) => item.id === pembukaanAktif) ? pembukaanAktif : null;
+    if (repertoarAktifId) {
+      for (const kartuBaru of baru) kartuBaru.repertoarId = repertoarAktifId;
+    }
     if (!baru.length) {
       setPesan(t("papan.repertoarJalurKosong"));
       return;

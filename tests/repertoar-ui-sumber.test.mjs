@@ -34,7 +34,7 @@ test('katalog memakai markup ChessClub dua kolom, pemilih sisi di atas dan prati
  const h=preparasi();let tree;await act(async()=>{tree=TestRenderer.create(React.createElement(h.Harness,{view:true}));});
  await act(async()=>h.model.bukaTambah());
  assert.equal(tree.root.findAllByProps({'data-katalog':'pembukaan'}).length,1);
- assert.equal(tree.root.findAllByType('select').length,1);
+ assert.equal(tree.root.findAllByType('select').length,2);
  assert.ok(tree.root.findAllByType('div').some(n=>n.props.className?.includes('lg:grid-cols-[minmax(0,1fr)_minmax(250px,0.8fr)]')));
  await act(async()=>h.model.setJalurTerpilih(jalur));assert.equal(tree.root.findAllByType(Static).length,1);
  assert.ok(tree.root.findAllByType('div').some(n=>n.props.className==='w-full max-w-[210px]'));
@@ -143,31 +143,44 @@ test('koleksi langsung menampilkan kartu tanpa ringkasan jumlah dan pohon cabang
  await act(async()=>tree.unmount());
 });
 
-test('header repertoar disembunyikan hanya di koleksi dan tetap ada di katalog serta detail',async()=>{
+test('header repertoar tampil di semua halaman termasuk koleksi',async()=>{
  const h=preparasi();let tree;
  await act(async()=>{tree=TestRenderer.create(React.createElement(h.Harness,{view:true}));});
- assert.equal(tree.root.findAllByType('header').length,0);
+ assert.equal(tree.root.findAllByType('header').length,1);
  await act(async()=>h.model.bukaTambah());assert.equal(h.model.tampilan,'tambah');
  assert.equal(tree.root.findAllByType('header').length,1);
  await act(async()=>tree.unmount());
  const filled=preparasi();filled.seed=awal;
  await act(async()=>{tree=TestRenderer.create(React.createElement(filled.Harness,{view:true}));});
- assert.equal(tree.root.findAllByType('header').length,0);
+ assert.equal(tree.root.findAllByType('header').length,1);
  await act(async()=>filled.model.bukaPembukaan(filled.model.daftarRepertoar[0]));
  assert.equal(filled.model.tampilan,'pembukaan');assert.equal(tree.root.findAllByType('header').length,1);
  assert.ok(tree.root.findAllByType('button').some(n=>n.children.join('')==='Tambah jalur'));
  await act(async()=>tree.unmount());
 });
 
-test('Buat repertoar langsung membuka detail repertoar tersimpan, bukan koleksi',async()=>{
+test('koleksi kosong menampilkan empty-state dengan Tambah jalur dan Buat / Masuk repertoar',async()=>{
+ const h=preparasi();let tree;
+ await act(async()=>{tree=TestRenderer.create(React.createElement(h.Harness,{view:true}));});
+ assert.equal(h.model.tampilan,'koleksi');
+ const teks=JSON.stringify(tree.toJSON());
+ assert.ok(teks.includes('Belum ada jalur untuk dilatih.'));
+ assert.ok(teks.includes('Tambah jalur dari katalog pembukaan.'));
+ const tombol=tree.root.findAllByType('button');
+ assert.ok(tombol.some(n=>n.children.join('')==='Tambah jalur'));
+ assert.ok(tombol.some(n=>n.children.join('')==='Buat / Masuk repertoar'));
+ await act(async()=>tree.unmount());
+});
+
+test('Buat repertoar langsung masuk ke halaman tambah jalur, bukan koleksi',async()=>{
  const h=preparasi();let tree;await act(async()=>{tree=TestRenderer.create(React.createElement(h.Harness,{view:true}));});
  h.fail=true;await act(async()=>{assert.equal(await h.model.buatRepertoar('Persiapan','b'),false);});
  assert.equal(h.model.tampilan,'koleksi');assert.equal(h.model.repertoar.length,0);
  h.fail=false;await act(async()=>{assert.equal(await h.model.buatRepertoar('Persiapan','b'),true);});
- assert.equal(h.model.tampilan,'pembukaan');assert.equal(h.model.garisAktif.nama,'Persiapan');assert.equal(h.model.garisAktif.warna,'b');assert.equal(h.model.garisAktif.jumlah,0);assert.equal(h.model.kartu.length,0);
+ assert.equal(h.model.tampilan,'tambah');assert.equal(h.model.pembukaanAktif,h.model.repertoar[0].id);
+ assert.equal(h.model.garisAktif.nama,'Persiapan');assert.equal(h.model.garisAktif.warna,'b');assert.equal(h.model.garisAktif.jumlah,0);assert.equal(h.model.kartu.length,0);
  assert.ok(h.model.garisAktif.fenAkhir);assert.equal(tree.root.findAllByProps({'data-repertoar-kosong':h.model.repertoar[0].id}).length,0);
- const board=tree.root.findByType(Static);assert.equal(board.props.orientasi,'b');
- const challenge=tree.root.findAllByType('button').find(n=>n.children.join('')==='Mulai tantangan');assert.equal(challenge.props.disabled,true);
+ assert.ok(tree.root.findAllByType('button').some(n=>n.children.join('')==='Tambah jalur'));
  await act(async()=>h.model.setTampilan('koleksi'));
  await act(async()=>h.model.bukaRepertoarKosong(h.model.repertoar[0].id));assert.equal(h.model.tampilan,'pembukaan');
  await act(async()=>tree.unmount());

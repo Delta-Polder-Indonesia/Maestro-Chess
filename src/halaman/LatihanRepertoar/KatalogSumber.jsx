@@ -1,12 +1,29 @@
 // UI disalin dari ChessClub, MIT © 2025–2026 Delta-Polder-Indonesia (Bintang Toba).
+import { useEffect, useRef, useState } from "react";
 import RepertoarBaru from "./RepertoarBaru.jsx";
 import { Back, PapanStatis } from "./sumberBersama.jsx";
 export default function KatalogSumber({ model }) {
-const { t, pp, repertoar = [], buatRepertoar, bukaRepertoarKosong, aktif = true, sibuk = false, memuatKartu, tampilan, setTampilan, bukuSiap, memuatKatalogRepertoar, galatBuku, pencarian, setPencarian, jalurTerpilih, setJalurTerpilih, warnaLatihan, setWarnaLatihan, setPesan, setJalurAkanDihapus, indeksGaris, rekorPerJalur, muatKatalogRepertoar, bukaTambah, setBatasKatalog, jalurCocok, jalurTersaring, pratinjauJalur, teksLangkahPratinjau, daftarRepertoar, pembukaanTerpilih, garisAktif, bukaPembukaan, pindahGaris, tambahJalur, mulaiLatihan, mulaiLatihanMassal, mulaiTantangan, kembaliKeInduk, jumlahJatuhTempo } = model;
+const { t, pp, repertoar = [], buatRepertoar, bukaRepertoarKosong, aktif = true, sibuk = false, memuatKartu, tampilan, setTampilan, bukuSiap, memuatKatalogRepertoar, galatBuku, pencarian, setPencarian, jalurTerpilih, setJalurTerpilih, warnaLatihan, setWarnaLatihan, setPesan, setJalurAkanDihapus, indeksGaris, rekorPerJalur, muatKatalogRepertoar, bukaTambah, setBatasKatalog, jalurCocok, jalurTersaring, pratinjauJalur, teksLangkahPratinjau, daftarRepertoar, daftarPembukaan, pembukaanAktif, pembukaanTerpilih, garisAktif, bukaPembukaan, pindahGaris, tambahJalur, mulaiLatihan, mulaiLatihanMassal, mulaiTantangan, kembaliKeInduk, jumlahJatuhTempo } = model;
+
+/* Select daftar repertoar: menggantikan tautan Jelajah Buku Pembukaan. */
+const opsiRepertoar = [
+  ...repertoar.map((item) => ({ id: item.id, nama: item.nama })),
+  ...daftarPembukaan.map((grup) => ({ id: grup.kunci, nama: grup.nama })),
+];
+
+/* Dialog "Buat | Masuk" dikendalikan halaman: pemicunya tombol empty-state
+   dan opsi "＋ Repertoar baru…" di select header. */
+const [repertoarBaruTerbuka, setRepertoarBaruTerbuka] = useState(false);
+const pernahCekOtomatis = useRef(false);
+useEffect(() => {
+  if (memuatKartu || pernahCekOtomatis.current || !aktif) return;
+  pernahCekOtomatis.current = true;
+  if (!daftarRepertoar.length && !repertoar.length) setRepertoarBaruTerbuka(true);
+}, [memuatKartu, aktif, daftarRepertoar.length, repertoar.length]);
 
 return (<>
     <div className="flex h-full min-h-0 flex-col overflow-y-auto p-4">
-      {tampilan !== "koleksi" && <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-[#312e2b] pb-4">
+      <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-[#312e2b] pb-4">
         {/* Tombol kembali satu baris dengan judul; deskripsi menjorok sejajar judul. */}
         <div className="flex min-w-0 items-start gap-1.5">
           <button
@@ -23,11 +40,23 @@ return (<>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={model.onJelajah}
-            className="rounded-md border border-[#363431] px-3 py-2 text-xs font-semibold text-gray-300 transition hover:bg-[#312e2b] hover:text-white"
+          <select
+            aria-label={t("papan.repertoarPilihRepertoar")}
+            value={opsiRepertoar.some((opsi) => opsi.id === pembukaanAktif) ? pembukaanAktif : ""}
+            onChange={(event) => {
+              const id = event.target.value;
+              if (id === "__baru__") { setRepertoarBaruTerbuka(true); return; }
+              if (!id) return;
+              if (repertoar.some((item) => item.id === id)) { bukaRepertoarKosong(id); return; }
+              const jalur = daftarRepertoar.find((item) => `${item.eco}|${item.nama}` === id);
+              if (jalur) bukaPembukaan(jalur);
+            }}
+            className="max-w-[220px] rounded-md border border-[#363431] bg-[#262421] px-3 py-2 text-xs font-semibold text-white outline-none transition focus:border-[#81b64c]"
           >
-            {t("papan.repertoarJelajahBuku")}
-          </button>
+            <option value="">{t("papan.repertoarPilihRepertoar")}</option>
+            {opsiRepertoar.map((opsi) => <option key={opsi.id} value={opsi.id}>{opsi.nama}</option>)}
+            <option value="__baru__">{t("papan.repertoarBaruOpsi")}</option>
+          </select>
           <button
             type="button"
             onClick={() => {
@@ -59,7 +88,7 @@ return (<>
             {t("papan.repertoarTambahJalur")}
           </button>
         </div>
-      </header>}
+      </header>
 
 
       {tampilan === "tambah" ? (
@@ -323,7 +352,16 @@ return (<>
         </section>
       ) : (
         <section className="min-h-0 flex-1 overflow-y-auto" aria-label={t("papan.repertoarJudul")}>
-          {!memuatKartu && <RepertoarBaru t={t} aktif={aktif} sibuk={sibuk} kosong={!daftarRepertoar.length && !repertoar.length} onBuat={buatRepertoar} />}
+          <RepertoarBaru
+            t={t}
+            terbuka={repertoarBaruTerbuka}
+            onTerbuka={setRepertoarBaruTerbuka}
+            aktif={aktif}
+            sibuk={sibuk}
+            repertoar={repertoar}
+            onBuat={buatRepertoar}
+            onMasuk={(id) => { setRepertoarBaruTerbuka(false); bukaRepertoarKosong(id); }}
+          />
           {!memuatKartu && repertoar.length > 0 && <ul className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {repertoar.map((item) => <li key={item.id} data-repertoar-kosong={item.id} className="flex min-w-0 flex-col gap-3 rounded-lg border border-[#312e2b] bg-[#211f1c] p-4">
               <span className="text-xs font-semibold uppercase text-gray-400">{t(item.warna === "w" ? "papan.pvePutih" : "papan.pveHitam")}</span>
@@ -365,7 +403,10 @@ return (<>
                           {jalur.eco} · {jalur.warna === "w" ? t("papan.pvePutih") : t("papan.pveHitam")}
                         </p>
                         <h2 className="mt-1 line-clamp-2 text-sm font-bold text-white" title={jalur.nama}>
-                          {jalur.nama}
+                          {/* Klik nama = buka detail garis; tombol hijau di bawah untuk latihan. */}
+                          <button type="button" onClick={() => bukaPembukaan(jalur)} className="text-left hover:underline">
+                            {jalur.nama}
+                          </button>
                         </h2>
                         <p className="mt-1 text-[11px] text-gray-500">
                           {t("papan.repertoarJumlahPosisi", { jumlah: jalur.jumlah })}
@@ -410,10 +451,16 @@ return (<>
                     <div className="mt-auto flex gap-2">
                       <button
                         type="button"
-                        onClick={() => bukaPembukaan(jalur)}
+                        onClick={() => {
+                          if (jalur.jatuhTempo) { mulaiLatihan(jalur.lineId); return; }
+                          /* Belum ada yang jatuh tempo: jangan mulai latihan kosong
+                             (0 kartu = langsung kalah) — buka detail garisnya dulu. */
+                          bukaPembukaan(jalur);
+                          setPesan(t("papan.repertoarBelumJatuhTempo"));
+                        }}
                         className="flex-1 rounded-md bg-[#81b64c] px-3 py-2 text-xs font-bold text-[#1e1c18] hover:bg-[#91c45a]"
                       >
-                        {t("papan.repertoarMulaiBelajar")}
+                        {t("papan.repertoarLatih")}
                       </button>
                       <button
                         type="button"
@@ -422,11 +469,13 @@ return (<>
                       >
                         {t("papan.repertoarTantangan")}
                       </button>
+                      {/* Hapus dinafikkan jadi teks kecil: aksi merusak tidak
+                          bersaing hijau dengan aksi latihan di satu layar. */}
                       <button
                         type="button"
                         onClick={() => setJalurAkanDihapus(jalur)}
                         title={t("papan.repertoarHapus")}
-                        className="rounded-md border border-[#363431] px-3 py-2 text-xs text-gray-400 hover:border-red-800 hover:text-red-300"
+                        className="rounded px-2 py-2 text-xs text-gray-500 transition hover:text-red-300"
                       >
                         {t("papan.repertoarHapus")}
                       </button>
@@ -436,7 +485,28 @@ return (<>
               </ul>
             </>
           ) : (
-            null
+            /* Empty-state: layar tidak pernah kosong — selalu ada ajakan
+               bertindak (tambah jalur langsung, atau Buat / Masuk repertoar). */
+            <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-[#363431] bg-[#211f1c] px-6 py-14 text-center">
+              <p className="text-sm font-bold text-white">{t("papan.repertoarKosongJudul")}</p>
+              <p className="text-xs text-gray-400">{t("papan.repertoarKosongIsi")}</p>
+              <div className="mt-2 flex flex-wrap justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={bukaTambah}
+                  className="rounded-md bg-[#81b64c] px-4 py-2 text-xs font-bold text-[#1e1c18] transition hover:bg-[#91c45a]"
+                >
+                  {t("papan.repertoarTambahJalur")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRepertoarBaruTerbuka(true)}
+                  className="rounded-md border border-[#363431] px-4 py-2 text-xs font-semibold text-gray-300 transition hover:bg-[#312e2b] hover:text-white"
+                >
+                  {t("papan.repertoarKosongAksi")}
+                </button>
+              </div>
+            </div>
           )}
         </section>
       )}

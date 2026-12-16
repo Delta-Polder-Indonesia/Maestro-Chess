@@ -421,6 +421,26 @@ export function ringkasStatistik(kartuList = [], { sekarang = Date.now(), rekor 
  * Urutan garis: Putih dulu, lalu Hitam; di dalam sisi yang sama, garis dengan
  * progres tertinggi tampil lebih dulu supaya stepper membuka yang termahir.
  */
+/** Susun daftar garis per lineId dari sekumpulan kartu, dengan progres dan
+ * jatuh tempo — dipakai koleksi (semua kartu) dan cakupan statistik (terfilter). */
+export function susunDaftarRepertoar(kartuList = [], sekarang = Date.now()) {
+  const map = new Map();
+  for (const item of kartuList) {
+    if (!item?.lineId) continue;
+    let jalur = map.get(item.lineId);
+    if (!jalur) {
+      jalur = { lineId: item.lineId, eco: item.eco, nama: item.nama, warna: item.warna, jumlah: 0, jatuhTempo: 0, daftarKartu: [] };
+      map.set(item.lineId, jalur);
+    }
+    jalur.jumlah += 1;
+    if (Number(item.dueAt) <= sekarang) jalur.jatuhTempo += 1;
+    jalur.daftarKartu.push(item);
+  }
+  return [...map.values()]
+    .map((jalur) => ({ ...jalur, ...progresJalur(jalur.daftarKartu) }))
+    .sort((a, b) => a.nama.localeCompare(b.nama));
+}
+
 export function kelompokkanPerPembukaan(jalurList = []) {
   const map = new Map();
   for (const jalur of Array.isArray(jalurList) ? jalurList : []) {
