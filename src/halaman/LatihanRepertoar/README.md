@@ -44,7 +44,7 @@ Header judul, kembali, dan deretan aksi disembunyikan hanya pada halaman utama k
 
 ## Repertoar kosong bernama
 
-`RepertoarBaru.jsx` mengganti panel kosong dengan dialog yang terbuka otomatis setelah pemuatan selesai. Dialog memakai `components/ui/DialogFormulir.jsx` dan primitive dialog bersama, penutup teks, tanpa CDN, font eksternal atau skrip global. Nama wajib, dipangkas dan dibatasi 100 karakter. Pilihan sisi memakai radio asli. Buat mengunci submit ganda dan tidak mengaku berhasil ketika penulisan gagal. Menutup/Escape tidak membuat data. Dialog disembunyikan ketika fitur tidak aktif.
+`RepertoarBaru.jsx` mengganti panel kosong dengan dialog yang terbuka otomatis setelah pemuatan selesai. Dialog memakai `components/ui/DialogFormulir.jsx` dan primitive dialog bersama, tanpa CDN, font eksternal atau skrip global. Nama wajib, dipangkas dan dibatasi 100 karakter. Pilihan sisi memakai radio asli. Buat mengunci submit ganda dan tidak mengaku berhasil ketika penulisan gagal. Menutup/Escape tidak membuat data. Dialog disembunyikan ketika fitur tidak aktif.
 
 Metadata disimpan dalam field tambahan `repertoar` di snapshot versi 1 yang sudah ada, melalui `simpanRepertoarKosong` dan `bacaKoleksiRepertoar`. Tidak membuat kartu FEN atau jadwal SRS palsu. Snapshot lama tanpa field ini tetap dibaca. Merge, antrean, Web Locks, IndexedDB/cermin lokal, serta tombstone dipakai bersama data lama. Operasi kartu mempertahankan metadata. Menghapus metadata menggunakan konfirmasi bersama dengan jumlah posisi nol. Versi aplikasi lama yang masih menulis format tanpa metadata belum menjamin retensi metadata baru, jadi jangan memakai versi lama untuk menulis bersamaan.
 

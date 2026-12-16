@@ -31,7 +31,7 @@ export default function RepertoarBaru({ t, kosong, aktif, sibuk, onBuat }) {
     {!kosong && <div style={{ visibility: terbuka ? "hidden" : "visible" }} className="mb-4 flex justify-end">
       <button type="button" onClick={() => setTerbuka(true)} disabled={!aktif || terkunci} className="rounded-md bg-[#1971c2] px-4 py-2 text-sm font-medium text-white hover:bg-[#1864ab] disabled:opacity-50">{t("papan.repertoarBaruJudul")}</button>
     </div>}
-    <DialogFormulir terbuka={aktif && terbuka} onTerbuka={setTerbuka} terkunci={terkunci} judul={t("papan.repertoarBaruJudul")} deskripsi={t("papan.repertoarBaruDeskripsi")} labelTutup={t("papan.repertoarTutup")} fokusAwal={input}>
+    <DialogFormulir terbuka={aktif && terbuka} onTerbuka={setTerbuka} terkunci={terkunci} judul={t("papan.repertoarBaruJudul")} deskripsi={t("papan.repertoarBaruDeskripsi")} fokusAwal={input}>
         <form onSubmit={buat} className="space-y-4" aria-busy={menyimpan}>
           <div>
             <label htmlFor={`${id}-nama`} className="mb-1.5 block text-[13px] font-medium text-[#c1c2c5]">{t("papan.repertoarBaruNama")}</label>
