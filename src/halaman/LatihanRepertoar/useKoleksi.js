@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { bacaKoleksiRepertoar, simpanRepertoarKosong, hapusJalurRepertoar, simpanKartuRepertoar } from "./repertoarStorage.js";
+import { bacaKoleksiRepertoar, simpanRepertoarKosong, hapusJalurRepertoar, hapusRepertoar, simpanKartuRepertoar } from "./repertoarStorage.js";
 
 /** Operasi bertahan per fitur. Tidak mengubah UI setelah unmount atau kalah balapan baca. */
 export function useKoleksi(aktif, kabar) {
@@ -28,12 +28,14 @@ export function useKoleksi(aktif, kabar) {
     if (!aktif || terkunci.current || !hidup.current) return false;
     terkunci.current = true; setSibuk(true); nomor.current++;
     try {
-      const sukses = jenis === "hapus" ? await hapusJalurRepertoar(data) : jenis === "buat" ? await simpanRepertoarKosong(data) : await simpanKartuRepertoar(data);
+      const sukses = jenis === "hapus" ? await hapusJalurRepertoar(data)
+        : jenis === "hapusRepertoar" ? await hapusRepertoar(data)
+          : jenis === "buat" ? await simpanRepertoarKosong(data) : await simpanKartuRepertoar(data);
       if (!hidup.current) return false;
       if (!sukses) { kabar("galatSimpan", "gagal"); return false; }
       await muat(); return true;
     } catch { if (hidup.current) kabar("galatSimpan", "gagal"); return false; }
     finally { terkunci.current = false; if (hidup.current) setSibuk(false); }
   }
-  return { kartu, repertoar, buat: (data) => tulis("buat", data), memuat, sibuk, simpan: (data) => tulis("simpan", data), hapus: (id) => tulis("hapus", id) };
+  return { kartu, repertoar, buat: (data) => tulis("buat", data), memuat, sibuk, simpan: (data) => tulis("simpan", data), hapus: (id) => tulis("hapus", id), hapusRepertoar: (id) => tulis("hapusRepertoar", id) };
 }

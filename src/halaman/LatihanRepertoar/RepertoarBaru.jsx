@@ -25,6 +25,13 @@ export default function RepertoarBaru({ t, terbuka, onTerbuka, aktif = true, sib
       input.current?.focus();
       return;
     }
+    const kunciNama = nama.trim().toLowerCase();
+    // Nama unik (case-insensitive) — membuat Masuk tetap tidak ambigu.
+    if (repertoar.some((item) => String(item.nama).trim().toLowerCase() === kunciNama)) {
+      setGalat(t("papan.repertoarBaruSama"));
+      input.current?.focus();
+      return;
+    }
     kunci.current = true;
     setMenyimpan(true);
     setGalat("");
@@ -74,6 +81,7 @@ export default function RepertoarBaru({ t, terbuka, onTerbuka, aktif = true, sib
       judul={t("papan.repertoarBaruJudul")}
       deskripsi={t("papan.repertoarBaruDeskripsi")}
       fokusAwal={input}
+      tutupKlikLuarKosong={!nama.trim() && !menyimpan}
     >
       <form onSubmit={buat} className="space-y-4" aria-busy={menyimpan}>
         <div>
@@ -90,7 +98,7 @@ export default function RepertoarBaru({ t, terbuka, onTerbuka, aktif = true, sib
             aria-describedby={galat ? `${id}-galat` : undefined}
             disabled={terkunci}
             onChange={(e) => { setNama(e.target.value); if (galat) setGalat(""); }}
-            placeholder="Contoh: Persiapan Hitam"
+            placeholder={t("papan.repertoarBaruPlaceholder")}
             className="w-full rounded-[4px] border border-[#373a40] bg-[#25262b] px-3 py-2 text-[13px] text-[#c1c2c5] outline-none transition focus:border-[#1971c2] focus:ring-1 focus:ring-[#1971c2]"
           />
           <datalist id={`${id}-saran`}>
@@ -107,11 +115,11 @@ export default function RepertoarBaru({ t, terbuka, onTerbuka, aktif = true, sib
           <div className="flex gap-4">
             <label className="flex items-center gap-1.5 text-[13px] text-[#c1c2c5]">
               <input type="radio" name={`${id}-warna`} value="w" checked={warna === "w"} onChange={() => setWarna("w")} />
-              {t("papan.repertoarSisiPutih")}
+              {t("papan.pvePutih")}
             </label>
             <label className="flex items-center gap-1.5 text-[13px] text-[#c1c2c5]">
               <input type="radio" name={`${id}-warna`} value="b" checked={warna === "b"} onChange={() => setWarna("b")} />
-              {t("papan.repertoarSisiHitam")}
+              {t("papan.pveHitam")}
             </label>
           </div>
         </fieldset>

@@ -3,13 +3,20 @@ import { useEffect, useRef, useState } from "react";
 import RepertoarBaru from "./RepertoarBaru.jsx";
 import { Back, PapanStatis } from "./sumberBersama.jsx";
 export default function KatalogSumber({ model }) {
-const { t, pp, repertoar = [], buatRepertoar, bukaRepertoarKosong, aktif = true, sibuk = false, memuatKartu, tampilan, setTampilan, bukuSiap, memuatKatalogRepertoar, galatBuku, pencarian, setPencarian, jalurTerpilih, setJalurTerpilih, warnaLatihan, setWarnaLatihan, setPesan, setJalurAkanDihapus, indeksGaris, rekorPerJalur, muatKatalogRepertoar, bukaTambah, setBatasKatalog, jalurCocok, jalurTersaring, pratinjauJalur, teksLangkahPratinjau, daftarRepertoar, daftarPembukaan, pembukaanAktif, pembukaanTerpilih, garisAktif, bukaPembukaan, pindahGaris, tambahJalur, mulaiLatihan, mulaiLatihanMassal, mulaiTantangan, kembaliKeInduk, jumlahJatuhTempo } = model;
+const { t, pp, repertoar = [], kartu = [], buatRepertoar, bukaRepertoarKosong, aktif = true, sibuk = false, memuatKartu, tampilan, setTampilan, bukuSiap, memuatKatalogRepertoar, galatBuku, pencarian, setPencarian, jalurTerpilih, setJalurTerpilih, warnaLatihan, setWarnaLatihan, setPesan, setJalurAkanDihapus, indeksGaris, rekorPerJalur, muatKatalogRepertoar, bukaTambah, setBatasKatalog, jalurCocok, jalurTersaring, pratinjauJalur, teksLangkahPratinjau, daftarRepertoar, daftarPembukaan, pembukaanAktif, pembukaanTerpilih, garisAktif, bukaPembukaan, pindahGaris, tambahJalur, mulaiLatihan, mulaiLatihanMassal, mulaiTantangan, kembaliKeInduk, jumlahJatuhTempo } = model;
 
 /* Select daftar repertoar: menggantikan tautan Jelajah Buku Pembukaan. */
 const opsiRepertoar = [
   ...repertoar.map((item) => ({ id: item.id, nama: item.nama })),
   ...daftarPembukaan.map((grup) => ({ id: grup.kunci, nama: grup.nama })),
 ];
+
+/* Kartu metadata ("repertoar tanpa jalur") hanya untuk repertoar yang
+ * benar-benar belum punya jalur — repertoar berisi jalur tampil lewat kartu
+ * jalurnya sendiri. */
+const repertoarKosong = repertoar.filter(
+  (item) => !kartu.some((k) => k.repertoarId === item.id),
+);
 
 /* Dialog "Buat | Masuk" dikendalikan halaman: pemicunya tombol empty-state
    dan opsi "＋ Repertoar baru…" di select header. */
@@ -83,7 +90,7 @@ return (<>
           <button
             type="button"
             onClick={bukaTambah}
-            className="rounded-md bg-[#81b64c] px-3 py-2 text-xs font-bold text-[#1e1c18] transition hover:bg-[#91c45a]"
+            className="rounded-md border border-[#363431] px-3 py-2 text-xs font-semibold text-gray-300 transition hover:bg-[#312e2b] hover:text-white"
           >
             {t("papan.repertoarTambahJalur")}
           </button>
@@ -118,7 +125,7 @@ return (<>
           </div>
 
           {memuatKatalogRepertoar ? (
-            <p className="rounded-md bg-[#211f1c] p-4 text-sm text-gray-400">{t("papan.repertoarMemuatKatalogRepertoar")}</p>
+            <p className="rounded-md bg-[#211f1c] p-4 text-sm text-gray-400">{t("papan.repertoarMemuatBuku")}</p>
           ) : galatBuku ? (
             <div className="rounded-md border border-red-900 bg-red-950/30 p-4 text-sm text-red-300">
               <p>{t("papan.repertoarGagalMuat")}</p>
@@ -348,6 +355,24 @@ return (<>
             >
               {t("papan.repertoarHapus")}
             </button>
+            {/* Hapus repertoar (metadata + seluruh jalur miliknya) hanya muncul
+                saat sedang membuka repertoar bernama — aksi merusak tetap
+                bernaung di bawah konfirmasi bersama. */}
+            {repertoar.some((item) => item.id === pembukaanTerpilih.kunci) && (
+              <button
+                type="button"
+                disabled={sibuk}
+                onClick={() => setJalurAkanDihapus({
+                  lineId: pembukaanTerpilih.kunci,
+                  nama: pembukaanTerpilih.nama,
+                  jumlah: pembukaanTerpilih.jumlah ?? 0,
+                  repertoar: true,
+                })}
+                className="self-start rounded px-2 py-1 text-xs text-gray-500 transition hover:text-red-300 disabled:opacity-50"
+              >
+                {t("papan.repertoarHapusRepertoar")}
+              </button>
+            )}
           </aside>
         </section>
       ) : (
@@ -362,8 +387,8 @@ return (<>
             onBuat={buatRepertoar}
             onMasuk={(id) => { setRepertoarBaruTerbuka(false); bukaRepertoarKosong(id); }}
           />
-          {!memuatKartu && repertoar.length > 0 && <ul className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {repertoar.map((item) => <li key={item.id} data-repertoar-kosong={item.id} className="flex min-w-0 flex-col gap-3 rounded-lg border border-[#312e2b] bg-[#211f1c] p-4">
+          {!memuatKartu && repertoarKosong.length > 0 && <ul className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {repertoarKosong.map((item) => <li key={item.id} data-repertoar-kosong={item.id} className="flex min-w-0 flex-col gap-3 rounded-lg border border-[#312e2b] bg-[#211f1c] p-4">
               <span className="text-xs font-semibold uppercase text-gray-400">{t(item.warna === "w" ? "papan.pvePutih" : "papan.pveHitam")}</span>
               <h2 className="break-words text-sm font-bold text-white"><button type="button" onClick={() => bukaRepertoarKosong(item.id)} className="text-left hover:underline">{item.nama}</button></h2>
               <p className="text-xs leading-5 text-gray-400">{t("papan.repertoarBaruTanpaJalur")}</p>

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
 import { Chess } from 'chess.js';
 import { BATAS_INTERVAL_MS, INTERVAL_MATANG_MS, indeksJalurPembukaan, buatKartuDariJalur, jadwalkanKartu, kartuBerikutnya, rekonstruksiJalur, susunPohonCabang, ringkasStatistik, kelompokkanPerPembukaan, cocokLangkahBuku, posisiAkhirJalur } from '../src/halaman/LatihanRepertoar/repertoarLogika.js';
-import { bacaKoleksiRepertoar, simpanRepertoarKosong, repertoarSah, bacaKartuRepertoar, simpanKartuRepertoar, hapusJalurRepertoar, gabungKartu, KUNCI_CERMIN } from '../src/halaman/LatihanRepertoar/repertoarStorage.js';
+import { bacaKoleksiRepertoar, simpanRepertoarKosong, repertoarSah, bacaKartuRepertoar, simpanKartuRepertoar, hapusJalurRepertoar, hapusRepertoar, gabungKartu, KUNCI_CERMIN } from '../src/halaman/LatihanRepertoar/repertoarStorage.js';
 import { susunTantangan, nilaiLangkahTantangan, poinLangkah, bacaRekor, catatRekor } from '../src/halaman/LatihanRepertoar/tantanganLogika.js';
 import { sesiBaru, perbaruiTab, simpanSesiTab, bacaSesiTab } from '../src/modul/sesi/tabKerja.js';
 const NOW=1700000000000, HARI=86400000;
@@ -83,4 +83,37 @@ test('metadata repertoar kosong tersimpan bersama kartu lama, bergabung konkuren
   IDBDatabase.prototype.transaction=()=>{throw Error('quota');};globalThis.localStorage.setItem=()=>{throw Error('quota');};
   assert.equal(await simpanRepertoarKosong({...r,id:'repertoar:gagal'}),false);
  }finally{IDBDatabase.prototype.transaction=transaction;delete globalThis.localStorage;}
+});
+
+test('hapusRepertoar memusnahkan metadata beserta kartu miliknya tanpa menyentuh jalur lain',async()=>{
+ const m=new Map();globalThis.localStorage={getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v)};
+ try{
+  // Jalur berbeda dari fixture Ruy Lopez supaya bebas dari tombstone tes lain.
+  const jalurBaru=indeksJalurPembukaan([{eco:'C20',opening:"King's Pawn Game",moves:'e2e4 e7e5',games:5}])[0];
+  const idRep='repertoar:uji-hapus';
+  const milik=buatKartuDariJalur(jalurBaru,'w',NOW+100).map(k=>({...k,repertoarId:idRep}));
+  assert.ok(milik.length>0);
+  assert.equal(await simpanRepertoarKosong({id:idRep,nama:'Hapus Uji',warna:'w',createdAt:NOW}),true);
+  assert.equal(await simpanKartuRepertoar(milik),true);
+  const sebelum=await bacaKoleksiRepertoar();
+  assert.ok(sebelum.repertoar.some(i=>i.id===idRep));
+  assert.ok(sebelum.kartu.some(k=>k.repertoarId===idRep),'kartu milik tersimpan');
+  assert.ok(sebelum.kartu.some(k=>k.lineId===putih[0].lineId),'jalur global lain utuh');
+  assert.ok(sebelum.repertoar.some(i=>i.id==='repertoar:uji-kedua'),'metadata tes lain utuh');
+
+  assert.equal(await hapusRepertoar(idRep,NOW+500),true);
+  const sesudah=await bacaKoleksiRepertoar();
+  assert.ok(!sesudah.repertoar.some(i=>i.id===idRep),'metadata ikut terhapus');
+  assert.equal(sesudah.kartu.filter(k=>k.repertoarId===idRep).length,0,'tak ada kartu yatim');
+  assert.equal(sesudah.kartu.filter(k=>k.lineId===milik[0].lineId).length,0,'jalur milik ikut terhapus');
+  assert.ok(sesudah.kartu.some(k=>k.lineId===putih[0].lineId),'jalur global selamat');
+  assert.ok(sesudah.repertoar.some(i=>i.id==='repertoar:uji-kedua'),'metadata lain selamat');
+
+  // Tambah ulang jalur yang sama setelah hapus tetap bisa: kartu baru
+  // berstempel lebih baru daripada tombstone.
+  const ulang=buatKartuDariJalur(jalurBaru,'w',NOW+900);
+  assert.equal(await simpanKartuRepertoar(ulang),true);
+  const akhir=await bacaKoleksiRepertoar();
+  assert.equal(akhir.kartu.filter(k=>k.lineId===milik[0].lineId).length,ulang.length);
+ }finally{delete globalThis.localStorage;}
 });

@@ -12,7 +12,7 @@ import StatistikSumber from "./StatistikSumber.jsx";
 /** Markup layar disalin dari ChessClub; shell/tab dan penyimpanan milik Maestro. */
 export default function LatihanRepertoar({ aktif = true, onKembali, onJelajah }) {
   const model = useRepertoarSumber({ aktif, onKembali, onJelajah });
-  const { t, tampilan, tantangan, pesan, setPesan, jalurAkanDihapus, setJalurAkanDihapus, hapusJalur, sibuk } = model;
+  const { t, tampilan, tantangan, pesan, setPesan, jalurAkanDihapus, setJalurAkanDihapus, hapusJalur, hapusRepertoarAktif, sibuk } = model;
   const notifikasi = useMemo(() => pesan ? { teks: pesan, jenis: "info" } : null, [pesan]);
   return <PanelLayar className="bg-[#262421]" kelasKonten="p-0">
     <KonteksRepertoarAktif.Provider value={aktif}>
@@ -20,7 +20,7 @@ export default function LatihanRepertoar({ aktif = true, onKembali, onJelajah })
         {tampilan === "latihan" ? <LatihanSumber model={model} /> : tampilan === "tantangan" && tantangan ? <TantanganSumber model={model} /> : tampilan === "statistik" ? <StatistikSumber model={model} /> : <KatalogSumber model={model} />}
       </div>
     </KonteksRepertoarAktif.Provider>
-    <DialogKonfirmasi terbuka={aktif && Boolean(jalurAkanDihapus) && !sibuk} onTerbuka={(buka) => { if (!buka) setJalurAkanDihapus(null); }} judul={t("papan.repertoarHapusJudul")} deskripsi={t("papan.repertoarHapusDeskripsi", { nama: jalurAkanDihapus?.nama ?? "", jumlah: jalurAkanDihapus?.jumlah ?? 0 })} labelBatal={t("papan.repertoarBatal")} labelAksi={t("papan.repertoarHapus")} onAksi={() => { const id = jalurAkanDihapus?.lineId; if (id) void hapusJalur(id); }} />
+    <DialogKonfirmasi terbuka={aktif && Boolean(jalurAkanDihapus) && !sibuk} onTerbuka={(buka) => { if (!buka) setJalurAkanDihapus(null); }} judul={t(jalurAkanDihapus?.repertoar ? "papan.repertoarHapusRepertoarJudul" : "papan.repertoarHapusJudul")} deskripsi={t("papan.repertoarHapusDeskripsi", { nama: jalurAkanDihapus?.nama ?? "", jumlah: jalurAkanDihapus?.jumlah ?? 0 })} labelBatal={t("papan.repertoarBatal")} labelAksi={t("papan.repertoarHapus")} onAksi={() => { const id = jalurAkanDihapus?.lineId; if (!id) return; if (jalurAkanDihapus?.repertoar) void hapusRepertoarAktif(); else void hapusJalur(id); }} />
     <Notifikasi aktif={aktif} pesan={notifikasi} progres={sibuk ? t("papan.repertoarMemuat") : null} onTutup={() => setPesan("")} labelTutup={t("papan.repertoarTutup")} />
   </PanelLayar>;
 }

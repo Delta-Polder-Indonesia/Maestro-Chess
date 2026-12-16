@@ -413,14 +413,6 @@ export function ringkasStatistik(kartuList = [], { sekarang = Date.now(), rekor 
   };
 }
 
-/**
- * Kelompokkan ringkasan jalur per pembukaan (ECO + nama) untuk halaman
- * bergaya "Garis 1/2": satu pembukaan bisa punya dua garis bila pengguna
- * melatih sisi Putih dan Hitam sekaligus.
- *
- * Urutan garis: Putih dulu, lalu Hitam; di dalam sisi yang sama, garis dengan
- * progres tertinggi tampil lebih dulu supaya stepper membuka yang termahir.
- */
 /** Susun daftar garis per lineId dari sekumpulan kartu, dengan progres dan
  * jatuh tempo — dipakai koleksi (semua kartu) dan cakupan statistik (terfilter). */
 export function susunDaftarRepertoar(kartuList = [], sekarang = Date.now()) {
@@ -441,6 +433,14 @@ export function susunDaftarRepertoar(kartuList = [], sekarang = Date.now()) {
     .sort((a, b) => a.nama.localeCompare(b.nama));
 }
 
+/**
+ * Kelompokkan ringkasan jalur per pembukaan (ECO + nama) untuk halaman
+ * bergaya "Garis 1/2": satu pembukaan bisa punya dua garis bila pengguna
+ * melatih sisi Putih dan Hitam sekaligus.
+ *
+ * Urutan garis: Putih dulu, lalu Hitam; di dalam sisi yang sama, garis dengan
+ * progres tertinggi tampil lebih dulu supaya stepper membuka yang termahir.
+ */
 export function kelompokkanPerPembukaan(jalurList = []) {
   const map = new Map();
   for (const jalur of Array.isArray(jalurList) ? jalurList : []) {

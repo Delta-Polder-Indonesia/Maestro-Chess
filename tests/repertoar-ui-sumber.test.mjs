@@ -13,7 +13,7 @@ const ConfigContext=React.createContext({boardSounds:[false]});
 function Static(){return React.createElement('mock-board');}
 function preparasi(){
  let latest,fail=false,writes=0,seed=[];
- function useKoleksi(){const [kartu,setKartu]=React.useState(seed);const [repertoar,setRepertoar]=React.useState([]);return {kartu,repertoar,buat:async(item)=>{if(fail)return false;setRepertoar(lama=>[...lama,item]);return true;},memuat:false,sibuk:false,simpan:async(rows)=>{writes++;if(fail)return false;setKartu(old=>{const m=new Map(old.map(k=>[k.id,k]));for(const k of rows)m.set(k.id,k);return [...m.values()];});return true;},hapus:async(id)=>{if(fail)return false;setKartu(old=>old.filter(k=>k.lineId!==id));return true;}};}
+ function useKoleksi(){const [kartu,setKartu]=React.useState(seed);const [repertoar,setRepertoar]=React.useState([]);return {kartu,repertoar,buat:async(item)=>{if(fail)return false;setRepertoar(lama=>[...lama,item]);return true;},memuat:false,sibuk:false,simpan:async(rows)=>{writes++;if(fail)return false;setKartu(old=>{const m=new Map(old.map(k=>[k.id,k]));for(const k of rows)m.set(k.id,k);return [...m.values()];});return true;},hapus:async(id)=>{if(fail)return false;setKartu(old=>old.filter(k=>k.lineId!==id));return true;},hapusRepertoar:async(id)=>{if(fail)return false;setRepertoar(old=>old.filter(r=>r.id!==id));setKartu(old=>old.filter(k=>k.repertoarId!==id));return true;}};}
  const load=buatPemuatJsx({
   'src/halaman/LatihanRepertoar/RepertoarBaru.jsx':{default:()=>null},
   'src/lib/i18n.jsx':{useI18n:()=>({bahasa:'id'})},
@@ -38,6 +38,11 @@ test('katalog memakai markup ChessClub dua kolom, pemilih sisi di atas dan prati
  assert.ok(tree.root.findAllByType('div').some(n=>n.props.className?.includes('lg:grid-cols-[minmax(0,1fr)_minmax(250px,0.8fr)]')));
  await act(async()=>h.model.setJalurTerpilih(jalur));assert.equal(tree.root.findAllByType(Static).length,1);
  assert.ok(tree.root.findAllByType('div').some(n=>n.props.className==='w-full max-w-[210px]'));
+ // Kontrak satu-hijau: header = chrome netral, primadona hijau = Simpan jalur.
+ const tombolTambah=tree.root.findAllByType('button').find(n=>n.children.join('')==='Tambah jalur');
+ assert.ok(tombolTambah && !tombolTambah.props.className.includes('bg-[#81b64c]'),'header Tambah netral');
+ const tombolSimpan=tree.root.findAllByType('button').find(n=>n.children.join('')==='Simpan ke repertoar');
+ assert.ok(tombolSimpan && tombolSimpan.props.className.includes('bg-[#81b64c]'),'Simpan ke repertoar = hijau');
  await act(async()=>tree.unmount());
 });
 test('state sumber mempertahankan kartu lama, hanya nilai menulis SRS dan gagal simpan tidak memajukan sesi',async()=>{
@@ -169,6 +174,70 @@ test('koleksi kosong menampilkan empty-state dengan Tambah jalur dan Buat / Masu
  const tombol=tree.root.findAllByType('button');
  assert.ok(tombol.some(n=>n.children.join('')==='Tambah jalur'));
  assert.ok(tombol.some(n=>n.children.join('')==='Buat / Masuk repertoar'));
+ await act(async()=>tree.unmount());
+});
+
+test('repertoar berisi jalur tidak menampilkan kartu metadata; repertoar kosong tetap',async()=>{
+ const h=preparasi();let tree;
+ await act(async()=>{tree=TestRenderer.create(React.createElement(h.Harness,{view:true}));});
+ // Buat repertoar lalu tambah jalur saat repertoar itu terbuka (Fase C).
+ await act(async()=>h.model.buatRepertoar('Milik Saya','w'));
+ await act(async()=>h.model.setJalurTerpilih(jalur));
+ await act(async()=>h.model.tambahJalur());
+ assert.equal(h.model.tampilan,'koleksi');
+ const idMilik=h.model.repertoar[0].id;
+ assert.ok(h.model.kartu.length>0);
+ assert.ok(h.model.kartu.every((k)=>k.repertoarId===idMilik),'kartu menempel ke repertoar aktif');
+ assert.equal(tree.root.findAllByProps({'data-repertoar-kosong':idMilik}).length,0);
+ assert.equal(tree.root.findAllByProps({'data-kartu-repertoar':h.model.kartu[0].lineId}).length,1);
+ // Repertoar kedua tanpa jalur tetap mendapat kartu metadata.
+ await act(async()=>h.model.buatRepertoar('Kosong','b'));
+ await act(async()=>h.model.setTampilan('koleksi'));
+ const idKosong=h.model.repertoar[1].id;
+ assert.equal(tree.root.findAllByProps({'data-repertoar-kosong':idKosong}).length,1);
+ assert.ok(JSON.stringify(tree.toJSON()).includes('Buka repertoar untuk menambah jalur'));
+ await act(async()=>tree.unmount());
+});
+
+test('sisi repertoar ikut terpilih, jalur global bisa diklaim, dan hapus repertoar memusnahkan miliknya',async()=>{
+ const h=preparasi();let tree;
+ await act(async()=>{tree=TestRenderer.create(React.createElement(h.Harness,{view:true}));});
+ // Jalur global dulu (tanpa repertoar aktif).
+ await act(async()=>h.model.bukaTambah());
+ await act(async()=>h.model.setJalurTerpilih(jalur));
+ await act(async()=>h.model.tambahJalur());
+ assert.ok(h.model.kartu.length>0);
+ assert.ok(h.model.kartu.every((k)=>!k.repertoarId),'tambah tanpa repertoar = global');
+ // Sisi repertoar ikut terpilih (#5) dan nama duplikat ditolak (#9).
+ await act(async()=>h.model.buatRepertoar('Repertoar Hitam','b'));
+ assert.equal(h.model.warnaLatihan,'b');
+ assert.equal(await h.model.buatRepertoar('repertoar hitam','w'),false,'nama duplikat ditolak');
+ // Klaim jalur global ke repertoar aktif (sisi dikembalikan ke w dulu).
+ await act(async()=>h.model.setWarnaLatihan('w'));
+ await act(async()=>h.model.setJalurTerpilih(jalur));
+ await act(async()=>h.model.tambahJalur());
+ const idRep=h.model.repertoar[0].id;
+ assert.equal(h.model.tampilan,'koleksi');
+ assert.ok(h.model.kartu.every((k)=>k.repertoarId===idRep),'jalur global terklaim');
+ assert.ok(h.model.pesan.includes('kini masuk repertoar'));
+ // Sudah milik repertoar ini → pesan "sudah ada".
+ await act(async()=>h.model.setJalurTerpilih(jalur));
+ await act(async()=>h.model.tambahJalur());
+ assert.ok(h.model.pesan.includes('sudah ada untuk warna tersebut'));
+ // Repertoar lain tidak boleh merebut (#6 tanpa mengubah skema id).
+ await act(async()=>h.model.buatRepertoar('Kedua','w'));
+ await act(async()=>h.model.setJalurTerpilih(jalur));
+ await act(async()=>h.model.tambahJalur());
+ assert.ok(h.model.pesan.includes('dimiliki repertoar lain'));
+ // Hapus repertoar memusnahkan metadata + kartu miliknya (#7).
+ await act(async()=>h.model.bukaRepertoarKosong(idRep));
+ assert.equal(h.model.tampilan,'pembukaan');
+ await act(async()=>h.model.hapusRepertoarAktif());
+ assert.equal(h.model.tampilan,'koleksi');
+ assert.equal(h.model.pembukaanAktif,null);
+ assert.equal(h.model.kartu.length,0,'jalur milik ikut terhapus');
+ assert.ok(!h.model.repertoar.some((r)=>r.id===idRep),'metadata ikut terhapus');
+ assert.ok(h.model.repertoar.some((r)=>r.nama==='Kedua'),'repertoar lain selamat');
  await act(async()=>tree.unmount());
 });
 

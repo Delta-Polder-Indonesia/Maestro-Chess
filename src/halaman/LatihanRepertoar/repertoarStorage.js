@@ -117,6 +117,31 @@ export function hapusJalurRepertoar(lineId, sekarang = Date.now()) {
   });
 }
 
+/** Hapus repertoar BESERTA jalur miliknya: metadata di-tombstone dan setiap
+ *  lineId yang kartunya dimiliki repertoar ikut di-tombstone (stempel = saat
+ *  hapus), sehingga tidak ada kartu yatim dengan repertoarId menggantung.
+ *  Penambahan ulang jalur yang sama di kemudian hari tetap bisa — kartu baru
+ *  berstempel lebih baru daripada tombstone. */
+export function hapusRepertoar(id, sekarang = Date.now()) {
+  return exclusif(async () => {
+    if (!id || typeof id !== "string") return false;
+    const db = await buka();
+    const lama = gabung(await bacaDb(db), bacaLokal());
+    const milik = lama.kartu.filter((k) => k.repertoarId === id);
+    const stamp = Math.max(
+      sekarang,
+      ...milik.map(stempel),
+      ...lama.repertoar.filter((r) => r.id === id).map((r) => r.createdAt),
+    );
+    const hapus = { [id]: stamp };
+    for (const k of milik) if (!Object.hasOwn(hapus, k.lineId)) hapus[k.lineId] = stamp;
+    const hasil = gabung(lama, { hapus });
+    const lokal = tulisLokal(hasil);
+    const idb = await tulisDb(db, hasil);
+    return lokal || idb;
+  });
+}
+
 /** Pembacaan bersama tanpa menulis, snapshot lama tanpa metadata tetap sah. */
 export function bacaKoleksiRepertoar() {
   return exclusif(async () => {

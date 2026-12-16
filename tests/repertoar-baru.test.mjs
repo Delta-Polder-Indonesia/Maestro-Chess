@@ -7,7 +7,9 @@ import { buatPemuatJsx } from './bantuImporJsx.mjs';
 const { act } = TestRenderer;
 const load = buatPemuatJsx({
   'src/components/ui/DialogFormulir.jsx': {
-    default: ({ terbuka, children }) => (terbuka ? React.createElement('section', { role: 'dialog' }, children) : null),
+    default: ({ terbuka, tutupKlikLuarKosong, children }) => (terbuka
+      ? React.createElement('section', { role: 'dialog', 'data-tutup-luar': String(Boolean(tutupKlikLuarKosong)) }, children)
+      : null),
   },
 });
 const Baru = load('src/halaman/LatihanRepertoar/RepertoarBaru.jsx').default;
@@ -73,6 +75,32 @@ test('Masuk membuka repertoar bernama yang cocok dan menolak nama asing', async 
   await act(async () => tombolMasuk().props.onClick());
   assert.deepEqual(masuk, ['repertoar:1']);
   assert.equal(tree.root.findAllByProps({ role: 'dialog' }).length, 0);
+  await act(async () => tree.unmount());
+});
+
+test('Buat menolak nama yang sudah dipakai dengan galat inline', async () => {
+  const calls = [];
+  const p = buatPohon({
+    t, aktif: true, sibuk: false,
+    repertoar: [{ id: 'repertoar:1', nama: 'Persiapan' }],
+    onBuat: async (...args) => { calls.push(args); return true; },
+  });
+  const tree = p.tree;
+  const input = () => tree.root.findAllByType('input').find((i) => i.props.type !== 'radio');
+  await act(async () => input().props.onChange({ target: { value: '  persiapan ' } }));
+  await act(async () => tree.root.findByType('form').props.onSubmit({ preventDefault() {} }));
+  assert.equal(calls.length, 0, 'onBuat tidak dipanggil untuk nama duplikat');
+  assert.equal(tree.root.findAllByProps({ role: 'alert' }).length, 1);
+  await act(async () => tree.unmount());
+});
+
+test('klik luar hanya menutup dialog saat isian masih kosong', async () => {
+  const p = buatPohon({ t, aktif: true, sibuk: false, repertoar: [], onBuat: async () => true });
+  const tree = p.tree;
+  assert.equal(tree.root.findByProps({ role: 'dialog' }).props['data-tutup-luar'], 'true', 'form kosong boleh ditutup klik luar');
+  const input = () => tree.root.findAllByType('input').find((i) => i.props.type !== 'radio');
+  await act(async () => input().props.onChange({ target: { value: 'setengah' } }));
+  assert.equal(tree.root.findByProps({ role: 'dialog' }).props['data-tutup-luar'], 'false', 'isian terisi terlindungi');
   await act(async () => tree.unmount());
 });
 
