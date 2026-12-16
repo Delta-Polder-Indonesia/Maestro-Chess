@@ -2,7 +2,8 @@
 import RepertoarBaru from "./RepertoarBaru.jsx";
 import { Back, PapanStatis } from "./sumberBersama.jsx";
 export default function KatalogSumber({ model }) {
-const { t, pp, repertoar = [], buatRepertoar, bukaRepertoarKosong, aktif = true, sibuk = false, memuatKartu, tampilan, setTampilan, bukuSiap, memuatKatalogRepertoar, galatBuku, pencarian, setPencarian, jalurTerpilih, setJalurTerpilih, warnaLatihan, setWarnaLatihan, setPesan, setJalurAkanDihapus, indeksGaris, rekorPerJalur, muatKatalogRepertoar, bukaTambah, setBatasKatalog, jalurCocok, jalurTersaring, pratinjauJalur, teksLangkahPratinjau, daftarRepertoar, pembukaanTerpilih, garisAktif, bukaPembukaan, pindahGaris, tambahJalur, mulaiLatihan, mulaiLatihanMassal, mulaiTantangan, kembaliKeInduk, jumlahJatuhTempo } = model;
+const { t, pp, repertoar = [], buatRepertoar, bukaRepertoarKosong, aktif = true, sibuk = false, memuatKartu, tampilan, setTampilan, bukuSiap, memuatKatalogRepertoar, galatBuku, pencarian, setPencarian, jalurTerpilih, setJalurTerpilih, warnaLatihan, setPesan, setJalurAkanDihapus, indeksGaris, rekorPerJalur, muatKatalogRepertoar, bukaTambah, setBatasKatalog, jalurCocok, jalurTersaring, pratinjauJalur, teksLangkahPratinjau, daftarRepertoar, pembukaanAktif, pembukaanTerpilih, garisAktif, bukaPembukaan, pindahGaris, tambahJalur, mulaiLatihan, mulaiLatihanMassal, mulaiTantangan, kembaliKeInduk, jumlahJatuhTempo } = model;
+const namaRepertoar = repertoar.find((item) => item.id === pembukaanAktif)?.nama;
 
 return (<>
     <div className="flex h-full min-h-0 flex-col overflow-y-auto p-4">
@@ -75,17 +76,17 @@ return (<>
                 className="rounded-md border border-[#363431] bg-[#262421] px-3 py-2 text-sm text-gray-200 outline-none focus:border-[#81b64c]"
               />
             </label>
-            <label className="flex flex-col gap-1 text-xs font-semibold text-gray-400">
-              {t("papan.repertoarWarna")}
-              <select
-                value={warnaLatihan}
-                onChange={(event) => setWarnaLatihan(event.target.value)}
-                className="rounded-md border border-[#363431] bg-[#262421] px-3 py-2 text-sm text-gray-200 outline-none focus:border-[#81b64c]"
-              >
-                <option value="w">{t("papan.pvePutih")}</option>
-                <option value="b">{t("papan.pveHitam")}</option>
-              </select>
-            </label>
+            {namaRepertoar ? (
+              <div className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-gray-400">
+                {t("papan.repertoarAktif")}
+                <span
+                  className="block truncate rounded-md border border-[#363431] bg-[#262421] px-3 py-2 text-sm text-gray-200"
+                  title={namaRepertoar}
+                >
+                  {namaRepertoar}
+                </span>
+              </div>
+            ) : null}
           </div>
 
           {memuatKatalogRepertoar ? (

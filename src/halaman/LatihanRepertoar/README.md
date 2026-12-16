@@ -4,7 +4,7 @@ UI disalin langsung dari ChessClub revisi `7871f2415ab60c78765f358bc6d44df003456
 
 ## Kepemilikan UI
 
-- `KatalogSumber.jsx` menyalin header, katalog dua kolom, pemilih sisi, pratinjau 210 px, detail garis 380 px dan kartu koleksi dengan papan mini 88 px.
+- `KatalogSumber.jsx` menyalin header, katalog dua kolom, nama repertoar aktif di toolbar, pratinjau 210 px, detail garis 380 px dan kartu koleksi dengan papan mini 88 px.
 - `LatihanSumber.jsx` menyalin papan kiri dan dasbor kanan, identitas, progres, posisi, akurasi, petunjuk, penilaian, riwayat dan target.
 - `TantanganSumber.jsx` dan `StatistikSumber.jsx` menyalin layar tantangan dan statistik sumber.
 - `PapanStatis.jsx` menyalin renderer pratinjau sumber, disambungkan ke aset/tema papan Maestro. Tidak memiliki interaksi langkah.
@@ -52,4 +52,4 @@ Koleksi menampilkan nama dan sisi yang tersimpan, dengan keterangan belum ada ja
 
 Pada koleksi kosong, pembungkus `py-6` dihapus dan pembukaan pertama langsung menampilkan dialog tanpa tombol pemicu di belakangnya. Setelah dialog ditutup, tombol Repertoar baru tetap tampil — termasuk selama koleksi masih kosong — sehingga dialog selalu bisa dibuka kembali; tombol pemicu tidak pernah hilang begitu saja.
 
-Sesudah Buat berhasil disimpan, langsung buka detail repertoar tersebut memakai layout detail yang sudah ada, dengan papan posisi awal sesuai sisi dan nol posisi. Tidak berhenti di koleksi. Latihan dan tantangan dinonaktifkan selama belum ada jalur. Repertoar tersimpan dapat dibuka kembali melalui nama pada kartu koleksi. Tidak menambahkan editor atau mekanik jalur baru.
+Sesudah Buat berhasil disimpan, langsung buka tampilan tambah jalur: katalog pembukaan dengan nama repertoar aktif ditampilkan di toolbar dan sisi latihan mengikuti pilihan warna saat pembuatan. Tidak berhenti di koleksi. Latihan dan tantangan dinonaktifkan selama belum ada jalur. Repertoar tersimpan dapat dibuka kembali melalui nama pada kartu koleksi. Tidak menambahkan editor atau mekanik jalur baru.

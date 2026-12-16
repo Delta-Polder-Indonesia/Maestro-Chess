@@ -294,9 +294,12 @@ function kembaliSetelahLatihan() {
   }
 
 function bukaRepertoarKosong(id) {
-    if (!aktifRef.current || sibuk || !repertoar.some((item) => item.id === id)) return;
+    if (!aktifRef.current || sibuk) return;
+    const meta = repertoar.find((item) => item.id === id);
+    if (!meta) return;
     setPembukaanAktif(id);
     setIndeksGaris(0);
+    setWarnaLatihan(meta.warna ?? "w");
     setTampilan("pembukaan");
   }
 
@@ -309,8 +312,10 @@ async function buatRepertoar(nama, warna) {
       if (!sukses || !hidup.current) return false;
       setPembukaanAktif(id);
       setIndeksGaris(0);
-      setTampilan("pembukaan");
+      setWarnaLatihan(warna);
+      setTampilan("tambah");
       setPesan("");
+      void muatKatalogRepertoar();
       return true;
     } finally { tulisRef.current = false; }
   }
@@ -668,5 +673,5 @@ const sesiLatihan = useMemo(() => {
       riwayat: kartuAktif ? kartuJalur.filter((item) => item.ply < kartuAktif.ply) : statusLatihan === "selesai" ? kartuJalur : [],
     };
   }, [kartu, kartuAktif, daftarRepertoar, jalurAktif, statusLatihan]);
-return { t, pp, repertoar, buatRepertoar, bukaRepertoarKosong, tampilan, setTampilan, bukuSiap, memuatKatalogRepertoar, galatBuku, pencarian, setPencarian, jalurTerpilih, setJalurTerpilih, warnaLatihan, setWarnaLatihan, pesan, setPesan, sekarang, kartuAktif, fen, langkahAkhir, statusLatihan, langkahSalah, menyimpan, setMenyimpan, jalurAkanDihapus, setJalurAkanDihapus, pembukaanAktif, indeksGaris, massalAktif, antreanMassal, rekorPerJalur, tantangan, setTantangan, detikTantangan, rekorTantangan, tanda, tandaPetak, tandaPanah, hapusSemuaTanda, kartu, memuatKartu, simpan, hapus, muatKatalogRepertoar, bukaTambah, setBatasKatalog, jalurCocok, jalurTersaring, pratinjauJalur, teksLangkahPratinjau, daftarRepertoar, daftarPembukaan, pembukaanTerpilih, garisAktif, statistik, bukaPembukaan, pindahGaris, tambahJalur, mulaiLatihan, mulaiLatihanMassal, jawabLangkah, nilaiKartu, kembaliSetelahLatihan, hapusJalur, mulaiTantangan, cobaLagiTantangan, jawabTantangan, kembaliKeInduk, jumlahJatuhTempo, sesiLatihan, aktif, sibuk, onJelajah };
+return { t, pp, repertoar, buatRepertoar, bukaRepertoarKosong, tampilan, setTampilan, bukuSiap, memuatKatalogRepertoar, galatBuku, pencarian, setPencarian, jalurTerpilih, setJalurTerpilih, warnaLatihan, pesan, setPesan, sekarang, kartuAktif, fen, langkahAkhir, statusLatihan, langkahSalah, menyimpan, setMenyimpan, jalurAkanDihapus, setJalurAkanDihapus, pembukaanAktif, indeksGaris, massalAktif, antreanMassal, rekorPerJalur, tantangan, setTantangan, detikTantangan, rekorTantangan, tanda, tandaPetak, tandaPanah, hapusSemuaTanda, kartu, memuatKartu, simpan, hapus, muatKatalogRepertoar, bukaTambah, setBatasKatalog, jalurCocok, jalurTersaring, pratinjauJalur, teksLangkahPratinjau, daftarRepertoar, daftarPembukaan, pembukaanTerpilih, garisAktif, statistik, bukaPembukaan, pindahGaris, tambahJalur, mulaiLatihan, mulaiLatihanMassal, jawabLangkah, nilaiKartu, kembaliSetelahLatihan, hapusJalur, mulaiTantangan, cobaLagiTantangan, jawabTantangan, kembaliKeInduk, jumlahJatuhTempo, sesiLatihan, aktif, sibuk, onJelajah };
 }
