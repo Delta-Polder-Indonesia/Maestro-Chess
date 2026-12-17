@@ -3,7 +3,7 @@ import { useI18n } from "../../lib/i18n.jsx";
 import { KUNCI_KATEGORI } from "./contohBerkas.js";
 import { pasanganLangkah } from "./logikaBerkas.js";
 import PapanPratinjau from "./papanPratinjau.jsx";
-import { IkonArah, IkonEdit, IkonPetakKosong, IkonCari } from "./ikonBerkas.jsx";
+import { IkonArah, IkonEdit, IkonHapus, IkonPetakKosong, IkonCari, IkonFolder } from "./ikonBerkas.jsx";
 
 const KELAS_LANGKAH = "flex h-8 cursor-pointer items-center justify-center rounded bg-backgroundBoxBox text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40";
 
@@ -12,7 +12,7 @@ const KELAS_LANGKAH = "flex h-8 cursor-pointer items-center justify-center round
  * kategori, daftar partai, lalu papan dan daftar langkah dengan navigasi ply.
  * Folder menampilkan isi kosong tanpa papan (memang belum berisi berkas).
  */
-export default function PratinjauBerkas({ terpilih, partai, posisi, ply, plyMaks, onPilihPartai, onLangkah, onBukaEdit }) {
+export default function PratinjauBerkas({ terpilih, partai, posisi, ply, plyMaks, onPilihPartai, onLangkah, onBukaEdit, onMintaHapus }) {
   const { t } = useI18n();
   const [cariPartai, setCariPartai] = useState(false);
   const [kunciPartai, setKunciPartai] = useState("");
@@ -47,16 +47,30 @@ export default function PratinjauBerkas({ terpilih, partai, posisi, ply, plyMaks
 
       {terpilih.tipe === "folder" ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-          <IkonPetakKosong className="h-8 w-8 text-foregroundGrey" />
-          <p className="text-sm text-foregroundGrey">{t("analisa.berkas.folderKosong")}</p>
-          <button
-            type="button"
-            data-uji="berkas-edit"
-            onClick={onBukaEdit}
-            className="cursor-pointer rounded border border-border px-3 py-1.5 text-xs font-semibold text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foreground"
-          >
-            {t("analisa.berkas.editBerkas")}
-          </button>
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-backgroundBoxBox">
+            <IkonFolder className="h-8 w-8 text-foregroundGrey" />
+          </div>
+          <p data-uji="berkas-item" className="text-sm font-semibold text-foregroundGrey">
+            {t("analisa.berkas.jumlahItem", { n: (terpilih.children ?? []).length })}
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              data-uji="berkas-edit"
+              onClick={onBukaEdit}
+              className="cursor-pointer rounded border border-border px-3 py-1.5 text-xs font-semibold text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foreground"
+            >
+              {t("analisa.berkas.editBerkas")}
+            </button>
+            <button
+              type="button"
+              data-uji="berkas-hapus"
+              onClick={onMintaHapus}
+              className="cursor-pointer rounded border border-border px-3 py-1.5 text-xs font-semibold text-foregroundGrey transition-colors hover:bg-[#c92a2a]/15 hover:text-[#ff6b6b]"
+            >
+              {t("analisa.berkas.hapusAksi")}
+            </button>
+          </div>
         </div>
       ) : (
         <>
@@ -82,6 +96,16 @@ export default function PratinjauBerkas({ terpilih, partai, posisi, ply, plyMaks
                 className="cursor-pointer transition-colors hover:text-foreground"
               >
                 <IkonEdit className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                data-uji="berkas-hapus"
+                aria-label={t("analisa.berkas.hapusAksi")}
+                title={t("analisa.berkas.hapusAksi")}
+                onClick={onMintaHapus}
+                className="cursor-pointer transition-colors hover:text-[#ff6b6b]"
+              >
+                <IkonHapus className="h-4 w-4" />
               </button>
             </div>
             <span data-uji="berkas-jumlah" className="absolute left-1/2 -translate-x-1/2 text-xs text-foregroundGrey">

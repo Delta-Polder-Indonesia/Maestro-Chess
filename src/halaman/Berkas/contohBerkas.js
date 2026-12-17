@@ -1,7 +1,7 @@
 /*
  * Data konsep halaman Berkas — gambaran tampilan, bukan penyimpanan nyata.
- * Satu berkas punya kategori dan daftar partai (label + langkah SAN);
- * folder hanya wadah penamaan dan tampil lebih dulu di daftar.
+ * Hierarki mengikuti pohon berkas: folder punya `children` (berkas maupun
+ * folder lain), berkas punya kategori dan daftar partai (label + langkah SAN).
  */
 export const KATEGORI_BERKAS = ["Game", "Repertoire", "Tournament", "Puzzle", "Other"];
 
@@ -17,12 +17,19 @@ export const KUNCI_KATEGORI = {
 
 export const berkasContoh = [
   {
-    id: "berkas:partai-latihan",
-    nama: "Partai latihan",
-    kategori: "Game",
-    tipe: "berkas",
-    pertandingan: [
-      { id: "partai:latihan-1", label: "Latihan vs teman", san: ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6"] },
+    id: "folder:latihan",
+    nama: "Latihan",
+    tipe: "folder",
+    children: [
+      {
+        id: "berkas:partai-latihan",
+        nama: "Partai latihan",
+        kategori: "Game",
+        tipe: "berkas",
+        pertandingan: [
+          { id: "partai:latihan-1", label: "Latihan vs teman", san: ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6"] },
+        ],
+      },
     ],
   },
   {
@@ -36,12 +43,19 @@ export const berkasContoh = [
     ],
   },
   {
-    id: "berkas:turnamen-klub",
-    nama: "Turnamen klub",
-    kategori: "Tournament",
-    tipe: "berkas",
-    pertandingan: [
-      { id: "partai:final", label: "Final — ronde 5", san: ["d4", "d5", "c4", "e6", "Nc3", "Nf6"] },
+    id: "folder:turnamen",
+    nama: "Turnamen",
+    tipe: "folder",
+    children: [
+      {
+        id: "berkas:turnamen-klub",
+        nama: "Turnamen klub",
+        kategori: "Tournament",
+        tipe: "berkas",
+        pertandingan: [
+          { id: "partai:final", label: "Final — ronde 5", san: ["d4", "d5", "c4", "e6", "Nc3", "Nf6"] },
+        ],
+      },
     ],
   },
   {

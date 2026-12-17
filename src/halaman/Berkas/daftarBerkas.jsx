@@ -1,28 +1,38 @@
 import { useI18n } from "../../lib/i18n.jsx";
 import { KATEGORI_BERKAS, KUNCI_KATEGORI } from "./contohBerkas.js";
-import { kelompokkanBerkas } from "./logikaBerkas.js";
-import { IkonBerkasKecil, IkonCari, IkonFolder, IkonTambahBerkas, IkonTambahFolder } from "./ikonBerkas.jsx";
+import PohonBerkas from "./pohonBerkas.jsx";
+import { IkonCari, IkonTambahBerkas, IkonTambahFolder } from "./ikonBerkas.jsx";
 
 const KELAS_TOMBOL_AKSI = "flex h-[34px] w-[34px] shrink-0 cursor-pointer items-center justify-center rounded border border-border bg-backgroundBox text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foreground";
 
 /**
- * Panel kiri: pencarian, aksi berkas/folder baru, pil kategori, dan daftar
- * berkelompok — folder dulu, lalu berkas (urutan asli dipertahankan).
+ * Panel kiri: pencarian, aksi berkas/folder baru, pil kategori, dan pohon
+ * berkas (folder bisa buka/tutup, seret untuk memindahkan). Pencarian hanya
+ * pada nama berkas — folder induk ikut tampil; pil menyembunyikan folder
+ * tanpa anak kategori terpilih.
  */
 export default function DaftarBerkas({
   tersaring,
   pencarian,
   kategori,
   terpilihId,
+  diperluas,
+  paksaPerluas,
+  idSedangDiseret,
+  idSorot,
   onPencarian,
   onKategori,
-  onPilih,
+  onKlik,
+  onKlikChevron,
   onTambahBerkas,
   onTambahFolder,
+  onSeretMulai,
+  onSeretSelesai,
+  onSorot,
+  onJatuhkan,
+  onJatuhkanAkar,
 }) {
   const { t } = useI18n();
-  const kelompok = kelompokkanBerkas(tersaring);
-  const baris = [...kelompok.folder, ...kelompok.berkas];
 
   return (
     <section
@@ -72,33 +82,28 @@ export default function DaftarBerkas({
         })}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
-        {baris.length === 0 ? (
+      <div
+        className="min-h-0 flex-1 overflow-y-auto p-1.5"
+        onDragOver={(event) => { if (idSedangDiseret) event.preventDefault(); }}
+        onDrop={(event) => { if (idSedangDiseret) { event.preventDefault(); onJatuhkanAkar(); } }}
+      >
+        {tersaring.length === 0 ? (
           <p data-uji="berkas-tidak-ditemukan" className="p-4 text-center text-xs text-foregroundGrey">{t("analisa.berkas.tidakDitemukan")}</p>
         ) : (
-          <ul className="space-y-0.5">
-            {baris.map((item) => {
-              const aktif = item.id === terpilihId;
-              return (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    data-uji={`berkas-baris-${item.id}`}
-                    aria-pressed={aktif}
-                    onClick={() => onPilih(item.id)}
-                    className={`flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-1.5 text-left text-xs transition-colors ${
-                      aktif ? "bg-backgroundBoxBoxHover text-foreground" : "text-foregroundGrey hover:bg-backgroundBoxBoxHover hover:text-foreground"
-                    }`}
-                  >
-                    {item.tipe === "folder"
-                      ? <IkonFolder className="h-3.5 w-3.5 shrink-0" />
-                      : <IkonBerkasKecil className="h-3.5 w-3.5 shrink-0" />}
-                    <span className="truncate font-medium">{item.nama}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <PohonBerkas
+            nodes={tersaring}
+            terpilihId={terpilihId}
+            diperluas={diperluas}
+            paksaPerluas={paksaPerluas}
+            idSedangDiseret={idSedangDiseret}
+            idSorot={idSorot}
+            onKlik={onKlik}
+            onKlikChevron={onKlikChevron}
+            onSeretMulai={onSeretMulai}
+            onSeretSelesai={onSeretSelesai}
+            onSorot={onSorot}
+            onJatuhkan={onJatuhkan}
+          />
         )}
       </div>
     </section>

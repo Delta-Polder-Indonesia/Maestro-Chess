@@ -1,26 +1,123 @@
-/* Logika murni halaman Berkas: saringan, pengelompokan, dan pratinjau langkah. */
+/* Logika murni halaman Berkas: pohon, saringan, pemindahan, dan pratinjau langkah. */
 import { Chess } from "chess.js";
 
-/**
- * Saring daftar berkas. Pencarian berlaku untuk nama berkas dan folder;
- * pil kategori hanya menyaring berkas — folder ikut tampil hanya tanpa pil.
- */
-export function saringBerkas(daftar, { pencarian = "", kategori = null } = {}) {
-  const kunci = pencarian.trim().toLowerCase();
-  return daftar.filter((item) => {
-    const cocokNama = !kunci || String(item.nama).toLowerCase().includes(kunci);
-    if (item.tipe === "folder") return !kategori && cocokNama;
-    if (kategori && item.kategori !== kategori) return false;
-    return cocokNama;
+/** Cari entri (berkas/folder) secara rekursif berdasarkan id. */
+export function cariEntri(daftar, id) {
+  for (const entri of daftar) {
+    if (entri.id === id) return entri;
+    if (entri.tipe === "folder") {
+      const anak = cariEntri(entri.children ?? [], id);
+      if (anak) return anak;
+    }
+  }
+  return null;
+}
+
+/** Id folder induk sebuah entri, atau null bila langsung di akar. */
+export function indukFolder(daftar, id, induk = null) {
+  for (const entri of daftar) {
+    if (entri.id === id) return induk;
+    if (entri.tipe === "folder") {
+      const hasil = indukFolder(entri.children ?? [], id, entri.id);
+      if (hasil !== null) return hasil;
+    }
+  }
+  return null;
+}
+
+/** Daftar id folder leluhur sebuah entri (dari akar ke induk langsung). */
+export function leluhurIds(daftar, id) {
+  const jalur = [];
+  const jalan = (nodes, rantaian) => {
+    for (const entri of nodes) {
+      if (entri.id === id) { jalur.push(...rantaian); return true; }
+      if (entri.tipe === "folder" && jalan(entri.children ?? [], [...rantaian, entri.id])) return true;
+    }
+    return false;
+  };
+  jalan(daftar, []);
+  return jalur;
+}
+
+/** True bila `kandidat` adalah `sumber` atau berada di dalam sub-pohonnya. */
+export function adalahKeturunan(daftar, kandidat, sumber) {
+  if (kandidat === sumber) return true;
+  return leluhurIds(daftar, kandidat).includes(sumber);
+}
+
+/** Salinan daftar dengan `entri` disisipkan ke `targetId` (null = akar). */
+export function sisipkan(daftar, targetId, entri) {
+  if (targetId === null) return [...daftar, entri];
+  return daftar.map((node) => {
+    if (node.id === targetId && node.tipe === "folder") {
+      return { ...node, children: [...(node.children ?? []), entri] };
+    }
+    if (node.tipe === "folder") return { ...node, children: sisipkan(node.children ?? [], targetId, entri) };
+    return node;
   });
 }
 
-/** Pengelompokan tampilan: folder dulu, lalu berkas — urutan asli dipertahankan. */
-export function kelompokkanBerkas(daftar) {
-  return {
-    folder: daftar.filter((item) => item.tipe === "folder"),
-    berkas: daftar.filter((item) => item.tipe !== "folder"),
-  };
+/** Salinan daftar tanpa entri ber-id `id` (anak folder ikut terhapus). */
+export function hapusEntri(daftar, id) {
+  return daftar
+    .filter((entri) => entri.id !== id)
+    .map((entri) => (entri.tipe === "folder" ? { ...entri, children: hapusEntri(entri.children ?? [], id) } : entri));
+}
+
+/** Jumlah entri (rekursif) yang namanya diawali `awalan` — untuk penomoran sesi. */
+export function hitungNama(daftar, awalan) {
+  let jumlah = 0;
+  for (const entri of daftar) {
+    if (String(entri.nama).startsWith(awalan)) jumlah += 1;
+    if (entri.tipe === "folder") jumlah += hitungNama(entri.children ?? [], awalan);
+  }
+  return jumlah;
+}
+
+const menyaringAktif = (kunci, kategori) => Boolean(kunci || kategori);
+
+const cocokBerkas = (berkas, kunci, kategori) => {
+  const cocokNama = !kunci || String(berkas.nama).toLowerCase().includes(kunci);
+  const cocokKat = !kategori || berkas.kategori === kategori;
+  return cocokNama && cocokKat;
+};
+
+/** Saring pohon: hanya berkas yang cocok; folder tetap bila punya anak cocok
+ *  (folder sendiri tak dicari nama). Folder kosong dipangkas hanya saat
+ *  pencarian/kategori aktif — selalu ada walau tanpa anak. */
+function saringNode(nodes, kunci, kategori) {
+  const menyaring = menyaringAktif(kunci, kategori);
+  const hasil = [];
+  for (const entri of nodes) {
+    if (entri.tipe === "folder") {
+      const anak = saringNode(entri.children ?? [], kunci, kategori);
+      if (anak.length > 0 || !menyaring) hasil.push({ ...entri, children: anak });
+      continue;
+    }
+    if (cocokBerkas(entri, kunci, kategori)) hasil.push(entri);
+  }
+  return hasil;
+}
+
+/** Urutkan saudara: folder dulu lalu berkas, masing-masing menurut nama. */
+function urutkan(nodes) {
+  return [...nodes]
+    .sort((a, b) => {
+      const bobot = (node) => (node.tipe === "folder" ? 0 : 1);
+      if (bobot(a) !== bobot(b)) return bobot(a) - bobot(b);
+      return String(a.nama).localeCompare(String(b.nama));
+    })
+    .map((entri) => (entri.tipe === "folder" ? { ...entri, children: urutkan(entri.children ?? []) } : entri));
+}
+
+/**
+ * Saring + urutkan pohon tampilan. Pencarian berlaku pada nama berkas;
+ * pil kategori hanya pada berkas. Folder induk ikut terbawa (otomatis
+ * terluas saat saringan aktif) dan folder tanpa anak cocok dipangkas.
+ */
+export function saringBerkas(daftar, { pencarian = "", kategori = null } = {}) {
+  const kunci = pencarian.trim().toLowerCase();
+  return urutkan(saringNode(daftar, kunci, kategori));
 }
 
 /**
