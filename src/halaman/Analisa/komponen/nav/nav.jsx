@@ -306,10 +306,17 @@ export default function Nav() {
                 aria-expanded={navTerbuka && !navTerkunci}
                 className="hidden navTop:flex navTop:shrink-0 items-center justify-center w-8 h-8 navTop:px-2 group hover:bg-backgroundBoxHover text-foregroundGrey hover:text-foregroundHighlighted transition-colors cursor-pointer"
               >
-                {/* Gembok tertutup saat terkunci, terbuka saat mode normal. */}
-                <svg className="h-[18px] w-[18px]" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d={navTerkunci ? GEMBOK_TERTUTUP : GEMBOK_TERBUKA} />
-                </svg>
+                {/* Bilah terbuka: burger biasa. Bilah tertutup: gembok —
+                    terbuka saat mode normal, tertutup saat terkunci. */}
+                {navTerbuka ? (
+                  <svg className="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                  </svg>
+                ) : (
+                  <svg className="h-[18px] w-[18px]" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d={navTerkunci ? GEMBOK_TERTUTUP : GEMBOK_TERBUKA} />
+                  </svg>
+                )}
               </button>
             </TooltipLabel>
             <Link

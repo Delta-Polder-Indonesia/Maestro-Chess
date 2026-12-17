@@ -168,11 +168,12 @@ test("navigation starts collapsed, closing locks it shut, and unlocking restores
     assert.match(byTestId(renderer, "nav-akun").props.className, /navTop:gap-0/);
     assert.match(byTestId(renderer, "nav-akun").props.className, /navTop:px-\[7px\]/);
 
-    // Buka: mode normal.
+    // Buka: mode normal, ikon kembali burger (tanpa gembok).
     TestRenderer.act(() => { toggle().props.onClick(); });
     assert.equal(toggle().props["aria-expanded"], true);
     assert.equal(toggle().props["aria-label"], tutup);
     assert.equal(tersimpan.navTerbuka, true);
+    assert.ok(ikon().includes("M4 6h16"), "open rail wears the plain burger, not a padlock");
 
     // Menutup bilah = mengunci: bilah tertutup dan label minta kunci dibuka.
     TestRenderer.act(() => { toggle().props.onClick(); });
