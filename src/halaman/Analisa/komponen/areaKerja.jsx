@@ -74,6 +74,7 @@ const LayarPapan = lazy(() => import("./nav/layarPapan.jsx"));
 const LayarPapanAnalisis = lazy(() => import("../../PapanAnalisis/PapanAnalisis.jsx"));
 const LayarAkun = lazy(() => import("../../Akun/Akun.jsx"));
 const LayarDatabase = lazy(() => import("../../Database/Database.jsx"));
+const LayarBerkas = lazy(() => import("../../Berkas/Berkas.jsx"));
 const LayarEngine = lazy(() => import("./nav/layarEngine.jsx"));
 const LayarImpor = lazy(() => import("../../ImporPermainan/ImporPermainan.jsx"));
 const LayarDeteksiEngine = lazy(() => import("../../DeteksiEngine/DeteksiEngine.jsx"));
@@ -98,6 +99,7 @@ const LayarTekaTeki = lazy(() => import("../../TekaTeki/TekaTeki.jsx"));
  */
 const LAYAR_NAV_SAMPING = [
   TAMPILAN_ANALISA.AKUN,
+  TAMPILAN_ANALISA.BERKAS,
   TAMPILAN_ANALISA.BASIS_DATA,
   TAMPILAN_ANALISA.ENGINE,
   TAMPILAN_ANALISA.PENGATURAN,
@@ -713,6 +715,7 @@ function LapisanLayar({
                     {layar === TAMPILAN_ANALISA.AKUN ? (
                       <LayarAkun aktif={aktif} akunTab={akunTab} onAkunDihapus={hapusAkunTerpilih} />
                     ) : null}
+                    {layar === TAMPILAN_ANALISA.BERKAS ? <LayarBerkas /> : null}
                     {layar === TAMPILAN_ANALISA.BANTUAN ? <LayarBantuan /> : null}
                     {layar === TAMPILAN_ANALISA.PENGATURAN ? <LayarPengaturan aktif={aktif} /> : null}
                     {layar === TAMPILAN_ANALISA.TEKA_TEKI ? (

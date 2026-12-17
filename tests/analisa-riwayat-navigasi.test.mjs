@@ -90,6 +90,7 @@ function siapkanAreaKerja(store, navigasi) {
   layar["../../Wawasan/Wawasan.jsx"] = { default: LayarAkunTabMock };
   layar["../../Pengaturan/Pengaturan.jsx"] = { default: kosong };
   layar["./nav/layarEngine.jsx"] = { default: kosong };
+  layar["../../Berkas/Berkas.jsx"] = { default: kosong };
   const dependencies = {
     "../../../modul/sesi/analisa.js": { TAMPILAN_ANALISA },
     "../../../modul/sesi/papan.js": {

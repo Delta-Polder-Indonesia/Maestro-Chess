@@ -39,7 +39,7 @@ function idAman(id) {
  * Layar nav samping (Akun, Database, Engine, Pengaturan). Layar itu tampil di
  * luar sistem tab, jadi tidak pernah menjadi identitas tab.
  */
-const LAYAR_NAV_SAMPING = new Set(["akun", "database", "engine", "pengaturan", "bantuan"]);
+const LAYAR_NAV_SAMPING = new Set(["akun", "berkas", "database", "engine", "pengaturan", "bantuan"]);
 
 /** Beranda dan seluruh fitur Papan: satu-satunya isi sah ruang kerja tab. */
 const LAYAR_PAPAN = new Set(["papan", ...Object.keys(KUNCI_FITUR).filter((fitur) => !LAYAR_NAV_SAMPING.has(fitur))]);

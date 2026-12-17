@@ -2,7 +2,7 @@
  * Port dari Brilliant-Chess (MIT, © 2025 Delo) — src/components/nav/nav.tsx.
  *
  * Bilah navigasi kiri: logo + wordmark di atas, lalu menu area kerja
- * (Papan / Akun / Basis Data / Engine / Pengaturan). Tautan Kode Sumber dan
+ * (Papan / Akun / Berkas / Basis Data / Engine / Pengaturan). Tautan Kode Sumber dan
  * Atribusi kini berada di dalam Pengaturan → Dokumentasi, bukan lagi di dasar
  * bilah ini.
  *
@@ -95,6 +95,19 @@ function IkonDatabase({ className }) {
       <path
         className={className}
         d="m2 3.43c0-1.03.4-1.43 1.43-1.43h13.13c1.03 0 1.43.4 1.43 1.43v6.57h-2v-3h-3v-3h-3v3h-3v-3h-3v3h3v1c-.03 0-.07 0-.1 0h-4.9zm8 3.57h3v3h-2.97zm9.9 15h-16.37c-1.03 0-1.5-.4-1.7-1.4l-1.77-9.3c-.13-.8.27-1.3 1.1-1.3h3.87c1.03 0 1.6.37 2 1.3l-.07-.17c.23.57.7.87 1.3.87h7.97c1.03 0 1.5.4 1.63 1.43l.83 6.57c.13.93 1.3.97 1.3-.33v-12.67h2.9c.83 0 1.23.5 1.07 1.3l-2.37 12.3c-.2 1-.67 1.4-1.7 1.4zm0 0"
+      />
+    </svg>
+  );
+}
+
+/** Ikon "Berkas" — dokumen bergaris (monokrom, ikut warna kelas fill). */
+function IkonBerkas({ className }) {
+  return (
+    <svg viewBox="0 0 24 24" width={18} height={18} aria-hidden="true">
+      <path
+        className={className}
+        fillRule="evenodd"
+        d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM8 11h8v1.7H8V11zm0 3.3h8v1.7H8v-1.7z"
       />
     </svg>
   );
@@ -196,6 +209,12 @@ export default function Nav() {
       icon: (props) => <Profile width={18} height={18} class={props.className} />,
       tampilan: TAMPILAN_ANALISA.AKUN,
       kunci: "akun",
+    },
+    {
+      label: t("analisa.nav.berkas"),
+      icon: (props) => <IkonBerkas className={props.className} />,
+      tampilan: TAMPILAN_ANALISA.BERKAS,
+      kunci: "berkas",
     },
     {
       label: t("analisa.nav.database"),
