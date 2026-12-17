@@ -475,6 +475,7 @@ export const analisa = {
       beranda: "Maestro Chess — Home",
       tutupBilah: "Collapse navigation",
       bukaBilah: "Expand navigation",
+      bukaKunci: "Unlock navigation",
     },
     engine: {
       judul: "Engines",

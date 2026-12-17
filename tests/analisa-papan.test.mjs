@@ -140,43 +140,75 @@ test("navigation wordmark keeps the visible brand in its accessible name in both
   }
 });
 
-test("navigation starts collapsed and saves the user's choice with clear toggle labels in both languages", () => {
-  for (const [dictionary, tutup, buka] of [
-    [indonesia, "Perkecil bilah navigasi", "Perluas bilah navigasi"],
-    [english, "Collapse navigation", "Expand navigation"],
+test("navigation starts collapsed, closing locks it shut, and unlocking restores the normal toggle in both languages", () => {
+  for (const [dictionary, tutup, buka, bukaKunci] of [
+    [indonesia, "Perkecil bilah navigasi", "Perluas bilah navigasi", "Buka kunci navigasi"],
+    [english, "Collapse navigation", "Expand navigation", "Unlock navigation"],
   ]) {
-    // Tanpa pilihan tersimpan (`null`), nav WAJIB mulai menciut: membuka bilah
-    // adalah tindakan pengguna, bukan keadaan awal halaman.
-    let tersimpan = null;
+    // Tanpa pilihan tersimpan, nav WAJIB mulai menciut: membuka bilah adalah
+    // tindakan pengguna, bukan keadaan awal halaman.
+    let tersimpan = {};
     const storage = {
-      bacaBoolean: (_key, fallback) => tersimpan ?? fallback,
-      tulisBoolean: (key, value) => { assert.equal(key, "navTerbuka"); tersimpan = value; },
+      bacaBoolean: (key, fallback) => (key in tersimpan ? tersimpan[key] : fallback),
+      tulisBoolean: (key, value) => {
+        assert.ok(key === "navTerbuka" || key === "navTerkunci", `unexpected preference ${key}`);
+        tersimpan[key] = value;
+      },
     };
     let renderer;
     TestRenderer.act(() => { renderer = renderNav(dictionary, storage); });
     const toggle = () => byTestId(renderer, "nav-tutup");
+    const ikon = () => toggle().findByType("svg").findByType("path").props.d;
     // Merender halaman TIDAK boleh menulis apa pun: kalau menulis, pengunjung
     // yang belum memilih akan tercatat "memilih" dan bilah melebar selamanya.
-    assert.equal(tersimpan, null, "mount must not persist a choice the user never made");
+    assert.deepEqual(tersimpan, {}, "mount must not persist a choice the user never made");
     assert.equal(toggle().props["aria-expanded"], false, "fresh visit starts collapsed");
     assert.equal(toggle().props["aria-label"], buka);
+    assert.ok(ikon().includes("h7V6q0-2.08"), "unlocked state wears the open padlock");
     assert.match(byTestId(renderer, "nav-akun").props.className, /navTop:gap-0/);
     assert.match(byTestId(renderer, "nav-akun").props.className, /navTop:px-\[7px\]/);
 
+    // Buka: mode normal.
     TestRenderer.act(() => { toggle().props.onClick(); });
     assert.equal(toggle().props["aria-expanded"], true);
     assert.equal(toggle().props["aria-label"], tutup);
-    assert.equal(tersimpan, true);
+    assert.equal(tersimpan.navTerbuka, true);
 
-    TestRenderer.act(() => { renderer.unmount(); renderer = renderNav(dictionary, storage); });
-    assert.equal(toggle().props["aria-expanded"], true, "the expanded choice survives remount");
+    // Menutup bilah = mengunci: bilah tertutup dan label minta kunci dibuka.
     TestRenderer.act(() => { toggle().props.onClick(); });
     assert.equal(toggle().props["aria-expanded"], false);
-    assert.equal(tersimpan, false);
-    // Tiga klik dari keadaan tertutup: buka → tutup → buka.
+    assert.equal(toggle().props["aria-label"], bukaKunci, "closed rail offers the unlock action");
+    assert.equal(tersimpan.navTerbuka, false);
+    assert.equal(tersimpan.navTerkunci, true);
+    assert.ok(ikon().includes("M9,8h6V6q0-1.25"), "locked state wears the closed padlock");
+
+    // Terkunci: hover-peek tidak boleh membuka nav.
+    const navEl = renderer.root.findByType("nav");
+    TestRenderer.act(() => { navEl.props.onMouseEnter(); });
+    const beranda = renderer.root.findAllByType("a").find((node) => node.props.href === "/");
+    assert.ok(!beranda.props.className.split(/\s+/).includes("navTop:flex"), "locked nav ignores hover-peek");
+    TestRenderer.act(() => { navEl.props.onMouseLeave(); });
+
+    // Klik saat terkunci hanya membuka kunci — nav TIDAK ikut terbuka.
+    TestRenderer.act(() => { toggle().props.onClick(); });
+    assert.equal(toggle().props["aria-expanded"], false, "unlocking must not open the nav");
+    assert.equal(toggle().props["aria-label"], buka);
+    assert.equal(tersimpan.navTerkunci, false);
+
+    // Klik berikutnya kembali ke mode normal: buka seperti biasa.
+    TestRenderer.act(() => { toggle().props.onClick(); });
+    assert.equal(toggle().props["aria-expanded"], true);
+    assert.equal(tersimpan.navTerbuka, true);
+
+    // Pilihan bertahan melewati remount.
+    TestRenderer.act(() => { renderer.unmount(); renderer = renderNav(dictionary, storage); });
+    assert.equal(toggle().props["aria-expanded"], true, "the expanded choice survives remount");
+
+    // Batch tiga klik dari keadaan TERBUKA: tutup+kunci → buka kunci → buka.
     TestRenderer.act(() => { toggle().props.onClick(); toggle().props.onClick(); toggle().props.onClick(); });
     assert.equal(toggle().props["aria-expanded"], true, "batched clicks use the latest state");
-    assert.equal(tersimpan, true);
+    assert.equal(tersimpan.navTerbuka, true);
+    assert.equal(tersimpan.navTerkunci, false, "the final open click leaves the rail unlocked");
     TestRenderer.act(() => renderer.unmount());
   }
 });

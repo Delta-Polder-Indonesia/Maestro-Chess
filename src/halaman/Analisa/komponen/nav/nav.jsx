@@ -37,8 +37,8 @@
  *    komponen sidebar;
  *  - saat menciut, tombol menu memakai lebar 2rem dengan bantalan 7px
  *    dan tanpa gap label, sehingga ikon 18px serta garis fokus tidak terpotong;
- *  - burger duduk di baris kepala bersama wordmark; saat bilah menciut,
- *    wordmark ikut disembunyikan dan burger tinggal di tengah lajur;
+ *  - tombol gembok duduk di baris kepala bersama wordmark; saat bilah menciut,
+ *    wordmark ikut disembunyikan dan tombol gembok tinggal di tengah lajur;
  *  - setiap ikon memiliki nama aksesibel dan tooltip saat label tidak terlihat.
  */
 import { useEffect, useRef, useState } from "react";
@@ -100,6 +100,12 @@ function IkonDatabase({ className }) {
   );
 }
 
+/* Ikon gembok milik pemilik: tertutup saat nav dikunci, terbuka saat mode
+   normal. Path diserahkan apa adanya; warnanya mengikuti `currentColor`
+   tombol supaya ikut hover. */
+const GEMBOK_TERTUTUP = "M6,22q-0.82,0-1.41-0.59T4,20V10Q4,9.17 4.59,8.59T6,8H7V6Q7,3.92 8.46,2.46T12,1t3.54,1.46T17,6V8h1q0.82,0 1.41,0.59T20,10V20q0,0.82-0.59,1.41T18,22H6Zm0-2H18V10H6V20Zm7.41-3.59Q14,15.83 14,15t-0.59-1.41T12,13t-1.41,0.59Q10,14.18 10,15t0.59,1.41T12,17t1.41-0.59ZM9,8h6V6q0-1.25-0.88-2.13T12,3T9.88,3.88T9,6V8ZM6,20V10V20Z";
+const GEMBOK_TERBUKA = "M6,20H18V10H6V20Zm7.41-3.59Q14,15.83 14,15t-0.59-1.41T12,13t-1.41,0.59Q10,14.18 10,15t0.59,1.41T12,17t1.41-0.59ZM6,20V10V20Zm0,2q-0.82,0-1.41-0.59T4,20V10Q4,9.17 4.59,8.59T6,8h7V6q0-2.08 1.46-3.54T18,1t3.54,1.46T23,6H21q0-1.25-0.88-2.13T18,3T15.88,3.88T15,6V8h3q0.82,0 1.41,0.59T20,10V20q0,0.82-0.59,1.41T18,22H6Z";
+
 export default function Nav() {
   const { t, bahasa, setBahasa } = useI18n();
   /*
@@ -109,15 +115,22 @@ export default function Nav() {
   const { bukaPapan, perluPulih } = useTabKerja();
   /*
    * Bawaan TERTUTUP (`false`): saat halaman pertama dibuka, bilah menciut dan
-   * papan tetap lega. Membukanya adalah tindakan pengguna (tombol burger atau
+   * papan tetap lega. Membukanya adalah tindakan pengguna (tombol gembok atau
    * hover-peek), bukan keadaan awal. Pilihan pengguna tetap diingat setelah
    * itu lewat `bacaBoolean("navTerbuka", …)`.
+   *
+   * GEMBOK: menutup bilah ikut mengunci (`navTerkunci`). Selama terkunci nav
+   * benar-benar tidak bisa terbuka — hover-peek ikut diblokir — dan tombol
+   * hanya menampilkan gembok tertutup; satu klik membuka kuncinya dahulu,
+   * klik berikutnya membuka nav seperti biasa (mode normal kembali).
    */
-  const [navTerbuka, setNavTerbuka] = useState(() => bacaBoolean("navTerbuka", false));
+  const [nav, setNav] = useState(() => ({ terbuka: bacaBoolean("navTerbuka", false), terkunci: bacaBoolean("navTerkunci", false) }));
+  const navTerbuka = nav.terbuka;
+  const navTerkunci = nav.terkunci;
   // Hover-peek: saat bilah dipin tertutup, arahkan kursor ke nav untuk membuka
   // overlay sementara; menjauhkan kursor menutupnya kembali. Konten tidak bergeser.
   const [navHover, setNavHover] = useState(false);
-  const tampilTerbuka = navTerbuka || navHover;
+  const tampilTerbuka = !navTerkunci && (navTerbuka || navHover);
   const [navDiAtas, setNavDiAtas] = useState(() => typeof window !== "undefined" && window.innerWidth < navTop);
   const papanRef = useRef(null);
   const berandaRef = useRef(null);
@@ -131,12 +144,21 @@ export default function Nav() {
    * pertama (dan menetap di `1` bagi pengguna lama).
    */
   const ubahNavTerbuka = () => {
-    setNavTerbuka((sebelumnya) => {
-      const berikutnya = !sebelumnya;
-      tulisBoolean("navTerbuka", berikutnya);
-      return berikutnya;
+    setNav((sebelumnya) => {
+      // Terkunci: satu klik hanya membuka kunci, nav tetap tertutup — hover-peek
+      // yang kembali aktif membukanya secara alami bila kursor masih di nav.
+      if (sebelumnya.terkunci) {
+        tulisBoolean("navTerkunci", false);
+        return { ...sebelumnya, terkunci: false };
+      }
+      const terbuka = !sebelumnya.terbuka;
+      tulisBoolean("navTerbuka", terbuka);
+      // Menutup bilah = mengunci, supaya nav tidak bisa terbuka lagi tanpa sengaja.
+      if (!terbuka) tulisBoolean("navTerkunci", true);
+      return { terbuka, terkunci: !terbuka };
     });
   };
+  const labelToggleBilah = navTerkunci ? t("analisa.nav.bukaKunci") : navTerbuka ? t("analisa.nav.tutupBilah") : t("analisa.nav.bukaBilah");
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
     const ukur = () => setNavDiAtas(window.innerWidth < navTop);
@@ -201,8 +223,8 @@ export default function Nav() {
 
   /*
    * Posisi ikon sengaja DIKUNCI: bantalan kiri 7px tidak berubah antara
-   * bilah melebar dan menciut, sehingga ikon tidak bergeser saat burger
-   * ditekan. Yang berubah hanya lebar label (di kelasLabelNav) dan gap-nya;
+   * bilah melebar dan menciut, sehingga ikon tidak bergeser saat tombol
+   * gembok ditekan. Yang berubah hanya lebar label (di kelasLabelNav) dan gap-nya;
    * label memakai max-w-0 saat menciut, jadi tidak mendorong ikon.
    * Di rail 32px: 7px + ikon 18px + 7px = 32px pas.
    * Mode ponsel tetap memakai target sentuh setinggi 40px.
@@ -267,25 +289,26 @@ export default function Nav() {
       <div className={`navTop:pt-1 navTop:pb-6 navTop:px-2 navTop:h-full w-full overflow-y-auto navTop:overflow-x-hidden bg-backgroundBox flex navTop:flex-col flex-row justify-between select-none navTop:items-start items-stretch ${tampilTerbuka ? "navTop:absolute navTop:left-0 navTop:top-0 navTop:w-[188px] navTop:z-[950] navTop:bg-backgroundBoxDarker navTop:shadow-xl" : "navTop:border-r navTop:border-border"}`}>
         <div className="flex navTop:flex-col flex-row navTop:w-full navTop:min-w-0">
           {/*
-            Baris kepala: burger + wordmark. Burger hanya ada di bilah tegak
-            (di mode ponsel bilahnya sudah mendatar, tidak ada yang bisa
-            dibuka-tutup); wordmark mengekor di sebelahnya dan menyusut
+            Baris kepala: tombol gembok + wordmark. Tombol gembok hanya ada di
+            bilah tegak (di mode ponsel bilahnya sudah mendatar, tidak ada yang
+            bisa dibuka-tutup); wordmark mengekor di sebelahnya dan menyusut
             habis saat bilah menciut, jadi tidak ada teks terpotong.
           */}
           <div className="flex flex-row items-center gap-1 navTop:w-full navTop:py-1">
-            <TooltipLabel label={navTerbuka ? t("analisa.nav.tutupBilah") : t("analisa.nav.bukaBilah")} side="right">
+            <TooltipLabel label={labelToggleBilah} side="right">
               <button
                 ref={toggleRef}
                 type="button"
                 data-uji="nav-tutup"
                 onClick={ubahNavTerbuka}
                 onBlur={pulihkanFokus}
-                aria-label={navTerbuka ? t("analisa.nav.tutupBilah") : t("analisa.nav.bukaBilah")}
-                aria-expanded={navTerbuka}
+                aria-label={labelToggleBilah}
+                aria-expanded={navTerbuka && !navTerkunci}
                 className="hidden navTop:flex navTop:shrink-0 items-center justify-center w-8 h-8 navTop:px-2 group hover:bg-backgroundBoxHover text-foregroundGrey hover:text-foregroundHighlighted transition-colors cursor-pointer"
               >
-                <svg className="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                {/* Gembok tertutup saat terkunci, terbuka saat mode normal. */}
+                <svg className="h-[18px] w-[18px]" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d={navTerkunci ? GEMBOK_TERTUTUP : GEMBOK_TERBUKA} />
                 </svg>
               </button>
             </TooltipLabel>

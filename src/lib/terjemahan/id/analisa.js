@@ -475,6 +475,7 @@ export const analisa = {
       beranda: "Maestro Chess — Beranda",
       tutupBilah: "Perkecil bilah navigasi",
       bukaBilah: "Perluas bilah navigasi",
+      bukaKunci: "Buka kunci navigasi",
     },
     engine: {
       judul: "Engine",
