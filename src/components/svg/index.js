@@ -68,3 +68,20 @@ export { default as IkonBantuan } from "./ikon/IkonBantuan.jsx";
 export { default as IkonKlasifikasiLangkah } from "./ikon/IkonKlasifikasiLangkah.jsx";
 
 export { default as RepertoarBack } from "./ikon/repertoarBack.jsx";
+
+export { default as IkonBerkas } from "./ikon/IkonBerkas.jsx";
+export {
+  IkonFolderBerkas,
+  IkonFolderTerbuka,
+  IkonBerkasTambah,
+  IkonFolderTambah,
+  IkonChevronKanan,
+  IkonMata,
+  IkonPensil,
+  IkonPeriksa,
+  IkonKitab,
+  IkonPapanKecil,
+  IkonPiala,
+  IkonPuzzle,
+  IkonBerkasPolos,
+} from "./ikon/IkonBerkas.jsx";

@@ -10,6 +10,7 @@ export const TAMPILAN_ANALISA = Object.freeze({
   PAPAN_ANALISIS: "papan-analisis",
   BERMAIN: "bermain",
   AKUN: "akun",
+  BERKAS: "berkas",
   DETEKSI_ENGINE: "deteksi-engine",
   WAWASAN: "wawasan",
   PENGATURAN: "pengaturan",

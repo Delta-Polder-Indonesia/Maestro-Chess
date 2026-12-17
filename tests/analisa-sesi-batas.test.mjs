@@ -341,6 +341,7 @@ test("application consumers use the public facade, never legacy or private sessi
     "src/halaman/Pengaturan/komponen/themes.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/Analisa/konteks/mesin.jsx -> src/modul/sesi/mesin.js",
     "src/halaman/Analisa/konteks/mesin.jsx -> src/modul/sesi/preferensi.js",
+    "src/halaman/Berkas/komponen/PratinjauPartai.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/TekaTeki/bertahan/modeBertahan.js -> src/modul/sesi/preferensi.js",
     "src/halaman/TekaTeki/rentetan/modeRentetan.js -> src/modul/sesi/preferensi.js",
     "src/halaman/TekaTeki/harian/modeHarian.js -> src/modul/sesi/preferensi.js",

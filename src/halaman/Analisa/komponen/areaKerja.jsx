@@ -73,6 +73,7 @@ import { useUkuranArea } from "./useUkuranArea.js";
 const LayarPapan = lazy(() => import("./nav/layarPapan.jsx"));
 const LayarPapanAnalisis = lazy(() => import("../../PapanAnalisis/PapanAnalisis.jsx"));
 const LayarAkun = lazy(() => import("../../Akun/Akun.jsx"));
+const LayarBerkas = lazy(() => import("../../Berkas/Berkas.jsx"));
 const LayarDatabase = lazy(() => import("../../Database/Database.jsx"));
 const LayarEngine = lazy(() => import("./nav/layarEngine.jsx"));
 const LayarImpor = lazy(() => import("../../ImporPermainan/ImporPermainan.jsx"));
@@ -98,6 +99,7 @@ const LayarTekaTeki = lazy(() => import("../../TekaTeki/TekaTeki.jsx"));
  */
 const LAYAR_NAV_SAMPING = [
   TAMPILAN_ANALISA.AKUN,
+  TAMPILAN_ANALISA.BERKAS,
   TAMPILAN_ANALISA.BASIS_DATA,
   TAMPILAN_ANALISA.ENGINE,
   TAMPILAN_ANALISA.PENGATURAN,
@@ -735,6 +737,15 @@ function LapisanLayar({
                         aktif={aktif}
                         onTutup={() => { if (masihAktif()) void bukaLaporanAktif(); }}
                         onBukaAkun={() => { if (masihAktif()) keAkun(); }}
+                        onAnalisa={(partai) => {
+                          if (masihAktif()) minta({ jenis: "muat", data: partai });
+                          return false;
+                        }}
+                      />
+                    ) : null}
+                    {layar === TAMPILAN_ANALISA.BERKAS ? (
+                      <LayarBerkas
+                        aktif={aktif}
                         onAnalisa={(partai) => {
                           if (masihAktif()) minta({ jenis: "muat", data: partai });
                           return false;

@@ -14,7 +14,7 @@ const Bantuan = muat("src/halaman/Bantuan/Bantuan.jsx").default;
 
 test("panduan bilingual lengkap dengan identitas unik dan struktur per fitur", () => {
   const ids = new Set();
-  assert.equal(kelompokBantuan.length, 8);
+  assert.equal(kelompokBantuan.length, 9);
   for (const grup of kelompokBantuan) {
     for (const lang of ["id", "en"]) assert.ok(grup.judul[lang]);
     for (const artikel of grup.artikel) {

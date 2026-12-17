@@ -469,6 +469,7 @@ export const analisa = {
       deteksiEngine: "Deteksi Engine",
       wawasan: "Wawasan",
       database: "Database",
+      berkas: "Berkas",
       impor: "Impor permainan",
       kodeSumber: "Kode Sumber",
       atribusi: "Atribusi",

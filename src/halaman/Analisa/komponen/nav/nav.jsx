@@ -45,7 +45,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 import { SelectDaftar } from "../../../../components/ui/index.js";
-import { Profile, IkonBahasa, IkonBantuan } from "../../../../components/svg/index.js";
+import { Profile, IkonBahasa, IkonBantuan, IkonBerkas } from "../../../../components/svg/index.js";
 import { Settings } from "lucide-react";
 import { TAMPILAN_ANALISA } from "../../../../modul/sesi/analisa.js";
 import { useTampilan } from "../../../../modul/sesi/papan.js";
@@ -174,6 +174,12 @@ export default function Nav() {
       icon: (props) => <Profile width={18} height={18} class={props.className} />,
       tampilan: TAMPILAN_ANALISA.AKUN,
       kunci: "akun",
+    },
+    {
+      label: t("analisa.nav.berkas"),
+      icon: (props) => <IkonBerkas className={props.className} />,
+      tampilan: TAMPILAN_ANALISA.BERKAS,
+      kunci: "berkas",
     },
     {
       label: t("analisa.nav.database"),
