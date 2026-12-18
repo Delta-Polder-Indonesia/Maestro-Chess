@@ -1,78 +1,79 @@
-# Latihan Repertoar
+# Latihan Repertoar — catatan modul
 
-Layar nav "Latihan Repertoar" — total rebuild mengikuti tab **Train/Build** panel
-praktik En Croissant (GPL-3.0: ide/aturan saja; seluruh kode ditulis ulang untuk
-repo ini, menyesuaikan komponen & token Maestro). Papan kiri + panel kanan
-bertab **Latihan** (sesi jawab + penilaian FSRS) dan **Bangun** (pohon
-repertoar, preset, statistik).
+Dibuka dari kartu nav Papan "Latihan Repertoar" (areaKerja Analisa; kontrak prop `aktif`/`onKembali`/`onJelajah`) · artikel bantuan: `Bantuan/data/papan.js` → `papan-repertoar`.
+Inti folder (`LatihanRepertoar.jsx` + logika/storage) tidak mengimpor rumah mode lain; `bersama/` (salinan dari PapanInteraktif ChessClub) memakai `PanelLayar` + ikon lisensi milik Analisa dan sakelar ringkas milik TekaTeki.
 
-## Peran
+## Peta berkas
 
-- `LatihanRepertoar.jsx` — shell layar: memuat daftar, pemilih repertoar,
-  state sesi, routing langkah papan (jawab vs bangun), penyimpanan.
-- `komponen/PapanLatihan.jsx` — adapter `PapanTekaTeki` (ukuran = min(sel
-  kolom), orientasi `pihak` = warna repertoar, kunci mengikuti fase sesi).
-- `komponen/PanelLatihan.jsx` — tab Latihan: bilah progres deck, kartu
-  statistik sesi, keadaan siap/menunggu/benar/salah, panel nilai 1-4 dengan
-  jarak tinjauan, tampilkan posisi / tampilkan log / atur ulang + modal dan
-  konfirmasinya.
-- `komponen/PanelBangun.jsx` — tab Bangun: peringatan posisi sebelum awal,
-  tandai posisi awal, mulai cepat (preset EC), daftar langkah posisi ini,
-  bilah statistik pohon.
-- `komponen/DialogRepertoarBaru.jsx` — dialog nama + pilihan Putih/Hitam
-  (struktur `CreateRepertoireModal` EC).
-- `logika/pohonRepertoar.js` — pohon murni: `buatPohon`, `tambahLangkah`
-  (structural sharing), `cariFen`, `statistikPohon`, `awalan`, `notasiLangkah`,
-  `notasiPosisi`, `langkahTerakhir`.
-- `logika/deckLogika.js` — deck murni: `bangunDeck`/`sinkronDeck` (setara
-  `buildFromTree`/`syncDeck` EC), status & statistik kartu, `indeksKartuTinjau`,
-  `perbaruiKartu`/`waktuTinjau` (FSRS via `ts-fsrs`, `enable_fuzz`), `formatInterval`.
-- `logika/penyimpananRepertoar.js` — IndexedDB `maestro_repertoar_v2`, store
-  `repertoar` keyPath `id`; kegagalan melempar `{ kode }`
-  (`db-gagal` | `baca-gagal` | `simpan-gagal` | `transaksi-gagal` |
-  `rekaman-tidak-sah`).
+| Berkas | Isi |
+| --- | --- |
+| `LatihanRepertoar.jsx` | Halaman + lima tampilan: `koleksi`, `tambah`, `pembukaan`, `latihan`, `tantangan`, `statistik`. Semua state UI ada di sini. |
+| `repertoarLogika.js` | Fungsi murni: pemilihan jalur buku, kartu per warna, jadwal SRS, progres, `rekonstruksiJalur`, `susunPohonCabang`, `ringkasStatistik`. |
+| `repertoarStorage.js` | IndexedDB `kci-papan-repertoar` (store `kartu`) + cermin `localStorage` + tombstone. Satu-satunya tempat yang menulis kartu. |
+| `tantanganLogika.js` | Aturan Mode Tantangan: susun soal, nilai langkah (benar/salah/waktu), poin, ringkasan, rekor `localStorage`. |
+| `PapanTekaTeki.jsx`, `animasiBidak.js`, `temaPapan.js` | Papan interaktif + animasi + tema (salinan dari `halaman/TekaTeki/` ChessClub; prop `setBidak` memakai sistem set bidak Maestro `components/chess`). |
+| `bersama/` | Cangkang mode (tata letak + pengaturan papan + profil/tangkapan bidak), salinan dari `PapanInteraktif/bersama/` dengan penyesuaian: tanpa react-router, tautan atribusi → `/attributions`, merek Maestro. |
+| `scripts/uji-repertoar.mjs` | Uji aturan murni (assert, tanpa DOM). |
+| `scripts/uji-tantangan.mjs` | Uji Mode Tantangan di jsdom + IndexedDB palsu. |
+| `scripts/uji-repertoar-ui.mjs` | Uji pohon cabang, latihan massal, statistik di jsdom + penjaga kunci i18n mentah. |
 
-## Data
+## Penyimpanan (jangan diganti tanpa migrasi)
 
-- Rekaman: `{ id, nama, warna: "w"|"b", awal: number[]|null, pohon, posisi[],
-  log[], dibuat, diubah }`.
-- Pohon: akar `{ fen, anak }`; anak `{ san, uci, fen, anak }` (`san`/`uci`
-  langkah menuju node); jalur = `number[]` indeks anak.
-- Posisi kartu: `{ fen, answer, card }` (`card` = FSRS Card); log:
-  `{ ...fsrsLog, fen, jawab }`.
-- Deck dibangun dari pohon saat langkah Bangun/preset; `sinkronDeck`
-  mempertahankan kartu lama per `fen`, menyegarkan `answer`, menghitung
-  tambah/hapus (pesan "Deck tersinkron").
-- Data lama `maestro-repertoar-v1` + cermin localStorage **tidak dibaca dan
-  tidak dihapus** — hanya ditinggalkan.
+| Kunci | Bentuk | Ditulis oleh |
+| --- | --- | --- |
+| IndexedDB `kci-papan-repertoar` / `kartu` | satu rekaman per kartu (`id` = `lineId:ply`) | `simpanKartuRepertoar` |
+| `kci.papan.repertoar.v1` | cermin `localStorage` dari tabel di atas | `simpanKartuRepertoar`, `hapusJalurRepertoar` |
+| `kci.papan.repertoar.hapus.v1` | tombstone `{ [lineId]: waktu }` | `hapusJalurRepertoar` |
+| `kci.papan.tantangan.v1` | `{ [lineId]: { streakTerbaik, poin } }` | hanya `catatRekor` (dipanggil saat percobaan tantangan berakhir) |
 
-## Sesi latihan
+Pembacaan kartu menggabungkan IndexedDB + cermin per `id` dengan rekaman ber-`diperbarui` terbaru menang. Jangan kembali ke pola "fallback hanya saat gagal" — kartu akan hilang setelah muat ulang. Kunci `KUNCI_REKOR` diambil dari `tantanganLogika.js`, jangan menulis string `"kci.papan.tantangan.v1"` di tempat lain.
 
-- Fase `siap → menunggu → benar | salah`; mode `anki` (kartu jatuh tempo,
-  nilai 1-4) dan `penuh` (seluruh deck berurutan, auto-lanjut 300 ms).
-- Salah: mode anki langsung menilai kartu (grade 1), notifikasi "Langkah
-  benar adalah …", papan maju ke jawaban setelah 500 ms (`goToNext` EC);
-  spasi = Lanjut.
-- Papan terkunci saat fase `benar`/`salah`; tab Bangun selalu bebas; saat
-  `menunggu` papan menjauh dari kartu → kartu "Kembali ke posisi".
-- Pintasan papan ketik: `1`-`4` menilai, `Spasi` lanjut.
-- Reset ("Atur ulang") membangun ulang deck dari pohon dan mengosongkan log.
+## Aturan yang tidak boleh dilanggar
 
-## Uji
+1. **SRS tidak berubah.** Hanya `jadwalkanKartu` yang menentukan `dueAt`/`intervalMs`/`repetitions`. Mode Tantangan, latihan massal, pohon cabang, dan statistik **membaca** kartu; tidak ada yang menjadwalkan ulang selain penilaian `lagi/sulit/baik/mudah`.
+2. **Latihan massal hanya mengganti sumber kartu berikutnya.** Mode per jalur tetap memakai `kartuBerikutnya`; penjadwalan tetap satu pintu (`nilaiKartu` → `jadwalkanKartu` → `simpanKartuRepertoar`).
+3. **Tantangan tidak menyentuh kartu.** Soal disusun dari kartu tersimpan; rekor disimpan terpisah supaya tantangan bisa dimainkan walau belum ada kartu jatuh tempo.
+4. **Statistik tidak menulis.** `ringkasStatistik(kartu, { sekarang, rekor })` murni; layar katalog juga hanya membaca rekor.
+5. **Semua teks lewat i18n** (`papan.*`, id + en). Pemeriksa kamus tidak bisa melihat `t(kunci)` yang kuncinya dari variabel/daftar, jadi `scripts/uji-repertoar-ui.mjs` menolak teks `papan.*` mentah di layar. Kalau menambah daftar label dinamis, tambahkan pemeriksaan serupa.
+6. **Papan mengikuti Papan Interaktif ChessClub apa adanya** — tanpa kartu/bingkai/ring/bayangan baru; panel latihan memakai `data-dasbor-latihan`, panel tantangan `data-dasbor-tantangan`.
+7. **Tanpa rute baru** untuk statistik/pohon/latihan massal: semuanya tampilan di halaman yang sama.
 
-- `tests/repertoar-pohon.test.mjs` — pohon + deck murni (bangun, sinkron,
-  status, tinjau, interval, notasi).
-- `tests/repertoar-penyimpanan.test.mjs` — IDB v2: CRUD, validasi rekaman,
-  galat `{ kode }`.
-- `tests/repertoar-layar.test.mjs` — layar: muat kosong → dialog, buat
-  repertoar, pindah tab, alur latihan (benar/salah/nilai/lanjut), bangun
-  (preset, daftar langkah, tandai awal).
-- Kontrak luar: `analisa-sesi-batas` (daftar konsumen `preferensi.js`),
-  `analisa-sesi-analyze-karakterisasi` (`REPERTOAR: "latihan-repertoar"`).
+## Jebakan teknis yang sudah pernah menggigit
 
-## Batas lingkup
+- `jalur.moves` **harus array** (`indeksJalurPembukaan` yang membuatnya). Memberi string membuat `buatKartuDariJalur` mengiterasi huruf dan menghasilkan nol kartu.
+- `kelompokkanPerPembukaan` mengelompokkan `eco|nama`, sehingga satu pembukaan hanya punya satu garis per warna dan **pohon per pembukaan selalu berupa rantai**. Karena itu pohon cabang digambar dari **seluruh** garis katalog — di situlah percabangan (`e4 e5` vs `e4 c5`) benar-benar muncul.
+- Kartu tidak menyimpan langkah lawan. `rekonstruksiJalur` mencarinya dengan mencoba langkah sah sampai ada yang menghasilkan FEN kartu berikutnya; jalur rusak dipotong, bukan melempar galat.
+- Petak papan adalah `<button data-petak="e2">`; di jsdom cukup `el.click()`. Fokus/klik petak lewat `onKlik`, seret lewat `onJatuh`.
+- Harness jsdom: buat `<div>` baru per kasus, `root.unmount()` lalu `process.exit()` di akhir — interval jam Mode Tantangan membuat proses Node tidak keluar sendiri.
+- Jam tantangan menurunkan sisa waktu dari `mulaiMs` + `Date.now()`, bukan hitungan mundur per tick (tab beku tidak boleh menambah waktu).
 
-- Tanpa basis data referensi: kolom coverage, hasil W-D-B, lompatan celah, dan
-  "Rare moves" EC tidak dipakai (lingkup Build ringan).
-- Pengaturan `Auto-select Difficulty` (EC) tidak diikutkan.
-- Perubahan lintas-tab ditulis tanpa Web Locks: terakhir-menulis-menang.
+## Perintah uji
+
+```bash
+npm test                    # seluruh suite + rangkaian uji repertoar ini
+npm run uji:repertoar        # aturan murni (cepat, tanpa DOM)
+npm run uji:tantangan        # Mode Tantangan di jsdom
+npm run uji:repertoar-ui     # pohon cabang + latihan massal + statistik
+npx eslint src/halaman/LatihanRepertoar scripts tests
+npm run build
+```
+
+## Status (port dari ChessClub `7871f24`, 2026-12-16)
+
+Sudah ada: katalog jalur tersimpan, tambah jalur dari buku pembukaan, halaman pembukaan gaya "Garis 1/2", latihan berjadwal (SRS), **Mode Tantangan** (seluruh jalur, 30 dtk/langkah, rekor terpisah), **latihan massal** lintas jalur, **pohon cabang** di katalog, **layar statistik**, dan artikel bantuan `papan-repertoar`. Penyesuaian terhadap sumber: tanpa react-router (kontrak areaKerja), `DialogKonfirmasi`/`Notifikasi` menggantikan alert-dialog + timer manual, `import.meta.env` → `berkasPublik`, engine lewat fasad `modul/analisis/mesin.js`, set bidak memakai `components/chess` milik Maestro.
+
+## Pekerjaan tertunda / ide lanjutan
+
+Diurutkan dari yang paling siap dikerjakan. Belum ada yang mulai.
+
+1. **Ekspor/impor repertoar (cadangan data).** Semua progres hanya ada di perangkat; satu pembersihan data peramban menghapusnya.
+   - Bentuk berkas: `{ versi: 1, kartu: [...], rekor: {...} }`.
+   - Impor lewat `simpanKartuRepertoar` saja (peleburan `diperbarui` terbaru menang sudah ada di storage) — jangan menulis IndexedDB langsung.
+   - Rekor digabung `Math.max` per `lineId`, sama seperti `catatRekor`.
+   - Validasi ketat: tolak berkas tanpa `versi`, kartu tanpa `id`/`fen`/`expectedUci`, dan `lineId` yang tidak cocok dengan `id`.
+2. **Rekor tantangan & statistik ke akun.** Butuh keputusan skema server (tabel `tantangan_rekor`: `user_id`, `line_id`, `streak_terbaik`, `poin`, `diperbarui`). Klien harus offline-first: tulis lokal dulu, kirim belakangan, konflik diselesaikan `Math.max`. Jangan menaruh aturan skor di server — aturan tetap di `tantanganLogika.js`.
+3. **Tantangan lintas beberapa jalur.** Antrean seperti latihan massal, tetapi tanpa batas SRS: satu percobaan memuat langkah pertama beberapa jalur berurutan. Aturan skor tetap di `tantanganLogika.js` (jangan di komponen).
+4. **Pohon cabang lanjutan.** Klik simpul saat ini membuka halaman pembukaan; alternatif yang lebih langsung: mulai latihan kartu simpul itu. Juga bisa mengingat status buka/tutup pohon dan menyorot kartu jatuh tempo di jalur yang sedang dibuka.
+5. **Aksesibilitas.** `role="tree"` belum mendukung navigasi panah kiri/kanan/atas/bawah; timer belum mengumumkan sisa waktu kritis. Tambahkan `aria-activedescendant` atau ubah menjadi daftar bertingkat biasa bila navigasi keyboard tidak dikerjakan.
+6. **E2E khusus Mode Tantangan.** Belum ada infrastruktur e2e (Playwright) di repo ini; uji jsdom `scripts/uji-tantangan.mjs` menutup alur inti. Bila e2e ditambahkan, siapkan data lewat UI (bukan menyuntik IndexedDB) supaya alurnya realistis.
+7. **Papan peringkat lokal antar jalur.** Statistik sudah punya poin per jalur; tinggal mengurutkan jalur menurut rekor di layar statistik.
