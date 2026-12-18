@@ -17,6 +17,7 @@ export const KUNCI_FITUR = Object.freeze({
   "turing-test": "analisa.papan.kartu.turingTest.judul",
   "hand-brain": "analisa.papan.kartu.handBrain.judul",
   "latihan-repertoar": "analisa.papan.kartu.repertoar.judul",
+  variants: "analisa.papan.kartu.variants.judul",
   pengaturan: "analisa.nav.pengaturan",
 });
 
@@ -60,7 +61,7 @@ export function kunciJudulTab(fitur, mode) {
 // ditampilkan — Report Analisa (bermain), Impor Permainan, Teka-Teki, Deteksi
 // Engine, dan Wawasan. Menu bilah samping (Akun/Database/Engine/Pengaturan)
 // sengaja tidak dicatat. Kartu papan yang belum tersedia (Main Catur) belum punya layar sehingga belum bisa dikunjungi.
-const FITUR_DICATAT = Object.freeze(["bermain", "impor", "teka-teki", "deteksi-engine", "wawasan", "kuis-catur", "latihan-repertoar", "hand-brain", "turing-test"]);
+const FITUR_DICATAT = Object.freeze(["bermain", "impor", "teka-teki", "deteksi-engine", "wawasan", "kuis-catur", "latihan-repertoar", "hand-brain", "turing-test", "variants"]);
 
 function targetSah(fitur, id) {
   return typeof id === "string" && (

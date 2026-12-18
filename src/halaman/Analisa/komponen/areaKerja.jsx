@@ -85,6 +85,7 @@ const LayarHandBrain = lazy(() => import("../../HandBrain/HandBrain.jsx"));
 const LayarRepertoar = lazy(() => import("../../LatihanRepertoar/LatihanRepertoar.jsx"));
 const LayarKuisCatur = lazy(() => import("../../KuisCatur/KuisCatur.jsx"));
 const LayarTekaTeki = lazy(() => import("../../TekaTeki/TekaTeki.jsx"));
+const LayarVariants = lazy(() => import("../../Variants/Variants.jsx"));
 /**
  * Bilah tab tampil di beranda Papan, papan laporan, dan fitur yang dibuka dari
  * beranda Papan (Impor, Teka-Teki, Deteksi Engine, Wawasan). Nama fitur menjadi
@@ -115,6 +116,7 @@ function tampilkanBilahTab(tampilan) {
     TAMPILAN_ANALISA.REPERTOAR,
     TAMPILAN_ANALISA.HAND_BRAIN,
     TAMPILAN_ANALISA.TURING_TEST,
+    TAMPILAN_ANALISA.VARIANTS,
     TAMPILAN_ANALISA.DETEKSI_ENGINE,
     TAMPILAN_ANALISA.WAWASAN,
   ].includes(tampilan);
@@ -689,6 +691,7 @@ function LapisanLayar({
                         onHandBrain={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.HAND_BRAIN); }}
                         onRepertoar={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.REPERTOAR); }}
                         onKuisCatur={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.KUIS_CATUR); }}
+                        onVariants={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.VARIANTS); }}
                         onWawasan={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.WAWASAN); }}
                         onBukaPekerjaan={bukaRiwayat}
                       />
@@ -729,6 +732,7 @@ function LapisanLayar({
                     {layar === TAMPILAN_ANALISA.HAND_BRAIN ? <LayarHandBrain aktif={aktif} /> : null}
                     {layar === TAMPILAN_ANALISA.REPERTOAR ? <LayarRepertoar aktif={aktif} onKembali={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PAPAN); }} onJelajah={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PAPAN_ANALISIS); }} /> : null}
                     {layar === TAMPILAN_ANALISA.KUIS_CATUR ? <LayarKuisCatur aktif={aktif} /> : null}
+                    {layar === TAMPILAN_ANALISA.VARIANTS ? <LayarVariants /> : null}
                     {layar === TAMPILAN_ANALISA.WAWASAN ? <LayarWawasan aktif={aktif} akunTab={akunTab} /> : null}
                     {layar === TAMPILAN_ANALISA.BASIS_DATA ? (
                       <LayarDatabase

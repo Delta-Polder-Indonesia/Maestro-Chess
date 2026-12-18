@@ -224,6 +224,43 @@ const kelompok = {
           "PGN input is limited to 1 MB. PGN is processed locally and is not saved to an account. Imported usernames are sent to Lichess."
         ]
       }
+    },
+    {
+      "id": "papan-variants",
+      "judul": {
+        "id": "Menjelajahi Variants",
+        "en": "Browsing Variants"
+      },
+      "ringkasan": {
+        "id": "Variants mengumpulkan ragam varian catur dalam empat kelompok: papan kecil, bidak khusus, pasukan tak seimbang, dan aturan menang lain.",
+        "en": "Variants gathers chess variants in four groups: mini boards, special pieces, uneven armies, and other ways to win."
+      },
+      "langkah": {
+        "id": [
+          "Buka Papan lalu pilih Buka pada kartu Variants.",
+          "Jelajahi katalog per kelompok. Setiap kartu menampilkan pratinjau posisi awal dan ukuran papan varian tersebut.",
+          "Pilih satu varian untuk membuka layar detail: papan posisi awal, nama kelompok, ukuran papan, aturan singkat, dan daftar bidak khusus bila ada.",
+          "Tekan Mulai bermain untuk masuk layar bermain: dua pemain bergantian pada papan yang sama. Tekan Kembali ke daftar untuk memilih varian lain. Judul tab selalu menampilkan nama fitur yang sedang dibuka."
+        ],
+        "en": [
+          "Open Board and choose Open on the Variants card.",
+          "Browse the catalog by group. Each card shows a preview of the variant's starting position and board size.",
+          "Pick a variant to open its detail screen: the starting board, group name, board size, a short rules summary, and the list of special pieces when it has any.",
+          "Press Start playing to enter the play screen: two players take turns on the same board. Press Back to the list to choose another variant. The tab title always names the feature you have open."
+        ]
+      },
+      "catatan": {
+        "id": [
+          "Di layar bermain, ketuk bidak lalu petak tujuan: titik menandai langkah sah, cincin menandai tangkapan, dan kotak menandai langkah terakhir. Pilihan promosi muncul otomatis di baris terakhir.",
+          "Belum ada lawan mesin maupun jam waktu pada tahap ini — analisis partai varian menyusul bersama fitur Analisa.",
+          "Bidak khusus digambar sebagai bidak dasar yang menyerupai gerakannya dengan lencana kecil: amazon = menteri + kuda, kanselir = benteng + kuda, arskup = gajah + kuda, dan seterusnya."
+        ],
+        "en": [
+          "On the play screen, tap a piece then its target square: a dot marks a legal move, a ring marks a capture, and a box marks the last move. The promotion chooser opens automatically on the final rank.",
+          "There is no engine opponent or clock at this stage — variant game analysis arrives later with the Analysis feature.",
+          "Special pieces are drawn as the base piece they resemble plus a small badge: amazon = queen + knight, chancellor = rook + knight, archbishop = bishop + knight, and so on."
+        ]
+      }
     }
   ]
 };
