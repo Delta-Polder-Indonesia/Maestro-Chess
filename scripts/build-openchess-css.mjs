@@ -10,18 +10,28 @@
  * Dipanggil otomatis oleh `prebuild` (bersama salin:maia-ort).
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 // Toolchain v4 terisolasi: pasang bila belum ada (mis. clone baru di CI)
 // dan jaga symlink resolusi `@import 'tailwindcss'` dari src/openchess.
 const alat = resolve("scripts/openchess-css/node_modules/@tailwindcss/cli/dist/index.mjs");
 if (!existsSync(alat)) {
-  execFileSync("npm", ["install", "--prefix", "scripts/openchess-css", "--no-audit", "--no-fund"], { stdio: "inherit" });
+  execFileSync("npm", ["ci", "--prefix", "scripts/openchess-css", "--no-audit", "--no-fund"], { stdio: "inherit" });
+}
+if (!existsSync(alat)) {
+  throw new Error("Toolchain Tailwind v4 (scripts/openchess-css) gagal dipasang — CLI tidak ditemukan setelah npm ci.");
 }
 const tautan = resolve("src/openchess/node_modules");
-if (!existsSync(tautan)) {
-  symlinkSync("../../scripts/openchess-css/node_modules", tautan);
+// lstat, bukan existsSync: symlink ter-commit masih "ada" walau targetnya
+// belum terpasang di clone baru, dan existsSync (ikut tautan) membacanya
+// sebagai hilang lalu symlinkSync gagal EEXIST.
+if (!lstatSync(tautan, { throwIfNoEntry: false })) {
+  try {
+    symlinkSync("../../scripts/openchess-css/node_modules", tautan);
+  } catch (err) {
+    if (err?.code !== "EEXIST") throw err;
+  }
 }
 const cli = alat;
 const input = resolve("src/openchess/styles.css");
