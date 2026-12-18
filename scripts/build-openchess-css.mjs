@@ -15,13 +15,20 @@ import { resolve } from "node:path";
 
 // Toolchain v4 terisolasi: pasang bila belum ada (mis. clone baru di CI)
 // dan jaga symlink resolusi `@import 'tailwindcss'` dari src/openchess.
+const dirAlat = resolve("scripts/openchess-css");
 const alat = resolve("scripts/openchess-css/node_modules/@tailwindcss/cli/dist/index.mjs");
 if (!existsSync(alat)) {
-  execFileSync("npm", ["ci", "--prefix", "scripts/openchess-css", "--no-audit", "--no-fund"], { stdio: "inherit" });
+  // Instal dengan cwd (bukan --prefix): sebagian npm CI mengabaikan --prefix
+  // dan melaporkan "up to date" terhadap tree root sehingga CLI tak terpasang.
+  execFileSync("npm", ["ci", "--no-audit", "--no-fund"], { cwd: dirAlat, stdio: "inherit" });
 }
 if (!existsSync(alat)) {
-  throw new Error("Toolchain Tailwind v4 (scripts/openchess-css) gagal dipasang — CLI tidak ditemukan setelah npm ci.");
+  execFileSync("npm", ["install", "--no-audit", "--no-fund"], { cwd: dirAlat, stdio: "inherit" });
 }
+if (!existsSync(alat) && !(existsSync(resolve("src/openchess/styles.generated.css")) && existsSync(resolve("src/openchess/pieces.generated.css")))) {
+  throw new Error("Toolchain Tailwind v4 (scripts/openchess-css) gagal dipasang dan CSS hasil build tidak tersedia.");
+}
+const pakaiSembahan = existsSync(alat);
 const tautan = resolve("src/openchess/node_modules");
 // lstat, bukan existsSync: symlink ter-commit masih "ada" walau targetnya
 // belum terpasang di clone baru, dan existsSync (ikut tautan) membacanya
@@ -37,7 +44,11 @@ const cli = alat;
 const input = resolve("src/openchess/styles.css");
 const output = resolve("src/openchess/styles.generated.css");
 
-execFileSync(process.execPath, [cli, "-i", input, "-o", output, "--minify"], { stdio: "inherit" });
+if (pakaiSembahan) {
+  execFileSync(process.execPath, [cli, "-i", input, "-o", output, "--minify"], { stdio: "inherit" });
+} else {
+  console.warn("peringatan: toolchain Tailwind v4 tak terpasang — memakai styles.generated.css yang ter-commit.");
+}
 
 let css = readFileSync(output, "utf8");
 
@@ -100,6 +111,7 @@ function scopeBlock(cssText, awalan) {
   return hasil;
 }
 
+if (pakaiSembahan) {
 // 1) html, body, #root → pembungkus layar
 css = css.replace(/html,\s*body,\s*#root\s*\{/g, ".openchess-app{");
 css = css.replace(/(?<![\w.#-])body\s*\{/g, ".openchess-app{");
@@ -151,6 +163,7 @@ for (;;) {
 
 writeFileSync(output, css);
 console.log(`CSS open-chess → ${output} (${css.length} bait, tersemat di .openchess-app)`);
+} // end pakaiSembahan
 
 // pieces.css: pemilih :root[data-pieces] ikut pembungkus (dipakai apa adanya, tanpa Tailwind)
 const pieces = resolve("src/openchess/pieces.generated.css");
