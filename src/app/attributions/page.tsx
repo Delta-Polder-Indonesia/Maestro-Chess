@@ -138,15 +138,16 @@ export default function Attributions() {
                 <p className="kartu-paragraf">Frontend CSSLab dan A.C.A.S. mencantumkan GPL-3.0; integrasi Maestro diadaptasi dari ChessClub. Asal kode, izin bobot, dan pemenuhan kewajiban GPL untuk tiap distribusi masih perlu dipastikan; identitas model tidak menetapkan lisensinya sendiri. Rinciannya ada pada catatan lisensi.</p>
               </AttributionCard>
 
-              <AttributionCard id="fairy-stockfish" number="09" title="Aturan varian — Fairy-Stockfish" resources={
+              <AttributionCard id="fairy-stockfish" number="09" title="Variants & Fairy-Stockfish" resources={
                 <ul className="space-y-2">
-                  <li><Local href="engine/source/COPYING.txt">Lisensi GPL-3.0</Local></li>
-                  <li><Local href="engine/source/fairy-stockfish-43b66c8abfebfcab893a3a4c349aa790d18df148.tar.gz">Kode sumber 43b66c8</Local></li>
+                  <li><Local href="engine/source/openchess-fairy-build/README.md">Resep build Fairy-Stockfish</Local></li>
+                  <li><Local href="engine/source/openchess-fairy-build/LICENSE-open-chess">Lisensi GPL-3.0 open-chess</Local></li>
+                  <li><External href="https://github.com/jupiutrera/open-chess">Repositori open-chess</External></li>
                   <li><External href="https://github.com/ianfab/Fairy-Stockfish">Repositori Fairy-Stockfish</External></li>
                 </ul>
               }>
-                <p className="kartu-paragraf">Aturan langkah seluruh varian berjalan dari <code>ffish.js</code>/<code>ffish.wasm</code> — build resmi paket npm <External href="https://www.npmjs.com/package/ffish">ffish 0.7.10</External> (Fairy-Stockfish 230826) — di dalam pekerja terpisah, dilisensikan GPL-3.0. Salinan <code>engine/ffish.js</code> dimodifikasi ringan dari paket npm: dua pembungkus <code>new Function</code> diganti padanan tanpa eval agar patuh kebijakan CSP repositori; salinan npm yang belum diubah tersimpan pada arsip sumber di samping. Enam varian tambahan didefinisikan sendiri pada <code>engine/variants.ini</code> memakai skema konfigurasi Fairy-Stockfish.</p>
-                <p className="kartu-paragraf">Pemilihan 18 varian pada fitur Variants mengikuti katalog varian open-chess (GPL-3.0); seluruh kode fitur Maestro ditulis ulang dari nol. Kode sumber yang cocok untuk binari terlampir pada tautan di samping.</p>
+                <p className="kartu-paragraf">Aturan langkah seluruh varian berjalan dari <code>fairy/fairy-stockfish.js</code> dan <code>fairy/ffish.js</code> — build WASM single-thread tanpa eksekusi dinamis milik open-chess — di dalam web worker terpisah, dilisensikan GPL-3.0. Resep build, varian kustom, uji aturan, dan lisensinya tersimpan pada <code>engine/source/openchess-fairy-build</code>.</p>
+                <p className="kartu-paragraf">Seluruh kode fitur Variants (katalog, layar setelan, permainan, basis data, pengaturan) disalin langsung dari open-chess (GPL-3.0-or-later) ke <code>src/openchess</code> dengan penyesuaian integrasi minimum. Papan analisis biasa tetap memakai mesin Stockfish seperti sebelumnya.</p>
               </AttributionCard>
             </div>
           </section>

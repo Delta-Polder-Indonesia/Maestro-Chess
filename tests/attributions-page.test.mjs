@@ -66,6 +66,8 @@ const localPaths = [
   "engine/maia3/LICENSE-onnxruntime-MIT.txt",
   "engine/maia3/README.md",
   "engine/source/COPYING.txt",
+  "engine/source/openchess-fairy-build/LICENSE-open-chess",
+  "engine/source/openchess-fairy-build/README.md",
   "engine/source/AUTHORS.txt",
   "engine/source/stockfish.js-efc5758a1cf72ec7644fa771a1f17fcbfdae410e-no-networks.tar.gz",
   "engine/source/stockfish.js-215df8c6a72847e306644d399733de18fb8e0d6c-source-only.tar.gz",
@@ -76,7 +78,6 @@ const localPaths = [
   "engine/nn-5af11540bbfe.nnue",
   "engine/source/nn-9067e33176e8.nnue",
   "engine/source/nn-61e7af4bb97d.nnue",
-  "engine/source/fairy-stockfish-43b66c8abfebfcab893a3a4c349aa790d18df148.tar.gz",
   "licenses/lichess-AGPL-3.0.txt",
   "licenses/chess-openings-CC0.txt",
   "licenses/flag-icons-MIT.txt",
@@ -92,7 +93,7 @@ const externalUrls = [
   "https://github.com/SheyBoiCarti/ChessGameReviewer",
   "https://github.com/nmrugg/stockfish.js",
   "https://github.com/ianfab/Fairy-Stockfish",
-  "https://www.npmjs.com/package/ffish",
+  "https://github.com/jupiutrera/open-chess",
   "https://github.com/CSSLab/maia-platform-frontend/tree/0013cc8e6ec52c88f5b3d694781d4cc8427cb91a",
   "https://github.com/Psyyke/A.C.A.S/tree/aa2b26ac3b64bd98a8d24159381c4c590d88e2f1",
   "https://en.wikipedia.org/wiki/User:Cburnett",
@@ -122,7 +123,7 @@ test("attributions are an article with a clear heading hierarchy and nine labell
   assert.match(main.props.className, /\boverflow-y-auto\b/);
   assert.equal(main.props.style, undefined);
   const cards = renderer.root.findAllByType("article").filter((node) => node.props["aria-labelledby"]);
-  const titles = ["Antarmuka & analisis", "Engine Stockfish", "Bendera & huruf", "Bidak catur", "Suara papan", "Buku pembukaan", "Teka-teki", "Maia 3", "Aturan varian — Fairy-Stockfish"];
+  const titles = ["Antarmuka & analisis", "Engine Stockfish", "Bendera & huruf", "Bidak catur", "Suara papan", "Buku pembukaan", "Teka-teki", "Maia 3", "Variants & Fairy-Stockfish"];
   assert.deepEqual(renderer.root.findAllByType("h2").map(text), ["Lisensi MIT", titles[0], titles[1], "Komponen & aset lainnya", "Pembaruan proyek", "Kode sumber dan jaringan NNUE", "Catatan merek"]);
   assert.deepEqual(renderer.root.findAllByType("h3").map(text), ["Izin", "Keterbatasan", "Ketentuan", ...titles.slice(2), "Kode sumber Stockfish", "Jaringan NNUE"]);
   assert.equal(cards.length, titles.length);

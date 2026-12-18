@@ -1,0 +1,149 @@
+/**
+ * Kompilasi CSS port open-chess (Tailwind v4) ke satu berkas statis.
+ *
+ * Kenapa terisolasi: aplikasi memakai Tailwind v3 (postcss + tailwind.config);
+ * toolchain v4 hanya ada di scripts/openchess-css/node_modules dan dijalankan
+ * dari sini lewat CLI resminya. Keluaran di-semi agar aturan global mereka
+ * (html/body, ::selection, @layer base, utilitas) hanya berlaku di dalam
+ * pembungkus `.openchess-app` — tidak menyentuh halaman Maestro lain.
+ *
+ * Dipanggil otomatis oleh `prebuild` (bersama salin:maia-ort).
+ */
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+// Toolchain v4 terisolasi: pasang bila belum ada (mis. clone baru di CI)
+// dan jaga symlink resolusi `@import 'tailwindcss'` dari src/openchess.
+const alat = resolve("scripts/openchess-css/node_modules/@tailwindcss/cli/dist/index.mjs");
+if (!existsSync(alat)) {
+  execFileSync("npm", ["install", "--prefix", "scripts/openchess-css", "--no-audit", "--no-fund"], { stdio: "inherit" });
+}
+const tautan = resolve("src/openchess/node_modules");
+if (!existsSync(tautan)) {
+  symlinkSync("../../scripts/openchess-css/node_modules", tautan);
+}
+const cli = alat;
+const input = resolve("src/openchess/styles.css");
+const output = resolve("src/openchess/styles.generated.css");
+
+execFileSync(process.execPath, [cli, "-i", input, "-o", output, "--minify"], { stdio: "inherit" });
+
+let css = readFileSync(output, "utf8");
+
+/** Pisah daftar selector pada koma tingkat-atas saja; koma di dalam `[]`/`()` ikut utuh. */
+function pisahKomaAtas(selektor) {
+  const hasil = [];
+  let kedalaman = 0;
+  let awal = 0;
+  for (let k = 0; k < selektor.length; k += 1) {
+    const c = selektor[k];
+    if (c === "(" || c === "[" || c === "{") kedalaman += 1;
+    else if (c === ")" || c === "]" || c === "}") kedalaman -= 1;
+    else if (c === "," && kedalaman === 0) {
+      hasil.push(selektor.slice(awal, k));
+      awal = k + 1;
+    }
+  }
+  hasil.push(selektor.slice(awal));
+  return hasil;
+}
+
+/** Tambah awalan `.openchess-app ` pada tiap selector di dalam blok (rekursif). */
+function scopeBlock(cssText, awalan) {
+  let hasil = "";
+  let i = 0;
+  while (i < cssText.length) {
+    const buka = cssText.indexOf("{", i);
+    if (buka === -1) {
+      hasil += cssText.slice(i);
+      break;
+    }
+    const selektor = cssText.slice(i, buka).trim();
+    // Cari pasangan kurung tutup seimbang untuk isi blok.
+    let kedalaman = 1;
+    let j = buka + 1;
+    while (j < cssText.length && kedalaman > 0) {
+      if (cssText[j] === "{") kedalaman += 1;
+      else if (cssText[j] === "}") kedalaman -= 1;
+      j += 1;
+    }
+    const isi = cssText.slice(buka + 1, j - 1);
+    if (selektor.startsWith("@keyframes") || (selektor.startsWith("@") && !selektor.startsWith("@layer"))) {
+      // Aturan lain (media, supports, keyframes): isi diproses rekursif bila blok biasa.
+      hasil += `${selektor}{${selektor.startsWith("@keyframes") ? isi : scopeBlock(isi, awalan)}}`;
+    } else if (selektor.startsWith("@layer")) {
+      const isiLayer = scopeBlock(isi, awalan);
+      hasil += `${selektor}{${isiLayer}}`;
+    } else {
+      const disemai = pisahKomaAtas(selektor)
+        .map((s) => {
+          const t = s.trim();
+          if (t.startsWith(awalan)) return t;
+          return `${awalan} ${t}`;
+        })
+        .join(",");
+      hasil += `${disemai}{${scopeBlock(isi, awalan)}}`;
+    }
+    i = j;
+  }
+  return hasil;
+}
+
+// 1) html, body, #root → pembungkus layar
+css = css.replace(/html,\s*body,\s*#root\s*\{/g, ".openchess-app{");
+css = css.replace(/(?<![\w.#-])body\s*\{/g, ".openchess-app{");
+// 2) :root (token tema/papan/pieces) → pembungkus
+css = css.replace(/:root(?![\w-])/g, ".openchess-app");
+// 3) selector global polos yang tidak terbungkus layer
+css = css.replace(/(::selection|:focus-visible|\*)\s*\{/g, (m, sel) => `.openchess-app ${sel}{`);
+css = css.replace(/h1\[tabindex='\-1'\]:focus,\s*\[role='dialog'\]:focus\s*\{/g, ".openchess-app h1[tabindex='-1']:focus,.openchess-app [role='dialog']:focus{");
+// 4) isi @layer base/utilities/components dibatasi pembungkus
+for (const nama of ["base", "utilities", "components"]) {
+  const penanda = `@layer ${nama}{`;
+  let i = css.indexOf(penanda);
+  while (i !== -1) {
+    let kedalaman = 1;
+    let j = i + penanda.length;
+    while (j < css.length && kedalaman > 0) {
+      if (css[j] === "{") kedalaman += 1;
+      else if (css[j] === "}") kedalaman -= 1;
+      j += 1;
+    }
+    const isi = scopeBlock(css.slice(i + penanda.length, j - 1), ".openchess-app");
+    css = css.slice(0, i) + penanda + isi + "}" + css.slice(j);
+    i = css.indexOf(penanda, i + penanda.length + isi.length);
+  }
+}
+
+// 5) Bungkus @layer dibuka: plugin Tailwind v3 repositori menolak sintaks layer
+//    bawaan v4, sedangkan urutan sumber (theme → base → components → utilities)
+//    sudah mempertahankan hierarki cascadenya.
+for (;;) {
+  const i = css.indexOf("@layer ");
+  if (i === -1) break;
+  const buka = css.indexOf("{", i);
+  if (buka === -1) break;
+  const titikKoma = css.indexOf(";", i);
+  if (titikKoma !== -1 && titikKoma < buka) {
+    css = css.slice(0, i) + css.slice(titikKoma + 1);
+    continue;
+  }
+  let kedalaman = 1;
+  let j = buka + 1;
+  while (j < css.length && kedalaman > 0) {
+    if (css[j] === "{") kedalaman += 1;
+    else if (css[j] === "}") kedalaman -= 1;
+    j += 1;
+  }
+  css = css.slice(0, i) + css.slice(buka + 1, j - 1) + css.slice(j);
+}
+
+writeFileSync(output, css);
+console.log(`CSS open-chess → ${output} (${css.length} bait, tersemat di .openchess-app)`);
+
+// pieces.css: pemilih :root[data-pieces] ikut pembungkus (dipakai apa adanya, tanpa Tailwind)
+const pieces = resolve("src/openchess/pieces.generated.css");
+const pc = readFileSync(resolve("src/openchess/pieces.css"), "utf8").replace(/:root(?![\w-])/g, ".openchess-app");
+writeFileSync(pieces, pc);
+console.log(`CSS pieces → ${pieces}`);
