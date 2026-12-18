@@ -11,7 +11,7 @@ import { Chess } from "chess.js";
 import { ConfigContext } from "../../../modul/sesi/preferensi.js";
 import { ChessPiece } from "../../../components/chess/ChessPiece.jsx";
 
-/** Posisi awal diambil dari chess.js (pola LatihanRepertoar/useRepertoarSumber). */
+/** Posisi awal diambil dari chess.js (pola umum repo: `new Chess().fen()`). */
 const FEN_AWAL = new Chess().fen();
 import {
   IkonAkhirPartai,

@@ -208,6 +208,7 @@ test("the provider entry and legacy provider load only the documented closure, n
     "src/modul/sesi/analyzeKonteks.js", "src/lib/i18n.jsx",
     "src/lib/terjemahan/en/analisa.js", "src/lib/terjemahan/id/analisa.js",
     "src/lib/terjemahan/en/berkas.js", "src/lib/terjemahan/id/berkas.js",
+    "src/lib/terjemahan/en/repertoar.js", "src/lib/terjemahan/id/repertoar.js",
     "src/lib/terjemahan/en/tekaTeki.js", "src/lib/terjemahan/id/tekaTeki.js",
     providerImplementasi, pathImplementasi, "src/modul/sesi/boardThemes.js", "src/modul/sesi/configKonteks.js",
     "src/modul/sesi/penyimpanan.js", "src/modul/sesi/preferensi.js",

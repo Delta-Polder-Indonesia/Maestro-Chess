@@ -203,6 +203,7 @@ test("provider entry and old provider load only the documented Board/Import/Peke
   const internal = [
     "src/lib/i18n.jsx", "src/lib/terjemahan/en/analisa.js", "src/lib/terjemahan/id/analisa.js",
     "src/lib/terjemahan/en/berkas.js", "src/lib/terjemahan/id/berkas.js",
+    "src/lib/terjemahan/en/repertoar.js", "src/lib/terjemahan/id/repertoar.js",
     "src/lib/terjemahan/en/tekaTeki.js", "src/lib/terjemahan/id/tekaTeki.js",
     "src/modul/pekerjaan/index.js", "src/modul/pekerjaan/manajerLaporan.js", "src/modul/pekerjaan/pekerjaan.js",
     "src/modul/pekerjaan/riwayatFitur.js", "src/modul/pekerjaan/usePekerjaan.js",

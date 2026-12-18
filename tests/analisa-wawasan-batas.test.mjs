@@ -210,6 +210,8 @@ test("only layarWawasan imports wawasan symbols through the internal facade", ()
       "src/halaman/Wawasan/Wawasan.jsx",
       ["agregasiWawasan", "filterPartaiWawasan", "hitungPembukaanTeratas"],
     ],
+    // Berkas membaca kepala PGN impor lewat fasad (bukan shim/implementasi).
+    ["src/halaman/Berkas/logika/pohonBerkas.js", ["parsePgnHeaders"]],
   ]);
   for (const path of berkasKode(src)) {
     const nodes = astBerkas(path).statements.filter((node) =>

@@ -1,55 +1,78 @@
 # Latihan Repertoar
 
-UI disalin langsung dari ChessClub revisi `7871f2415ab60c78765f358bc6d44df003456883`, `src/halaman/LatihanRepertoar/LatihanRepertoar.jsx`. MIT © 2025–2026 Delta-Polder-Indonesia (Bintang Toba). Lisensi di `public/licenses/chessclub-MIT.txt`. Menggantikan UI adaptasi Maestro sebelumnya atas permintaan pemilik.
+Layar nav "Latihan Repertoar" — total rebuild mengikuti tab **Train/Build** panel
+praktik En Croissant (GPL-3.0: ide/aturan saja; seluruh kode ditulis ulang untuk
+repo ini, menyesuaikan komponen & token Maestro). Papan kiri + panel kanan
+bertab **Latihan** (sesi jawab + penilaian FSRS) dan **Bangun** (pohon
+repertoar, preset, statistik).
 
-## Kepemilikan UI
+## Peran
 
-- `KatalogSumber.jsx` menyalin header, katalog dua kolom, pemilih sisi, pratinjau 210 px, detail garis 380 px dan kartu koleksi dengan papan mini 88 px.
-- `LatihanSumber.jsx` menyalin papan kiri dan dasbor kanan, identitas, progres, posisi, akurasi, petunjuk, penilaian, riwayat dan target.
-- `TantanganSumber.jsx` dan `StatistikSumber.jsx` menyalin layar tantangan dan statistik sumber.
-- `PapanStatis.jsx` menyalin renderer pratinjau sumber, disambungkan ke aset/tema papan Maestro. Tidak memiliki interaksi langkah.
-- `SimpulPohon.jsx`, `sumberKonstanta.js` dan `teksSumber.js` berasal dari sumber yang sama. Ikon kembali sumber tersedia lewat pusat ikon Maestro.
-- `sumberBersama.jsx` menghubungkan markup profil dan adapter papan interaktif Maestro. Tidak menyalin shell sidebar, router, font, atau dependensi ChessClub.
-- `useRepertoarSumber.js` memisahkan state/handler sumber dari markup. Menjaga batas tab tidak aktif, timer, penguncian langkah/penilaian dan API penyimpanan Maestro.
-- `LatihanRepertoar.jsx` memilih layar di dalam tab Maestro. Konfirmasi hapus dan notifikasi tetap komponen bersama Maestro. Warna, jarak, radius, ukuran dan label konten fitur mengikuti ChessClub, bukan tema desain baru. Header sumber dengan navigasi aksinya dipulihkan sebagai bagian UI sumber yang diminta.
+- `LatihanRepertoar.jsx` — shell layar: memuat daftar, pemilih repertoar,
+  state sesi, routing langkah papan (jawab vs bangun), penyimpanan.
+- `komponen/PapanLatihan.jsx` — adapter `PapanTekaTeki` (ukuran = min(sel
+  kolom), orientasi `pihak` = warna repertoar, kunci mengikuti fase sesi).
+- `komponen/PanelLatihan.jsx` — tab Latihan: bilah progres deck, kartu
+  statistik sesi, keadaan siap/menunggu/benar/salah, panel nilai 1-4 dengan
+  jarak tinjauan, tampilkan posisi / tampilkan log / atur ulang + modal dan
+  konfirmasinya.
+- `komponen/PanelBangun.jsx` — tab Bangun: peringatan posisi sebelum awal,
+  tandai posisi awal, mulai cepat (preset EC), daftar langkah posisi ini,
+  bilah statistik pohon.
+- `komponen/DialogRepertoarBaru.jsx` — dialog nama + pilihan Putih/Hitam
+  (struktur `CreateRepertoireModal` EC).
+- `logika/pohonRepertoar.js` — pohon murni: `buatPohon`, `tambahLangkah`
+  (structural sharing), `cariFen`, `statistikPohon`, `awalan`, `notasiLangkah`,
+  `notasiPosisi`, `langkahTerakhir`.
+- `logika/deckLogika.js` — deck murni: `bangunDeck`/`sinkronDeck` (setara
+  `buildFromTree`/`syncDeck` EC), status & statistik kartu, `indeksKartuTinjau`,
+  `perbaruiKartu`/`waktuTinjau` (FSRS via `ts-fsrs`, `enable_fuzz`), `formatInterval`.
+- `logika/penyimpananRepertoar.js` — IndexedDB `maestro_repertoar_v2`, store
+  `repertoar` keyPath `id`; kegagalan melempar `{ kode }`
+  (`db-gagal` | `baca-gagal` | `simpan-gagal` | `transaksi-gagal` |
+  `rekaman-tidak-sah`).
 
-Tautan Jelajah Buku Pembukaan membuka Papan Analisis Maestro. Kembali pada koleksi kembali ke beranda Papan; kembali dari sublayar kembali ke koleksi. Identitas tab tetap `latihan-repertoar` dan instance dipertahankan saat pindah menu.
+## Data
 
-## Data dan aturan
+- Rekaman: `{ id, nama, warna: "w"|"b", awal: number[]|null, pohon, posisi[],
+  log[], dibuat, diubah }`.
+- Pohon: akar `{ fen, anak }`; anak `{ san, uci, fen, anak }` (`san`/`uci`
+  langkah menuju node); jalur = `number[]` indeks anak.
+- Posisi kartu: `{ fen, answer, card }` (`card` = FSRS Card); log:
+  `{ ...fsrsLog, fen, jawab }`.
+- Deck dibangun dari pohon saat langkah Bangun/preset; `sinkronDeck`
+  mempertahankan kartu lama per `fen`, menyegarkan `answer`, menghitung
+  tambah/hapus (pesan "Deck tersinkron").
+- Data lama `maestro-repertoar-v1` + cermin localStorage **tidak dibaca dan
+  tidak dihapus** — hanya ditinggalkan.
 
-`repertoarLogika.js`, `tantanganLogika.js`, `repertoarStorage.js`, `useKoleksi.js` dan pemuat buku bersama tidak diganti. Koleksi lama tetap dibaca tanpa migrasi atau reset. Buku lokal Maestro berasal dari lichess-org/chess-openings (CC0), dimuat melalui `src/modul/analisis/garisPembukaan.js` dengan percobaan ulang saat galat.
+## Sesi latihan
 
-SRS hanya berubah setelah penilaian eksplisit. Interval awal Lagi 10 menit, Sulit 1 hari, Baik 3 hari, Mudah 7 hari, plafon setahun, matang 21 hari. Sesuai UI sumber, jawaban benar menampilkan empat nilai; jawaban salah menampilkan langkah buku dan tombol Ulangi yang menjadwalkan Lagi. Tidak ada tombol Lihat jawaban tambahan dari UI lama. Promosi diterima berdasarkan asal/tujuan dan posisi mengikuti langkah buku.
+- Fase `siap → menunggu → benar | salah`; mode `anki` (kartu jatuh tempo,
+  nilai 1-4) dan `penuh` (seluruh deck berurutan, auto-lanjut 300 ms).
+- Salah: mode anki langsung menilai kartu (grade 1), notifikasi "Langkah
+  benar adalah …", papan maju ke jawaban setelah 500 ms (`goToNext` EC);
+  spasi = Lanjut.
+- Papan terkunci saat fase `benar`/`salah`; tab Bangun selalu bebas; saat
+  `menunggu` papan menjauh dari kartu → kartu "Kembali ke posisi".
+- Pintasan papan ketik: `1`-`4` menilai, `Spasi` lanjut.
+- Reset ("Atur ulang") membangun ulang deck dari pohon dan mengosongkan log.
 
-Tantangan memakai 30 detik per langkah, 10 poin dasar dan bonus 5 poin dalam 3 detik. Salah, waktu habis atau semua benar mengakhiri percobaan. Tidak menulis jadwal SRS. Timer dihentikan saat tidak aktif, tetapi batas Date.now tetap berjalan dan diperiksa ketika kembali. Rekor baru ditulis saat akhir, terpisah dari SRS. Statistik dan pratinjau hanya membaca.
+## Uji
 
-Penyimpanan lokal tetap IndexedDB `maestro-repertoar-v1`, cermin localStorage `maestro.repertoar.v1`, rekor `maestro.repertoar.tantangan.v1`. Snapshot digabung menurut waktu dan tombstone. Operasi memakai antrean dan Web Locks jika tersedia. Jika kedua backend gagal, UI tidak mengaku simpan/hapus berhasil. Tanpa Web Locks, perlindungan antrean hanya dalam satu tab. Tidak ada sync akun, impor PGN atau ekspor cadangan. Membersihkan data situs menghapus koleksi.
+- `tests/repertoar-pohon.test.mjs` — pohon + deck murni (bangun, sinkron,
+  status, tinjau, interval, notasi).
+- `tests/repertoar-penyimpanan.test.mjs` — IDB v2: CRUD, validasi rekaman,
+  galat `{ kode }`.
+- `tests/repertoar-layar.test.mjs` — layar: muat kosong → dialog, buat
+  repertoar, pindah tab, alur latihan (benar/salah/nilai/lanjut), bangun
+  (preset, daftar langkah, tandai awal).
+- Kontrak luar: `analisa-sesi-batas` (daftar konsumen `preferensi.js`),
+  `analisa-sesi-analyze-karakterisasi` (`REPERTOAR: "latihan-repertoar"`).
 
-## Verifikasi
+## Batas lingkup
 
-Tes aturan/penyimpanan tetap di `tests/repertoar.test.mjs`. Tes UI sumber dan state ada di `tests/repertoar-ui-sumber.test.mjs`. Pengujian browser mencakup katalog, pratinjau, simpan koleksi, langkah nyata, penilaian, statistik, batas waktu tantangan saat tersembunyi, reload dan konfirmasi hapus. Hasil lokal bukan bukti deployment produksi.
-
-## Tab dasbor latihan
-
-Atas permintaan pemilik, dasbor latihan menggunakan tab Latihan, Langkah dan Progres. Header pembukaan, sisi dan progres singkat tetap terlihat. Latihan berisi posisi, petunjuk, hasil dan penilaian. Langkah berisi riwayat sesi. Progres berisi akurasi dan target. Tab hanya state tampilan lokal, tidak mengganti kartu, FEN, status jawaban atau jadwal SRS. Navigasi keyboard mendukung panah kiri/kanan, Home dan End dengan roving tabindex. Tantangan dan katalog tidak diubah.
-
-## Akhir sesi latihan
-
-Setelah kartu terakhir dinilai dan penyimpanan berhasil, papan tetap menampilkan FEN terakhir dalam keadaan terkunci. Posisi tetap menunjukkan jumlah akhir dan riwayat tidak dikosongkan. Satu tombol Kembali ke repertoar tersedia di footer dasbor, di luar tab, menuju detail jalur yang terakhir dilatih (`pembukaan`), bukan kartu selesai pengganti papan. Untuk latihan massal, tombol membuka jalur terakhir dan membersihkan antrean massal. Bila jalur sudah tidak tersedia, kembali ke koleksi. Penjadwalan tetap membutuhkan penilaian eksplisit; kegagalan simpan tidak mengakhiri latihan.
-
-Ringkasan jumlah jalur/jatuh tempo dan panel Pohon cabang di koleksi dihapus atas permintaan pemilik. Koleksi langsung menampilkan kartu. Aturan pengelompokan, penyimpanan, statistik, dan tombol Latih jatuh tempo di header tidak berubah.
-
-Header judul, kembali, dan deretan aksi disembunyikan hanya pada halaman utama koleksi (`koleksi`) sesuai permintaan pemilik. Keadaan kosong tetap memiliki tombol Tambah jalur. Pada koleksi berisi, buka detail kartu untuk mengakses deretan aksi header; header tetap tampil pada detail pembukaan dan katalog tambah. Margin atas bekas header pada koleksi dihapus.
-
-
-## Repertoar kosong bernama
-
-`RepertoarBaru.jsx` mengganti panel kosong dengan dialog yang terbuka otomatis setelah pemuatan selesai. Dialog memakai `components/ui/DialogFormulir.jsx` dan primitive dialog bersama, penutup teks, tanpa CDN, font eksternal atau skrip global. Nama wajib, dipangkas dan dibatasi 100 karakter. Pilihan sisi memakai radio asli. Buat mengunci submit ganda dan tidak mengaku berhasil ketika penulisan gagal. Menutup/Escape tidak membuat data. Dialog disembunyikan ketika fitur tidak aktif.
-
-Metadata disimpan dalam field tambahan `repertoar` di snapshot versi 1 yang sudah ada, melalui `simpanRepertoarKosong` dan `bacaKoleksiRepertoar`. Tidak membuat kartu FEN atau jadwal SRS palsu. Snapshot lama tanpa field ini tetap dibaca. Merge, antrean, Web Locks, IndexedDB/cermin lokal, serta tombstone dipakai bersama data lama. Operasi kartu mempertahankan metadata. Menghapus metadata menggunakan konfirmasi bersama dengan jumlah posisi nol. Versi aplikasi lama yang masih menulis format tanpa metadata belum menjamin retensi metadata baru, jadi jangan memakai versi lama untuk menulis bersamaan.
-
-Koleksi menampilkan nama dan sisi yang tersimpan, dengan keterangan belum ada jalur. Tombol Repertoar baru tersedia untuk membuat lagi atau membuka ulang dialog. Penambahan jalur ke repertoar bernama sengaja belum tersedia, mengikuti keputusan pemilik untuk dilanjutkan pada pembaruan berikutnya. Jalur lama tetap dapat dibuka, dilatih dan dihapus seperti sebelumnya. Metadata kosong tidak dimasukkan ke statistik latihan.
-
-Pada koleksi kosong, tombol pemicu dan pembungkus `py-6` dihapus. Pembukaan pertama langsung menampilkan dialog. Tombol Repertoar baru hanya tersedia ketika koleksi berisi; menutup dialog kosong tidak menampilkan tombol pemicu lagi.
-
-Sesudah Buat berhasil disimpan, langsung buka detail repertoar tersebut memakai layout detail yang sudah ada, dengan papan posisi awal sesuai sisi dan nol posisi. Tidak berhenti di koleksi. Latihan dan tantangan dinonaktifkan selama belum ada jalur. Repertoar tersimpan dapat dibuka kembali melalui nama pada kartu koleksi. Tidak menambahkan editor atau mekanik jalur baru.
+- Tanpa basis data referensi: kolom coverage, hasil W-D-B, lompatan celah, dan
+  "Rare moves" EC tidak dipakai (lingkup Build ringan).
+- Pengaturan `Auto-select Difficulty` (EC) tidak diikutkan.
+- Perubahan lintas-tab ditulis tanpa Web Locks: terakhir-menulis-menang.

@@ -117,34 +117,36 @@ const kelompok = {
         "en": "Training an opening repertoire"
       },
       "ringkasan": {
-        "id": "Repertoar menyimpan kartu langkah pembukaan untuk sisi Putih atau Hitam di perangkat ini.",
-        "en": "Repertoires store opening-move cards for White or Black on this device."
+        "id": "Repertoar menyimpan pohon langkah pembukaan beserta deck latihan untuk sisi Putih atau Hitam di perangkat ini.",
+        "en": "Repertoires store an opening move tree with a training deck for White or Black on this device."
       },
       "langkah": {
         "id": [
-          "Buka Latihan Repertoar dari Papan lalu pilih Tambah jalur.",
-          "Cari nama pembukaan atau ECO, pilih jalur dan warna latihan, lalu simpan jalur.",
-          "Pilih Mulai belajar pada kartu koleksi untuk membuka detail garis lalu Mulai latihan, atau gunakan Latih jatuh tempo di kepala halaman.",
-          "Mainkan langkah pembukaan. Jawaban benar membuka nilai Lagi, Sulit, Baik atau Mudah. Jawaban salah menampilkan langkah buku dan tombol Ulangi untuk menjadwalkan tinjauan ulang.",
-          "Mode Tantangan memberi 30 detik per langkah dan tidak mengubah jadwal. Statistik tersedia dari Koleksi."
+          "Buka Latihan Repertoar dari Papan; bila belum ada repertoar, isi nama dan pilih Putih atau Hitam pada dialog Repertoar baru.",
+          "Tab Bangun: mainkan langkah di papan untuk menambah repertoar, atau pilih salah satu mulai cepat saat pohon masih kosong.",
+          "Tandai posisi awal dengan Jadikan awal; posisi sebelumnya dapat dicapai lewat Ke posisi Awal.",
+          "Tab Latihan: tekan Mulai latihan untuk kartu jatuh tempo atau Latih seluruh repertoar, lalu buat langkah di papan.",
+          "Jawaban benar membuka nilai Lagi, Sulit, Baik atau Mudah beserta jarak tinjauannya. Jawaban salah menampilkan langkah benar dan tombol Lanjut.",
+          "Tampilkan semua posisi dan Tampilkan log meninjau deck serta riwayat nilai; Atur ulang memulai progres dari kosong."
         ],
         "en": [
-          "Open Repertoire Training from Board and choose Add line.",
-          "Search by opening name or ECO, select a line and training side, then save the line.",
-          "Choose Start learning on a collection card, then Start practice in the line details, or use Practice due cards in the page header.",
-          "Play the opening move. A correct answer offers Again, Hard, Good or Easy ratings. An incorrect answer shows the book move and a Retry button to schedule another review.",
-          "Challenge mode allows 30 seconds per move and does not change schedules. Statistics are available from Collection."
+          "Open Repertoire Training from Board; when no repertoire exists yet, enter a name and pick White or Black in the New Repertoire dialog.",
+          "Build tab: play moves on the board to grow the repertoire, or pick one of the quick starts while the tree is empty.",
+          "Mark the starting position with Set as Start; reach earlier positions via Go to Start position.",
+          "Train tab: press Start Practice for due cards or Practice Full Repertoire, then make your move on the board.",
+          "A correct answer opens the Again, Hard, Good or Easy ratings with their review intervals. An incorrect answer shows the correct move and a Next button.",
+          "Show all positions and Show logs review the deck and rating history; Reset starts the progress over."
         ]
       },
       "catatan": {
         "id": [
           "Progres hanya disimpan pada peramban ini tanpa sinkronisasi akun. Menghapus data situs menghapus repertoar.",
-          "Tantangan tetap memakai waktu nyata saat layar disembunyikan dan dapat langsung berakhir ketika dibuka kembali.",
+          "Papan terkunci saat menampilkan penilaian atau umpan balik jawaban; tab Bangun selalu bebas dimainkan.",
           "Impor PGN dan ekspor cadangan repertoar belum tersedia."
         ],
         "en": [
           "Progress is stored only in this browser without account sync. Clearing site data removes your repertoire.",
-          "Challenge time continues while the screen is hidden and may expire immediately when reopened.",
+          "The board locks while ratings or answer feedback are shown; the Build tab is always free to play.",
           "PGN import and repertoire backup export are not available yet."
         ]
       }
