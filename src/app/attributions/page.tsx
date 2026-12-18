@@ -137,6 +137,17 @@ export default function Attributions() {
                 <p className="kartu-paragraf">Model ONNX disalin dari ChessClub dan identik byte dengan model pada <External href="https://github.com/CSSLab/maia-platform-frontend/tree/0013cc8e6ec52c88f5b3d694781d4cc8427cb91a">revisi frontend Maia CSSLab</External> dan <External href="https://github.com/Psyyke/A.C.A.S/tree/aa2b26ac3b64bd98a8d24159381c4c590d88e2f1">revisi A.C.A.S.</External> Git blob ID: <code>f8a21282b2a8e8a44257fba20d4b40f9b9678c38</code>.</p>
                 <p className="kartu-paragraf">Frontend CSSLab dan A.C.A.S. mencantumkan GPL-3.0; integrasi Maestro diadaptasi dari ChessClub. Asal kode, izin bobot, dan pemenuhan kewajiban GPL untuk tiap distribusi masih perlu dipastikan; identitas model tidak menetapkan lisensinya sendiri. Rinciannya ada pada catatan lisensi.</p>
               </AttributionCard>
+
+              <AttributionCard id="fairy-stockfish" number="09" title="Aturan varian — Fairy-Stockfish" resources={
+                <ul className="space-y-2">
+                  <li><Local href="engine/source/COPYING.txt">Lisensi GPL-3.0</Local></li>
+                  <li><Local href="engine/source/fairy-stockfish-43b66c8abfebfcab893a3a4c349aa790d18df148.tar.gz">Kode sumber 43b66c8</Local></li>
+                  <li><External href="https://github.com/ianfab/Fairy-Stockfish">Repositori Fairy-Stockfish</External></li>
+                </ul>
+              }>
+                <p className="kartu-paragraf">Aturan langkah seluruh varian berjalan dari <code>ffish.js</code>/<code>ffish.wasm</code> — build resmi paket npm <External href="https://www.npmjs.com/package/ffish">ffish 0.7.10</External> (Fairy-Stockfish 230826) — di dalam pekerja terpisah, dilisensikan GPL-3.0. Enam varian tambahan didefinisikan sendiri pada <code>engine/variants.ini</code> memakai skema konfigurasi Fairy-Stockfish.</p>
+                <p className="kartu-paragraf">Pemilihan 18 varian pada fitur Variants mengikuti katalog varian open-chess (GPL-3.0); seluruh kode fitur Maestro ditulis ulang dari nol. Kode sumber yang cocok untuk binari terlampir pada tautan di samping.</p>
+              </AttributionCard>
             </div>
           </section>
 
@@ -268,7 +279,8 @@ function External({ href, children }: { href: string; children: React.ReactNode 
 function Local({ href, children }: { href: string; children: React.ReactNode }) {
   // Version numbers alone would be ambiguous in a screen reader's link list.
   const label = typeof children !== "string" ? undefined
-    : href.endsWith(".tar.gz") ? `Kode sumber Stockfish ${children}`
+    : href.endsWith(".tar.gz")
+      ? `Kode sumber ${href.includes("fairy-stockfish") ? "Fairy-Stockfish" : "Stockfish"} ${children}`
       : href.endsWith(".nnue") ? `Jaringan NNUE ${children}`
         : undefined;
   return <a href={file(href)} aria-label={label} className={linkStyle}>{children}</a>;

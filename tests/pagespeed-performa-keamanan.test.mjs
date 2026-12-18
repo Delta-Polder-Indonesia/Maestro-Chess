@@ -57,7 +57,7 @@ test("policy worker hanya menerima aset engine same-origin yang dikenal, termasu
       },
     };
     const { urlWorkerTepercaya } = await import(`../src/lib/asets.js?policy-test=${i}`);
-    for (const nama of ["stockfish-nnue-16-single.js", "stockfish-16.1-lite-single.js", "stockfish-17-lite-single.js", "stockfish-18-lite-single.js", "stockfish-18.0.8-lite-single.js", "stockfish-19-lite-single.js", "maia3/maia-pekerja.js"]) {
+    for (const nama of ["stockfish-nnue-16-single.js", "stockfish-16.1-lite-single.js", "stockfish-17-lite-single.js", "stockfish-18-lite-single.js", "stockfish-18.0.8-lite-single.js", "stockfish-19-lite-single.js", "maia3/maia-pekerja.js", "ffish-pekerja.js"]) {
       const url = `${basis}/engine/${nama}`;
       assert.equal(urlWorkerTepercaya(url).trusted, `https://contoh.test${url}`);
     }

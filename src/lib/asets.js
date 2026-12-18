@@ -16,7 +16,7 @@ export function urlWorkerTepercaya(nilai) {
       const url = new URL(input, globalThis.location.href);
       const basis = new URL(berkasPublik("engine/"), globalThis.location.href);
       const nama = url.pathname.slice(basis.pathname.length);
-      const dikenal = /^(?:stockfish-(?:nnue-16|16\.1-lite|17-lite|18-lite|18\.0\.8-lite|19-lite)-single\.js|maia3\/maia-pekerja\.js)$/.test(nama);
+      const dikenal = /^(?:stockfish-(?:nnue-16|16\.1-lite|17-lite|18-lite|18\.0\.8-lite|19-lite)-single\.js|maia3\/maia-pekerja\.js|ffish-pekerja\.js)$/.test(nama);
       const wasm = berkasPublik("engine/stockfish-18-lite-single.wasm");
       const fragmenSah = !url.hash || (nama === "stockfish-18.0.8-lite-single.js" && url.hash === `#${encodeURIComponent(wasm)}`);
       if (url.origin !== basis.origin || !url.pathname.startsWith(basis.pathname) ||
