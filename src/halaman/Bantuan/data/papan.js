@@ -239,14 +239,14 @@ const kelompok = {
         "id": [
           "Buka Papan lalu pilih Buka pada kartu Variants.",
           "Jelajahi katalog per kelompok. Setiap kartu menampilkan pratinjau posisi awal dan ukuran papan varian tersebut.",
-          "Pilih satu varian untuk membuka layar detail: papan posisi awal, nama kelompok, ukuran papan, aturan singkat, dan daftar bidak khusus bila ada.",
-          "Tekan Mulai bermain untuk masuk layar bermain: dua pemain bergantian pada papan yang sama. Tekan Kembali ke daftar untuk memilih varian lain. Judul tab selalu menampilkan nama fitur yang sedang dibuka."
+          "Pilih satu varian untuk membuka layar setelannya: papan posisi awal, pilihan lawan (bot dengan tingkat kekuatan atau dua pemain), waktu jam, warna bidak, dan opsi permainan varian.",
+          "Tekan Play untuk masuk layar bermain: papan interaktif, langkah otomatis dari bot bila memakai lawan mesin, pencatat langkah, pengumum langkah, dan panel evaluasi. Tekan Kembali untuk memilih varian lain."
         ],
         "en": [
           "Open Board and choose Open on the Variants card.",
           "Browse the catalog by group. Each card shows a preview of the variant's starting position and board size.",
-          "Pick a variant to open its detail screen: the starting board, group name, board size, a short rules summary, and the list of special pieces when it has any.",
-          "Press Start playing to enter the play screen: two players take turns on the same board. Press Back to the list to choose another variant. The tab title always names the feature you have open."
+          "Pick a variant to open its setup screen: the starting board, opponent choice (a bot with a strength level, or two players), clock time, piece colors, and variant-specific options.",
+          "Press Play to enter the play screen: an interactive board, automatic moves when playing a bot, a move list, a move announcer, and an evaluation panel. Press Back to choose another variant."
         ]
       },
       "catatan": {

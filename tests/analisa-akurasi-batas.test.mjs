@@ -58,7 +58,7 @@ const namaAkurasi = [...namaReeksporPeluang, ...namaReeksporEvaluasi, ...namaMil
 function berkasKode(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entri) => {
     const path = resolve(dir, entri.name);
-    if (entri.isDirectory()) return berkasKode(path);
+    if (entri.isDirectory()) return entri.name === "openchess" ? [] : berkasKode(path);
     return entri.isFile() && ekstensi.includes(extname(path)) ? [path] : [];
   });
 }

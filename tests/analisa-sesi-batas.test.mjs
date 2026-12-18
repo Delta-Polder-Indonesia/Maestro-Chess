@@ -80,7 +80,7 @@ const eksporMesin = ["KonteksMesin", "useMesin"];
 function berkasKode(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entri) => {
     const path = resolve(dir, entri.name);
-    if (entri.isDirectory()) return berkasKode(path);
+    if (entri.isDirectory()) return entri.name === "openchess" ? [] : berkasKode(path);
     return entri.isFile() && ekstensi.includes(extname(path)) ? [path] : [];
   });
 }
@@ -352,8 +352,5 @@ test("application consumers use the public facade, never legacy or private sessi
     "src/halaman/TekaTeki/rating/riwayatRating.js -> src/modul/sesi/preferensi.js",
     "src/halaman/TekaTeki/logika/sesiTersimpan.js -> src/modul/sesi/preferensi.js",
     "src/halaman/TekaTeki/logika/usePreferensiTekaTeki.js -> src/modul/sesi/preferensi.js",
-    "src/halaman/Variants/komponen/PapanPratinjau.jsx -> src/modul/sesi/preferensi.js",
-    "src/halaman/Variants/komponen/PapanVariasi.jsx -> src/modul/sesi/preferensi.js",
-    "src/halaman/Variants/komponen/LayarMain.jsx -> src/modul/sesi/preferensi.js",
       ].sort());
 });

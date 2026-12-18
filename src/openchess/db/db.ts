@@ -1,0 +1,166 @@
+import Dexie, { type EntityTable } from 'dexie'
+import type { MoveReview } from '../chess/quality'
+import type { PvLine } from '../engine/engine'
+import type { GameResult } from '../chess/types'
+import { stamp } from './stamp'
+
+/** Every synced row carries these. */
+export interface SyncRow {
+  id: string
+  updatedAt: number
+  deleted?: boolean
+}
+
+export type GameSource = 'bot' | 'local' | 'chesscom' | 'lichess' | 'pgn'
+
+export interface GameRow extends SyncRow {
+  source: GameSource
+  pgn: string
+  white: string
+  black: string
+  whiteElo?: number
+  blackElo?: number
+  result: GameResult | '*'
+  /** which side the user played, when known */
+  userColor?: 'w' | 'b'
+  botId?: string
+  timeControl?: string
+  date: number
+  externalId?: string
+  opening?: string
+  /**
+   * A variant game: the catalog id (src/features/variants/catalog.ts). Its PGN carries Fairy-Stockfish's
+   * notation, which chess.js can't read: readers of `pgn` skip these rows, and the review replays `moves` instead.
+   */
+  variant?: string
+  /** variant games: the moves in UCI from `startFen` */
+  moves?: string[]
+  /** variant games: the start position */
+  startFen?: string
+  review?: {
+    depth: number
+    accuracy: { white: number; black: number }
+    moves: MoveReview[]
+    /** win% (White POV) per position */
+    curve: number[]
+    /** engine lines per position, PVs shortened; missing on older reviews */
+    lines?: PvLine[][]
+  }
+}
+
+export interface PuzzleAttemptRow extends SyncRow {
+  puzzleId: string
+  rating: number
+  solved: boolean
+  mode: 'rated' | 'rush' | 'daily' | 'theme' | 'mistakes'
+  /** the theme trained, for mode 'theme' */
+  theme?: string
+  date: number
+  ratingAfter?: number
+}
+
+export interface RepertoireRow extends SyncRow {
+  color: 'w' | 'b'
+  /** EPD of the position where the user must play */
+  epd: string
+  fen: string
+  /** move the user wants to play, SAN */
+  san: string
+  uci: string
+  /** SM-2 */
+  ease: number
+  interval: number
+  due: number
+  reps: number
+  line: string
+}
+
+export interface LessonProgressRow extends SyncRow {
+  lessonId: string
+  stepsDone: number
+  completed: boolean
+}
+
+/** How often a player errs in one phase of the game, counted over their moves. */
+export interface ErrorCounts {
+  moves: number
+  inaccuracy: number
+  mistake: number
+  blunder: number
+}
+
+/**
+ * A bot that plays like someone: their opening moves and how often they err. Local only (not
+ * synced): it is rebuilt from public games whenever wanted.
+ */
+export interface CloneRow {
+  id: string
+  name: string
+  source: 'chesscom' | 'lichess' | 'local'
+  username: string
+  period: 'all' | 'recent' | 'year' | 'yearAgo'
+  createdAt: number
+  games: number
+  elo: number
+  /** EPD of a position where the player was to move → UCI → times played */
+  book: Record<string, Record<string, number>>
+  /** errors per phase; missing when no game could be analysed */
+  errors?: Record<'opening' | 'middlegame' | 'endgame', ErrorCounts>
+}
+
+/** Small key/value records: ratings, settings, rush records, bot results. */
+export interface KvRow extends SyncRow {
+  value: unknown
+}
+
+export class OpenChessDB extends Dexie {
+  games!: EntityTable<GameRow, 'id'>
+  puzzleAttempts!: EntityTable<PuzzleAttemptRow, 'id'>
+  repertoire!: EntityTable<RepertoireRow, 'id'>
+  lessonProgress!: EntityTable<LessonProgressRow, 'id'>
+  kv!: EntityTable<KvRow, 'id'>
+  clones!: EntityTable<CloneRow, 'id'>
+
+  constructor() {
+    super('open-chess')
+    this.version(1).stores({
+      games: 'id, updatedAt, date, source, externalId',
+      puzzleAttempts: 'id, updatedAt, date, puzzleId, mode',
+      repertoire: 'id, updatedAt, color, epd, due',
+      lessonProgress: 'id, updatedAt, lessonId',
+      kv: 'id, updatedAt',
+    })
+    this.version(2).stores({ clones: 'id, createdAt' })
+    // the record against one bot reads only that bot's games, not every game with its PGN and review
+    this.version(3).stores({ games: 'id, updatedAt, date, source, externalId, [source+botId]' })
+  }
+}
+
+export const db = new OpenChessDB()
+
+export const SYNC_TABLES = ['games', 'puzzleAttempts', 'repertoire', 'lessonProgress', 'kv'] as const
+export type SyncTable = (typeof SYNC_TABLES)[number]
+
+/** Writes a row stamping updatedAt so the sync engine picks it up. */
+export async function put<T extends SyncRow>(table: SyncTable, row: Omit<T, 'updatedAt'> & { updatedAt?: number }) {
+  const stamped = { ...row, updatedAt: stamp() }
+  await (db[table] as unknown as EntityTable<SyncRow, 'id'>).put(stamped as SyncRow)
+  return stamped as T
+}
+
+/** Replaces the row with a bare tombstone: the deletion still syncs, the content (a game's PGN, its review) goes. */
+export async function softDelete(table: SyncTable, id: string) {
+  const t = db[table] as unknown as EntityTable<SyncRow, 'id'>
+  await db.transaction('rw', t, async () => {
+    if (await t.get(id)) await t.put({ id, updatedAt: stamp(), deleted: true })
+  })
+}
+
+export async function kvGet<T>(id: string, fallback: T): Promise<T> {
+  const row = await db.kv.get(id)
+  return row && !row.deleted ? (row.value as T) : fallback
+}
+
+export async function kvSet<T>(id: string, value: T) {
+  await put<KvRow>('kv', { id, value })
+}

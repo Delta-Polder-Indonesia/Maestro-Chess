@@ -61,10 +61,6 @@ test("verified single-thread Stockfish 16–19 binaries are shipped", () => {
   assert.equal(cariEngine("unknown").id, "stockfish-18-lite");
   const binaries = readdirSync("public/engine").filter((name) => /\.(js|wasm)$/.test(name)).sort();
   assert.deepEqual(binaries, [
-    // Mesin varian (Fairy-Stockfish via ffish) menemani Stockfish analisa.
-    "ffish-pekerja.js",
-    "ffish.js",
-    "ffish.wasm",
     "stockfish-16.1-lite-single.js",
     "stockfish-16.1-lite-single.wasm",
     "stockfish-17-lite-single.js",

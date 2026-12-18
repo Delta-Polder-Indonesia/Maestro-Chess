@@ -13,7 +13,7 @@ const ekstensiKode = [".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx"];
 function berkasKode(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entri) => {
     const path = join(dir, entri.name);
-    if (entri.isDirectory()) return berkasKode(path);
+    if (entri.isDirectory()) return entri.name === "openchess" ? [] : berkasKode(path);
     return entri.isFile() && ekstensiKode.includes(extname(entri.name)) ? [path] : [];
   });
 }
@@ -113,6 +113,8 @@ test("source imports and re-exports have no circular dependencies", () => {
       const kandidat = [dasar, ...ekstensiKode.map((ext) => dasar + ext), ...ekstensiKode.map((ext) => join(dasar, "index" + ext))];
       const tujuan = kandidat.find((item) => himpunan.has(item));
       if (tujuan) graf.get(path).add(tujuan);
+      // Subtree port src/openchess diperlakukan seperti paket eksternal: di luar graf sumber.
+      else if (dasar.startsWith(join(src, "openchess"))) continue;
       else if (!existsSync(dasar) || extname(dasar) !== ".css") belumTerpecahkan.push(`${relative(akar, path)}: ${ref}`);
     }
   }
