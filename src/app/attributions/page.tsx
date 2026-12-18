@@ -145,7 +145,7 @@ export default function Attributions() {
                   <li><External href="https://github.com/ianfab/Fairy-Stockfish">Repositori Fairy-Stockfish</External></li>
                 </ul>
               }>
-                <p className="kartu-paragraf">Aturan langkah seluruh varian berjalan dari <code>ffish.js</code>/<code>ffish.wasm</code> — build resmi paket npm <External href="https://www.npmjs.com/package/ffish">ffish 0.7.10</External> (Fairy-Stockfish 230826) — di dalam pekerja terpisah, dilisensikan GPL-3.0. Enam varian tambahan didefinisikan sendiri pada <code>engine/variants.ini</code> memakai skema konfigurasi Fairy-Stockfish.</p>
+                <p className="kartu-paragraf">Aturan langkah seluruh varian berjalan dari <code>ffish.js</code>/<code>ffish.wasm</code> — build resmi paket npm <External href="https://www.npmjs.com/package/ffish">ffish 0.7.10</External> (Fairy-Stockfish 230826) — di dalam pekerja terpisah, dilisensikan GPL-3.0. Salinan <code>engine/ffish.js</code> dimodifikasi ringan dari paket npm: dua pembungkus <code>new Function</code> diganti padanan tanpa eval agar patuh kebijakan CSP repositori; salinan npm yang belum diubah tersimpan pada arsip sumber di samping. Enam varian tambahan didefinisikan sendiri pada <code>engine/variants.ini</code> memakai skema konfigurasi Fairy-Stockfish.</p>
                 <p className="kartu-paragraf">Pemilihan 18 varian pada fitur Variants mengikuti katalog varian open-chess (GPL-3.0); seluruh kode fitur Maestro ditulis ulang dari nol. Kode sumber yang cocok untuk binari terlampir pada tautan di samping.</p>
               </AttributionCard>
             </div>

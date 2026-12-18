@@ -97,6 +97,16 @@ function buatPekerjaUji() {
   };
 }
 
+test("aset mesin varian bebas eval agar lolos CSP tanpa unsafe-eval", () => {
+  // CSP repositori melarang 'unsafe-eval'; glue emscripten lama memakai
+  // new Function sehingga pekerja gagal boot di bawah CSP ketat (Vercel).
+  for (const nama of ["ffish.js", "ffish-pekerja.js"]) {
+    const kode = readFileSync(resolve(`public/engine/${nama}`), "utf8");
+    assert.ok(!kode.includes("new Function"), `${nama}: new Function diblokir CSP`);
+    assert.ok(!/(?<![\w.$])eval\s*\(/.test(kode), `${nama}: eval diblokir CSP`);
+  }
+});
+
 test("pekerja produksi menyongsong siap lalu melayani protocol penuh", async () => {
   const pekerja = buatPekerjaUji();
   const siap = await pekerja.tungguSiap();
