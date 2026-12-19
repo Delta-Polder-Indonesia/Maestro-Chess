@@ -2,11 +2,13 @@ import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import es from './es.json'
 import en from './en.json'
+import id from './id.json'
 import { useSettings, type Lang } from '../settings'
 import { polishPlurals } from './polishPlurals'
 import { portuguesePlurals } from './portuguesePlurals'
 
-// Spanish (default) and English (fallback) ship in the main bundle; the rest load when picked.
+// Indonesian (the app's standing language), Spanish (the source default) and
+// English (fallback) ship in the main bundle; the rest load when picked.
 const lazyLangs: Partial<Record<Lang, () => Promise<{ default: object }>>> = {
   fr: () => import('./fr.json'),
   it: () => import('./it.json'),
@@ -31,7 +33,7 @@ const initial = useSettings.getState().lang
 export const i18nReady = i18n
   .use(initReactI18next)
   .init({
-    resources: { es: { translation: es }, en: { translation: en } },
+    resources: { id: { translation: id }, es: { translation: es }, en: { translation: en } },
     lng: initial,
     fallbackLng: 'en',
     interpolation: { escapeValue: false },
@@ -39,6 +41,12 @@ export const i18nReady = i18n
   .then(() => ensureLang(initial))
   .then(() => i18n.changeLanguage(initial))
   .catch(() => undefined)
+
+/** Loads the dictionary when needed and applies the language; the wrapper awaits this before first render. */
+export async function applyLanguage(lang: Lang) {
+  await ensureLang(lang)
+  if (i18n.language !== lang) await i18n.changeLanguage(lang)
+}
 
 async function applyLang() {
   const lang = useSettings.getState().lang

@@ -5,14 +5,16 @@ import { persist } from 'zustand/middleware'
 export const PIECE_SETS = ['staunty', 'fresca', 'tatiana', 'maestro', 'california', 'cardinal', 'gioco', 'chessnut', 'cburnett'] as const
 export type PieceSet = (typeof PIECE_SETS)[number]
 
-export const SOUND_SETS = ['wood', 'sfx', 'piano', 'nes', 'futuristic'] as const
+// Sembilan koleksi pengaturan terpusat Maestro + wood (aset open-chess asli);
+// sounds.ts memuat berkas huruf kecil lebih dulu lalu nama Maestro (Move/Capture/…).
+export const SOUND_SETS = ['wood', 'sfx', 'piano', 'nes', 'futuristic', 'standard', 'klasik', 'lisp', 'robot', 'woodland'] as const
 export type SoundSet = (typeof SOUND_SETS)[number]
 
-export const LANGS = ['es', 'en', 'fr', 'it', 'zh', 'ja', 'pl', 'tr', 'pt'] as const
+export const LANGS = ['id', 'es', 'en', 'fr', 'it', 'zh', 'ja', 'pl', 'tr', 'pt'] as const
 export type Lang = (typeof LANGS)[number]
 
 /** Native name of each language, for the picker. */
-export const LANG_NAMES: Record<Lang, string> = { es: 'Español', en: 'English', fr: 'Français', it: 'Italiano', zh: '中文', ja: '日本語', pl: 'Polski', tr: 'Türkçe', pt: 'Português (Brasil)' }
+export const LANG_NAMES: Record<Lang, string> = { id: 'Bahasa Indonesia', es: 'Español', en: 'English', fr: 'Français', it: 'Italiano', zh: '中文', ja: '日本語', pl: 'Polski', tr: 'Türkçe', pt: 'Português (Brasil)' }
 
 /** The first browser language the app speaks; English for everyone else. */
 export function detectLang(prefs: readonly string[] = typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language])): Lang {
