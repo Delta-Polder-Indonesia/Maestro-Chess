@@ -51,6 +51,39 @@ function trimLeadingSilence(a: AudioContext, buf: AudioBuffer): AudioBuffer {
   return out
 }
 
+/**
+ * Nama berkas cadangan bila koleksi terpusat tidak memakai pola 13-kind
+ * open-chess: "Move/Capture/Check/Castles" (koleksi lisp/robot/woodland —
+ * lihat lib/suara.js Maestro) dan nama standard Maestro (move-self/move-check).
+ */
+const NAMA_CADANGAN: Partial<Record<SoundKind, string[]>> = {
+  move: ['Move', 'move-self'],
+  capture: ['Capture'],
+  check: ['Check', 'move-check'],
+  castle: ['Castles', 'move'],
+  promote: ['Move'],
+}
+
+async function ambilBerkas(a: AudioContext, set: SoundSet, nama: string): Promise<AudioBuffer | null> {
+  try {
+    const r = await fetch(`${'/'}sounds/${set}/${nama}.mp3`)
+    if (!r.ok) return null
+    const bytes = await r.arrayBuffer()
+    const buf = await a.decodeAudioData(bytes)
+    return trimLeadingSilence(a, buf)
+  } catch {
+    return null
+  }
+}
+
+async function muatPenuh(a: AudioContext, set: SoundSet, kind: SoundKind): Promise<AudioBuffer | null> {
+  for (const nama of [kind, ...(NAMA_CADANGAN[kind] ?? [])]) {
+    const buf = await ambilBerkas(a, set, nama)
+    if (buf) return buf
+  }
+  return null
+}
+
 function load(set: SoundSet, kind: SoundKind): Promise<AudioBuffer | null> {
   const key = `${set}/${kind}`
   let p = buffers.get(key)
@@ -58,14 +91,11 @@ function load(set: SoundSet, kind: SoundKind): Promise<AudioBuffer | null> {
     const a = audio()
     p = !a
       ? Promise.resolve(null)
-      : fetch(`${'/'}sounds/${key}.mp3`)
-          .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-          .then((bytes) => a.decodeAudioData(bytes))
-          .then((b) => trimLeadingSilence(a, b))
-          .catch(() => {
-            buffers.delete(key)
-            return null
-          })
+      : muatPenuh(a, set, kind).then((buf) => {
+          // a chunk that fails to load (offline) leaves the cache clear for a retry
+          if (!buf) buffers.delete(key)
+          return buf
+        })
     buffers.set(key, p)
   }
   return p
