@@ -1,12 +1,42 @@
 import { useTranslation } from 'react-i18next'
 import { PageHeader, Panel, Toggle } from '../../ui/kit'
-import { useSettings, BOARD_THEMES, LANGS, LANG_NAMES } from '../../settings'
+import { useSettings, BOARD_THEMES, PIECE_SETS, LANGS, LANG_NAMES } from '../../settings'
+import knightStaunty from '../../assets/pieces/staunty/wN.svg'
+import kingStaunty from '../../assets/pieces/staunty/bK.svg'
+import knightFresca from '../../assets/pieces/fresca/wN.svg'
+import kingFresca from '../../assets/pieces/fresca/bK.svg'
+import knightTatiana from '../../assets/pieces/tatiana/wN.svg'
+import kingTatiana from '../../assets/pieces/tatiana/bK.svg'
+import knightMaestro from '../../assets/pieces/maestro/wN.svg'
+import kingMaestro from '../../assets/pieces/maestro/bK.svg'
+import knightCalifornia from '../../assets/pieces/california/wN.svg'
+import kingCalifornia from '../../assets/pieces/california/bK.svg'
+import knightCardinal from '../../assets/pieces/cardinal/wN.svg'
+import kingCardinal from '../../assets/pieces/cardinal/bK.svg'
+import knightGioco from '../../assets/pieces/gioco/wN.svg'
+import kingGioco from '../../assets/pieces/gioco/bK.svg'
+import knightChessnut from '../../assets/pieces/chessnut/wN.svg'
+import kingChessnut from '../../assets/pieces/chessnut/bK.svg'
+import knightCburnett from '../../assets/pieces/cburnett/wN.svg'
+import kingCburnett from '../../assets/pieces/cburnett/bK.svg'
+
+// import.meta.glob (Vite) diganti impor statis ala BotAvatar: webpack memetakan .svg ke URL aset.
+const KNIGHTS: Record<string, string> = {
+  staunty: knightStaunty, fresca: knightFresca, tatiana: knightTatiana, maestro: knightMaestro,
+  california: knightCalifornia, cardinal: knightCardinal, gioco: knightGioco, chessnut: knightChessnut, cburnett: knightCburnett,
+}
+const KINGS: Record<string, string> = {
+  staunty: kingStaunty, fresca: kingFresca, tatiana: kingTatiana, maestro: kingMaestro,
+  california: kingCalifornia, cardinal: kingCardinal, gioco: kingGioco, chessnut: kingChessnut, cburnett: kingCburnett,
+}
+const pieceUrl = (all: Record<string, string>, set: string) => all[set]
 
 /**
  * Pengaturan Variants, diport bertahap. Tahap 1: warna papan (seluruh tema yang dipakai
  * papan varian) dan perilaku bidak di atas papan. Tahap 2: bahasa — `s.set({ lang })`
  * memicu langganan di `i18n/index.ts` (ensureLang + changeLanguage), jadi seluruh halaman
- * berganti bahasa secara langsung. Set bidak dan suara menyusul di tahap berikutnya.
+ * berganti bahasa secara langsung. Tahap 3: set bidak (9 set, pratinjau kuda+raja).
+ * Suara menyusul di tahap berikutnya.
  */
 export default function SettingsPage() {
   const { t } = useTranslation()
@@ -55,6 +85,27 @@ export default function SettingsPage() {
                   <span style={{ background: 'var(--sq-dark)' }} />
                   <span style={{ background: 'var(--sq-dark)' }} />
                   <span style={{ background: 'var(--sq-light)' }} />
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <div className="mb-1.5 text-sm font-bold text-fg-3">{t('settings.pieces')}</div>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+              {PIECE_SETS.map((p) => (
+                <button
+                  key={p}
+                  onClick={() => s.set({ pieces: p })}
+                  aria-pressed={s.pieces === p}
+                  className={`flex flex-col items-center gap-1 rounded-lg p-2 transition-[background-color,transform] duration-150 active:scale-[0.97] ${
+                    s.pieces === p ? 'bg-raise-2 ring-2 ring-accent' : 'bg-panel-2 hover:bg-raise'
+                  }`}
+                >
+                  <span className="flex">
+                    <img src={pieceUrl(KNIGHTS, p)} width={38} height={38} alt="" />
+                    <img src={pieceUrl(KINGS, p)} width={38} height={38} alt="" />
+                  </span>
+                  <span className="text-xs font-semibold capitalize text-fg-2">{p}</span>
                 </button>
               ))}
             </div>
