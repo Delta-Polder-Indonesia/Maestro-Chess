@@ -1,35 +1,38 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { PageHeader, SectionTitle } from '../../ui/kit'
+import { PageHeader } from '../../ui/kit'
 import { FAMILIES, VARIANTS, type Family, type Variant } from './catalog'
 import { parsePosition } from './fen'
 import { VariantBoard } from './VariantBoard'
 import { VariantResumeCard, useVariantLive } from './ResumeCard'
 
 /**
- * The variants hub, grouped per family as tabs: a vertical nav on the left
- * (the same pattern as the Pengaturan screen — row on phones, column with a
- * right border from `sm:` up) and the active family's cards on the right.
- * The root is bounded by the workspace panel (`h-full` + `overflow-hidden`),
- * the nav never wraps, and both columns keep their scroll safety bars hidden
- * (`scrollbar-width: none`), so nothing spills below its area and a vertical
- * scrollbar never appears.
+ * The variants hub, grouped per family as tabs. The geometry mirrors
+ * LayarPengaturan exactly: the row runs full-bleed (no max-width centering)
+ * with its right padding canceled the way that screen cancels PanelLayar's
+ * (`-mr`), the nav is `sm:w-[145px]` with a right border, and the content
+ * column keeps `pl-1 pr-3` / `sm:pl-4 sm:pr-5`. The active family's cards sit
+ * inside a GrupPengaturan-style panel (`rounded-[6px] border-2`, header with
+ * `text-sm font-bold` + `text-xs leading-4`). The root is bounded by the
+ * workspace panel (`h-full` + `overflow-hidden`) and both columns keep their
+ * scroll bars hidden (`scrollbar-width: none`), so nothing spills below its
+ * area and a vertical scrollbar never appears.
  */
 export default function VariantsHub() {
   const { t } = useTranslation()
   const { live, discard, sheet } = useVariantLive()
   const [keluarga, setKeluarga] = useState<Family>(FAMILIES[0])
   return (
-    <div className="mx-auto flex h-full max-w-5xl flex-col overflow-hidden">
+    <div className="flex h-full flex-col overflow-hidden">
       <PageHeader title={t('variants.title')} />
-      <div className="flex min-h-0 flex-1 flex-col px-4 pb-3 sm:flex-row lg:px-6">
+      <div className="-mr-4 flex min-h-0 flex-1 flex-col overflow-hidden px-4 pb-3 sm:flex-row lg:-mr-6 lg:px-6">
         <nav
           role="tablist"
           aria-orientation="vertical"
           aria-label={t('variants.title')}
           data-uji="tablist-keluarga"
-          className="flex w-full shrink-0 flex-row overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:w-fit sm:flex-col sm:overflow-x-hidden sm:overflow-y-auto sm:border-b-0 sm:border-r sm:pl-1"
+          className="flex w-full shrink-0 flex-row overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:w-[145px] sm:flex-col sm:overflow-x-hidden sm:overflow-y-auto sm:border-b-0 sm:border-r sm:pl-1"
         >
           {FAMILIES.map((f) => {
             const dipilih = f === keluarga
@@ -64,17 +67,25 @@ export default function VariantsHub() {
           aria-labelledby={`tab-keluarga-${keluarga}`}
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4 pl-1 pr-3 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:pl-4 sm:pr-5 sm:pt-0"
         >
-          {live && <VariantResumeCard live={live} onDiscard={discard} />}
-          <section aria-labelledby={`family-${keluarga}`} className="mt-4">
-            <SectionTitle id={`family-${keluarga}`}>{t(`variants.family.${keluarga}.name`)}</SectionTitle>
-            <p className="mb-3 text-ui text-fg-3 text-pretty">{t(`variants.family.${keluarga}.hint`)}</p>
-            {/* two columns: a family of five ends with a card as wide as the row instead of a lone one */}
-            <ul role="list" className="grid gap-3 sm:grid-cols-2 sm:[&>li:last-child:nth-child(odd)]:col-span-2">
-              {VARIANTS.filter((v) => v.family === keluarga).map((v) => (
-                <VariantCard key={v.id} variant={v} />
-              ))}
-            </ul>
-          </section>
+          <div className="flex flex-col gap-3">
+            {live && <VariantResumeCard live={live} onDiscard={discard} />}
+            <section aria-labelledby={`family-${keluarga}`} className="rounded-[6px] border-2 border-border bg-backgroundBox">
+              <div className="border-b border-border px-4 py-3">
+                <h2 id={`family-${keluarga}`} className="text-sm font-bold text-foreground">
+                  {t(`variants.family.${keluarga}.name`)}
+                </h2>
+                <p className="mt-0.5 text-xs leading-4 text-foregroundGrey">{t(`variants.family.${keluarga}.hint`)}</p>
+              </div>
+              <div className="px-4 pb-2 pt-1">
+                {/* two columns: a family of five ends with a card as wide as the row instead of a lone one */}
+                <ul role="list" className="grid gap-3 sm:grid-cols-2 sm:[&>li:last-child:nth-child(odd)]:col-span-2">
+                  {VARIANTS.filter((v) => v.family === keluarga).map((v) => (
+                    <VariantCard key={v.id} variant={v} />
+                  ))}
+                </ul>
+              </div>
+            </section>
+          </div>
         </div>
       </div>
       {sheet}
