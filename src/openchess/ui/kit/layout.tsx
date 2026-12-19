@@ -13,15 +13,16 @@ function parentPath(path: string): string {
 export const previousIsInApp = () => ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0
 
 /**
- * `back`: true for the parent route, or the path of the parent section. The arrow goes back in history when the
- * previous entry is inside the app, so the browser's back button and the arrow agree; from a deep link it opens
- * the parent in place of the current entry, which leaves no loop behind.
+ * `back`: true for the parent route, or the path of the parent section. The arrow always opens
+ * that parent in place of the current entry: undoing history instead would jump back into the
+ * game screen after "new game" (Play → setup), so the arrow pointed into the board instead of
+ * up to the variant list. Replacing leaves no loop behind, from a deep link or a return alike.
  */
 export function PageHeader({ title, back, right }: { title: string; back?: boolean | string; right?: ReactNode }) {
   const nav = useNavigate()
   const { t } = useTranslation()
   const { pathname } = useLocation()
-  const goBack = () => (previousIsInApp() ? nav(-1) : nav(typeof back === 'string' ? back : parentPath(pathname), { replace: true }))
+  const goBack = () => nav(typeof back === 'string' ? back : parentPath(pathname), { replace: true })
   return (
     <header className="flex items-center gap-2 px-4 pb-3 pt-4 lg:px-6 lg:pt-6">
       {back && (
