@@ -56,7 +56,6 @@ export default function VariantsHub() {
           aria-labelledby={`tab-keluarga-${keluarga}`}
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          <p className="-mt-1 max-w-[65ch] text-fg-2 text-pretty">{t('variants.intro')}</p>
           {live && <VariantResumeCard live={live} onDiscard={discard} />}
           <section aria-labelledby={`family-${keluarga}`} className="mt-4">
             <SectionTitle id={`family-${keluarga}`}>{t(`variants.family.${keluarga}.name`)}</SectionTitle>
