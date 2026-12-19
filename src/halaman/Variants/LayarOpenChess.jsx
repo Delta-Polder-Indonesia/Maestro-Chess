@@ -14,6 +14,7 @@ import { NotFound } from "../../openchess/ui/NotFound";
 import VariantsHub from "../../openchess/features/variants/VariantsHub";
 import VariantSetup from "../../openchess/features/variants/VariantSetup";
 import VariantPlay from "../../openchess/features/variants/VariantPlay";
+import SettingsPage from "../../openchess/features/profile/SettingsPage";
 import "../../openchess/styles.generated.css";
 import "../../openchess/pieces.generated.css";
 
@@ -56,6 +57,7 @@ export default function LayarOpenChess() {
           <Route path="/variants" element={<VariantsHub />} />
           <Route path="/variants/:id" element={<VariantSetup />} />
           <Route path="/variants/:id/play" element={<VariantPlay />} />
+          <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         <Toaster />
