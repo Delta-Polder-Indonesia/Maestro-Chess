@@ -101,6 +101,13 @@ function scopeBlock(cssText, awalan) {
         .map((s) => {
           const t = s.trim();
           if (t.startsWith(awalan)) return t;
+          // Selector elemen polos (preflight `button`, `input`, …) dibungkus
+          // :where() supaya spesifisitasnya persis seperti open-chess asli.
+          // Awalan berkelas menaikkan sufks satu tingkat: reset preflight
+          // `button{background-color:#0000}` jadi (0,1,1) dan mengalahkan
+          // aturan komponen kelas tunggal di luar layer — `.vsq` papan kalah,
+          // kotak terang jadi transparan (ketutup latar `--bg`).
+          if (/^[a-z]/i.test(t)) return `:where(${awalan}) ${t}`;
           return `${awalan} ${t}`;
         })
         .join(",");
