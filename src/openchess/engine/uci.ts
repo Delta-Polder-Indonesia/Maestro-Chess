@@ -3,6 +3,10 @@
  * (variants/fairyEngine.ts) have in common. Once the worker crashes, fails to load or is
  * terminated, everything waiting on it rejects and every later wait rejects at once.
  */
+// URL worker lewat kebijakan Trusted Types Maestro; produksi menolak `new Worker(string)`
+// mentah (require-trusted-types-for 'script' di CSP).
+import { urlWorkerTepercaya } from '../../lib/asets.js'
+
 export class UciWorker {
   private worker: Worker
   private listeners = new Set<(line: string) => void>()
@@ -19,7 +23,7 @@ export class UciWorker {
     name: string,
     private readonly onFail?: (err: Error) => void,
   ) {
-    this.worker = new Worker(url)
+    this.worker = new Worker(urlWorkerTepercaya(url))
     this.worker.onmessage = (e: MessageEvent) => {
       const line = typeof e.data === 'string' ? e.data : String(e.data)
       for (const l of this.listeners) l(line)
