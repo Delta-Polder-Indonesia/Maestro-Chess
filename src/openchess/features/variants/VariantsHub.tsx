@@ -8,13 +8,13 @@ import { VariantBoard } from './VariantBoard'
 import { VariantResumeCard, useVariantLive } from './ResumeCard'
 
 /**
- * The variants hub, grouped per family as tabs instead of one long scrolling
- * page: the tab bar and the active family's cards are bounded by the screen
- * (`h-full` + `overflow-hidden` on the root, `min-h-0` on the panel), so the
- * content never spills below its area and the workspace never grows a vertical
- * scrollbar. The card panel keeps `overflow-y-auto` only as a safety net for
- * very short viewports, with the bar hidden (`scrollbar-width: none`), so a
- * scrollbar never appears either way.
+ * The variants hub, grouped per family as tabs: a vertical nav on the left
+ * (the same pattern as the Pengaturan screen — row on phones, column with a
+ * right border from `sm:` up) and the active family's cards on the right.
+ * The root is bounded by the workspace panel (`h-full` + `overflow-hidden`),
+ * the nav never wraps, and both columns keep their scroll safety bars hidden
+ * (`scrollbar-width: none`), so nothing spills below its area and a vertical
+ * scrollbar never appears.
  */
 export default function VariantsHub() {
   const { t } = useTranslation()
@@ -23,38 +23,46 @@ export default function VariantsHub() {
   return (
     <div className="mx-auto flex h-full max-w-5xl flex-col overflow-hidden">
       <PageHeader title={t('variants.title')} />
-      <div className="flex min-h-0 flex-1 flex-col px-4 pb-3 lg:px-6">
-        {/* one tab per family; nowrap keeps the bar on a single row (never growing downward) */}
-        <div
+      <div className="flex min-h-0 flex-1 flex-col px-4 pb-3 sm:flex-row lg:px-6">
+        <nav
           role="tablist"
-          data-uji="tablist-keluarga"
+          aria-orientation="vertical"
           aria-label={t('variants.title')}
-          className="-mx-1 flex shrink-0 flex-nowrap gap-1 overflow-x-auto px-1 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          data-uji="tablist-keluarga"
+          className="flex w-full shrink-0 flex-row overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:w-fit sm:flex-col sm:overflow-x-hidden sm:overflow-y-auto sm:border-b-0 sm:border-r sm:pl-1"
         >
-          {FAMILIES.map((f) => (
-            <button
-              key={f}
-              type="button"
-              role="tab"
-              id={`tab-keluarga-${f}`}
-              aria-selected={f === keluarga}
-              aria-controls={`panel-keluarga-${f}`}
-              data-uji={`tab-keluarga-${f}`}
-              onClick={() => setKeluarga(f)}
-              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-ui transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-hi ${
-                f === keluarga ? 'bg-raise font-semibold text-fg' : 'font-medium text-fg-3 hover:bg-raise hover:text-fg'
-              }`}
-            >
-              {t(`variants.family.${f}.name`)}
-            </button>
-          ))}
-        </div>
+          {FAMILIES.map((f) => {
+            const dipilih = f === keluarga
+            return (
+              <button
+                key={f}
+                type="button"
+                role="tab"
+                id={`tab-keluarga-${f}`}
+                aria-selected={dipilih}
+                aria-controls={`panel-keluarga-${f}`}
+                data-uji={`tab-keluarga-${f}`}
+                onClick={() => setKeluarga(f)}
+                className={`relative flex shrink-0 items-center gap-2.5 px-3 py-2.5 text-left text-[14px] leading-5 transition-colors ${
+                  dipilih
+                    ? 'font-medium text-backgroundBoxBoxHighlighted'
+                    : 'font-semibold text-foregroundGrey hover:bg-backgroundBoxBox hover:text-foreground'
+                }`}
+              >
+                <span className="truncate">{t(`variants.family.${f}.name`)}</span>
+                {dipilih ? (
+                  <span aria-hidden="true" className="absolute bottom-0 left-0 right-0 h-[2px] bg-backgroundBoxBoxHighlighted sm:left-auto sm:top-0 sm:h-auto sm:w-[2px]" />
+                ) : null}
+              </button>
+            )
+          })}
+        </nav>
         <div
           role="tabpanel"
           data-uji="panel-keluarga"
           id={`panel-keluarga-${keluarga}`}
           aria-labelledby={`tab-keluarga-${keluarga}`}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4 pl-1 pr-3 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:pl-4 sm:pr-5 sm:pt-0"
         >
           {live && <VariantResumeCard live={live} onDiscard={discard} />}
           <section aria-labelledby={`family-${keluarga}`} className="mt-4">
