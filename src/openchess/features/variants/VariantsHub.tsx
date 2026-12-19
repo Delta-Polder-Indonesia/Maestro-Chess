@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { GearSix } from '@phosphor-icons/react'
 import { PageHeader, SectionTitle } from '../../ui/kit'
 import { FAMILIES, VARIANTS, type Variant } from './catalog'
 import { parsePosition } from './fen'
@@ -12,7 +13,19 @@ export default function VariantsHub() {
   const { live, discard, sheet } = useVariantLive()
   return (
     <div className="mx-auto max-w-5xl pb-8">
-      <PageHeader title={t('variants.title')} />
+      <PageHeader
+        title={t('variants.title')}
+        right={
+          <Link
+            to="/settings"
+            className="btn btn-ghost btn-icon"
+            aria-label={t('nav.settings')}
+            title={t('nav.settings')}
+          >
+            <GearSix size={22} weight="bold" />
+          </Link>
+        }
+      />
       <div className="grid gap-6 px-4 lg:px-6">
         <p className="-mt-1 max-w-[65ch] text-fg-2 text-pretty">{t('variants.intro')}</p>
         {live && <VariantResumeCard live={live} onDiscard={discard} />}
