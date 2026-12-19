@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { PageHeader, Panel, Toggle } from '../../ui/kit'
-import { useSettings, BOARD_THEMES, PIECE_SETS, LANGS, LANG_NAMES } from '../../settings'
+import { useSettings, BOARD_THEMES, PIECE_SETS, SOUND_SETS, LANGS, LANG_NAMES } from '../../settings'
+import { play, preloadSounds } from '../../chess/sounds'
 import knightStaunty from '../../assets/pieces/staunty/wN.svg'
 import kingStaunty from '../../assets/pieces/staunty/bK.svg'
 import knightFresca from '../../assets/pieces/fresca/wN.svg'
@@ -36,7 +37,8 @@ const pieceUrl = (all: Record<string, string>, set: string) => all[set]
  * papan varian) dan perilaku bidak di atas papan. Tahap 2: bahasa — `s.set({ lang })`
  * memicu langganan di `i18n/index.ts` (ensureLang + changeLanguage), jadi seluruh halaman
  * berganti bahasa secara langsung. Tahap 3: set bidak (9 set, pratinjau kuda+raja).
- * Suara menyusul di tahap berikutnya.
+ * Tahap 4: suara — saklar `sound` + 5 SOUND_SETS yang langsung berbunyi (move, lalu
+ * capture 380 ms kemudian) lewat `preloadSounds`/`play` dari chess/sounds.
  */
 export default function SettingsPage() {
   const { t } = useTranslation()
@@ -113,6 +115,32 @@ export default function SettingsPage() {
         </Panel>
 
         <Panel className="divide-y divide-line px-4">
+          <Toggle checked={s.sound} onChange={(v) => s.set({ sound: v })} label={t('settings.sound')} />
+          {s.sound && (
+            <div className="py-3">
+              <div className="mb-1.5 text-sm font-bold text-fg-3">{t('settings.soundSet')}</div>
+              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
+                {SOUND_SETS.map((set) => (
+                  <button
+                    key={set}
+                    onClick={() => {
+                      s.set({ soundSet: set })
+                      preloadSounds(set)
+                      // let the user hear it: a move, then a capture
+                      play('move')
+                      setTimeout(() => play('capture'), 380)
+                    }}
+                    aria-pressed={s.soundSet === set}
+                    className={`min-h-11 rounded-md text-ui font-bold ${
+                      s.soundSet === set ? 'bg-raise-2 text-fg ring-2 ring-accent' : 'bg-panel-2 text-fg-2 hover:bg-raise'
+                    }`}
+                  >
+                    {t(`settings.soundSets.${set}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <Toggle checked={s.coords} onChange={(v) => s.set({ coords: v })} label={t('settings.coords')} />
           <Toggle checked={s.showDests} onChange={(v) => s.set({ showDests: v })} label={t('settings.showDests')} />
           <Toggle checked={s.animation} onChange={(v) => s.set({ animation: v })} label={t('settings.animation')} />
