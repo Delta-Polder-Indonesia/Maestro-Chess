@@ -1,13 +1,21 @@
 import { useMemo, type ReactNode } from 'react'
-import { Panel } from '../../ui/kit'
 import { useSettings } from '../../settings'
 import { botName, type Bot } from './bots'
 import { BotAvatar } from './BotAvatar'
 import { botLine } from './botChat'
 
 /**
- * The screen before a game, shared by Play and the variants: on wide screens the start position under
- * the chosen bot's greeting, and a panel with that bot, the list to pick from and the start controls.
+ * The screen before a game, shared by the variants: on wide screens the start
+ * position under the chosen bot's greeting, and a panel with that bot, the
+ * list to pick from and the start controls.
+ *
+ * The structure is the open-chess setup layout, but the UI follows this
+ * repo's own standard (Pengaturan/TekaTeki): full-bleed page width (no
+ * max-width centering), panel as the `GrupPengaturan` card (`rounded-[6px]
+ * border-2 border-border bg-backgroundBox`), `border-border` dividers, and
+ * text on the Maestro scale (`text-sm font-bold` names, `text-xs leading-4`
+ * descriptions, `text-[11px] leading-4` notes, `font-mono tabular-nums`
+ * figures) instead of the open-chess sizes.
  */
 export function SetupLayout({
   header,
@@ -44,8 +52,8 @@ export function SetupLayout({
   const lang = useSettings((s) => s.lang)
   const greeting = useMemo(() => botLine(bot, 'greet', lang), [bot, lang])
   return (
-    // the page fills the screen: the bot list scrolls on its own so the play button never leaves it
-    <div className="mx-auto flex h-full max-w-6xl flex-col">
+    // full-bleed like every Maestro screen; the page fills the panel, the list scrolls on its own
+    <div className="flex h-full flex-col">
       {header}
       {notices}
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-5 px-4 pb-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:px-6 lg:pb-6">
@@ -54,11 +62,13 @@ export function SetupLayout({
             <div className="mb-2 flex h-12 items-center gap-2.5">
               <BotAvatar bot={bot} size={40} />
               <div className="relative min-w-0 flex-1">
-                <span className="font-bold">
-                  {botName(bot, lang)} <span className="tabular font-normal text-fg-3">{bot.elo}</span>
+                <span className="text-sm font-bold text-foreground">
+                  {botName(bot, lang)}{' '}
+                  <span className="font-mono text-[13px] font-semibold tabular-nums text-foregroundGrey">{bot.elo}</span>
                 </span>
-                <div key={bot.id} className="speech">
-                  <span>{greeting}</span>
+                {/* the greeting as a plain line: Maestro has no speech bubbles */}
+                <div key={bot.id} className="truncate text-[11px] leading-4 text-foregroundGrey">
+                  {greeting}
                 </div>
               </div>
             </div>
@@ -66,25 +76,26 @@ export function SetupLayout({
           </div>
         </div>
 
-        <Panel className="flex min-h-0 flex-col overflow-hidden">
-          <div className="flex shrink-0 items-center gap-3 border-b border-line p-3 lg:gap-4 lg:p-4">
+        <div className="flex min-h-0 flex-col overflow-hidden rounded-[6px] border-2 border-border bg-backgroundBox">
+          <div className="flex shrink-0 items-center gap-3 border-b border-border p-3 lg:gap-4 lg:p-4">
             <BotAvatar bot={bot} size={56} />
             <div className="min-w-0">
-              <div className="text-lg font-extrabold lg:text-xl">
-                {botName(bot, lang)} <span className="tabular font-semibold text-fg-3">{bot.elo}</span>
+              <div className="text-sm font-bold text-foreground">
+                {botName(bot, lang)}{' '}
+                <span className="font-mono text-[13px] font-semibold tabular-nums text-foregroundGrey">{bot.elo}</span>
               </div>
-              {tagline && <div className="text-sm text-fg-2">{tagline}</div>}
-              {about && <p className="line-clamp-3 text-ui leading-snug text-fg-2">{about}</p>}
+              {tagline && <div className="text-xs leading-4 text-foregroundGrey">{tagline}</div>}
+              {about && <p className="line-clamp-3 text-xs leading-4 text-foregroundGrey">{about}</p>}
               {extra}
             </div>
           </div>
 
-          {tabs && <div className="shrink-0 border-b border-line p-2 lg:p-3">{tabs}</div>}
+          {tabs && <div className="shrink-0 border-b border-border p-2 lg:p-3">{tabs}</div>}
           {/* contained: reaching the end of the list doesn't scroll or bounce the page behind it */}
           <div className="min-h-[132px] flex-1 overflow-y-auto overscroll-contain p-3">{list}</div>
 
-          <div className="shrink-0 space-y-3 border-t border-line p-3 lg:p-4">{footer}</div>
-        </Panel>
+          <div className="shrink-0 space-y-3 border-t border-border p-3 lg:p-4">{footer}</div>
+        </div>
       </div>
       {children}
     </div>

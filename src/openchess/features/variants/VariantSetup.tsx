@@ -3,7 +3,8 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { SlidersHorizontal, Timer, Users } from '@phosphor-icons/react'
-import { ConfirmSheet, PageHeader, Panel, Sheet, Toggle } from '../../ui/kit'
+import { ConfirmSheet, PageHeader, Sheet, Toggle } from '../../ui/kit'
+import { KELAS_TOMBOL_SEKUNDER, KELAS_TOMBOL_UTAMA_PANEL } from '../../../halaman/TekaTeki/komponen/gayaPanelTekaTeki.js'
 import { useSettings } from '../../settings'
 import { NotFound } from '../../ui/NotFound'
 import { gamesVsBot } from '../../db/games'
@@ -102,7 +103,7 @@ function Setup({ variant }: { variant: Variant }) {
           title={name}
           back="/variants"
           right={
-            <button className="btn px-3 text-ui" onClick={() => setSheet('local')} aria-haspopup="dialog">
+            <button className={`${KELAS_TOMBOL_SEKUNDER} inline-flex items-center justify-center gap-1.5 px-3`} onClick={() => setSheet('local')} aria-haspopup="dialog">
               <Users size={18} weight="bold" /> {t('play.local')}
             </button>
           }
@@ -117,13 +118,13 @@ function Setup({ variant }: { variant: Variant }) {
           )}
           {/* phones have no room for the big board: the start position is what is being chosen, so it shows small */}
           <div className="shrink-0 px-4 pb-3 lg:hidden">
-            <Panel className="flex items-center gap-3 p-3">
+            <div className="flex items-center gap-3 rounded-[5px] border border-border bg-backgroundBox p-3">
               <div className="w-24 shrink-0">{preview}</div>
               <div className="min-w-0 flex-1">
-                <p className="tabular text-sm font-semibold text-fg-2">{shape}</p>
-                <p className="mt-1 text-xs leading-snug text-fg-3">{t('variants.ratingNote')}</p>
+                <p className="text-xs font-medium text-foreground">{shape}</p>
+                <p className="mt-1 text-[11px] leading-4 text-foregroundGrey">{t('variants.ratingNote')}</p>
               </div>
-            </Panel>
+            </div>
           </div>
         </>
       }
@@ -133,10 +134,12 @@ function Setup({ variant }: { variant: Variant }) {
       about={t(`variants.v.${variant.id}.rule`)}
       extra={
         <>
-          {record && wdlGames(record) > 0 && <p className="tabular mt-1 text-sm text-fg-3">{t('play.record', record)}</p>}
+          {record && wdlGames(record) > 0 && (
+            <p className="mt-1 font-mono text-[11px] tabular-nums text-foregroundGrey">{t('play.record', record)}</p>
+          )}
           <div className="max-lg:hidden">
-            <p className="tabular mt-1 text-sm text-fg-2">{shape}</p>
-            <p className="mt-1 text-xs leading-snug text-fg-3">{t('variants.ratingNote')}</p>
+            <p className="mt-1 text-xs font-medium text-foreground">{shape}</p>
+            <p className="mt-1 text-[11px] leading-4 text-foregroundGrey">{t('variants.ratingNote')}</p>
           </div>
         </>
       }
@@ -146,17 +149,22 @@ function Setup({ variant }: { variant: Variant }) {
         <>
           <ColorPicker value={color} onChange={pickColor} />
           <div className="grid grid-cols-2 gap-2">
-            <button className="btn min-w-0 px-3" onClick={() => setSheet('time')} aria-haspopup="dialog" aria-label={`${t('play.time')}: ${timeLabel}`}>
-              <Timer size={20} weight="bold" className="shrink-0 text-fg-3" />
-              <span className="tabular truncate">{timeLabel}</span>
+            <button
+              className={`${KELAS_TOMBOL_SEKUNDER} inline-flex min-w-0 items-center justify-center gap-1.5 px-3`}
+              onClick={() => setSheet('time')}
+              aria-haspopup="dialog"
+              aria-label={`${t('play.time')}: ${timeLabel}`}
+            >
+              <Timer size={20} weight="bold" className="shrink-0" />
+              <span className="truncate">{timeLabel}</span>
             </button>
-            <button className="btn min-w-0 px-3" onClick={() => setSheet('assist')} aria-haspopup="dialog">
-              <SlidersHorizontal size={20} weight="bold" className="shrink-0 text-fg-3" />
-              <span className="tabular truncate">{helps ? t('play.assistCount', { n: helps }) : t('play.assist')}</span>
+            <button className={`${KELAS_TOMBOL_SEKUNDER} inline-flex min-w-0 items-center justify-center gap-1.5 px-3`} onClick={() => setSheet('assist')} aria-haspopup="dialog">
+              <SlidersHorizontal size={20} weight="bold" className="shrink-0" />
+              <span className="truncate">{helps ? t('play.assistCount', { n: helps }) : t('play.assist')}</span>
             </button>
           </div>
           {/* with a saved game, Continue is the one primary action: a new game is the second choice */}
-          <button className={`btn btn-lg w-full ${live ? '' : 'btn-primary'}`} onClick={start}>
+          <button className={`${live ? KELAS_TOMBOL_SEKUNDER : KELAS_TOMBOL_UTAMA_PANEL} w-full`} onClick={start}>
             {t('play.play')}
           </button>
         </>
@@ -164,23 +172,23 @@ function Setup({ variant }: { variant: Variant }) {
     >
       <Sheet open={sheet === 'time'} onClose={() => setSheet(null)} title={t('play.time')}>
         <TimeControlPicker value={tc} onChange={pickClock} onPreset={() => setSheet(null)} />
-        <button className="btn mt-4 w-full" onClick={() => setSheet(null)}>
+        <button className={`${KELAS_TOMBOL_SEKUNDER} mt-4 w-full`} onClick={() => setSheet(null)}>
           {t('common.close')}
         </button>
       </Sheet>
       <Sheet open={sheet === 'assist'} onClose={() => setSheet(null)} title={t('play.assist')}>
         {/* Fairy-Stockfish gives no threats or lines here: only the helps it can give, as in the game */}
         <AssistToggles hide={VARIANT_NO_ASSIST} />
-        <button className="btn mt-4 w-full" onClick={() => setSheet(null)}>
+        <button className={`${KELAS_TOMBOL_SEKUNDER} mt-4 w-full`} onClick={() => setSheet(null)}>
           {t('common.close')}
         </button>
       </Sheet>
       {/* two players at one screen: the options of a two-player game, then the same board */}
       <Sheet open={sheet === 'local'} onClose={() => setSheet(null)} title={t('play.local')}>
-        <div className="mb-1.5 text-sm font-bold text-fg-3">{t('play.time')}</div>
+        <div className="mb-1.5 text-xs font-bold text-foreground">{t('play.time')}</div>
         <TimeControlPicker value={tc} onChange={pickClock} />
         <Toggle checked={autoFlip} onChange={pickFlip} label={t('play.autoFlip')} />
-        <button className="btn btn-primary btn-lg mt-2 w-full" onClick={startLocal}>
+        <button className={`${KELAS_TOMBOL_UTAMA_PANEL} mt-2 w-full`} onClick={startLocal}>
           {t('play.play')}
         </button>
       </Sheet>
