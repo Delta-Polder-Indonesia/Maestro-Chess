@@ -167,7 +167,7 @@ function Kartu({ kunci, ikon, judul, deskripsi, labelTombol, segera, beta, onCli
 
 /* ── Layar ──────────────────────────────────────────────────────────── */
 
-export default function LayarPapan({ onPapanAnalisis, onReport, onImpor, onTekaTeki, onDeteksiEngine, onWawasan, onKuisCatur, onRepertoar, onHandBrain, onTuringTest, onBukaPekerjaan }) {
+export default function LayarPapan({ onPapanAnalisis, onReport, onImpor, onTekaTeki, onDeteksiEngine, onWawasan, onKuisCatur, onRepertoar, onHandBrain, onTuringTest, onVariants, onBukaPekerjaan }) {
   const { t } = useI18n();
 
   const kartu = [
@@ -236,8 +236,8 @@ export default function LayarPapan({ onPapanAnalisis, onReport, onImpor, onTekaT
       judul: t(`analisa.papan.kartu.${kunci}.judul`),
       deskripsi: t(`analisa.papan.kartu.${kunci}.deskripsi`),
       labelTombol: t(`analisa.papan.kartu.${kunci}.tombol`),
-      segera: kunci === "kuisCatur" ? !onKuisCatur : kunci === "handBrain" ? !onHandBrain : kunci === "turingTest" ? !onTuringTest : true,
-      onClick: kunci === "kuisCatur" ? onKuisCatur : kunci === "handBrain" ? onHandBrain : kunci === "turingTest" ? onTuringTest : undefined,
+      segera: kunci === "variants" ? !onVariants : kunci === "kuisCatur" ? !onKuisCatur : kunci === "handBrain" ? !onHandBrain : kunci === "turingTest" ? !onTuringTest : true,
+      onClick: kunci === "variants" ? onVariants : kunci === "kuisCatur" ? onKuisCatur : kunci === "handBrain" ? onHandBrain : kunci === "turingTest" ? onTuringTest : undefined,
     })),
   ];
 

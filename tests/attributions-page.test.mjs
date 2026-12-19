@@ -66,6 +66,8 @@ const localPaths = [
   "engine/maia3/LICENSE-onnxruntime-MIT.txt",
   "engine/maia3/README.md",
   "engine/source/COPYING.txt",
+  "engine/source/openchess-fairy-build/LICENSE-open-chess",
+  "engine/source/openchess-fairy-build/README.md",
   "engine/source/AUTHORS.txt",
   "engine/source/stockfish.js-efc5758a1cf72ec7644fa771a1f17fcbfdae410e-no-networks.tar.gz",
   "engine/source/stockfish.js-215df8c6a72847e306644d399733de18fb8e0d6c-source-only.tar.gz",
@@ -90,6 +92,8 @@ const externalUrls = [
   "https://github.com/wdeloo/Brilliant-Chess",
   "https://github.com/SheyBoiCarti/ChessGameReviewer",
   "https://github.com/nmrugg/stockfish.js",
+  "https://github.com/ianfab/Fairy-Stockfish",
+  "https://github.com/jupiutrera/open-chess",
   "https://github.com/CSSLab/maia-platform-frontend/tree/0013cc8e6ec52c88f5b3d694781d4cc8427cb91a",
   "https://github.com/Psyyke/A.C.A.S/tree/aa2b26ac3b64bd98a8d24159381c4c590d88e2f1",
   "https://en.wikipedia.org/wiki/User:Cburnett",
@@ -108,7 +112,7 @@ const externalUrls = [
   "https://github.com/codebucks27/Next.js-Developer-Portfolio-Starter-Code",
 ];
 
-test("attributions are an article with a clear heading hierarchy and eight labelled cards", () => {
+test("attributions are an article with a clear heading hierarchy and nine labelled cards", () => {
   const { renderer, metadata } = renderPage();
   assert.equal(metadata.title, "Atribusi & lisensi — Maestro Chess");
   assert.equal(text(renderer.root.findByType("h1")), "Atribusi & lisensi");
@@ -119,7 +123,7 @@ test("attributions are an article with a clear heading hierarchy and eight label
   assert.match(main.props.className, /\boverflow-y-auto\b/);
   assert.equal(main.props.style, undefined);
   const cards = renderer.root.findAllByType("article").filter((node) => node.props["aria-labelledby"]);
-  const titles = ["Antarmuka & analisis", "Engine Stockfish", "Bendera & huruf", "Bidak catur", "Suara papan", "Buku pembukaan", "Teka-teki", "Maia 3"];
+  const titles = ["Antarmuka & analisis", "Engine Stockfish", "Bendera & huruf", "Bidak catur", "Suara papan", "Buku pembukaan", "Teka-teki", "Maia 3", "Variants & Fairy-Stockfish"];
   assert.deepEqual(renderer.root.findAllByType("h2").map(text), ["Lisensi MIT", titles[0], titles[1], "Komponen & aset lainnya", "Pembaruan proyek", "Kode sumber dan jaringan NNUE", "Catatan merek"]);
   assert.deepEqual(renderer.root.findAllByType("h3").map(text), ["Izin", "Keterbatasan", "Ketentuan", ...titles.slice(2), "Kode sumber Stockfish", "Jaringan NNUE"]);
   assert.equal(cards.length, titles.length);
@@ -166,7 +170,10 @@ test("all attribution, license, source and NNUE links survive both static-export
     assert.deepEqual([...new Set(local.map((link) => link.props.href))].sort(), localPaths.map((path) => `${basePath}/${path}`).sort());
     for (const link of local) {
       assert.equal(link.props.target, undefined, link.props.href);
-      if (link.props.href.endsWith(".tar.gz")) assert.match(link.props["aria-label"], /^Kode sumber Stockfish /);
+      if (link.props.href.endsWith(".tar.gz")) {
+        const namaSumber = link.props.href.includes("fairy-stockfish") ? "Fairy-Stockfish" : "Stockfish";
+        assert.match(link.props["aria-label"], new RegExp(`^Kode sumber ${namaSumber} `));
+      }
       if (link.props.href.endsWith(".nnue")) assert.match(link.props["aria-label"], /^Jaringan NNUE /);
     }
     const external = links.filter((link) => link.props.href?.startsWith("https://"));

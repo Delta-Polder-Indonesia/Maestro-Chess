@@ -80,7 +80,7 @@ const eksporMesin = ["KonteksMesin", "useMesin"];
 function berkasKode(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entri) => {
     const path = resolve(dir, entri.name);
-    if (entri.isDirectory()) return berkasKode(path);
+    if (entri.isDirectory()) return entri.name === "openchess" ? [] : berkasKode(path);
     return entri.isFile() && ekstensi.includes(extname(path)) ? [path] : [];
   });
 }
@@ -273,6 +273,8 @@ test("application consumers use the public facade, never legacy or private sessi
     "src/halaman/LatihanRepertoar/PapanStatis.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/LatihanRepertoar/useRepertoarSumber.js -> src/modul/sesi/preferensi.js",
     "src/halaman/TuringTest/PapanTuring.jsx -> src/modul/sesi/preferensi.js",
+    "src/halaman/Variants/LayarOpenChess.jsx -> src/modul/sesi/preferensi.js",
+    "src/halaman/Variants/jembatanPengaturan.js -> src/modul/sesi/preferensi.js",
     "src/halaman/HandBrain/HandBrain.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/HandBrain/PapanHandBrain.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/Analisa/Analisa.jsx -> src/modul/sesi/analisaProvider.js",

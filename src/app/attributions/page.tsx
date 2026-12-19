@@ -137,6 +137,18 @@ export default function Attributions() {
                 <p className="kartu-paragraf">Model ONNX disalin dari ChessClub dan identik byte dengan model pada <External href="https://github.com/CSSLab/maia-platform-frontend/tree/0013cc8e6ec52c88f5b3d694781d4cc8427cb91a">revisi frontend Maia CSSLab</External> dan <External href="https://github.com/Psyyke/A.C.A.S/tree/aa2b26ac3b64bd98a8d24159381c4c590d88e2f1">revisi A.C.A.S.</External> Git blob ID: <code>f8a21282b2a8e8a44257fba20d4b40f9b9678c38</code>.</p>
                 <p className="kartu-paragraf">Frontend CSSLab dan A.C.A.S. mencantumkan GPL-3.0; integrasi Maestro diadaptasi dari ChessClub. Asal kode, izin bobot, dan pemenuhan kewajiban GPL untuk tiap distribusi masih perlu dipastikan; identitas model tidak menetapkan lisensinya sendiri. Rinciannya ada pada catatan lisensi.</p>
               </AttributionCard>
+
+              <AttributionCard id="fairy-stockfish" number="09" title="Variants & Fairy-Stockfish" resources={
+                <ul className="space-y-2">
+                  <li><Local href="engine/source/openchess-fairy-build/README.md">Resep build Fairy-Stockfish</Local></li>
+                  <li><Local href="engine/source/openchess-fairy-build/LICENSE-open-chess">Lisensi GPL-3.0 open-chess</Local></li>
+                  <li><External href="https://github.com/jupiutrera/open-chess">Repositori open-chess</External></li>
+                  <li><External href="https://github.com/ianfab/Fairy-Stockfish">Repositori Fairy-Stockfish</External></li>
+                </ul>
+              }>
+                <p className="kartu-paragraf">Aturan langkah seluruh varian berjalan dari <code>fairy/fairy-stockfish.js</code> dan <code>fairy/ffish.js</code> — build WASM single-thread tanpa eksekusi dinamis milik open-chess — di dalam web worker terpisah, dilisensikan GPL-3.0. Resep build, varian kustom, uji aturan, dan lisensinya tersimpan pada <code>engine/source/openchess-fairy-build</code>.</p>
+                <p className="kartu-paragraf">Seluruh kode fitur Variants (katalog, layar setelan, permainan, basis data, pengaturan) disalin langsung dari open-chess (GPL-3.0-or-later) ke <code>src/openchess</code> dengan penyesuaian integrasi minimum. Papan analisis biasa tetap memakai mesin Stockfish seperti sebelumnya.</p>
+              </AttributionCard>
             </div>
           </section>
 
@@ -268,7 +280,8 @@ function External({ href, children }: { href: string; children: React.ReactNode 
 function Local({ href, children }: { href: string; children: React.ReactNode }) {
   // Version numbers alone would be ambiguous in a screen reader's link list.
   const label = typeof children !== "string" ? undefined
-    : href.endsWith(".tar.gz") ? `Kode sumber Stockfish ${children}`
+    : href.endsWith(".tar.gz")
+      ? `Kode sumber ${href.includes("fairy-stockfish") ? "Fairy-Stockfish" : "Stockfish"} ${children}`
       : href.endsWith(".nnue") ? `Jaringan NNUE ${children}`
         : undefined;
   return <a href={file(href)} aria-label={label} className={linkStyle}>{children}</a>;
