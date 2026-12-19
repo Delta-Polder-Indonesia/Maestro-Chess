@@ -4,7 +4,7 @@
  * Mengikuti pola ikon lain di folder ini: ukuran diatur lewat `className`, dan
  * warna diambil dari `currentColor` supaya ikut berubah saat tombolnya di-hover.
  */
-function Back({ className = "h-6 w-10", size }) {
+function Back({ className = "h-6 w-10", size = undefined }) {
   const dim = size ? { width: size, height: size } : {};
   return (
     <svg

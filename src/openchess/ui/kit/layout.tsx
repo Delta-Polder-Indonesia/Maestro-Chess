@@ -1,7 +1,8 @@
 import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft, CaretRight, WarningCircle } from '@phosphor-icons/react'
+import { CaretRight, WarningCircle } from '@phosphor-icons/react'
+import Back from '../../../components/svg/ikon/back.jsx'
 
 /** The parent route, for a back button opened from a deep link with no history. */
 function parentPath(path: string): string {
@@ -27,7 +28,7 @@ export function PageHeader({ title, back, right }: { title: string; back?: boole
     <header className="flex items-center gap-2 px-4 pb-3 pt-4 lg:px-6 lg:pt-6">
       {back && (
         <button className="btn btn-ghost btn-icon -ml-2" onClick={goBack} aria-label={t('common.back')} title={t('common.back')}>
-          <ArrowLeft size={22} weight="bold" />
+          <Back />
         </button>
       )}
       <h1 tabIndex={-1} className="min-w-0 text-xl font-extrabold lg:text-2xl">
