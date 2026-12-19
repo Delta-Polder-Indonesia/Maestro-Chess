@@ -43,7 +43,7 @@ export default function VariantsHub() {
                 aria-controls={`panel-keluarga-${f}`}
                 data-uji={`tab-keluarga-${f}`}
                 onClick={() => setKeluarga(f)}
-                className={`relative flex shrink-0 items-center gap-2.5 px-3 py-2.5 text-left text-[14px] leading-5 transition-colors ${
+                className={`relative flex shrink-0 items-center gap-2.5 px-3 py-2.5 text-left text-ui transition-colors ${
                   dipilih
                     ? 'font-medium text-backgroundBoxBoxHighlighted'
                     : 'font-semibold text-foregroundGrey hover:bg-backgroundBoxBox hover:text-foreground'
@@ -92,7 +92,7 @@ function VariantCard({ variant }: { variant: Variant }) {
         <VariantBoard position={position} fairy={variant.fairy} marks={variant.marks} preview />
       </div>
       <div className="min-w-0 flex-1">
-        <h3 className="font-bold leading-tight">
+        <h3 className="text-ui font-bold leading-tight">
           {/* the link covers the card; its focus ring is drawn on that cover so it wraps the whole card */}
           <Link
             to={`/variants/${variant.id}`}
@@ -105,7 +105,7 @@ function VariantCard({ variant }: { variant: Variant }) {
         <div className="tabular text-xs text-fg-3">
           {position.width}×{position.height}
         </div>
-        <p className="mt-1 max-w-[65ch] text-sm leading-snug text-fg-2 text-pretty">{t(`variants.v.${variant.id}.rule`)}</p>
+        <p className="mt-1 max-w-[65ch] text-sm text-fg-2 text-pretty">{t(`variants.v.${variant.id}.rule`)}</p>
       </div>
     </li>
   )
