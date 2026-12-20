@@ -191,9 +191,9 @@ export function Segmented<T extends string | number>({
     ;(e.currentTarget.children[next] as HTMLElement | undefined)?.focus()
   }
   return (
-    <div className={`flex gap-1 rounded-lg bg-panel-2 p-1 ${className}`} role="radiogroup" aria-label={label} onKeyDown={onKeyDown}>
+    <div className={`flex gap-2 ${className}`} role="radiogroup" aria-label={label} onKeyDown={onKeyDown}>
       {options.map((o) => (
-        // 36px buttons in a 4px well; the ::before reaches the well's edges so the hit area is 44px
+        // the footer's secondary button, one per choice: 36px tall, its own border, ring on the pick
         <button
           key={String(o.value)}
           type="button"
@@ -201,8 +201,8 @@ export function Segmented<T extends string | number>({
           aria-checked={o.value === value}
           tabIndex={o.value === value ? 0 : -1}
           onClick={() => onChange(o.value)}
-          className={`relative flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md px-3 text-ui font-bold before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] ${
-            o.value === value ? 'bg-raise-2 text-fg' : 'text-fg-3 hover:text-fg'
+          className={`relative flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-borderRoundness border border-border bg-backgroundDropdown px-3 text-[13px] font-medium text-foregroundGrey transition-colors hover:bg-backgroundBoxBoxHover hover:text-foreground before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] disabled:cursor-not-allowed disabled:opacity-40 ${
+            o.value === value ? 'ring-1 ring-foregroundGrey text-foreground' : ''
           }`}
         >
           {o.label}
