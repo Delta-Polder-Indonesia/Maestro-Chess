@@ -1,20 +1,13 @@
 import { type ReactNode } from 'react'
 import { useSettings } from '../../settings'
 import { botName, type Bot } from './bots'
+import { botLine } from './botChat'
 import { BotAvatar } from './BotAvatar'
 
 /**
- * The screen before a game, shared by the variants: on wide screens the start
- * position, and a panel with that bot, the list to pick from and the start
- * controls.
- *
- * The structure is the open-chess setup layout, but the UI follows this
- * repo's own standard (Pengaturan/TekaTeki): full-bleed page width (no
- * max-width centering), panel as the `GrupPengaturan` card (`rounded-[6px]
- * border-2 border-border bg-backgroundBox`), `border-border` dividers, and
- * text on the Maestro scale (`text-sm font-bold` names, `text-xs leading-4`
- * descriptions, `text-[11px] leading-4` notes, `font-mono tabular-nums`
- * figures) instead of the open-chess sizes.
+ * Shared setup screen: the board stays on the left on wide screens while the
+ * single opponent panel owns its scroll area. Header, selected opponent and
+ * footer never move when the bot list or options view is scrolled.
  */
 export function SetupLayout({
   header,
@@ -49,41 +42,48 @@ export function SetupLayout({
   children?: ReactNode
 }) {
   const lang = useSettings((s) => s.lang)
+  const greeting = botLine(bot, 'greet', lang)
   return (
-    // full-bleed like every Maestro screen; the page fills the panel, the list scrolls on its own
-    <div className="flex h-full flex-col">
-      {header}
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="shrink-0">{header}</div>
       {notices}
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-5 px-4 pb-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:px-6 lg:pb-6">
         <div className="hidden min-h-0 flex-col lg:flex">
-            {/* the board takes the height left over: its width is min(column, leftover
-                height), so it can never reach past the page bottom whatever the
-                header, notices or window height do */}
-            <div className="flex min-h-0 flex-1 justify-center">
-              <div className="h-full aspect-square max-w-full">{preview}</div>
-            </div>
+          <div className="flex min-h-0 flex-1 justify-center">
+            <div className="h-full aspect-square max-w-full">{preview}</div>
+          </div>
         </div>
 
-        <div className="flex min-h-0 flex-col overflow-hidden rounded-[6px] border-2 border-border bg-backgroundBox">
-          <div className="flex shrink-0 items-center gap-3 border-b border-border p-3 lg:gap-4 lg:p-4">
-            <BotAvatar bot={bot} size={56} />
-            <div className="min-w-0">
-              <div className="text-sm font-bold text-foreground">
-                {botName(bot, lang)}{' '}
+        <section
+          aria-label={botName(bot, lang)}
+          className="flex min-h-0 flex-col overflow-hidden rounded-[6px] border-2 border-border bg-backgroundBox"
+        >
+          <div className="flex shrink-0 items-start gap-3 border-b border-border p-3 lg:gap-4 lg:p-4">
+            <BotAvatar bot={bot} size={67} />
+            <div className="min-w-0 flex-1">
+              <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <h2 className="min-w-0 truncate text-sm font-bold text-foreground">{botName(bot, lang)}</h2>
                 <span className="font-mono text-[13px] font-semibold tabular-nums text-foregroundGrey">{bot.elo}</span>
               </div>
               {tagline && <div className="text-xs leading-4 text-foregroundGrey">{tagline}</div>}
-              {about && <p className="line-clamp-3 text-xs leading-4 text-foregroundGrey">{about}</p>}
+              <p className="mt-1.5 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs leading-4 text-foregroundGrey">
+                {greeting}
+              </p>
+              {about && <p className="mt-1.5 line-clamp-3 text-xs leading-4 text-foregroundGrey">{about}</p>}
               {extra}
             </div>
           </div>
 
           {tabs && <div className="shrink-0 border-b border-border p-2 lg:p-3">{tabs}</div>}
-          {/* contained: reaching the end of the list doesn't scroll or bounce the page behind it */}
-          <div className="min-h-[132px] flex-1 overflow-y-auto overscroll-contain p-3">{list}</div>
+          <div
+            className="min-h-[132px] min-w-0 flex-1 overflow-y-auto overscroll-contain p-3"
+            style={{ scrollbarGutter: 'stable' }}
+          >
+            {list}
+          </div>
 
-          <div className="shrink-0 space-y-3 border-t border-border p-3 lg:p-4">{footer}</div>
-        </div>
+          <div className="shrink-0 space-y-3 border-t border-border bg-backgroundBox p-3 lg:p-4">{footer}</div>
+        </section>
       </div>
       {children}
     </div>
