@@ -2,11 +2,10 @@ import { useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { SlidersHorizontal, Users } from '@phosphor-icons/react'
+import { Users } from '@phosphor-icons/react'
 import IkonJamPapan from '../../../components/svg/ikon/IkonJamPapan.jsx'
 import { ConfirmSheet, PageHeader, Sheet, Toggle } from '../../ui/kit'
 import { KELAS_TOMBOL_SEKUNDER, KELAS_TOMBOL_UTAMA_PANEL } from '../../../halaman/TekaTeki/komponen/gayaPanelTekaTeki.js'
-import { useSettings } from '../../settings'
 import { NotFound } from '../../ui/NotFound'
 import { gamesVsBot } from '../../db/games'
 import type { Bot } from '../play/bots'
@@ -64,12 +63,10 @@ function Setup({ variant }: { variant: Variant }) {
   }
   // "new game" after a game between two players comes back to its own options
   const [params] = useSearchParams()
-  const [sheet, setSheet] = useState<'assist' | 'local' | null>(params.get('vs') === 'human' ? 'local' : null)
+  const [sheet, setSheet] = useState<'local' | null>(params.get('vs') === 'human' ? 'local' : null)
   // the clock as a panel view instead of a popup: the bot list steps aside while it is open
   const [tampilWaktu, setTampilWaktu] = useState(false)
   const { live, discard, sheet: discardSheet } = useVariantLive()
-  const assist = useSettings((s) => s.assist)
-  const helps = Object.entries(assist).filter(([k, on]) => on && !VARIANT_NO_ASSIST.includes(k as keyof typeof assist)).length
   // a new game would replace the saved one: what to start once that is confirmed
   const [replacing, setReplacing] = useState<{ go: () => void } | null>(null)
   const record = useVariantRecord(variant.id, selected.id)
@@ -146,26 +143,31 @@ function Setup({ variant }: { variant: Variant }) {
           </div>
         </>
       }
-      list={tampilWaktu ? <TimeControlPicker value={tc} onChange={pickClock} /> : <BotGrid selected={selected} onSelect={pickRival} />}
+      list={
+        // the options view: the clock first, the helps after Rapid — in the panel, no popup
+        tampilWaktu ? (
+          <div className="space-y-4">
+            <TimeControlPicker value={tc} onChange={pickClock} />
+            {/* Fairy-Stockfish gives no threats or lines here: only the helps it can give, as in the game */}
+            <AssistToggles hide={VARIANT_NO_ASSIST} />
+          </div>
+        ) : (
+          <BotGrid selected={selected} onSelect={pickRival} />
+        )
+      }
       footer={
-        // as Play: colour on its own row, the clock and the helps beside each other, Play alone below
+        // as Play: colour on its own row, the clock below it, Play last
         <>
           <ColorPicker value={color} onChange={pickColor} />
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              className={`${KELAS_TOMBOL_SEKUNDER} inline-flex min-w-0 items-center justify-center gap-1.5 px-3${tampilWaktu ? ' ring-1 ring-foregroundGrey' : ''}`}
-              onClick={() => setTampilWaktu((b) => !b)}
-              aria-expanded={tampilWaktu}
-              aria-label={`${t('play.time')}: ${timeLabel}`}
-            >
-              <IkonJamPapan size={20} className="shrink-0" />
-              <span className="truncate">{timeLabel}</span>
-            </button>
-            <button className={`${KELAS_TOMBOL_SEKUNDER} inline-flex min-w-0 items-center justify-center gap-1.5 px-3`} onClick={() => setSheet('assist')} aria-haspopup="dialog">
-              <SlidersHorizontal size={20} weight="bold" className="shrink-0" />
-              <span className="truncate">{helps ? t('play.assistCount', { n: helps }) : t('play.assist')}</span>
-            </button>
-          </div>
+          <button
+            className={`${KELAS_TOMBOL_SEKUNDER} inline-flex min-w-0 items-center justify-center gap-1.5 px-3${tampilWaktu ? ' ring-1 ring-foregroundGrey' : ''}`}
+            onClick={() => setTampilWaktu((b) => !b)}
+            aria-expanded={tampilWaktu}
+            aria-label={`${t('play.time')}: ${timeLabel}`}
+          >
+            <IkonJamPapan size={20} className="shrink-0" />
+            <span className="truncate">{timeLabel}</span>
+          </button>
           {/* with a saved game, Continue is the one primary action: a new game is the second choice */}
           <button className={`${live ? KELAS_TOMBOL_SEKUNDER : KELAS_TOMBOL_UTAMA_PANEL} w-full`} onClick={start}>
             {t('play.play')}
@@ -173,13 +175,6 @@ function Setup({ variant }: { variant: Variant }) {
         </>
       }
     >
-      <Sheet open={sheet === 'assist'} onClose={() => setSheet(null)} title={t('play.assist')} motion="slide">
-        {/* Fairy-Stockfish gives no threats or lines here: only the helps it can give, as in the game */}
-        <AssistToggles hide={VARIANT_NO_ASSIST} />
-        <button className={`${KELAS_TOMBOL_SEKUNDER} mt-4 w-full`} onClick={() => setSheet(null)}>
-          {t('common.close')}
-        </button>
-      </Sheet>
       {/* two players at one screen: the options of a two-player game, then the same board */}
       <Sheet open={sheet === 'local'} onClose={() => setSheet(null)} title={t('play.local')} motion="slide">
         <div className="mb-1.5 text-xs font-bold text-foreground">{t('play.time')}</div>
