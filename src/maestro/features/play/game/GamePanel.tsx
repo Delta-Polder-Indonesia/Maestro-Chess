@@ -42,14 +42,14 @@ export function ActionButton({
   return (
     <>
       <button
-        className={cx('btn min-h-14 flex-col gap-0.5 px-1 py-1.5 text-xs font-semibold', className)}
+        className={cx('btn min-h-14 min-w-0 w-full flex-col gap-0.5 px-1 py-1.5 text-xs font-semibold leading-tight', className)}
         onClick={onClick}
         disabled={disabled}
         title={why ?? label}
         aria-describedby={why ? id : undefined}
       >
         {icon}
-        <span className="truncate">{label}</span>
+        <span className="min-w-0 whitespace-normal text-center">{label}</span>
       </button>
       {/* outside the button, so the reason is its description and not part of its name */}
       {why && (
@@ -134,7 +134,7 @@ export function GameSidePanel({
         ['extra', extra],
       ]
   return (
-    <Panel className="flex flex-col lg:h-full">
+    <Panel className="game-side-panel flex min-h-0 flex-col lg:h-full">
       {/* keyed, so a resize moves the parts instead of remounting them */}
       {parts.map(([key, node]) => (
         <Fragment key={key}>{node}</Fragment>
@@ -195,7 +195,7 @@ export function GameMoves({
         {...numbering}
         className={cx('border-b border-line', ordered && 'max-lg:order-1', 'lg:hidden')}
       />
-      <MoveList sans={sans} ply={ply} onSelect={onSelect} qualities={qualities} {...numbering} className="hidden min-h-[120px] flex-1 py-1 lg:block" />
+      <MoveList sans={sans} ply={ply} onSelect={onSelect} qualities={qualities} {...numbering} className="game-move-list hidden min-h-0 flex-1 py-1 lg:block" />
     </>
   )
 }

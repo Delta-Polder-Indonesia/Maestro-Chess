@@ -723,7 +723,7 @@ cg-board square.right {
   margin-inline: auto;
   /* keeps the bars and board on screen on short landscape tablets */
   /* 72px of chrome plus the bottom navigation shown below lg */
-  max-width: max(300px, calc(100dvh - 72px - var(--bottom-nav) - var(--inset-top) - var(--inset-bottom) - var(--bars) * var(--bar)));
+  max-width: min(100%, max(0px, calc(100dvh - 72px - var(--bottom-nav) - var(--inset-top) - var(--inset-bottom) - var(--bars) * var(--bar))));
 }
 .bl-side {
   width: 100%;
@@ -732,14 +732,13 @@ cg-board square.right {
 }
 @media (min-width: 1024px) {
   .board-layout {
-    --bs: clamp(
-      240px,
+    --bs: max(
+      0px,
       min(
         calc(100dvh - var(--inset-top) - var(--bottom-nav) - var(--inset-bottom) - 2 * var(--pad) - var(--bars) * var(--bar)),
         /* 12px: the scrollbar gutter <main> keeps */
         calc(100vw - 168px - 12px - var(--side) - var(--gap) - 2 * var(--pad) - var(--evalw))
-      ),
-      calc(100dvh - var(--inset-top) - var(--bottom-nav) - var(--inset-bottom) - 2 * var(--pad) - var(--bars) * var(--bar))
+      )
     );
     display: grid;
     min-height: 0;
@@ -763,6 +762,28 @@ cg-board square.right {
     padding: 0;
   }
 }
+@media (min-width: 1024px) {
+  /* The variant rule and bot identity are separate cards, not one crowded header. */
+  .game-side-panel > :first-child {
+    flex: 0 0 auto;
+    border-bottom: 1px solid var(--line);
+  }
+  .game-side-panel > :nth-child(2) {
+    flex: 0 0 auto;
+    margin: 8px 12px 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--panel-2);
+  }
+  .game-side-panel > .grid {
+    min-width: 0;
+  }
+  .game-move-list {
+    max-height: 32%;
+    flex: 0 1 32%;
+  }
+}
+
 @media (min-width: 1536px) {
   .board-layout {
     --side: 420px;
