@@ -327,6 +327,7 @@ h1[tabindex='-1']:focus,
 .setup-tagline, .setup-about { margin: 5px 2px 0; color: #c6d0c8; font-size: 12px; line-height: 1.4; }
 .setup-list { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; flex: 1 1 0%; opacity: 1; transition: grid-template-rows 280ms cubic-bezier(.22,1,.36,1), flex 280ms cubic-bezier(.22,1,.36,1), opacity 180ms ease; }
 .setup-list.is-collapsed { grid-template-rows: minmax(0, 0fr); flex: 0 0 0%; opacity: 0; pointer-events: none; }
+.bot-category-list { display: flex; flex-direction: column; gap: 10px; }
 .bot-category { flex: 0 0 auto; overflow: hidden; border: 1px solid rgb(255 255 255 / 5%); border-radius: 8px; background: rgb(34 48 37 / 78%); transition: background-color 150ms ease; }
 .bot-category:hover { background: rgb(44 62 48 / 88%); }
 .bot-category-trigger { display: flex; width: 100%; min-height: 58px; align-items: center; gap: 12px; padding: 8px 12px; text-align: left; }

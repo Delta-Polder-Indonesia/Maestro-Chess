@@ -19,7 +19,7 @@ export function SetupLayout({
     <div className="flex h-full min-h-0 flex-col">
       {header}
       {notices}
-      <main className="grid min-h-0 flex-1 grid-cols-1 gap-4 px-3 pb-3 sm:px-4 sm:pb-4 lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)] lg:gap-6 lg:px-6 lg:pb-6">
+      <main className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-4 px-3 pb-3 sm:px-4 sm:pb-4 lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)] lg:gap-6 lg:px-6 lg:pb-6">
         <div className="hidden min-h-0 items-center justify-center lg:flex"><div className="aspect-square h-full max-h-full max-w-full">{preview}</div></div>
         <section className="setup-panel flex h-full min-h-0 w-full max-w-[318px] flex-col self-center justify-self-center overflow-hidden" aria-label={`${botName(bot, lang)} setup`}>
           <div className="setup-panel-heading">
