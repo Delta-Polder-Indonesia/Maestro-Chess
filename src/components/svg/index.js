@@ -5,6 +5,7 @@
  * markup `<svg>...</svg>` langsung di komponen fitur.
  */
 export { IkonGiliranPapan, JALUR_BIDAK_GILIRAN } from "./catur/IkonGiliranPapan.jsx";
+export { IkonAcakPapan } from "./catur/IkonAcakPapan.jsx";
 export {
   IkonCari,
   IkonLewati,

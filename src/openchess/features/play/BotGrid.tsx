@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Shuffle } from '@phosphor-icons/react'
+import { IkonAcakPapan } from '../../../components/svg/catur/IkonAcakPapan.jsx'
+import { IkonGiliranPapan } from '../../../components/svg/catur/IkonGiliranPapan.jsx'
 import { PieceIcon } from '../../board/PieceIcon'
 import { Segmented } from '../../ui/kit'
 import { useSettings } from '../../settings'
@@ -113,7 +114,7 @@ export function ColorPicker({ value, onChange, fixed }: { value: ColorChoice; on
           value: 'w',
           label: (
             <ColorOption name={t('common.white')}>
-              <PieceIcon piece="k" color="w" size={24} />
+              <IkonGiliranPapan pihak="w" size="24" />
             </ColorOption>
           ),
         },
@@ -121,7 +122,7 @@ export function ColorPicker({ value, onChange, fixed }: { value: ColorChoice; on
           value: 'r',
           label: (
             <ColorOption name={t('common.random')}>
-              <Shuffle size={20} weight="bold" aria-hidden />
+              <IkonAcakPapan size="24" />
             </ColorOption>
           ),
         },
@@ -129,7 +130,7 @@ export function ColorPicker({ value, onChange, fixed }: { value: ColorChoice; on
           value: 'b',
           label: (
             <ColorOption name={t('common.black')}>
-              <PieceIcon piece="k" color="b" size={24} />
+              <IkonGiliranPapan pihak="b" size="24" />
             </ColorOption>
           ),
         },
