@@ -7,6 +7,7 @@ const setup = read('src/maestro/features/variants/VariantSetup.tsx')
 const layout = read('src/maestro/features/play/SetupLayout.tsx')
 const bots = read('src/maestro/features/play/BotGrid.tsx')
 const styles = read('src/maestro/styles.css')
+const timeControl = read('src/maestro/features/play/TimeControlPicker.tsx')
 
 test('Opsi toggles its expanded state and resets drawer scroll when opening', () => {
   assert.match(setup, /useLayoutEffect\(\(\) => \{\s*if \(bukaOpsi\) opsiDrawerRef\.current\?\.scrollTo\(\{ top: 0 \}\)/)
@@ -25,6 +26,13 @@ test('bot selection updates the parent without toggling or closing its category'
   assert.match(bots, /onClick=\{\(\) => onSelect\(bot\)\}/)
   assert.match(bots, /const toggleGroup = \(group: BotGroup\) => setOpenGroups/)
   assert.doesNotMatch(bots, /onSelect\(bot\)[\s\S]{0,100}setOpenGroups/)
+})
+
+test('active timer choices use neutral token surfaces and a thin accent border', () => {
+  assert.match(timeControl, /active \? 'border-accent bg-panel-2 text-fg'/)
+  assert.match(timeControl, /aria-pressed=\{value === 'none'\}/)
+  assert.match(timeControl, /aria-pressed=\{active\}/)
+  assert.match(styles, /\.setup-panel \.setup-drawer button\[aria-pressed='true'\] \{ border: 1px solid var\(--accent\); background: var\(--panel-2\); color: var\(--text\); \}/)
 })
 
 test('bot quote has fixed three-line-sized dimensions and scrolls internally', () => {

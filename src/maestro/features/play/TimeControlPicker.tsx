@@ -22,8 +22,8 @@ export function TimeControlPicker({
   const { t } = useTranslation()
   const ids = useId()
   const chip = (active: boolean) =>
-    `min-h-10 rounded-md px-2 text-ui font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
-      active ? 'bg-accent text-white' : 'bg-raise text-fg enabled:hover:bg-raise-2'
+    `min-h-10 rounded-md border px-2 text-ui font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+      active ? 'border-accent bg-panel-2 text-fg' : 'border-line bg-raise text-fg enabled:hover:bg-raise-2'
     }`
   const choose = (id: string) => {
     onChange(id)
