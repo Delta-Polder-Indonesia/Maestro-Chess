@@ -74,7 +74,7 @@ export default function LayarMaestro() {
 
   return (
     <div
-      className="maestro-app"
+      className="maestro-app h-full min-h-0"
       lang={bahasa}
       data-theme={tema}
       data-contrast="normal"

@@ -216,6 +216,12 @@ body,
   height: 100%;
 }
 
+.maestro-app {
+  height: 100%;
+  min-height: 0;
+  container-type: size;
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -706,10 +712,40 @@ cg-board square.right {
   text-shadow: none;
 }
 
-/* Board screens. --bs is the board's edge; the side column matches the board
-   column's height (board + player bars) and scrolls on its own. */
+/* Board screens. The board edge follows the available work area after player bars,
+   evaluation rail, gutters and the side panel have each claimed their measured space. */
+.player-bar > .player-avatar {
+  width: 28px !important;
+  height: 28px !important;
+  font-size: 13px !important;
+}
+@media (min-width: 1024px) {
+  .player-bar > .player-avatar {
+    width: 44px !important;
+    height: 44px !important;
+    font-size: 20px !important;
+  }
+}
+.player-avatar-mark {
+  width: 18px !important;
+  height: 18px !important;
+}
+.player-avatar-mark svg {
+  width: 12px;
+  height: 12px;
+}
+@media (max-width: 1023px) {
+  .player-avatar-mark {
+    width: 12px !important;
+    height: 12px !important;
+  }
+  .player-avatar-mark svg {
+    width: 8px;
+    height: 8px;
+  }
+}
 .board-layout {
-  --bar: 48px;
+  --bar: 36px;
   --side: 380px;
   --gap: 20px;
   --pad: 16px;
@@ -732,17 +768,19 @@ cg-board square.right {
 }
 @media (min-width: 1024px) {
   .board-layout {
+    --bar: 44px;
+    /* Work from this route's measured work area, not the browser viewport. */
     --bs: max(
       0px,
       min(
-        calc(100dvh - var(--inset-top) - var(--bottom-nav) - var(--inset-bottom) - 2 * var(--pad) - var(--bars) * var(--bar)),
-        /* 12px: the scrollbar gutter <main> keeps */
-        calc(100vw - 168px - 12px - var(--side) - var(--gap) - 2 * var(--pad) - var(--evalw))
+        calc(100cqh - 2 * var(--pad) - var(--bars) * var(--bar)),
+        calc(100cqw - var(--side) - var(--gap) - 2 * var(--pad) - var(--evalw))
       )
     );
     display: grid;
+    height: 100%;
     min-height: 0;
-    grid-template-columns: auto var(--side);
+    grid-template-columns: minmax(0, auto) var(--side);
     justify-content: center;
     align-items: start;
     gap: var(--gap);

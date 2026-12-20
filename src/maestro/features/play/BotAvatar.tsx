@@ -238,7 +238,7 @@ export function BotAvatar({ bot, size = 40, mood = 'neutral', className = '' }: 
       )}
       {Mark && (
         <span
-          className="absolute bottom-0 right-0 grid place-items-center bg-panel text-fg"
+          className="player-avatar-mark absolute bottom-0 right-0 grid place-items-center bg-panel text-fg"
           style={{ width: mark, height: mark, borderTopLeftRadius: Math.max(4, size * 0.12) }}
         >
           <Mark size={Math.round(mark * 0.68)} weight="bold" />
