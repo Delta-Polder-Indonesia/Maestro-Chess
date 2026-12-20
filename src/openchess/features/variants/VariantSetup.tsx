@@ -158,7 +158,7 @@ function Setup({ variant }: { variant: Variant }) {
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2">
             <button
-              className={`${KELAS_TOMBOL_SEKUNDER} inline-flex min-w-0 flex-1 items-center justify-between gap-1.5 px-3${bukaOpsi ? ' ring-1 ring-foregroundGrey' : ''}`}
+              className={`${KELAS_TOMBOL_SEKUNDER} inline-flex h-10 w-[172px] shrink-0 min-w-0 items-center justify-between gap-1.5 px-3${bukaOpsi ? ' ring-1 ring-foregroundGrey' : ''}`}
               onClick={() => setBukaOpsi((b) => !b)}
               aria-expanded={bukaOpsi}
               aria-label={t('play.options')}
