@@ -1,7 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Users, SlidersHorizontal, CaretDown } from '@phosphor-icons/react'
+import { Users, CaretDown } from '@phosphor-icons/react'
+import IkonJamPapan from '../../../components/svg/ikon/IkonJamPapan.jsx'
 import { ConfirmSheet, PageHeader, Sheet, Toggle } from '../../ui/kit'
 import { KELAS_TOMBOL_SEKUNDER, KELAS_TOMBOL_UTAMA_PANEL } from '../../../halaman/TekaTeki/komponen/gayaPanelTekaTeki.js'
 import { NotFound } from '../../ui/NotFound'
@@ -124,7 +125,7 @@ function Setup({ variant }: { variant: Variant }) {
             aria-expanded={bukaOpsi}
             aria-label={t('play.options')}
           >
-            <SlidersHorizontal size={17} className="shrink-0" />
+            <IkonJamPapan size={17} className="shrink-0 text-fg" />
             <span className="truncate">{t('play.options')}</span>
             <CaretDown size={14} className={`shrink-0 transition-transform duration-200${bukaOpsi ? ' -rotate-180' : ''}`} />
           </button>

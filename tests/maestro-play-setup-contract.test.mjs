@@ -8,6 +8,7 @@ const layout = read('src/maestro/features/play/SetupLayout.tsx')
 const bots = read('src/maestro/features/play/BotGrid.tsx')
 const styles = read('src/maestro/styles.css')
 const timeControl = read('src/maestro/features/play/TimeControlPicker.tsx')
+const boardClockIcon = read('src/components/svg/ikon/IkonJamPapan.jsx')
 
 test('Opsi toggles its expanded state and resets drawer scroll when opening', () => {
   assert.match(setup, /useLayoutEffect\(\(\) => \{\s*if \(bukaOpsi\) opsiDrawerRef\.current\?\.scrollTo\(\{ top: 0 \}\)/)
@@ -26,6 +27,13 @@ test('bot selection updates the parent without toggling or closing its category'
   assert.match(bots, /onClick=\{\(\) => onSelect\(bot\)\}/)
   assert.match(bots, /const toggleGroup = \(group: BotGroup\) => setOpenGroups/)
   assert.doesNotMatch(bots, /onSelect\(bot\)[\s\S]{0,100}setOpenGroups/)
+})
+
+test('Opsi uses the board-badge-clock glyph at the reference size', () => {
+  assert.match(setup, /<IkonJamPapan size=\{17\} className="shrink-0 text-fg" \/>/)
+  assert.doesNotMatch(setup, /SlidersHorizontal/)
+  assert.match(boardClockIcon, /data-glyph="board-badge-clock"/)
+  assert.match(boardClockIcon, /aria-hidden="true"/)
 })
 
 test('active timer choices use neutral token surfaces and a thin accent border', () => {
