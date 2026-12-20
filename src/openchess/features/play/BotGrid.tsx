@@ -126,11 +126,11 @@ export function ColorPicker({ value, onChange, fixed }: { value: ColorChoice; on
             title={t(o.nama)}
             tabIndex={picked ? 0 : -1}
             onClick={() => onChange(o.value)}
-            className={`relative grid h-10 w-10 place-items-center rounded-borderRoundness border border-border bg-backgroundDropdown transition-colors hover:bg-backgroundBoxBoxHover before:absolute before:-inset-1.5 before:content-[''] ${
-              picked ? 'ring-2 ring-accent' : 'opacity-80'
+            className={`relative grid h-6 w-6 place-items-center rounded-borderRoundness border border-border bg-backgroundDropdown transition-colors hover:bg-backgroundBoxBoxHover before:absolute before:-inset-1.5 before:content-[''] ${
+              picked ? 'ring-1 ring-foregroundGrey' : 'opacity-80'
             }`}
           >
-            {o.pihak ? <IkonGiliranPapan pihak={o.pihak} size="24" /> : <IkonAcakPapan size="24" />}
+            {o.pihak ? <IkonGiliranPapan pihak={o.pihak} size="20" /> : <IkonAcakPapan size="20" />}
           </button>
         )
       })}

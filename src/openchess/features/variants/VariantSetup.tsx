@@ -142,15 +142,14 @@ function Setup({ variant }: { variant: Variant }) {
         </>
       }
       list={
-        // the options view mirrors chess.com's settings slot: colour, then the clock grouped by
-        // speed (Bullet/Blitz/Rapid), then the helps — no extra headings of our own
+        // the options view: the clock grouped by speed (Bullet/Blitz/Rapid) then the helps,
+        // laid out like the site's right panel — no extra headings of our own
         bukaOpsi ? (
           <div className="space-y-4">
-            <ColorPicker value={color} onChange={pickColor} />
             <TimeControlPicker value={tc} onChange={pickClock} />
             {/* Fairy-Stockfish gives no threats or lines here: only the helps it can give, as in the game */}
             <div className="border-t border-line pt-4">
-              <AssistToggles hide={VARIANT_NO_ASSIST} hideHint />
+              <AssistToggles hide={VARIANT_NO_ASSIST} />
             </div>
           </div>
         ) : (
@@ -158,20 +157,23 @@ function Setup({ variant }: { variant: Variant }) {
         )
       }
       footer={
-        // the colour moves into the options view (chess.com's settings slot), so the bar is just Options + Play
+        // as Play: Options (opens time + helps) beside the colour, then Play — like the site's bar
         <div className="flex flex-col gap-3">
-          <button
-            className={`${KELAS_TOMBOL_SEKUNDER} inline-flex h-10 w-[172px] shrink-0 min-w-0 items-center justify-between gap-1.5 px-3${bukaOpsi ? ' ring-1 ring-foregroundGrey' : ''}`}
-            onClick={() => setBukaOpsi((b) => !b)}
-            aria-expanded={bukaOpsi}
-            aria-label={t('play.options')}
-          >
-            <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
-              <SlidersHorizontal size={18} className="shrink-0" />
-              <span className="truncate">{t('play.options')}</span>
-            </span>
-            <CaretDown size={16} className={`shrink-0 transition-transform duration-200${bukaOpsi ? ' -rotate-180' : ''}`} />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              className={`${KELAS_TOMBOL_SEKUNDER} inline-flex h-10 w-[172px] shrink-0 min-w-0 items-center justify-between gap-1.5 px-3${bukaOpsi ? ' ring-1 ring-foregroundGrey' : ''}`}
+              onClick={() => setBukaOpsi((b) => !b)}
+              aria-expanded={bukaOpsi}
+              aria-label={t('play.options')}
+            >
+              <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
+                <SlidersHorizontal size={18} className="shrink-0" />
+                <span className="truncate">{t('play.options')}</span>
+              </span>
+              <CaretDown size={16} className={`shrink-0 transition-transform duration-200${bukaOpsi ? ' -rotate-180' : ''}`} />
+            </button>
+            <ColorPicker value={color} onChange={pickColor} />
+          </div>
           {/* with a saved game, Continue is the one primary action: a new game is the second choice */}
           <button className={`${live ? KELAS_TOMBOL_SEKUNDER : KELAS_TOMBOL_UTAMA_PANEL} w-full`} onClick={start}>
             {t('play.play')}

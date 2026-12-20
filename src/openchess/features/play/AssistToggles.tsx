@@ -8,7 +8,7 @@ const KEYS: (keyof AssistSettings)[] = ['eval', 'threats', 'suggest', 'feedback'
  * The five in-game helps, stored in settings so they carry over between games. A mode that
  * can't give some of them (the variants) leaves those out.
  */
-export function AssistToggles({ hide = [], hideHint = false }: { hide?: (keyof AssistSettings)[]; hideHint?: boolean }) {
+export function AssistToggles({ hide = [] }: { hide?: (keyof AssistSettings)[] }) {
   const { t } = useTranslation()
   const assist = useSettings((s) => s.assist)
   const set = useSettings((s) => s.set)
@@ -20,7 +20,7 @@ export function AssistToggles({ hide = [], hideHint = false }: { hide?: (keyof A
           checked={assist[k]}
           onChange={(v) => set({ assist: { ...assist, [k]: v } })}
           label={t(`play.assistOpt.${k}`)}
-          hint={hideHint ? undefined : t(`play.assistHint.${k}`)}
+          hint={t(`play.assistHint.${k}`)}
         />
       ))}
     </div>
