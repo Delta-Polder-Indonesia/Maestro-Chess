@@ -99,10 +99,6 @@ export function SetupSkeleton() {
       </div>
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-5 px-4 pb-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:px-6 lg:pb-6">
         <div className="hidden min-h-0 flex-col lg:flex">
-          <div className="mb-2 flex h-12 shrink-0 items-center gap-2.5">
-            <Skeleton className="h-10 w-10" />
-            <Skeleton className="h-4 w-28" />
-          </div>
           <div className="flex min-h-0 flex-1 justify-center">
             <div className="h-full aspect-square max-w-full">
               <Skeleton className="aspect-square w-full rounded" />

@@ -1,13 +1,12 @@
-import { useMemo, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { useSettings } from '../../settings'
 import { botName, type Bot } from './bots'
 import { BotAvatar } from './BotAvatar'
-import { botLine } from './botChat'
 
 /**
  * The screen before a game, shared by the variants: on wide screens the start
- * position under the chosen bot's greeting, and a panel with that bot, the
- * list to pick from and the start controls.
+ * position, and a panel with that bot, the list to pick from and the start
+ * controls.
  *
  * The structure is the open-chess setup layout, but the UI follows this
  * repo's own standard (Pengaturan/TekaTeki): full-bleed page width (no
@@ -50,7 +49,6 @@ export function SetupLayout({
   children?: ReactNode
 }) {
   const lang = useSettings((s) => s.lang)
-  const greeting = useMemo(() => botLine(bot, 'greet', lang), [bot, lang])
   return (
     // full-bleed like every Maestro screen; the page fills the panel, the list scrolls on its own
     <div className="flex h-full flex-col">
@@ -58,19 +56,6 @@ export function SetupLayout({
       {notices}
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-5 px-4 pb-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:px-6 lg:pb-6">
         <div className="hidden min-h-0 flex-col lg:flex">
-          <div className="mb-2 flex h-12 shrink-0 items-center gap-2.5">
-              <BotAvatar bot={bot} size={40} />
-              <div className="relative min-w-0 flex-1">
-                <span className="text-sm font-bold text-foreground">
-                  {botName(bot, lang)}{' '}
-                  <span className="font-mono text-[13px] font-semibold tabular-nums text-foregroundGrey">{bot.elo}</span>
-                </span>
-                {/* the greeting as a plain line: Maestro has no speech bubbles */}
-                <div key={bot.id} className="truncate text-[11px] leading-4 text-foregroundGrey">
-                  {greeting}
-                </div>
-              </div>
-            </div>
             {/* the board takes the height left over: its width is min(column, leftover
                 height), so it can never reach past the page bottom whatever the
                 header, notices or window height do */}
