@@ -21,9 +21,10 @@ export function TimeControlPicker({
 }) {
   const { t } = useTranslation()
   const ids = useId()
+  // chess.com marks the chosen control with a green ring (cc-button-selected-border), not a filled chip
   const chip = (active: boolean) =>
     `min-h-10 rounded-md px-2 text-ui font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
-      active ? 'bg-accent text-white' : 'bg-raise text-fg enabled:hover:bg-raise-2'
+      active ? 'bg-raise-2 text-fg ring-2 ring-accent' : 'bg-raise text-fg-2 enabled:hover:bg-raise-2'
     }`
   const choose = (id: string) => {
     onChange(id)
