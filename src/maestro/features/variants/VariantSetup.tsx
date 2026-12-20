@@ -115,16 +115,7 @@ function Setup({ variant }: { variant: Variant }) {
               <VariantResumeCard live={live} onDiscard={discard} />
             </div>
           )}
-          {/* phones have no room for the big board: the start position is what is being chosen, so it shows small */}
-          <div className="shrink-0 px-4 pb-3 lg:hidden">
-            <div className="flex items-center gap-3 rounded-[5px] border border-border bg-backgroundBox p-3">
-              <div className="w-24 shrink-0">{preview}</div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium text-foreground">{shape}</p>
-                <p className="mt-1 text-[11px] leading-4 text-foregroundGrey">{t('variants.ratingNote')}</p>
-              </div>
-            </div>
-          </div>
+
         </>
       }
       bot={selected}
@@ -146,9 +137,9 @@ function Setup({ variant }: { variant: Variant }) {
       optionsExpanded={bukaOpsi}
       optionsDrawerRef={opsiDrawerRef}
       optionsHeader={
-        <div className="flex h-[68px] w-[300px] shrink-0 flex-row flex-nowrap items-center justify-between px-3 pb-3 pt-4">
+        <div className="flex w-full items-center justify-between gap-3">
           <button
-            className={`${KELAS_TOMBOL_SEKUNDER} grid h-10 w-[172px] shrink-0 min-w-0 grid-cols-[120px_12px] grid-rows-[24px] items-center justify-center gap-x-3 rounded-[5px] px-3 pb-2 pl-4 pr-3 pt-2 font-sans text-[13px] font-semibold leading-normal text-white${bukaOpsi ? ' ring-1 ring-foregroundGrey' : ''}`}
+            className={`${KELAS_TOMBOL_SEKUNDER} inline-flex h-10 min-w-0 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold${bukaOpsi ? ' border-accent text-fg' : ''}`}
             onClick={() => {
               if (!bukaOpsi) opsiDrawerRef.current?.scrollTo({ top: 0 })
               setBukaOpsi((value) => !value)
@@ -156,11 +147,9 @@ function Setup({ variant }: { variant: Variant }) {
             aria-expanded={bukaOpsi}
             aria-label={t('play.options')}
           >
-            <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
-              <SlidersHorizontal size={18} className="shrink-0" />
-              <span className="truncate">{t('play.options')}</span>
-            </span>
-            <CaretDown size={12} className={`shrink-0 transition-transform duration-200${bukaOpsi ? ' -rotate-180' : ''}`} />
+            <SlidersHorizontal size={17} className="shrink-0" />
+            <span className="truncate">{t('play.options')}</span>
+            <CaretDown size={14} className={`shrink-0 transition-transform duration-200${bukaOpsi ? ' -rotate-180' : ''}`} />
           </button>
           <ColorPicker value={color} onChange={pickColor} />
         </div>
