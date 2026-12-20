@@ -64,7 +64,9 @@ function Setup({ variant }: { variant: Variant }) {
   }
   // "new game" after a game between two players comes back to its own options
   const [params] = useSearchParams()
-  const [sheet, setSheet] = useState<'time' | 'assist' | 'local' | null>(params.get('vs') === 'human' ? 'local' : null)
+  const [sheet, setSheet] = useState<'assist' | 'local' | null>(params.get('vs') === 'human' ? 'local' : null)
+  // the clock as a panel view instead of a popup: the bot list steps aside while it is open
+  const [tampilWaktu, setTampilWaktu] = useState(false)
   const { live, discard, sheet: discardSheet } = useVariantLive()
   const assist = useSettings((s) => s.assist)
   const helps = Object.entries(assist).filter(([k, on]) => on && !VARIANT_NO_ASSIST.includes(k as keyof typeof assist)).length
@@ -144,16 +146,16 @@ function Setup({ variant }: { variant: Variant }) {
           </div>
         </>
       }
-      list={<BotGrid selected={selected} onSelect={pickRival} />}
+      list={tampilWaktu ? <TimeControlPicker value={tc} onChange={pickClock} /> : <BotGrid selected={selected} onSelect={pickRival} />}
       footer={
         // as Play: colour on its own row, the clock and the helps beside each other, Play alone below
         <>
           <ColorPicker value={color} onChange={pickColor} />
           <div className="grid grid-cols-2 gap-2">
             <button
-              className={`${KELAS_TOMBOL_SEKUNDER} inline-flex min-w-0 items-center justify-center gap-1.5 px-3`}
-              onClick={() => setSheet('time')}
-              aria-haspopup="dialog"
+              className={`${KELAS_TOMBOL_SEKUNDER} inline-flex min-w-0 items-center justify-center gap-1.5 px-3${tampilWaktu ? ' ring-1 ring-foregroundGrey' : ''}`}
+              onClick={() => setTampilWaktu((b) => !b)}
+              aria-expanded={tampilWaktu}
               aria-label={`${t('play.time')}: ${timeLabel}`}
             >
               <IkonJamPapan size={20} className="shrink-0" />
@@ -171,12 +173,6 @@ function Setup({ variant }: { variant: Variant }) {
         </>
       }
     >
-      <Sheet open={sheet === 'time'} onClose={() => setSheet(null)} title={t('play.time')} motion="slide">
-        <TimeControlPicker value={tc} onChange={pickClock} onPreset={() => setSheet(null)} />
-        <button className={`${KELAS_TOMBOL_SEKUNDER} mt-4 w-full`} onClick={() => setSheet(null)}>
-          {t('common.close')}
-        </button>
-      </Sheet>
       <Sheet open={sheet === 'assist'} onClose={() => setSheet(null)} title={t('play.assist')} motion="slide">
         {/* Fairy-Stockfish gives no threats or lines here: only the helps it can give, as in the game */}
         <AssistToggles hide={VARIANT_NO_ASSIST} />
