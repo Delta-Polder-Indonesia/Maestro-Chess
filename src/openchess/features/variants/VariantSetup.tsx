@@ -156,11 +156,11 @@ function Setup({ variant }: { variant: Variant }) {
         )
       }
       footer={
-        // as Play: colour on its own row, the clock below it, Play last
-        <>
+        // as Play: colour, then the clock, then Play — one row like the site's options bar
+        <div className="flex items-center gap-3">
           <ColorPicker value={color} onChange={pickColor} />
           <button
-            className={`${KELAS_TOMBOL_SEKUNDER} inline-flex min-w-0 items-center justify-center gap-1.5 px-3${tampilWaktu ? ' ring-1 ring-foregroundGrey' : ''}`}
+            className={`${KELAS_TOMBOL_SEKUNDER} inline-flex h-10 w-[172px] shrink-0 min-w-0 items-center justify-center gap-1.5${tampilWaktu ? ' ring-1 ring-foregroundGrey' : ''}`}
             onClick={() => setTampilWaktu((b) => !b)}
             aria-expanded={tampilWaktu}
             aria-label={`${t('play.time')}: ${timeLabel}`}
@@ -169,10 +169,10 @@ function Setup({ variant }: { variant: Variant }) {
             <span className="truncate">{timeLabel}</span>
           </button>
           {/* with a saved game, Continue is the one primary action: a new game is the second choice */}
-          <button className={`${live ? KELAS_TOMBOL_SEKUNDER : KELAS_TOMBOL_UTAMA_PANEL} w-full`} onClick={start}>
+          <button className={`${live ? KELAS_TOMBOL_SEKUNDER : KELAS_TOMBOL_UTAMA_PANEL} min-w-[72px] flex-1`} onClick={start}>
             {t('play.play')}
           </button>
-        </>
+        </div>
       }
     >
       {/* two players at one screen: the options of a two-player game, then the same board */}

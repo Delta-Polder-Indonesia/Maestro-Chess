@@ -1,9 +1,8 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IkonAcakPapan } from '../../../components/svg/catur/IkonAcakPapan.jsx'
 import { IkonGiliranPapan } from '../../../components/svg/catur/IkonGiliranPapan.jsx'
 import { PieceIcon } from '../../board/PieceIcon'
-import { Segmented } from '../../ui/kit'
 import { useSettings } from '../../settings'
 import { botName, type Bot } from './bots'
 import { BotAvatar } from './BotAvatar'
@@ -82,18 +81,16 @@ export function BotRow({
 export type ColorChoice = 'w' | 'r' | 'b'
 
 /** A colour option: the icon, with its name for screen readers and as a tooltip. */
-function ColorOption({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <span className="flex items-center" title={name}>
-      {children}
-      <span className="sr-only">{name}</span>
-    </span>
-  )
-}
+const PILIHAN_WARNA: { value: ColorChoice; nama: string; pihak?: 'w' | 'b' }[] = [
+  { value: 'w', nama: 'common.white', pihak: 'w' },
+  { value: 'r', nama: 'common.random' },
+  { value: 'b', nama: 'common.black', pihak: 'b' },
+]
 
 /**
- * White, random or black, as the kings of the piece set. `fixed` is a side the game imposes
- * (a challenge that always gives the user White): then it is a statement, not a choice.
+ * White, random or black, as square 24×24 icon buttons (the kings of the piece
+ * set). `fixed` is a side the game imposes (a challenge that always gives the
+ * user White): then it is a statement, not a choice.
  */
 export function ColorPicker({ value, onChange, fixed }: { value: ColorChoice; onChange: (c: ColorChoice) => void; fixed?: 'w' | 'b' }) {
   const { t } = useTranslation()
@@ -104,37 +101,39 @@ export function ColorPicker({ value, onChange, fixed }: { value: ColorChoice; on
         {t(fixed === 'w' ? 'play.youPlayWhite' : 'play.youPlayBlack')}
       </div>
     )
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+    if (!step) return
+    e.preventDefault()
+    e.stopPropagation()
+    const i = PILIHAN_WARNA.findIndex((o) => o.value === value)
+    const next = (i + step + PILIHAN_WARNA.length) % PILIHAN_WARNA.length
+    onChange(PILIHAN_WARNA[next].value)
+    ;(e.currentTarget.children[next] as HTMLElement | undefined)?.focus()
+  }
   return (
-    <Segmented
-      label={t('play.color')}
-      value={value}
-      onChange={onChange}
-      options={[
-        {
-          value: 'w',
-          label: (
-            <ColorOption name={t('common.white')}>
-              <IkonGiliranPapan pihak="w" size="24" />
-            </ColorOption>
-          ),
-        },
-        {
-          value: 'r',
-          label: (
-            <ColorOption name={t('common.random')}>
-              <IkonAcakPapan size="24" />
-            </ColorOption>
-          ),
-        },
-        {
-          value: 'b',
-          label: (
-            <ColorOption name={t('common.black')}>
-              <IkonGiliranPapan pihak="b" size="24" />
-            </ColorOption>
-          ),
-        },
-      ]}
-    />
+    // the colour as three square 24×24 icon buttons, like the site's options bar
+    <div className="flex items-center gap-2" role="radiogroup" aria-label={t('play.color')} onKeyDown={onKeyDown}>
+      {PILIHAN_WARNA.map((o) => {
+        const picked = o.value === value
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={picked}
+            aria-label={t(o.nama)}
+            title={t(o.nama)}
+            tabIndex={picked ? 0 : -1}
+            onClick={() => onChange(o.value)}
+            className={`relative grid h-6 w-6 place-items-center rounded-borderRoundness border border-border bg-backgroundDropdown transition-colors hover:bg-backgroundBoxBoxHover before:absolute before:-inset-1.5 before:content-[''] ${
+              picked ? 'ring-1 ring-foregroundGrey' : 'opacity-80'
+            }`}
+          >
+            {o.pihak ? <IkonGiliranPapan pihak={o.pihak} size="20" /> : <IkonAcakPapan size="20" />}
+          </button>
+        )
+      })}
+    </div>
   )
 }
