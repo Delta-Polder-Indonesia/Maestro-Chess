@@ -19,9 +19,11 @@ const SHEET_MOTION =
   'backdrop:bg-black/50 backdrop:transition-opacity backdrop:duration-150 backdrop:ease-(--ease-out) starting:backdrop:opacity-0 data-closing:backdrop:opacity-0 ' +
   'data-[motion=none]:backdrop:transition-none backdrop:overflow-hidden backdrop:overscroll-contain'
 
-function sheetMotion(): 'none' | 'fade' | 'slide' | 'pop' {
+function sheetMotion(slideUp = false): 'none' | 'fade' | 'slide' | 'pop' {
   if (lastInputWasKey()) return 'none'
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return 'fade'
+  // a sheet asked to rise up does so at every width; keyboard and reduced motion still win
+  if (slideUp) return 'slide'
   return matchMedia('(min-width: 40rem)').matches ? 'pop' : 'slide'
 }
 
@@ -37,6 +39,7 @@ export function Sheet({
   label,
   children,
   returnFocus,
+  motion = 'auto',
 }: {
   open: boolean
   onClose: () => void
@@ -46,6 +49,8 @@ export function Sheet({
   children: ReactNode
   /** where focus goes on close when the control that opened the sheet no longer exists */
   returnFocus?: () => HTMLElement | null | undefined
+  /** 'slide' makes the sheet rise up from the bottom edge at every width instead of popping in on desktop */
+  motion?: 'auto' | 'slide'
 }) {
   const { t } = useTranslation()
   const titleId = useId()
@@ -74,7 +79,7 @@ export function Sheet({
     if (open) {
       if (el.open && !el.hasAttribute('data-closing')) return
       el.removeAttribute('data-closing')
-      el.dataset.motion = sheetMotion()
+      el.dataset.motion = sheetMotion(motion === 'slide')
       if (!el.open) el.showModal()
       ;(el.querySelector<HTMLElement>('[data-autofocus]') ?? el).focus({ preventScroll: true })
       return
@@ -96,7 +101,7 @@ export function Sheet({
     el.setAttribute('data-closing', '')
     const timer = setTimeout(finish, 150)
     return () => clearTimeout(timer)
-  }, [open])
+  }, [open, motion])
 
   // a close needs the press and the release outside the box: a text selection that ends on the backdrop does not dismiss
   const pressedOutside = useRef(false)

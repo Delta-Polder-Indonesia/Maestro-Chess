@@ -171,13 +171,13 @@ function Setup({ variant }: { variant: Variant }) {
         </>
       }
     >
-      <Sheet open={sheet === 'time'} onClose={() => setSheet(null)} title={t('play.time')}>
+      <Sheet open={sheet === 'time'} onClose={() => setSheet(null)} title={t('play.time')} motion="slide">
         <TimeControlPicker value={tc} onChange={pickClock} onPreset={() => setSheet(null)} />
         <button className={`${KELAS_TOMBOL_SEKUNDER} mt-4 w-full`} onClick={() => setSheet(null)}>
           {t('common.close')}
         </button>
       </Sheet>
-      <Sheet open={sheet === 'assist'} onClose={() => setSheet(null)} title={t('play.assist')}>
+      <Sheet open={sheet === 'assist'} onClose={() => setSheet(null)} title={t('play.assist')} motion="slide">
         {/* Fairy-Stockfish gives no threats or lines here: only the helps it can give, as in the game */}
         <AssistToggles hide={VARIANT_NO_ASSIST} />
         <button className={`${KELAS_TOMBOL_SEKUNDER} mt-4 w-full`} onClick={() => setSheet(null)}>
@@ -185,7 +185,7 @@ function Setup({ variant }: { variant: Variant }) {
         </button>
       </Sheet>
       {/* two players at one screen: the options of a two-player game, then the same board */}
-      <Sheet open={sheet === 'local'} onClose={() => setSheet(null)} title={t('play.local')}>
+      <Sheet open={sheet === 'local'} onClose={() => setSheet(null)} title={t('play.local')} motion="slide">
         <div className="mb-1.5 text-xs font-bold text-foreground">{t('play.time')}</div>
         <TimeControlPicker value={tc} onChange={pickClock} />
         <Toggle checked={autoFlip} onChange={pickFlip} label={t('play.autoFlip')} />
