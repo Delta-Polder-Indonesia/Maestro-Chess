@@ -16,8 +16,8 @@ export function BotGrid({ selected, onSelect }: { selected: Bot; onSelect: (bot:
   const { t } = useTranslation()
   const lang = useSettings((s) => s.lang)
   return (
-    // groups of three sit two to a row, so the whole list fits a desktop panel without scrolling
-    <div className="grid grid-cols-2 gap-x-2 gap-y-3 sm:gap-x-4">
+    // Keep bot categories in a single vertical sequence; each category shows three bots per row.
+    <div className="grid grid-cols-1 gap-y-4">
       {STANDARD_GROUPS.map((g) => (
         <div key={g} className="min-w-0">
           <h2 className="mb-1 px-1 text-sm font-bold text-fg-3">{t(`bots.group.${g}`)}</h2>
@@ -31,7 +31,7 @@ export function BotGrid({ selected, onSelect }: { selected: Bot; onSelect: (bot:
                 )}`}
                 aria-pressed={b.id === selected.id}
               >
-                <BotAvatar bot={b} size={40} />
+                <BotAvatar bot={b} size={67} />
                 <span className="w-full truncate text-center text-xs font-semibold">{botName(b, lang)}</span>
                 <span className="tabular -mt-1 text-xs text-fg-3">{b.elo}</span>
               </button>
