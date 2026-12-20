@@ -21,7 +21,7 @@ export const pickedClass = (picked: boolean) => (picked ? 'bg-raise-2 ring-2 rin
 export function BotGrid({ selected, onSelect }: { selected: Bot; onSelect: (bot: Bot) => void }) {
   const { t } = useTranslation()
   const lang = useSettings((s) => s.lang)
-  const [expanded, setExpanded] = useState<string | null>(selected.group)
+  const [expanded, setExpanded] = useState<string | null>(null)
 
   return (
     <div className="flex flex-col gap-1">
