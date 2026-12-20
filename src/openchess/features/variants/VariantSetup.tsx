@@ -2,8 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Users } from '@phosphor-icons/react'
-import IkonJamPapan from '../../../components/svg/ikon/IkonJamPapan.jsx'
+import { Users, SlidersHorizontal, CaretDown } from '@phosphor-icons/react'
 import { ConfirmSheet, PageHeader, Sheet, Toggle } from '../../ui/kit'
 import { KELAS_TOMBOL_SEKUNDER, KELAS_TOMBOL_UTAMA_PANEL } from '../../../halaman/TekaTeki/komponen/gayaPanelTekaTeki.js'
 import { NotFound } from '../../ui/NotFound'
@@ -14,7 +13,7 @@ import { AssistToggles } from '../play/AssistToggles'
 import { clearLiveGame } from '../play/liveGame'
 import { SetupLayout } from '../play/SetupLayout'
 import { TimeControlPicker } from '../play/TimeControlPicker'
-import { timeControl } from '../play/timeControl'
+
 import { recordOf, wdlGames } from '../profile/gameFilter'
 import { VARIANT_NO_ASSIST } from './assist'
 import { variantById, type Variant } from './catalog'
@@ -64,15 +63,14 @@ function Setup({ variant }: { variant: Variant }) {
   // "new game" after a game between two players comes back to its own options
   const [params] = useSearchParams()
   const [sheet, setSheet] = useState<'local' | null>(params.get('vs') === 'human' ? 'local' : null)
-  // the clock as a panel view instead of a popup: the bot list steps aside while it is open
-  const [tampilWaktu, setTampilWaktu] = useState(false)
+  // the clock and helps as a panel view instead of a popup: the bot list steps aside while it is open
+  const [bukaOpsi, setBukaOpsi] = useState(false)
   const { live, discard, sheet: discardSheet } = useVariantLive()
   // a new game would replace the saved one: what to start once that is confirmed
   const [replacing, setReplacing] = useState<{ go: () => void } | null>(null)
   const record = useVariantRecord(variant.id, selected.id)
   const position = useMemo(() => parsePosition(variant.fen), [variant.fen])
   const name = t(`variants.v.${variant.id}.name`)
-  const timeLabel = tc === 'none' ? t('play.noTime') : timeControl(tc).label
   const shape = `${t(`variants.family.${variant.family}.name`)} · ${position.width}×${position.height}`
 
   const guard = (go: () => void) => (live ? setReplacing({ go }) : go())
@@ -145,7 +143,7 @@ function Setup({ variant }: { variant: Variant }) {
       }
       list={
         // the options view: the clock first, the helps after Rapid — in the panel, no popup
-        tampilWaktu ? (
+        bukaOpsi ? (
           <div className="space-y-4">
             <TimeControlPicker value={tc} onChange={pickClock} />
             {/* Fairy-Stockfish gives no threats or lines here: only the helps it can give, as in the game */}
@@ -156,20 +154,25 @@ function Setup({ variant }: { variant: Variant }) {
         )
       }
       footer={
-        // as Play: colour, then the clock, then Play — one row like the site's options bar
-        <div className="flex items-center gap-3">
-          <ColorPicker value={color} onChange={pickColor} />
-          <button
-            className={`${KELAS_TOMBOL_SEKUNDER} inline-flex h-10 w-[172px] shrink-0 min-w-0 items-center justify-center gap-1.5${tampilWaktu ? ' ring-1 ring-foregroundGrey' : ''}`}
-            onClick={() => setTampilWaktu((b) => !b)}
-            aria-expanded={tampilWaktu}
-            aria-label={`${t('play.time')}: ${timeLabel}`}
-          >
-            <IkonJamPapan size={20} className="shrink-0" />
-            <span className="truncate">{timeLabel}</span>
-          </button>
+        // as Play: Options (opens time + helps) beside the colour, then Play — like the site's bar
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-2">
+            <button
+              className={`${KELAS_TOMBOL_SEKUNDER} inline-flex min-w-0 flex-1 items-center justify-between gap-1.5 px-3${bukaOpsi ? ' ring-1 ring-foregroundGrey' : ''}`}
+              onClick={() => setBukaOpsi((b) => !b)}
+              aria-expanded={bukaOpsi}
+              aria-label={t('play.options')}
+            >
+              <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
+                <SlidersHorizontal size={18} className="shrink-0" />
+                <span className="truncate">{t('play.options')}</span>
+              </span>
+              <CaretDown size={16} className={`shrink-0 transition-transform duration-200${bukaOpsi ? ' -rotate-180' : ''}`} />
+            </button>
+            <ColorPicker value={color} onChange={pickColor} />
+          </div>
           {/* with a saved game, Continue is the one primary action: a new game is the second choice */}
-          <button className={`${live ? KELAS_TOMBOL_SEKUNDER : KELAS_TOMBOL_UTAMA_PANEL} min-w-[72px] flex-1`} onClick={start}>
+          <button className={`${live ? KELAS_TOMBOL_SEKUNDER : KELAS_TOMBOL_UTAMA_PANEL} w-full`} onClick={start}>
             {t('play.play')}
           </button>
         </div>
