@@ -266,7 +266,7 @@ const COLS = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' } as const
 /** The row of game actions, or of what to do once the game is over; `note` is a line under it about what the row allows now. */
 export function ActionRow({ cols, ordered = false, note, children }: { cols: keyof typeof COLS; ordered?: boolean; note?: string; children: ReactNode }) {
   return (
-    <div className={cx('grid', COLS[cols], 'gap-2 border-t border-line p-3', ordered && 'max-lg:order-2 max-lg:border-t-0')}>
+    <div className={cx('grid shrink-0', COLS[cols], 'gap-2 border-t border-line p-3', ordered && 'max-lg:order-2 max-lg:border-t-0')}>
       {children}
       {note && <p className="col-span-full text-sm text-fg-3 text-pretty">{note}</p>}
     </div>
