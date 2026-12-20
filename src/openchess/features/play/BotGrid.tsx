@@ -1,7 +1,5 @@
-import { useState } from 'react'
 import type { ReactNode, KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CaretDown } from '@phosphor-icons/react'
 import { IkonAcakPapan } from '../../../components/svg/catur/IkonAcakPapan.jsx'
 import { IkonGiliranPapan } from '../../../components/svg/catur/IkonGiliranPapan.jsx'
 import { PieceIcon } from '../../board/PieceIcon'
@@ -13,56 +11,34 @@ import { STANDARD_BOTS, STANDARD_GROUPS } from './standardBots'
 /** The look of a bot button: ringed when it is the picked one, tinted on hover otherwise. */
 export const pickedClass = (picked: boolean) => (picked ? 'bg-raise-2 ring-2 ring-accent' : 'hover:bg-raise')
 
-/**
- * Chess.com-style category list: one compact row per group, with its portrait and
- * count. Expanding a category reveals the selectable bots without changing the
- * selected opponent or the fixed setup controls.
- */
+/** The bots by group, each with its portrait and rating: where a game picks its opponent. */
 export function BotGrid({ selected, onSelect }: { selected: Bot; onSelect: (bot: Bot) => void }) {
   const { t } = useTranslation()
   const lang = useSettings((s) => s.lang)
-  const [expanded, setExpanded] = useState<string | null>(null)
-
   return (
-    <div className="flex flex-col gap-1">
-      {STANDARD_GROUPS.map((group) => {
-        const bots = STANDARD_BOTS.filter((bot) => bot.group === group)
-        const representative = bots[0]
-        if (!representative) return null
-        const open = expanded === group
-        return (
-          <section key={group} className="min-w-0 overflow-hidden rounded-md">
-            <button
-              type="button"
-              onClick={() => setExpanded((current) => current === group ? null : group)}
-              aria-expanded={open}
-              className={`flex min-h-[56px] w-full items-center gap-3 px-2 py-1.5 text-left transition-colors ${open ? 'bg-raise-2' : 'bg-panel-2 hover:bg-raise'}`}
-            >
-              <BotAvatar bot={representative} size={48} />
-              <span className="min-w-0 flex-1 truncate text-sm font-bold text-fg">{t(`bots.group.${group}`)}</span>
-              <span className="shrink-0 text-xs tabular-nums text-fg-3">{t('play.botCount', { count: bots.length, defaultValue: '{{count}} bots' })}</span>
-              <CaretDown size={16} className={`shrink-0 text-fg-3 transition-transform duration-150 ${open ? 'rotate-180' : ''}`} />
-            </button>
-            {open && (
-              <div className="grid grid-cols-1 gap-1 px-1 py-2">
-                {bots.map((bot) => (
-                  <button
-                    key={bot.id}
-                    type="button"
-                    onClick={() => onSelect(bot)}
-                    aria-pressed={bot.id === selected.id}
-                    className={`flex min-h-12 w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition-colors ${pickedClass(bot.id === selected.id)}`}
-                  >
-                    <BotAvatar bot={bot} size={40} />
-                    <span className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">{botName(bot, lang)}</span>
-                    <span className="shrink-0 font-mono text-xs tabular-nums text-fg-3">{bot.elo}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
-        )
-      })}
+    // groups of three sit two to a row, so the whole list fits a desktop panel without scrolling
+    <div className="grid grid-cols-2 gap-x-2 gap-y-3 sm:gap-x-4">
+      {STANDARD_GROUPS.map((g) => (
+        <div key={g} className="min-w-0">
+          <h2 className="mb-1 px-1 text-sm font-bold text-fg-3">{t(`bots.group.${g}`)}</h2>
+          <div className="grid grid-cols-3 gap-1">
+            {STANDARD_BOTS.filter((b) => b.group === g).map((b) => (
+              <button
+                key={b.id}
+                onClick={() => onSelect(b)}
+                className={`flex min-w-0 flex-col items-center gap-1 rounded-lg p-1 transition-transform duration-150 active:scale-[0.97] ${pickedClass(
+                  b.id === selected.id,
+                )}`}
+                aria-pressed={b.id === selected.id}
+              >
+                <BotAvatar bot={b} size={40} />
+                <span className="w-full truncate text-center text-xs font-semibold">{botName(b, lang)}</span>
+                <span className="tabular -mt-1 text-xs text-fg-3">{b.elo}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   )
 }
@@ -136,6 +112,7 @@ export function ColorPicker({ value, onChange, fixed }: { value: ColorChoice; on
     ;(e.currentTarget.children[next] as HTMLElement | undefined)?.focus()
   }
   return (
+    // the colour as three square 24×24 icon buttons, like the site's options bar
     <div className="flex items-center gap-2" role="radiogroup" aria-label={t('play.color')} onKeyDown={onKeyDown}>
       {PILIHAN_WARNA.map((o) => {
         const picked = o.value === value
@@ -149,7 +126,9 @@ export function ColorPicker({ value, onChange, fixed }: { value: ColorChoice; on
             title={t(o.nama)}
             tabIndex={picked ? 0 : -1}
             onClick={() => onChange(o.value)}
-            className={`relative grid h-6 w-6 place-items-center rounded-borderRoundness border border-border bg-backgroundDropdown transition-colors hover:bg-backgroundBoxBoxHover before:absolute before:-inset-1.5 before:content-[''] ${picked ? 'ring-1 ring-foregroundGrey' : 'opacity-80'}`}
+            className={`relative grid h-6 w-6 place-items-center rounded-borderRoundness border border-border bg-backgroundDropdown transition-colors hover:bg-backgroundBoxBoxHover before:absolute before:-inset-1.5 before:content-[''] ${
+              picked ? 'ring-1 ring-foregroundGrey' : 'opacity-80'
+            }`}
           >
             {o.pihak ? <IkonGiliranPapan pihak={o.pihak} size="20" /> : <IkonAcakPapan size="20" />}
           </button>

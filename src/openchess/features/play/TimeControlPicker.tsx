@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { TIME_CONTROLS, TIME_GROUPS } from './timeControl'
 
 /**
- * The clock as a select: "No clock" first and full width, then the presets by speed class —
- * Bullet, Blitz, Rapid — three to a row. `onPreset` fires when one is tapped (a sheet can close then).
+ * The clock laid out like the site's right panel: "No clock" first and full width, then the
+ * presets grouped by speed class — Bullet, Blitz, Rapid — three to a row; the chosen one is
+ * filled green, as on chess.com.
  */
 export function TimeControlPicker({
   value,
@@ -21,8 +22,8 @@ export function TimeControlPicker({
   const { t } = useTranslation()
   const ids = useId()
   const chip = (active: boolean) =>
-    `tabular min-h-10 rounded-md px-2 text-ui font-bold disabled:cursor-not-allowed disabled:opacity-45 ${
-      active ? 'bg-raise-2 text-fg ring-2 ring-accent' : 'bg-panel-2 text-fg-2 enabled:hover:bg-raise'
+    `min-h-10 rounded-md px-2 text-ui font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+      active ? 'bg-accent text-white' : 'bg-raise text-fg enabled:hover:bg-raise-2'
     }`
   const choose = (id: string) => {
     onChange(id)
@@ -35,7 +36,7 @@ export function TimeControlPicker({
           {noClockReason}
         </p>
       )}
-      {/* no clock first and full width: the choice the sheet stands on */}
+      {/* no clock first and full width: the choice the panel stands on */}
       <button
         onClick={() => choose('none')}
         className={`${chip(value === 'none')} w-full`}

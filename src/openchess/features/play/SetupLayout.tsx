@@ -1,13 +1,20 @@
 import { type ReactNode } from 'react'
 import { useSettings } from '../../settings'
 import { botName, type Bot } from './bots'
-import { botLine } from './botChat'
 import { BotAvatar } from './BotAvatar'
 
 /**
- * Bot setup panel based on the compact Chess.com Play Bots composition.
- * The greeting/profile area and footer stay fixed; only the category/options
- * content scrolls, including on short mobile viewports.
+ * The screen before a game, shared by the variants: on wide screens the start
+ * position, and a panel with that bot, the list to pick from and the start
+ * controls.
+ *
+ * The structure is the open-chess setup layout, but the UI follows this
+ * repo's own standard (Pengaturan/TekaTeki): full-bleed page width (no
+ * max-width centering), panel as the `GrupPengaturan` card (`rounded-[6px]
+ * border-2 border-border bg-backgroundBox`), `border-border` dividers, and
+ * text on the Maestro scale (`text-sm font-bold` names, `text-xs leading-4`
+ * descriptions, `text-[11px] leading-4` notes, `font-mono tabular-nums`
+ * figures) instead of the open-chess sizes.
  */
 export function SetupLayout({
   header,
@@ -23,63 +30,60 @@ export function SetupLayout({
   children,
 }: {
   header: ReactNode
+  /** banners between the header and the setup */
   notices?: ReactNode
   bot: Bot
+  /** the start position, shown on wide screens only */
   preview: ReactNode
+  /** a short secondary line under the bot's name */
   tagline?: ReactNode
+  /** the text under the name, cut to three lines; left out when the list already shows it */
   about?: ReactNode
+  /** a line below that text */
   extra?: ReactNode
+  /** a switch above the list */
   tabs?: ReactNode
   list: ReactNode
   footer: ReactNode
+  /** sheets and other overlays */
   children?: ReactNode
 }) {
   const lang = useSettings((s) => s.lang)
-  const greeting = botLine(bot, 'greet', lang)
-
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="shrink-0">{header}</div>
+    // full-bleed like every Maestro screen; the page fills the panel, the list scrolls on its own
+    <div className="flex h-full flex-col">
+      {header}
       {notices}
-      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-5 px-3 pb-3 lg:grid-cols-[minmax(0,1fr)_380px] lg:px-6 lg:pb-6">
+      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-5 px-4 pb-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:px-6 lg:pb-6">
         <div className="hidden min-h-0 flex-col lg:flex">
-          <div className="flex min-h-0 flex-1 justify-center">
-            <div className="h-full aspect-square max-w-full">{preview}</div>
-          </div>
+            {/* the board takes the height left over: its width is min(column, leftover
+                height), so it can never reach past the page bottom whatever the
+                header, notices or window height do */}
+            <div className="flex min-h-0 flex-1 justify-center">
+              <div className="h-full aspect-square max-w-full">{preview}</div>
+            </div>
         </div>
 
-        <section
-          aria-label={botName(bot, lang)}
-          className="flex min-h-0 min-w-0 flex-col overflow-hidden bg-transparent"
-        >
-          <div className="shrink-0 px-1 pb-3 pt-1">
-            <div className="flex items-center gap-2.5">
-              <BotAvatar bot={bot} size={58} />
-              <p className="flex min-h-[64px] min-w-0 flex-1 items-center rounded-xl bg-[#d6d6d6] px-4 py-3 text-sm leading-5 text-[#202020] shadow-sm">
-                {greeting}
-              </p>
+        <div className="flex min-h-0 flex-col overflow-hidden rounded-[6px] border-2 border-border bg-backgroundBox">
+          <div className="flex shrink-0 items-center gap-3 border-b border-border p-3 lg:gap-4 lg:p-4">
+            <BotAvatar bot={bot} size={56} />
+            <div className="min-w-0">
+              <div className="text-sm font-bold text-foreground">
+                {botName(bot, lang)}{' '}
+                <span className="font-mono text-[13px] font-semibold tabular-nums text-foregroundGrey">{bot.elo}</span>
+              </div>
+              {tagline && <div className="text-xs leading-4 text-foregroundGrey">{tagline}</div>}
+              {about && <p className="line-clamp-3 text-xs leading-4 text-foregroundGrey">{about}</p>}
+              {extra}
             </div>
-            <div className="mt-2 flex min-h-6 items-center gap-2">
-              <h2 className="truncate text-base font-bold text-fg">{botName(bot, lang)}</h2>
-              <span className="font-mono text-sm tabular-nums text-fg-3">{bot.elo}</span>
-            </div>
-            {tagline && <div className="mt-0.5 text-xs text-fg-3">{tagline}</div>}
-            {about && <p className="mt-1 line-clamp-2 text-xs leading-4 text-fg-3">{about}</p>}
-            {extra}
           </div>
 
-          {tabs && <div className="shrink-0 px-1 pb-2">{tabs}</div>}
-          <div
-            className="min-h-[132px] min-w-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-2"
-            style={{ scrollbarGutter: 'stable' }}
-          >
-            {list}
-          </div>
+          {tabs && <div className="shrink-0 border-b border-border p-2 lg:p-3">{tabs}</div>}
+          {/* contained: reaching the end of the list doesn't scroll or bounce the page behind it */}
+          <div className="min-h-[132px] flex-1 overflow-y-auto overscroll-contain p-3">{list}</div>
 
-          <div className="shrink-0 bg-transparent px-1 pb-1 pt-3">
-            {footer}
-          </div>
-        </section>
+          <div className="shrink-0 space-y-3 border-t border-border p-3 lg:p-4">{footer}</div>
+        </div>
       </div>
       {children}
     </div>

@@ -98,7 +98,7 @@ function Setup({ variant }: { variant: Variant }) {
     <SetupLayout
       header={
         <PageHeader
-          title={t('play.playBots', { defaultValue: 'Play Bots' })}
+          title={name}
           back="/variants"
           right={
             <button className={`${KELAS_TOMBOL_SEKUNDER} inline-flex items-center justify-center gap-1.5 px-3`} onClick={() => setSheet('local')} aria-haspopup="dialog">
@@ -128,13 +128,29 @@ function Setup({ variant }: { variant: Variant }) {
       }
       bot={selected}
       preview={preview}
+      // the rule is what the game is about: it takes the place of the bot's own story
+      about={t(`variants.v.${variant.id}.rule`)}
+      extra={
+        <>
+          {record && wdlGames(record) > 0 && (
+            <p className="mt-1 font-mono text-[11px] tabular-nums text-foregroundGrey">{t('play.record', record)}</p>
+          )}
+          <div className="max-lg:hidden">
+            <p className="mt-1 text-xs font-medium text-foreground">{shape}</p>
+            <p className="mt-1 text-[11px] leading-4 text-foregroundGrey">{t('variants.ratingNote')}</p>
+          </div>
+        </>
+      }
       list={
-        // the options view: the clock first, the helps after Rapid — in the panel, no popup
+        // the options view: the clock grouped by speed (Bullet/Blitz/Rapid) then the helps,
+        // laid out like the site's right panel — no extra headings of our own
         bukaOpsi ? (
           <div className="space-y-4">
             <TimeControlPicker value={tc} onChange={pickClock} />
             {/* Fairy-Stockfish gives no threats or lines here: only the helps it can give, as in the game */}
-            <AssistToggles hide={VARIANT_NO_ASSIST} />
+            <div className="border-t border-line pt-4">
+              <AssistToggles hide={VARIANT_NO_ASSIST} />
+            </div>
           </div>
         ) : (
           <BotGrid selected={selected} onSelect={pickRival} />
