@@ -1,12 +1,10 @@
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useLiveQuery } from 'dexie-react-hooks'
 import { Users, SlidersHorizontal, CaretDown } from '@phosphor-icons/react'
 import { ConfirmSheet, PageHeader, Sheet, Toggle } from '../../ui/kit'
 import { KELAS_TOMBOL_SEKUNDER, KELAS_TOMBOL_UTAMA_PANEL } from '../../../halaman/TekaTeki/komponen/gayaPanelTekaTeki.js'
 import { NotFound } from '../../ui/NotFound'
-import { gamesVsBot } from '../../db/games'
 import type { Bot } from '../play/bots'
 import { BotGrid, ColorPicker, type ColorChoice } from '../play/BotGrid'
 import { AssistToggles } from '../play/AssistToggles'
@@ -14,7 +12,6 @@ import { clearLiveGame } from '../play/liveGame'
 import { SetupLayout } from '../play/SetupLayout'
 import { TimeControlPicker } from '../play/TimeControlPicker'
 
-import { recordOf, wdlGames } from '../profile/gameFilter'
 import { VARIANT_NO_ASSIST } from './assist'
 import { variantById, type Variant } from './catalog'
 import { parsePosition } from './fen'
@@ -29,11 +26,6 @@ export default function VariantSetup() {
   const variant = variantById(id)
   if (!variant) return <NotFound />
   return <Setup key={variant.id} variant={variant} />
-}
-
-/** The user's results against one bot in one variant. */
-function useVariantRecord(variantId: string, botId: string) {
-  return useLiveQuery(async () => recordOf(await gamesVsBot(botId), variantId), [variantId, botId])
 }
 
 function Setup({ variant }: { variant: Variant }) {
@@ -69,10 +61,8 @@ function Setup({ variant }: { variant: Variant }) {
   const { live, discard, sheet: discardSheet } = useVariantLive()
   // a new game would replace the saved one: what to start once that is confirmed
   const [replacing, setReplacing] = useState<{ go: () => void } | null>(null)
-  const record = useVariantRecord(variant.id, selected.id)
   const position = useMemo(() => parsePosition(variant.fen), [variant.fen])
   const name = t(`variants.v.${variant.id}.name`)
-  const shape = `${t(`variants.family.${variant.family}.name`)} · ${position.width}×${position.height}`
 
   const guard = (go: () => void) => (live ? setReplacing({ go }) : go())
   const start = () =>
@@ -120,19 +110,6 @@ function Setup({ variant }: { variant: Variant }) {
       }
       bot={selected}
       preview={preview}
-      // the rule is what the game is about: it takes the place of the bot's own story
-      about={t(`variants.v.${variant.id}.rule`)}
-      extra={
-        <>
-          {record && wdlGames(record) > 0 && (
-            <p className="mt-1 font-mono text-[11px] tabular-nums text-foregroundGrey">{t('play.record', record)}</p>
-          )}
-          <div className="max-lg:hidden">
-            <p className="mt-1 text-xs font-medium text-foreground">{shape}</p>
-            <p className="mt-1 text-[11px] leading-4 text-foregroundGrey">{t('variants.ratingNote')}</p>
-          </div>
-        </>
-      }
       list={<BotGrid selected={selected} onSelect={pickRival} />}
       optionsExpanded={bukaOpsi}
       optionsDrawerRef={opsiDrawerRef}

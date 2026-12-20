@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useId, useState, type ReactNode, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IkonAcakPapan } from '../../../components/svg/catur/IkonAcakPapan.jsx'
 import { IkonGiliranPapan } from '../../../components/svg/catur/IkonGiliranPapan.jsx'
@@ -10,47 +10,47 @@ import { STANDARD_BOTS, STANDARD_GROUPS } from './standardBots'
 
 export const pickedClass = (picked: boolean) => (picked ? 'bg-raise-2 ring-2 ring-accent' : 'hover:bg-raise')
 
-/** Expandable rating categories with square portrait tiles, following the supplied Play Bots reference. */
+/** Categories expand independently, just like the reference: opening one never closes another. */
 export function BotGrid({ selected, onSelect }: { selected: Bot; onSelect: (bot: Bot) => void }) {
   const { t } = useTranslation()
   const lang = useSettings((s) => s.lang)
-  const [openGroup, setOpenGroup] = useState<BotGroup>(selected.group)
+  const id = useId()
+  const [openGroups, setOpenGroups] = useState<Set<BotGroup>>(() => new Set())
+
+  const toggleGroup = (group: BotGroup) => setOpenGroups((current) => {
+    const next = new Set(current)
+    if (next.has(group)) next.delete(group)
+    else next.add(group)
+    return next
+  })
+
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="bot-category-list">
       {STANDARD_GROUPS.map((group) => {
         const bots = STANDARD_BOTS.filter((bot) => bot.group === group)
         if (!bots.length) return null
-        const expanded = openGroup === group
-        const representative = bots[0]
+        const expanded = openGroups.has(group)
+        const contentId = `${id}-${group}`
         return (
           <section className="bot-category" key={group}>
-            <button
-              type="button"
-              className="flex w-full items-center gap-3 px-3 py-2.5 text-left"
-              aria-expanded={expanded}
-              onClick={() => setOpenGroup(expanded ? ('' as BotGroup) : group)}
-            >
-              <BotAvatar bot={representative} size={38} />
-              <span className="min-w-0 flex-1 truncate text-sm font-bold text-fg">{t(`bots.group.${group}`)}</span>
-              <span className="shrink-0 text-xs font-medium text-fg-2">{bots.length}</span>
+            <button type="button" className="bot-category-trigger" aria-expanded={expanded} aria-controls={contentId} onClick={() => toggleGroup(group)}>
+              <BotAvatar bot={bots[0]} size={40} className="bot-category-avatar" />
+              <span className="bot-category-name">{t(`bots.group.${group}`)}</span>
+              <span className="bot-category-count">{bots.length} {lang === 'id' ? 'bot' : 'bots'}</span>
               <span className={`bot-category-chevron ${expanded ? 'is-open' : ''}`} aria-hidden="true">⌄</span>
             </button>
-            <div className={`bot-category-content ${expanded ? 'is-open' : ''}`}>
-              <div className="grid grid-cols-3 gap-2 px-3 pb-3 pt-1.5 sm:grid-cols-4">
+            <div id={contentId} className={`bot-category-content ${expanded ? 'is-open' : ''}`} aria-hidden={!expanded} inert={!expanded}>
+              <div className="bot-tile-grid">
                 {bots.map((bot) => (
                   <button
-                    type="button"
                     key={bot.id}
-                    onClick={() => { onSelect(bot); setOpenGroup(group) }}
-                    className={`bot-portrait-tile ${bot.id === selected.id ? 'is-selected' : ''}`}
+                    type="button"
+                    onClick={() => onSelect(bot)}
+                    className={`bot-tile ${bot.id === selected.id ? 'selected' : ''}`}
                     aria-pressed={bot.id === selected.id}
-                    title={`${botName(bot, lang)} · ${bot.elo}`}
+                    title={`${botName(bot, lang)} (${bot.elo})`}
                   >
-                    <BotAvatar bot={bot} size={64} className="bot-portrait-image" />
-                    <span className="bot-portrait-caption">
-                      <span className="truncate">{botName(bot, lang)}</span>
-                      <span className="font-mono text-[10px] tabular-nums text-fg-3">{bot.elo}</span>
-                    </span>
+                    <BotAvatar bot={bot} size={80} className="bot-tile-avatar" />
                   </button>
                 ))}
               </div>

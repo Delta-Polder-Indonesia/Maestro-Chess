@@ -1,14 +1,15 @@
 import { type ReactNode, type RefObject } from 'react'
+import { Robot } from '@phosphor-icons/react'
 import { useSettings } from '../../settings'
 import { botName, type Bot } from './bots'
 import { BotAvatar } from './BotAvatar'
 
 /** Shared responsive setup surface, restyled around the supplied Play Bots panel reference. */
 export function SetupLayout({
-  header, notices, bot, preview, tagline, about, extra, tabs, list,
+  header, notices, bot, preview, tabs, list,
   optionsExpanded = false, optionsHeader, optionsDrawer, optionsDrawerRef, footer, children,
 }: {
-  header: ReactNode; notices?: ReactNode; bot: Bot; preview: ReactNode; tagline?: ReactNode; about?: ReactNode; extra?: ReactNode
+  header: ReactNode; notices?: ReactNode; bot: Bot; preview: ReactNode
   tabs?: ReactNode; list: ReactNode; optionsExpanded?: boolean; optionsHeader?: ReactNode; optionsDrawer?: ReactNode
   optionsDrawerRef?: RefObject<HTMLDivElement>; footer: ReactNode; children?: ReactNode
 }) {
@@ -20,10 +21,10 @@ export function SetupLayout({
       {notices}
       <main className="grid min-h-0 flex-1 grid-cols-1 gap-4 px-3 pb-3 sm:px-4 sm:pb-4 lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)] lg:gap-6 lg:px-6 lg:pb-6">
         <div className="hidden min-h-0 items-center justify-center lg:flex"><div className="aspect-square h-full max-h-full max-w-full">{preview}</div></div>
-        <section className="setup-panel flex min-h-0 flex-col overflow-hidden" aria-label={`${botName(bot, lang)} setup`}>
+        <section className="setup-panel flex h-full min-h-0 w-full max-w-[318px] flex-col self-center justify-self-center overflow-hidden" aria-label={`${botName(bot, lang)} setup`}>
           <div className="setup-panel-heading">
-            <span className="setup-panel-mark" aria-hidden="true">♟</span>
-            <h2>{lang === 'id' ? 'Main Lawan Bot' : 'Play Bots'}</h2>
+            <Robot size={24} weight="fill" className="text-[#c5cec7]" aria-hidden="true" />
+            <h2>Play Bots</h2>
           </div>
           <div className="setup-bot-profile">
             <div className="setup-bot-intro">
@@ -33,9 +34,6 @@ export function SetupLayout({
             <div className="setup-bot-name">
               <strong>{botName(bot, lang)}</strong><span>{bot.elo}</span>
             </div>
-            {tagline && <p className="setup-tagline">{tagline}</p>}
-            {about && <p className="setup-about">{about}</p>}
-            {extra}
           </div>
           {tabs && <div className="shrink-0 border-b border-white/10 px-3 py-2">{tabs}</div>}
           <div className={`setup-list ${optionsExpanded ? 'is-collapsed' : ''}`} aria-hidden={optionsExpanded}>
