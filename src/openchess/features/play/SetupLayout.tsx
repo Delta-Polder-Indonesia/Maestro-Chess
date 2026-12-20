@@ -57,9 +57,8 @@ export function SetupLayout({
       {header}
       {notices}
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-5 px-4 pb-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:px-6 lg:pb-6">
-        <div className="hidden lg:block">
-          <div className="mx-auto max-w-[min(100%,calc(100dvh-160px))]">
-            <div className="mb-2 flex h-12 items-center gap-2.5">
+        <div className="hidden min-h-0 flex-col lg:flex">
+          <div className="mb-2 flex h-12 shrink-0 items-center gap-2.5">
               <BotAvatar bot={bot} size={40} />
               <div className="relative min-w-0 flex-1">
                 <span className="text-sm font-bold text-foreground">
@@ -72,8 +71,12 @@ export function SetupLayout({
                 </div>
               </div>
             </div>
-            {preview}
-          </div>
+            {/* the board takes the height left over: its width is min(column, leftover
+                height), so it can never reach past the page bottom whatever the
+                header, notices or window height do */}
+            <div className="flex min-h-0 flex-1 justify-center">
+              <div className="h-full aspect-square max-w-full">{preview}</div>
+            </div>
         </div>
 
         <div className="flex min-h-0 flex-col overflow-hidden rounded-[6px] border-2 border-border bg-backgroundBox">
