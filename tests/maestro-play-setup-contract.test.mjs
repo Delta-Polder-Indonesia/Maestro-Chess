@@ -27,6 +27,17 @@ test('bot selection updates the parent without toggling or closing its category'
   assert.doesNotMatch(bots, /onSelect\(bot\)[\s\S]{0,100}setOpenGroups/)
 })
 
+test('bot quote has fixed three-line-sized dimensions and scrolls internally', () => {
+  assert.match(styles, /\.setup-bot-profile\s*\{[^}]*flex:\s*0 0 auto/)
+  assert.match(styles, /\.setup-bot-intro\s*\{[^}]*align-items:\s*flex-start/)
+  assert.match(styles, /\.setup-speech-bubble\s*\{[^}]*height:\s*72px/)
+  assert.match(styles, /\.setup-speech-bubble\s*\{[^}]*min-height:\s*72px/)
+  assert.match(styles, /\.setup-speech-bubble\s*\{[^}]*max-height:\s*72px/)
+  assert.match(styles, /\.setup-speech-bubble\s*\{[^}]*overflow-x:\s*hidden/)
+  assert.match(styles, /\.setup-speech-bubble\s*\{[^}]*overflow-y:\s*auto/)
+  assert.match(styles, /\.setup-speech-bubble\s*\{[^}]*align-items:\s*flex-start/)
+})
+
 test('Play Bots panel palette is token-only, without residual hard-coded colors', () => {
   const start = styles.indexOf('/* Play Bots panel layout and appearance:')
   const end = styles.indexOf('/* While the theme switches', start)
