@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { SlidersHorizontal, Timer, Users } from '@phosphor-icons/react'
+import { SlidersHorizontal, Users } from '@phosphor-icons/react'
+import IkonJamPapan from '../../../components/svg/ikon/IkonJamPapan.jsx'
 import { ConfirmSheet, PageHeader, Sheet, Toggle } from '../../ui/kit'
 import { KELAS_TOMBOL_SEKUNDER, KELAS_TOMBOL_UTAMA_PANEL } from '../../../halaman/TekaTeki/komponen/gayaPanelTekaTeki.js'
 import { useSettings } from '../../settings'
@@ -155,7 +156,7 @@ function Setup({ variant }: { variant: Variant }) {
               aria-haspopup="dialog"
               aria-label={`${t('play.time')}: ${timeLabel}`}
             >
-              <Timer size={20} weight="bold" className="shrink-0" />
+              <IkonJamPapan size={20} className="shrink-0" />
               <span className="truncate">{timeLabel}</span>
             </button>
             <button className={`${KELAS_TOMBOL_SEKUNDER} inline-flex min-w-0 items-center justify-center gap-1.5 px-3`} onClick={() => setSheet('assist')} aria-haspopup="dialog">
