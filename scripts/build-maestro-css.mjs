@@ -2,10 +2,10 @@
  * Kompilasi CSS port open-chess (Tailwind v4) ke satu berkas statis.
  *
  * Kenapa terisolasi: aplikasi memakai Tailwind v3 (postcss + tailwind.config);
- * toolchain v4 hanya ada di scripts/openchess-css/node_modules dan dijalankan
+ * toolchain v4 hanya ada di scripts/maestro-css/node_modules dan dijalankan
  * dari sini lewat CLI resminya. Keluaran di-semi agar aturan global mereka
  * (html/body, ::selection, @layer base, utilitas) hanya berlaku di dalam
- * pembungkus `.openchess-app` — tidak menyentuh halaman Maestro lain.
+ * pembungkus `.maestro-app` — tidak menyentuh halaman Maestro lain.
  *
  * Dipanggil otomatis oleh `prebuild` (bersama salin:maia-ort).
  */
@@ -14,9 +14,9 @@ import { existsSync, lstatSync, readFileSync, symlinkSync, writeFileSync } from 
 import { resolve } from "node:path";
 
 // Toolchain v4 terisolasi: pasang bila belum ada (mis. clone baru di CI)
-// dan jaga symlink resolusi `@import 'tailwindcss'` dari src/openchess.
-const dirAlat = resolve("scripts/openchess-css");
-const alat = resolve("scripts/openchess-css/node_modules/@tailwindcss/cli/dist/index.mjs");
+// dan jaga symlink resolusi `@import 'tailwindcss'` dari src/maestro.
+const dirAlat = resolve("scripts/maestro-css");
+const alat = resolve("scripts/maestro-css/node_modules/@tailwindcss/cli/dist/index.mjs");
 if (!existsSync(alat)) {
   // Instal dengan cwd (bukan --prefix): sebagian npm CI mengabaikan --prefix
   // dan melaporkan "up to date" terhadap tree root sehingga CLI tak terpasang.
@@ -25,24 +25,24 @@ if (!existsSync(alat)) {
 if (!existsSync(alat)) {
   execFileSync("npm", ["install", "--no-audit", "--no-fund"], { cwd: dirAlat, stdio: "inherit" });
 }
-if (!existsSync(alat) && !(existsSync(resolve("src/openchess/styles.generated.css")) && existsSync(resolve("src/openchess/pieces.generated.css")))) {
-  throw new Error("Toolchain Tailwind v4 (scripts/openchess-css) gagal dipasang dan CSS hasil build tidak tersedia.");
+if (!existsSync(alat) && !(existsSync(resolve("src/maestro/styles.generated.css")) && existsSync(resolve("src/maestro/pieces.generated.css")))) {
+  throw new Error("Toolchain Tailwind v4 (scripts/maestro-css) gagal dipasang dan CSS hasil build tidak tersedia.");
 }
 const pakaiSembahan = existsSync(alat);
-const tautan = resolve("src/openchess/node_modules");
+const tautan = resolve("src/maestro/node_modules");
 // lstat, bukan existsSync: symlink ter-commit masih "ada" walau targetnya
 // belum terpasang di clone baru, dan existsSync (ikut tautan) membacanya
 // sebagai hilang lalu symlinkSync gagal EEXIST.
 if (!lstatSync(tautan, { throwIfNoEntry: false })) {
   try {
-    symlinkSync("../../scripts/openchess-css/node_modules", tautan);
+    symlinkSync("../../scripts/maestro-css/node_modules", tautan);
   } catch (err) {
     if (err?.code !== "EEXIST") throw err;
   }
 }
 const cli = alat;
-const input = resolve("src/openchess/styles.css");
-const output = resolve("src/openchess/styles.generated.css");
+const input = resolve("src/maestro/styles.css");
+const output = resolve("src/maestro/styles.generated.css");
 
 if (pakaiSembahan) {
   execFileSync(process.execPath, [cli, "-i", input, "-o", output, "--minify"], { stdio: "inherit" });
@@ -70,7 +70,7 @@ function pisahKomaAtas(selektor) {
   return hasil;
 }
 
-/** Tambah awalan `.openchess-app ` pada tiap selector di dalam blok (rekursif). */
+/** Tambah awalan `.maestro-app ` pada tiap selector di dalam blok (rekursif). */
 function scopeBlock(cssText, awalan) {
   let hasil = "";
   let i = 0;
@@ -120,13 +120,13 @@ function scopeBlock(cssText, awalan) {
 
 if (pakaiSembahan) {
 // 1) html, body, #root → pembungkus layar
-css = css.replace(/html,\s*body,\s*#root\s*\{/g, ".openchess-app{");
-css = css.replace(/(?<![\w.#-])body\s*\{/g, ".openchess-app{");
+css = css.replace(/html,\s*body,\s*#root\s*\{/g, ".maestro-app{");
+css = css.replace(/(?<![\w.#-])body\s*\{/g, ".maestro-app{");
 // 2) :root (token tema/papan/pieces) → pembungkus
-css = css.replace(/:root(?![\w-])/g, ".openchess-app");
+css = css.replace(/:root(?![\w-])/g, ".maestro-app");
 // 3) selector global polos yang tidak terbungkus layer
-css = css.replace(/(::selection|:focus-visible|\*)\s*\{/g, (m, sel) => `.openchess-app ${sel}{`);
-css = css.replace(/h1\[tabindex='\-1'\]:focus,\s*\[role='dialog'\]:focus\s*\{/g, ".openchess-app h1[tabindex='-1']:focus,.openchess-app [role='dialog']:focus{");
+css = css.replace(/(::selection|:focus-visible|\*)\s*\{/g, (m, sel) => `.maestro-app ${sel}{`);
+css = css.replace(/h1\[tabindex='\-1'\]:focus,\s*\[role='dialog'\]:focus\s*\{/g, ".maestro-app h1[tabindex='-1']:focus,.maestro-app [role='dialog']:focus{");
 // 4) isi @layer base/utilities/components dibatasi pembungkus
 for (const nama of ["base", "utilities", "components"]) {
   const penanda = `@layer ${nama}{`;
@@ -139,7 +139,7 @@ for (const nama of ["base", "utilities", "components"]) {
       else if (css[j] === "}") kedalaman -= 1;
       j += 1;
     }
-    const isi = scopeBlock(css.slice(i + penanda.length, j - 1), ".openchess-app");
+    const isi = scopeBlock(css.slice(i + penanda.length, j - 1), ".maestro-app");
     css = css.slice(0, i) + penanda + isi + "}" + css.slice(j);
     i = css.indexOf(penanda, i + penanda.length + isi.length);
   }
@@ -168,12 +168,16 @@ for (;;) {
   css = css.slice(0, i) + css.slice(buka + 1, j - 1) + css.slice(j);
 }
 
+css = css.replaceAll(".maestro-app", ".maestro-app");
 writeFileSync(output, css);
-console.log(`CSS open-chess → ${output} (${css.length} bait, tersemat di .openchess-app)`);
+console.log(`CSS Maestro → ${output} (${css.length} bait, tersemat di .maestro-app)`);
 } // end pakaiSembahan
 
 // pieces.css: pemilih :root[data-pieces] ikut pembungkus (dipakai apa adanya, tanpa Tailwind)
-const pieces = resolve("src/openchess/pieces.generated.css");
-const pc = readFileSync(resolve("src/openchess/pieces.css"), "utf8").replace(/:root(?![\w-])/g, ".openchess-app");
+const pieces = resolve("src/maestro/pieces.generated.css");
+const pc = readFileSync(resolve("src/maestro/pieces.css"), "utf8")
+  .replace(/\.cg-wrap piece\./g, ".cg-wrap :is(piece, .cg-piece).")
+  .replace(/:root(?![\w-])/g, ".maestro-app")
+  .replaceAll(".maestro-app", ".maestro-app");
 writeFileSync(pieces, pc);
 console.log(`CSS pieces → ${pieces}`);

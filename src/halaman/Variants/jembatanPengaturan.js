@@ -3,7 +3,7 @@
  *
  * Layar Pengaturan terpusat (ConfigContext + I18nProvider di Analisa.jsx) adalah
  * satu-satunya sumber kebenaran. Runtime open-chess tetap membaca oc-settings,
- * tapi store itu kini hanya PROYEKSI: pembungkus (LayarOpenChess) men-push nilai
+ * tapi store itu kini hanya PROYEKSI: pembungkus (LayarMaestro) men-push nilai
  * terpusat lewat patchVariants setiap kali pengaturan berubah. Halaman
  * /settings dalam Variants sudah dibuang — tidak ada UI Variants yang menulis
  * oc-settings lagi.

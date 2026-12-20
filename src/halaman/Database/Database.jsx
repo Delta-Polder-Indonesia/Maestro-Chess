@@ -13,6 +13,7 @@ import { StatusPemulihan } from "../../components/koleksi/index.js";
 import { Back, IkonJelajahi } from "../../components/svg/index.js";
 import { TooltipLabel } from "../../components/ui/tooltip.jsx";
 import { useI18n } from "../../lib/i18n.jsx";
+import { salinTeks } from "../../lib/clipboard.js";
 import { ambilDaftarPartai, ambilPartai, ambilSemuaKoleksi, bacaRevisiBasis, bersihkanBasisData, eksporPgnKoleksi, hapusKoleksi, hapusPartai, hitungStatistikBasisData, hitungStatistikKoleksiRingan, langgananRevisi, pastikanKoleksi } from "../../modul/koleksi/database.js";
 import { cobaBacaDaftarAkun } from "../../modul/koleksi/index.js";
 import { BARIS_PER_HALAMAN } from "./komponen/formatDatabase.js";
@@ -643,14 +644,12 @@ export default function LayarDatabase({
       tampilkanNotif(t("analisa.basisData.pgnTidakAda"), "gagal");
       return;
     }
-    try {
-      if (navigator?.clipboard?.writeText) {
-        await navigator.clipboard.writeText(pgn);
-      }
+    const berhasil = await salinTeks(pgn);
+    if (berhasil) {
       setSalinSuksesId(game.id);
       tampilkanNotif(t("analisa.basisData.pgnDisalin"));
       setTimeout(() => setSalinSuksesId(null), 2000);
-    } catch {
+    } else {
       tampilkanNotif(t("analisa.basisData.salinPgnGagal"), "gagal");
     }
   }

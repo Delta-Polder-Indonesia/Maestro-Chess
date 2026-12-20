@@ -140,14 +140,14 @@ export default function Attributions() {
 
               <AttributionCard id="fairy-stockfish" number="09" title="Variants & Fairy-Stockfish" resources={
                 <ul className="space-y-2">
-                  <li><Local href="engine/source/openchess-fairy-build/README.md">Resep build Fairy-Stockfish</Local></li>
-                  <li><Local href="engine/source/openchess-fairy-build/LICENSE-open-chess">Lisensi GPL-3.0 open-chess</Local></li>
+                  <li><Local href="engine/source/maestro-fairy-build/README.md">Resep build Fairy-Stockfish</Local></li>
+                  <li><Local href="engine/source/maestro-fairy-build/LICENSE-open-chess">Lisensi GPL-3.0 open-chess</Local></li>
                   <li><External href="https://github.com/jupiutrera/open-chess">Repositori open-chess</External></li>
                   <li><External href="https://github.com/ianfab/Fairy-Stockfish">Repositori Fairy-Stockfish</External></li>
                 </ul>
               }>
-                <p className="kartu-paragraf">Aturan langkah seluruh varian berjalan dari <code>fairy/fairy-stockfish.js</code> dan <code>fairy/ffish.js</code> — build WASM single-thread tanpa eksekusi dinamis milik open-chess — di dalam web worker terpisah, dilisensikan GPL-3.0. Resep build, varian kustom, uji aturan, dan lisensinya tersimpan pada <code>engine/source/openchess-fairy-build</code>.</p>
-                <p className="kartu-paragraf">Seluruh kode fitur Variants (katalog, layar setelan, permainan, basis data, pengaturan) disalin langsung dari open-chess (GPL-3.0-or-later) ke <code>src/openchess</code> dengan penyesuaian integrasi minimum. Papan analisis biasa tetap memakai mesin Stockfish seperti sebelumnya.</p>
+                <p className="kartu-paragraf">Aturan langkah seluruh varian berjalan dari <code>fairy/fairy-stockfish.js</code> dan <code>fairy/ffish.js</code> — build WASM single-thread tanpa eksekusi dinamis milik open-chess — di dalam web worker terpisah, dilisensikan GPL-3.0. Resep build, varian kustom, uji aturan, dan lisensinya tersimpan pada <code>engine/source/maestro-fairy-build</code>.</p>
+                <p className="kartu-paragraf">Seluruh kode fitur Variants (katalog, layar setelan, permainan, basis data, pengaturan) disalin langsung dari open-chess (GPL-3.0-or-later) ke <code>src/maestro</code> dengan penyesuaian integrasi minimum. Papan analisis biasa tetap memakai mesin Stockfish seperti sebelumnya.</p>
               </AttributionCard>
             </div>
           </section>

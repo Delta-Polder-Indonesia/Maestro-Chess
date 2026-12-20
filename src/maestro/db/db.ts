@@ -113,7 +113,7 @@ export interface KvRow extends SyncRow {
   value: unknown
 }
 
-export class OpenChessDB extends Dexie {
+export class MaestroDB extends Dexie {
   games!: EntityTable<GameRow, 'id'>
   puzzleAttempts!: EntityTable<PuzzleAttemptRow, 'id'>
   repertoire!: EntityTable<RepertoireRow, 'id'>
@@ -136,7 +136,7 @@ export class OpenChessDB extends Dexie {
   }
 }
 
-export const db = new OpenChessDB()
+export const db = new MaestroDB()
 
 export const SYNC_TABLES = ['games', 'puzzleAttempts', 'repertoire', 'lessonProgress', 'kv'] as const
 export type SyncTable = (typeof SYNC_TABLES)[number]

@@ -32,6 +32,7 @@ import { useDatabaseLichess, KECEPATAN_LICHESS, RATING_LICHESS } from "./databas
 import { useDatabasePembukaan } from "./database/useDatabasePembukaan.js";
 import { useI18n } from "../../lib/i18n.jsx";
 import { pgnGaris } from "./database/pembukaan.js";
+import { salinTeks } from "../../lib/clipboard.js";
 
 const tombol =
   "flex h-9 items-center justify-center rounded border border-border bg-backgroundBoxBox px-3 text-xs text-foreground transition-colors hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50";
@@ -49,16 +50,6 @@ const stripTombol = (aktif) =>
       ? "border-backgroundBoxBoxHighlighted bg-backgroundBoxBoxHover text-foreground"
       : "border-transparent text-foregroundGrey hover:bg-backgroundBoxBoxHover hover:text-foreground"
   }`;
-
-async function salinTeks(teks) {
-  try {
-    if (!globalThis.navigator?.clipboard?.writeText) return false;
-    await globalThis.navigator.clipboard.writeText(teks);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 const KUNCI_TOKEN_LICHESS = "maestro.lichess.apiToken";
 

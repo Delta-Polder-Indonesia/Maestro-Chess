@@ -5,7 +5,7 @@
   "type": "module",
   "homepage": "https://github.com/Delta-Polder-Indonesia/Maestro-Chess",
   "scripts": {
-    "openchess:css": "node scripts/build-openchess-css.mjs",
+    "maestro:css": "node scripts/build-maestro-css.mjs",
     "dev": "next dev --turbopack",
     "build": "next build && node scripts/externalize-inline-scripts.mjs",
     "start": "node scripts/serve-static.mjs",
@@ -18,7 +18,7 @@
     "deploy": "gh-pages -d dist -t",
     "salin:maia-ort": "node scripts/salin-maia-ort.mjs",
     "predev": "npm run salin:maia-ort",
-    "prebuild": "npm run salin:maia-ort && npm run openchess:css"
+    "prebuild": "npm run salin:maia-ort && npm run maestro:css"
   },
   "dependencies": {
     "@capacitor/core": "^9.2.0",

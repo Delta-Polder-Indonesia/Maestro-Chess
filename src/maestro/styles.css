@@ -981,6 +981,17 @@ cg-board square.right {
     transform: translate(calc(var(--dx) * 100%), calc(var(--dy) * 100%));
   }
 }
+/* Sprite piece used by small standalone piece icons; chessground's native `piece` keeps its own base stylesheet. */
+.cg-wrap .cg-piece {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  background-size: cover;
+  will-change: transform;
+  pointer-events: none;
+}
 /* the piece set's sprites hang from .cg-wrap, which chessground positions for its own board */
 .vart.cg-wrap {
   position: absolute;

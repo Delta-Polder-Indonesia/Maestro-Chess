@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -63,8 +63,9 @@ function Setup({ variant }: { variant: Variant }) {
   // "new game" after a game between two players comes back to its own options
   const [params] = useSearchParams()
   const [sheet, setSheet] = useState<'local' | null>(params.get('vs') === 'human' ? 'local' : null)
-  // the clock and helps as a panel view instead of a popup: the bot list steps aside while it is open
+  // Opening options collapses the rival list, letting the control row slide up below the profile.
   const [bukaOpsi, setBukaOpsi] = useState(false)
+  const opsiDrawerRef = useRef<HTMLDivElement>(null)
   const { live, discard, sheet: discardSheet } = useVariantLive()
   // a new game would replace the saved one: what to start once that is confirmed
   const [replacing, setReplacing] = useState<{ go: () => void } | null>(null)
@@ -141,44 +142,43 @@ function Setup({ variant }: { variant: Variant }) {
           </div>
         </>
       }
-      list={
-        // the options view: the clock grouped by speed (Bullet/Blitz/Rapid) then the helps,
-        // laid out like the site's right panel — no extra headings of our own
-        bukaOpsi ? (
-          <div className="space-y-4">
-            <TimeControlPicker value={tc} onChange={pickClock} />
-            {/* Fairy-Stockfish gives no threats or lines here: only the helps it can give, as in the game */}
-            <div className="border-t border-line pt-4">
-              <AssistToggles hide={VARIANT_NO_ASSIST} />
-            </div>
+      list={<BotGrid selected={selected} onSelect={pickRival} />}
+      optionsExpanded={bukaOpsi}
+      optionsDrawerRef={opsiDrawerRef}
+      optionsHeader={
+        <div className="flex h-[68px] w-[300px] shrink-0 flex-row flex-nowrap items-center justify-between px-3 pb-3 pt-4">
+          <button
+            className={`${KELAS_TOMBOL_SEKUNDER} grid h-10 w-[172px] shrink-0 min-w-0 grid-cols-[120px_12px] grid-rows-[24px] items-center justify-center gap-x-3 rounded-[5px] px-3 pb-2 pl-4 pr-3 pt-2 font-sans text-[13px] font-semibold leading-normal text-white${bukaOpsi ? ' ring-1 ring-foregroundGrey' : ''}`}
+            onClick={() => {
+              if (!bukaOpsi) opsiDrawerRef.current?.scrollTo({ top: 0 })
+              setBukaOpsi((value) => !value)
+            }}
+            aria-expanded={bukaOpsi}
+            aria-label={t('play.options')}
+          >
+            <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
+              <SlidersHorizontal size={18} className="shrink-0" />
+              <span className="truncate">{t('play.options')}</span>
+            </span>
+            <CaretDown size={12} className={`shrink-0 transition-transform duration-200${bukaOpsi ? ' -rotate-180' : ''}`} />
+          </button>
+          <ColorPicker value={color} onChange={pickColor} />
+        </div>
+      }
+      optionsDrawer={
+        <div className="space-y-4">
+          <TimeControlPicker value={tc} onChange={pickClock} />
+          {/* Fairy-Stockfish gives no threats or lines here: only the helps it can give, as in the game */}
+          <div className="border-t border-line pt-4">
+            <AssistToggles hide={VARIANT_NO_ASSIST} />
           </div>
-        ) : (
-          <BotGrid selected={selected} onSelect={pickRival} />
-        )
+        </div>
       }
       footer={
-        // as Play: Options (opens time + helps) beside the colour, then Play — like the site's bar
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2">
-            <button
-              className={`${KELAS_TOMBOL_SEKUNDER} inline-flex h-10 w-[172px] shrink-0 min-w-0 items-center justify-between gap-1.5 px-3${bukaOpsi ? ' ring-1 ring-foregroundGrey' : ''}`}
-              onClick={() => setBukaOpsi((b) => !b)}
-              aria-expanded={bukaOpsi}
-              aria-label={t('play.options')}
-            >
-              <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
-                <SlidersHorizontal size={18} className="shrink-0" />
-                <span className="truncate">{t('play.options')}</span>
-              </span>
-              <CaretDown size={16} className={`shrink-0 transition-transform duration-200${bukaOpsi ? ' -rotate-180' : ''}`} />
-            </button>
-            <ColorPicker value={color} onChange={pickColor} />
-          </div>
-          {/* with a saved game, Continue is the one primary action: a new game is the second choice */}
-          <button className={`${live ? KELAS_TOMBOL_SEKUNDER : KELAS_TOMBOL_UTAMA_PANEL} w-full`} onClick={start}>
-            {t('play.play')}
-          </button>
-        </div>
+        // the Play action stays anchored in the bottom footer while the options section grows above it
+        <button className={`${live ? KELAS_TOMBOL_SEKUNDER : KELAS_TOMBOL_UTAMA_PANEL} w-full`} onClick={start}>
+          {t('play.play')}
+        </button>
       }
     >
       {/* two players at one screen: the options of a two-player game, then the same board */}

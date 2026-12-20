@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react'
+import { type ReactNode, type RefObject } from 'react'
 import { useSettings } from '../../settings'
 import { botName, type Bot } from './bots'
 import { BotAvatar } from './BotAvatar'
@@ -26,6 +26,10 @@ export function SetupLayout({
   extra,
   tabs,
   list,
+  optionsExpanded = false,
+  optionsHeader,
+  optionsDrawer,
+  optionsDrawerRef,
   footer,
   children,
 }: {
@@ -44,6 +48,11 @@ export function SetupLayout({
   /** a switch above the list */
   tabs?: ReactNode
   list: ReactNode
+  /** Options control row, which slides upward as the bot list collapses. */
+  optionsExpanded?: boolean
+  optionsHeader?: ReactNode
+  optionsDrawer?: ReactNode
+  optionsDrawerRef?: RefObject<HTMLDivElement>
   footer: ReactNode
   /** sheets and other overlays */
   children?: ReactNode
@@ -79,8 +88,34 @@ export function SetupLayout({
           </div>
 
           {tabs && <div className="shrink-0 border-b border-border p-2 lg:p-3">{tabs}</div>}
-          {/* contained: reaching the end of the list doesn't scroll or bounce the page behind it */}
-          <div className="min-h-[132px] flex-1 overflow-y-auto overscroll-contain p-3">{list}</div>
+          {/* The bot list collapses while the options section grows, carrying its control row upward. */}
+          <div
+            className={`flex-1 overscroll-contain transition-[max-height,opacity,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              optionsExpanded
+                ? 'pointer-events-none min-h-0 max-h-0 overflow-hidden px-3 py-0 opacity-0'
+                : 'min-h-[132px] max-h-[2000px] overflow-y-auto p-3 opacity-100'
+            }`}
+          >
+            {list}
+          </div>
+
+          {optionsHeader ? (
+            <section
+              className={`flex flex-col border-t border-border bg-backgroundBox transition-[flex,background-color,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                optionsExpanded ? 'min-h-0 flex-1 border-t-0 bg-transparent' : 'shrink-0'
+              }`}
+            >
+              {optionsHeader}
+              <div
+                ref={optionsDrawerRef}
+                className={`flex min-h-0 flex-col gap-3.5 overflow-hidden opacity-0 transition-[max-height,opacity,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  optionsExpanded ? 'max-h-[420px] flex-1 overflow-y-auto px-3.5 pb-3.5 pt-3 opacity-100' : 'max-h-0 p-0'
+                }`}
+              >
+                {optionsDrawer}
+              </div>
+            </section>
+          ) : null}
 
           <div className="shrink-0 space-y-3 border-t border-border p-3 lg:p-4">{footer}</div>
         </div>
