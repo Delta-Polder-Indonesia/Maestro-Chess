@@ -23,7 +23,7 @@ export function SetupLayout({
         <div className="hidden min-h-0 items-center justify-center lg:flex"><div className="aspect-square h-full max-h-full max-w-full">{preview}</div></div>
         <section className="setup-panel flex h-full min-h-0 w-full max-w-[318px] flex-col self-center justify-self-center overflow-hidden" aria-label={`${botName(bot, lang)} setup`}>
           <div className="setup-panel-heading">
-            <Robot size={24} weight="fill" className="text-[#c5cec7]" aria-hidden="true" />
+            <Robot size={24} weight="fill" className="text-fg-2" aria-hidden="true" />
             <h2>Play Bots</h2>
           </div>
           <div className="setup-bot-profile">
@@ -35,7 +35,7 @@ export function SetupLayout({
               <strong>{botName(bot, lang)}</strong><span>{bot.elo}</span>
             </div>
           </div>
-          {tabs && <div className="shrink-0 border-b border-white/10 px-3 py-2">{tabs}</div>}
+          {tabs && <div className="shrink-0 border-b border-line px-3 py-2">{tabs}</div>}
           <div className={`setup-list ${optionsExpanded ? 'is-collapsed' : ''}`} aria-hidden={optionsExpanded}>
             <div className="min-h-0 overflow-y-auto overscroll-contain px-3.5 pb-4 pt-1">{list}</div>
           </div>
