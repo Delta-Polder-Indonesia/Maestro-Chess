@@ -130,7 +130,7 @@ export default function PanelAnalisis({
   grafikLive = [],
   akurasiLive,
   onUbahLangkah,
-  editor, onMulaiEditor, onTutupEditor, onTeksEditor, onDraftEditor, onPilihBidakEditor, onResetEditor, onJatuhBidakEditor,
+  editor, onMulaiEditor, onTutupEditor, onTeksEditor, onDraftEditor, onPilihBidakEditor, onResetEditor, onMulaiDariEditor, onJatuhBidakEditor,
   onBukaPartaiDatabase, onLangkahDatabase, onLangkahAnalisis, onHoverBaris,
 }) {
   const [tab, setTab] = useState("analisis");
@@ -562,6 +562,7 @@ export default function PanelAnalisis({
           onTeksEditor={onTeksEditor}
           salinDenganPesan={salinDenganPesan}
           onResetEditor={onResetEditor}
+          onMulaiDariEditor={onMulaiDariEditor}
           onDraftEditor={onDraftEditor}
           onTutupEditor={onTutupEditor}
           rokade={rokade}

@@ -223,6 +223,13 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
     }
     setEditor(null);
   }
+  // Mulai: pakai posisi yang sedang disusun lalu tutup editor agar analisis berjalan di posisi itu
+  function mulaiDariEditor() {
+    if (!editor || !fenValid(editor.teks)) { setEditor((e) => e && ({ ...e, galat: true })); return; }
+    const fen = editor.teks.trim().replace(/\s+/g, " ");
+    perbaruiFen(fen);
+    setEditor(null);
+  }
   function jalan(langkah) {
     const hasil = tambahLangkah(riwayat, indeks, langkah);
     if (!hasil) return;
@@ -300,6 +307,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
       onDraftEditor={aturDraft}
       onPilihBidakEditor={(bidak) => setEditor((e) => e && ({ ...e, bidak: e.bidak === bidak ? null : bidak }))}
       onResetEditor={(kosong) => aturDraft(bacaDraft(kosong ? FEN_KOSONG : posisiAwal()[0].fen))}
+      onMulaiDariEditor={mulaiDariEditor}
       onJatuhBidakEditor={(bidak, x, y) => {
         const petak = document.elementFromPoint(x, y)?.closest?.("[data-petak]");
         if (petak && refPapan.current?.contains(petak)) aturDraft(ubahPetak(editor.draft, null, petak.dataset.petak, bidak));
