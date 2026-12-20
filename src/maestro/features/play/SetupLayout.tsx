@@ -36,18 +36,20 @@ export function SetupLayout({
             </div>
           </div>
           {tabs && <div className="shrink-0 border-b border-line px-3 py-2">{tabs}</div>}
-          <div className={`setup-list ${optionsExpanded ? 'is-collapsed' : ''}`} aria-hidden={optionsExpanded}>
-            <div className="min-h-0 overflow-y-auto overscroll-contain px-3.5 pb-4 pt-1">{list}</div>
+          <div className={`setup-list min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 pb-4 pt-1${optionsExpanded ? ' hidden' : ''}`} aria-hidden={optionsExpanded}>
+            {list}
           </div>
           {optionsHeader && (
-            <section className={`setup-options ${optionsExpanded ? 'is-expanded' : ''}`}>
-              <div className="setup-options-row">{optionsHeader}</div>
-              <div ref={optionsDrawerRef} className={`setup-drawer ${optionsExpanded ? 'is-open' : ''}`} inert={!optionsExpanded}>
-                <div className="space-y-4 px-3.5 pb-4 pt-3">{optionsDrawer}</div>
-              </div>
+            <section className={`setup-options min-h-0 ${optionsExpanded ? 'is-expanded flex-1' : 'flex-none'}`}>
+              <div className="setup-options-row shrink-0">{optionsHeader}</div>
+              {optionsExpanded && (
+                <div ref={optionsDrawerRef} className="setup-drawer min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-label="Play options">
+                  <div className="space-y-4 px-3.5 pb-4 pt-3">{optionsDrawer}</div>
+                </div>
+              )}
             </section>
           )}
-          <footer className="setup-panel-footer">{footer}</footer>
+          <footer className="setup-panel-footer shrink-0">{footer}</footer>
         </section>
       </main>
       {children}

@@ -25,7 +25,7 @@ export function BotGrid({ selected, onSelect }: { selected: Bot; onSelect: (bot:
   })
 
   return (
-    <div className="bot-category-list">
+    <div className="bot-category-list min-w-0">
       {STANDARD_GROUPS.map((group) => {
         const bots = STANDARD_BOTS.filter((bot) => bot.group === group)
         if (!bots.length) return null

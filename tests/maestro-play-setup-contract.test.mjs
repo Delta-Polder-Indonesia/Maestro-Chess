@@ -9,14 +9,16 @@ const bots = read('src/maestro/features/play/BotGrid.tsx')
 const styles = read('src/maestro/styles.css')
 
 test('Opsi toggles its expanded state and resets drawer scroll when opening', () => {
-  assert.match(setup, /if \(!bukaOpsi\) opsiDrawerRef\.current\?\.scrollTo\(\{ top: 0 \}\)/)
+  assert.match(setup, /useLayoutEffect\(\(\) => \{\s*if \(bukaOpsi\) opsiDrawerRef\.current\?\.scrollTo\(\{ top: 0 \}\)/)
   assert.match(setup, /setBukaOpsi\(\(value\) => !value\)/)
   assert.match(setup, /aria-expanded=\{bukaOpsi\}/)
 })
 
-test('drawer is inert while closed and is its own bounded scroll region', () => {
-  assert.match(layout, /className=\{`setup-drawer \$\{optionsExpanded \? 'is-open' : ''\}`\} inert=\{!optionsExpanded\}/)
-  assert.match(layout, /className=\{`setup-list \$\{optionsExpanded \? 'is-collapsed' : ''\}`\}/)
+test('closed bot list and open options drawer each own a flexing scroll region', () => {
+  assert.match(layout, /className=\{`setup-list min-h-0 flex-1 overflow-y-auto[\s\S]*?optionsExpanded \? ' hidden' : ''\}/)
+  assert.match(layout, /optionsExpanded && \([\s\S]*?className="setup-drawer min-h-0 flex-1 overflow-y-auto/)
+  assert.doesNotMatch(layout, /is-collapsed|grid-template-rows/)
+  assert.doesNotMatch(styles, /setup-list\.is-collapsed|setup-drawer\.is-open/)
 })
 
 test('bot selection updates the parent without toggling or closing its category', () => {
@@ -35,9 +37,9 @@ test('Play Bots panel palette is token-only, without residual hard-coded colors'
 })
 
 test('Play footer remains outside both independently scrollable panel sections', () => {
-  const list = layout.indexOf('<div className={`setup-list')
+  const list = layout.indexOf('className={`setup-list min-h-0 flex-1 overflow-y-auto')
   const options = layout.indexOf('<section className={`setup-options')
-  const footer = layout.indexOf('<footer className="setup-panel-footer">')
+  const footer = layout.indexOf('<footer className="setup-panel-footer shrink-0">')
   assert.ok(list >= 0 && options > list && footer > options)
-  assert.match(layout.slice(footer), /\{footer\}<\/footer>/)
+  assert.match(layout.slice(footer), /className="setup-panel-footer shrink-0">\{footer\}<\/footer>/)
 })

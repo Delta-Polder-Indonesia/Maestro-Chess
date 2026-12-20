@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Users, SlidersHorizontal, CaretDown } from '@phosphor-icons/react'
@@ -58,6 +58,9 @@ function Setup({ variant }: { variant: Variant }) {
   // Opening options collapses the rival list, letting the control row slide up below the profile.
   const [bukaOpsi, setBukaOpsi] = useState(false)
   const opsiDrawerRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (bukaOpsi) opsiDrawerRef.current?.scrollTo({ top: 0 })
+  }, [bukaOpsi])
   const { live, discard, sheet: discardSheet } = useVariantLive()
   // a new game would replace the saved one: what to start once that is confirmed
   const [replacing, setReplacing] = useState<{ go: () => void } | null>(null)
@@ -117,10 +120,7 @@ function Setup({ variant }: { variant: Variant }) {
         <div className="flex w-full items-center justify-between gap-3">
           <button
             className={`${KELAS_TOMBOL_SEKUNDER} inline-flex h-10 min-w-0 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold${bukaOpsi ? ' border-accent text-fg' : ''}`}
-            onClick={() => {
-              if (!bukaOpsi) opsiDrawerRef.current?.scrollTo({ top: 0 })
-              setBukaOpsi((value) => !value)
-            }}
+            onClick={() => setBukaOpsi((value) => !value)}
             aria-expanded={bukaOpsi}
             aria-label={t('play.options')}
           >

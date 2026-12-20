@@ -307,9 +307,7 @@ h1[tabindex='-1']:focus,
 .setup-bot-name span, .setup-tagline, .setup-about { color: var(--text-2); }
 .setup-bot-name span { font-size: 13px; }
 .setup-tagline, .setup-about { margin: 5px 2px 0; font-size: 12px; line-height: 1.4; }
-.setup-list { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; flex: 1 1 0%; overflow: hidden; opacity: 1; transition: grid-template-rows 280ms cubic-bezier(.22,1,.36,1), flex 280ms cubic-bezier(.22,1,.36,1), opacity 180ms ease; }
-.setup-list.is-collapsed { grid-template-rows: minmax(0, 0fr); flex: 0 0 0%; opacity: 0; pointer-events: none; }
-.setup-list > div { scrollbar-gutter: stable; }
+.setup-list { min-height: 0; flex: 1 1 0%; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .bot-category-list { display: flex; flex-direction: column; gap: 10px; }
 .bot-category { flex: 0 0 auto; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); transition: background-color 150ms ease; }
 .bot-category:hover { background: color-mix(in srgb, var(--raise) 76%, var(--panel-2)); }
@@ -342,8 +340,7 @@ h1[tabindex='-1']:focus,
 .color-picker-button { position: relative; display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; overflow: visible; border: 2px solid transparent; border-radius: 6px; background: var(--raise); transition: border-color 150ms ease, box-shadow 150ms ease; }
 .color-picker-button:hover { background: color-mix(in srgb, var(--raise) 75%, var(--panel)); }
 .color-picker-button.is-selected { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent); }
-.setup-drawer { min-height: 0; flex: 0 0 0%; overflow: hidden; opacity: 0; transition: flex 280ms cubic-bezier(.22,1,.36,1), opacity 180ms ease; }
-.setup-drawer.is-open { flex: 1 1 0%; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; opacity: 1; }
+.setup-drawer { min-height: 0; flex: 1 1 0%; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .setup-panel .setup-drawer button { border-radius: 7px; }
 .setup-panel .setup-drawer .space-y-3 > button,
 .setup-panel .setup-drawer section button { min-height: 40px; border: 2px solid var(--line); border-radius: 7px; background: var(--panel-2); padding: 10px 6px; color: var(--text); font-size: 13px; font-weight: 600; text-align: center; }
