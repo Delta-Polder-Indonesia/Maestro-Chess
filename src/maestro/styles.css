@@ -749,7 +749,7 @@ cg-board square.right {
   --bar-gap: 0.75rem;
   --board-max: 520px;
   --side: 360px;
-  --gap: 24px;
+  --gap: clamp(32px, 6vw, 64px);
   --pad: 16px;
   display: flex;
   min-height: 0;
@@ -783,16 +783,18 @@ cg-board square.right {
       min(
         calc(var(--board-max) - var(--evalw)),
         calc(100cqh - 2 * var(--pad-y) - var(--bars) * (var(--bar) + var(--bar-gap))),
+        calc((100cqw - var(--gap) - 2 * var(--pad)) * 7 / 12 - var(--evalw)),
         calc(100cqw - var(--side) - var(--gap) - 2 * var(--pad) - var(--evalw))
       )
     );
     display: grid;
     width: 100%;
-    max-width: calc(var(--board-max) + var(--side) + var(--gap) + 2 * var(--pad));
     height: 100%;
     min-height: 0;
-    grid-template-columns: minmax(0, auto) var(--side);
-    justify-content: center;
+    /* Center each column's content so spare width is shared, not left outside the layout. */
+    grid-template-columns: minmax(0, 7fr) minmax(var(--side), 5fr);
+    justify-content: space-between;
+    justify-items: center;
     align-items: start;
     gap: var(--gap);
     padding: var(--pad-y) var(--pad);
