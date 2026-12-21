@@ -713,7 +713,7 @@ cg-board square.right {
 }
 
 /* Board screens. The board edge follows the available work area after player bars,
-   evaluation rail, gutters and the side panel have each claimed their measured space. */
+   their spacing, the evaluation rail, gutters and the side panel have claimed their space. */
 .player-bar > .player-avatar {
   width: 28px !important;
   height: 28px !important;
@@ -746,6 +746,8 @@ cg-board square.right {
 }
 .board-layout {
   --bar: 36px;
+  --bar-gap: 0.75rem;
+  --board-max: 520px;
   --side: 380px;
   --gap: 20px;
   --pad: 16px;
@@ -759,21 +761,28 @@ cg-board square.right {
   margin-inline: auto;
   /* keeps the bars and board on screen on short landscape tablets */
   /* 72px of chrome plus the bottom navigation shown below lg */
-  max-width: min(100%, max(0px, calc(100dvh - 72px - var(--bottom-nav) - var(--inset-top) - var(--inset-bottom) - var(--bars) * var(--bar))));
+  max-width: min(100%, var(--board-max), max(0px, calc(100dvh - 72px - var(--bottom-nav) - var(--inset-top) - var(--inset-bottom) - var(--bars) * (var(--bar) + var(--bar-gap)))));
 }
 .bl-side {
   width: 100%;
   min-width: 0;
   padding: 0 0.5rem 1rem;
 }
+@media (max-width: 1023px) {
+  .board-layout { height: 100%; }
+  .bl-board { flex: 0 0 auto; }
+  .bl-side { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+}
 @media (min-width: 1024px) {
   .board-layout {
     --bar: 44px;
+    --pad-y: 8px;
     /* Work from this route's measured work area, not the browser viewport. */
     --bs: max(
       0px,
       min(
-        calc(100cqh - 2 * var(--pad) - var(--bars) * var(--bar)),
+        calc(var(--board-max) - var(--evalw)),
+        calc(100cqh - 2 * var(--pad-y) - var(--bars) * (var(--bar) + var(--bar-gap))),
         calc(100cqw - var(--side) - var(--gap) - 2 * var(--pad) - var(--evalw))
       )
     );
@@ -784,7 +793,7 @@ cg-board square.right {
     justify-content: center;
     align-items: start;
     gap: var(--gap);
-    padding: var(--pad);
+    padding: var(--pad-y) var(--pad);
   }
   .bl-board {
     width: calc(var(--bs) + var(--evalw));
@@ -795,7 +804,7 @@ cg-board square.right {
     display: flex;
     flex-direction: column;
     min-height: 0;
-    height: calc(var(--bs) + var(--bars) * var(--bar));
+    height: calc(var(--bs) + var(--bars) * (var(--bar) + var(--bar-gap)));
     overflow-y: auto;
     padding: 0;
   }

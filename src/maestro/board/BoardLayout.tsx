@@ -29,12 +29,12 @@ export function BoardLayout({
     <div className="board-layout" style={vars}>
       <div className="bl-board">
         {above && <div className="px-2 pt-2 lg:hidden">{above}</div>}
-        {top && <div className="px-2 lg:px-0">{top}</div>}
+        {top && <div className="px-2 pb-3 lg:px-0">{top}</div>}
         <div className="flex gap-1.5">
           {evalBar && <div className="hidden lg:flex">{evalBar}</div>}
           <div className="min-w-0 flex-1">{board}</div>
         </div>
-        {bottom && <div className="px-2 lg:px-0">{bottom}</div>}
+        {bottom && <div className="px-2 pt-3 lg:px-0">{bottom}</div>}
       </div>
       {side && <aside className="bl-side">{side}</aside>}
     </div>
