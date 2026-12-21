@@ -748,8 +748,8 @@ cg-board square.right {
   --bar: 36px;
   --bar-gap: 0.75rem;
   --board-max: 520px;
-  --side: 380px;
-  --gap: 20px;
+  --side: 360px;
+  --gap: 24px;
   --pad: 16px;
   display: flex;
   min-height: 0;
@@ -787,6 +787,8 @@ cg-board square.right {
       )
     );
     display: grid;
+    width: 100%;
+    max-width: calc(var(--board-max) + var(--side) + var(--gap) + 2 * var(--pad));
     height: 100%;
     min-height: 0;
     grid-template-columns: minmax(0, auto) var(--side);
@@ -803,6 +805,7 @@ cg-board square.right {
   .bl-side {
     display: flex;
     flex-direction: column;
+    width: var(--side);
     min-height: 0;
     height: calc(var(--bs) + var(--bars) * (var(--bar) + var(--bar-gap)));
     overflow-y: auto;
@@ -827,12 +830,6 @@ cg-board square.right {
   }
   .game-move-list {
     flex: 1 1 0%;
-  }
-}
-
-@media (min-width: 1536px) {
-  .board-layout {
-    --side: 420px;
   }
 }
 
