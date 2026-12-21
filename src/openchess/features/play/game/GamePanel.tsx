@@ -1,6 +1,11 @@
 import { Fragment, useId, useState, type ReactNode, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowsDownUp, CaretLeft, CaretRight, Keyboard, Lightbulb } from '@phosphor-icons/react'
+import { Keyboard, Lightbulb } from '@phosphor-icons/react'
+import IkonAwalPartai from '../../../../components/svg/navigasi/IkonAwalPartai.jsx'
+import IkonLangkahMundur from '../../../../components/svg/navigasi/IkonLangkahMundur.jsx'
+import IkonLangkahMaju from '../../../../components/svg/navigasi/IkonLangkahMaju.jsx'
+import IkonAkhirPartai from '../../../../components/svg/navigasi/IkonAkhirPartai.jsx'
+import IkonBalikPapan from '../../../../components/svg/ikon/IkonBalikPapan.jsx'
 import { MoveList, MoveStrip } from '../../../board/MoveList'
 import { MoveInput, type TypedMove } from '../../../board/MoveInput'
 import type { Side } from '../../../chess/types'
@@ -210,26 +215,39 @@ export interface Typing {
 }
 
 /**
- * Previous, next and flip; with `typing`, the field for typed moves too. From desktop up the field
- * sits above the row; on phones a "Type a move" button in the row opens it under the row, so the
- * button stays where it was pressed.
+ * Previous, next and flip; when the total is known, start and end too. With `typing`, the field
+ * for typed moves sits above the row from desktop up; on phones a "Type a move" button opens it
+ * under the row so the button stays where it was pressed.
  */
-export function GameNav({ ply, goto, flip, ordered = false, typing }: { ply: number; goto: (ply: number) => void; flip: () => void; ordered?: boolean; typing?: Typing }) {
+export function GameNav({ ply, total, goto, flip, ordered = false, typing }: { ply: number; total?: number; goto: (ply: number) => void; flip: () => void; ordered?: boolean; typing?: Typing }) {
   const { t } = useTranslation()
   const fieldId = useId()
   const [typingOpen, setTypingOpen] = useState(false)
+  const atStart = ply <= 0
+  const atEnd = total !== undefined && ply >= total
   return (
     <div className={cx('flex flex-col max-lg:flex-col-reverse', ordered && 'max-lg:order-3')}>
       {typing && <MoveInput {...typing} id={fieldId} open={typingOpen} className="border-t border-line p-3" />}
-      <div className="flex items-center justify-center gap-2 border-t border-line p-2">
-        <button className="btn btn-ghost btn-icon" onClick={() => goto(ply - 1)} aria-label={t('review.prev')}>
-          <CaretLeft size={22} weight="bold" />
+      <div className="flex items-center justify-center gap-1 border-t border-line p-2">
+        {total !== undefined && (
+          <button className="btn btn-ghost btn-icon" onClick={() => goto(0)} disabled={atStart} aria-label={t('review.first')} title={t('review.first')}>
+            <IkonAwalPartai className="h-5 w-5" ariaLabel={undefined} />
+          </button>
+        )}
+        <button className="btn btn-ghost btn-icon" onClick={() => goto(ply - 1)} disabled={atStart} aria-label={t('review.prev')} title={t('review.prev')}>
+          <IkonLangkahMundur className="h-5 w-5" ariaLabel={undefined} />
         </button>
-        <button className="btn btn-ghost btn-icon" onClick={() => goto(ply + 1)} aria-label={t('review.next')}>
-          <CaretRight size={22} weight="bold" />
+        <button className="btn btn-ghost btn-icon" onClick={() => goto(ply + 1)} disabled={atEnd} aria-label={t('review.next')} title={t('review.next')}>
+          <IkonLangkahMaju className="h-5 w-5" ariaLabel={undefined} />
         </button>
-        <button className="btn btn-ghost btn-icon" onClick={flip} aria-label={t('common.flip')}>
-          <ArrowsDownUp size={22} weight="bold" />
+        {total !== undefined && (
+          <button className="btn btn-ghost btn-icon" onClick={() => goto(total)} disabled={atEnd} aria-label={t('review.last')} title={t('review.last')}>
+            <IkonAkhirPartai className="h-5 w-5" ariaLabel={undefined} />
+          </button>
+        )}
+        <span className="mx-1 h-5 w-px bg-line" aria-hidden />
+        <button className="btn btn-ghost btn-icon" onClick={flip} aria-label={t('common.flip')} title={t('common.flip')}>
+          <IkonBalikPapan size={20} />
         </button>
         {typing && (
           <button

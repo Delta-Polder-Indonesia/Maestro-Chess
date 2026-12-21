@@ -11,10 +11,10 @@ import { VariantResumeCard, useVariantLive } from './ResumeCard'
  * The variants hub, grouped per family as tabs. The geometry mirrors
  * LayarPengaturan exactly: the row runs full-bleed (no max-width centering)
  * with its right padding canceled the way that screen cancels PanelLayar's
- * (`-mr`), the nav is `sm:w-[145px]` with a right border, and the content
+ * (`-mr`), the nav is `sm:w-[200px]` with a right border, and the content
  * column keeps `pl-1 pr-3` / `sm:pl-4 sm:pr-5`. The active family's cards sit
- * inside a GrupPengaturan-style panel (`rounded-[6px] border-2`, header with
- * `text-sm font-bold` + `text-xs leading-4`). The root is bounded by the
+ * inside a panel with a header (`text-sm font-bold` + `text-xs leading-4`).
+ * The root is bounded by the
  * workspace panel (`h-full` + `overflow-hidden`) and both columns keep their
  * scroll bars hidden (`scrollbar-width: none`), so nothing spills below its
  * area and a vertical scrollbar never appears.
@@ -32,7 +32,7 @@ export default function VariantsHub() {
           aria-orientation="vertical"
           aria-label={t('variants.title')}
           data-uji="tablist-keluarga"
-          className="flex w-full shrink-0 flex-row overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:w-[145px] sm:flex-col sm:overflow-x-hidden sm:overflow-y-auto sm:border-b-0 sm:border-r sm:pl-1"
+          className="flex w-full shrink-0 flex-row overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:w-[200px] sm:flex-col sm:overflow-x-hidden sm:overflow-y-auto sm:border-b-0 sm:border-r sm:pl-1"
         >
           {FAMILIES.map((f) => {
             const dipilih = f === keluarga
@@ -48,13 +48,13 @@ export default function VariantsHub() {
                 onClick={() => setKeluarga(f)}
                 className={`relative flex shrink-0 items-center gap-2.5 px-3 py-2.5 text-left text-ui transition-colors ${
                   dipilih
-                    ? 'font-medium text-backgroundBoxBoxHighlighted'
-                    : 'font-semibold text-foregroundGrey hover:bg-backgroundBoxBox hover:text-foreground'
+                    ? 'bg-raise font-semibold text-fg'
+                    : 'font-medium text-fg-2 hover:bg-raise/60 hover:text-fg'
                 }`}
               >
                 <span className="truncate">{t(`variants.family.${f}.name`)}</span>
                 {dipilih ? (
-                  <span aria-hidden="true" className="absolute bottom-0 left-0 right-0 h-[2px] bg-backgroundBoxBoxHighlighted sm:left-auto sm:top-0 sm:h-auto sm:w-[2px]" />
+                  <span aria-hidden="true" className="absolute bottom-0 left-0 right-0 h-[2px] bg-accent sm:left-auto sm:top-0 sm:h-auto sm:w-[2px]" />
                 ) : null}
               </button>
             )
@@ -69,14 +69,14 @@ export default function VariantsHub() {
         >
           <div className="flex flex-col gap-3">
             {live && <VariantResumeCard live={live} onDiscard={discard} />}
-            <section aria-labelledby={`family-${keluarga}`} className="rounded-[6px] border-2 border-border bg-backgroundBox">
-              <div className="border-b border-border px-4 py-3">
-                <h2 id={`family-${keluarga}`} className="text-sm font-bold text-foreground">
+            <section aria-labelledby={`family-${keluarga}`} className="overflow-hidden rounded-ui-lg border border-line bg-panel">
+              <div className="border-b border-line px-4 py-3">
+                <h2 id={`family-${keluarga}`} className="text-sm font-bold text-fg">
                   {t(`variants.family.${keluarga}.name`)}
                 </h2>
-                <p className="mt-0.5 text-xs leading-4 text-foregroundGrey">{t(`variants.family.${keluarga}.hint`)}</p>
+                <p className="mt-0.5 text-xs leading-4 text-fg-2">{t(`variants.family.${keluarga}.hint`)}</p>
               </div>
-              <div className="px-4 pb-2 pt-1">
+              <div className="px-4 pb-4 pt-3">
                 {/* two columns: a family of five ends with a card as wide as the row instead of a lone one */}
                 <ul role="list" className="grid gap-3 sm:grid-cols-2 sm:[&>li:last-child:nth-child(odd)]:col-span-2">
                   {VARIANTS.filter((v) => v.family === keluarga).map((v) => (
@@ -97,26 +97,28 @@ function VariantCard({ variant }: { variant: Variant }) {
   const { t } = useTranslation()
   const position = useMemo(() => parsePosition(variant.fen), [variant.fen])
   return (
-    <li className="relative flex gap-3 rounded-ui-lg bg-panel p-3 hover:bg-raise">
+    <li className="relative flex gap-3 rounded-ui-lg border border-line bg-raise/40 p-3 transition-colors hover:bg-raise">
       {/* a picture of the start position in a fixed square, whatever the board's shape: not for playing here */}
-      <div className="pointer-events-none size-24 shrink-0" aria-hidden inert>
+      <div className="pointer-events-none size-24 shrink-0 overflow-hidden rounded-md" aria-hidden inert>
         <VariantBoard position={position} fairy={variant.fairy} marks={variant.marks} preview />
       </div>
       <div className="min-w-0 flex-1">
-        <h3 className="text-ui font-bold leading-tight">
-          {/* the link covers the card; its focus ring is drawn on that cover so it wraps the whole card */}
-          <Link
-            to={`/variants/${variant.id}`}
-            className="after:absolute after:inset-0 after:rounded-ui-lg focus-visible:outline-none! focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent-hi focus-visible:after:outline-solid"
-            data-testid={`variant-${variant.id}`}
-          >
-            {t(`variants.v.${variant.id}.name`)}
-          </Link>
-        </h3>
-        <div className="tabular text-xs text-fg-3">
-          {position.width}×{position.height}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <h3 className="text-ui font-bold leading-tight">
+            {/* the link covers the card; its focus ring is drawn on that cover so it wraps the whole card */}
+            <Link
+              to={`/variants/${variant.id}`}
+              className="after:absolute after:inset-0 after:rounded-ui-lg focus-visible:outline-none! focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent-hi focus-visible:after:outline-solid"
+              data-testid={`variant-${variant.id}`}
+            >
+              {t(`variants.v.${variant.id}.name`)}
+            </Link>
+          </h3>
+          <span className="tabular rounded bg-raise-2 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-fg-2">
+            {position.width}×{position.height}
+          </span>
         </div>
-        <p className="mt-1 max-w-[65ch] text-sm text-fg-2 text-pretty">{t(`variants.v.${variant.id}.rule`)}</p>
+        <p className="mt-1.5 max-w-[65ch] text-sm leading-snug text-fg-2 text-pretty">{t(`variants.v.${variant.id}.rule`)}</p>
       </div>
     </li>
   )

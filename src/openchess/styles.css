@@ -631,7 +631,8 @@ cg-board square.right {
 /* Board screens. --bs is the board's edge; the side column matches the board
    column's height (board + player bars) and scrolls on its own. */
 .board-layout {
-  --bar: 48px;
+  /* player bar plus the 8px gap between the bar and the board */
+  --bar: 44px;
   --side: 380px;
   --gap: 20px;
   --pad: 16px;
@@ -653,6 +654,7 @@ cg-board square.right {
 }
 @media (min-width: 1024px) {
   .board-layout {
+    --bar: 52px;
     --bs: max(
       360px,
       min(

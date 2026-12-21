@@ -17,26 +17,26 @@ export function SimpulPohon({ simpul, sekarang, onPilihGaris }) {
         type="button"
         onClick={() => onPilihGaris(simpul.garisIds[0])}
         title={t("papan.repertoarPohonKembali")}
-        className="flex w-fit items-center gap-2 rounded px-1 py-0.5 text-left text-xs text-gray-200 transition hover:bg-[#2c2926] hover:text-white"
+        className="flex w-fit items-center gap-2 rounded-[4px] px-1 py-0.5 text-left text-xs text-foreground transition-colors hover:bg-backgroundBoxBox hover:text-foregroundHighlighted"
       >
-        <span className="tabular-nums text-[10px] font-semibold text-gray-500">
+        <span className="tabular-nums text-[10px] font-semibold text-foregroundGrey">
           {simpul.nomor}
           {simpul.warna === "w" ? "." : "…"}
         </span>
         <span className="font-semibold">{simpul.san}</span>
         {kartuDue && (
-          <span className="rounded bg-[#3f5a26] px-1 text-[9px] font-bold uppercase tracking-wide text-[#cfe8a6]">
+          <span className="rounded-[4px] bg-backgroundBoxBoxHighlighted/20 px-1 text-[9px] font-bold uppercase tracking-wide text-backgroundBoxBoxHighlighted">
             {t("papan.repertoarPohonJatuhTempo")}
           </span>
         )}
         {!kartuDue && semuaMatang && (
-          <span className="rounded bg-[#2c2926] px-1 text-[9px] font-bold uppercase tracking-wide text-[#a3d168]">
+          <span className="rounded-[4px] bg-backgroundBoxBox px-1 text-[9px] font-bold uppercase tracking-wide text-foregroundGrey">
             {t("papan.repertoarPohonMatang")}
           </span>
         )}
       </button>
       {simpul.anak.length > 0 && (
-        <ul className="ml-2 flex flex-col gap-1 border-l border-[#312e2b] pl-2">
+        <ul className="ml-2 flex flex-col gap-1 border-l border-borderKartu pl-2">
           {simpul.anak.map((anak) => (
             <SimpulPohon
               key={anak.kunci}

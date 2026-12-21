@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowCounterClockwise, Flag, Handshake, SlidersHorizontal, X } from '@phosphor-icons/react'
+import { Flag, Handshake } from '@phosphor-icons/react'
+import Refresh from '../../../components/svg/ikon/refresh.jsx'
+import { IkonPengaturan, IkonSilangKecil } from '../../../components/svg/ikon/IkonKontrolPanel.jsx'
 import { BoardLayout } from '../../board/BoardLayout'
 import { EvalBar, EvalStrip } from '../../board/EvalBar'
 import { PlayerBar, SideAvatar, sideBar } from '../../board/PlayerBar'
@@ -12,7 +14,6 @@ import type { GameEnd, Side } from '../../chess/types'
 import { useClock } from '../../chess/useClock'
 import { isUciMove, moveNumbering, parseUci } from '../../chess/util'
 import { saveGame } from '../../db/games'
-import { localize } from '../../i18n/content'
 import { BoardScreenSkeleton, ConfirmSheet, Sheet, toast } from '../../ui/kit'
 import { NotFound } from '../../ui/NotFound'
 import { useSettings } from '../../settings'
@@ -113,16 +114,10 @@ function typedMove(text: string, legal: VariantMove[], g: { san(uci: string): st
   return loose.length === 1 ? loose[0].move : null
 }
 
-/** The variant's name and its rule, at the top of the panel; first on phones, right under the board. */
-function VariantHeading({ variant, aside, children }: { variant: Variant; aside?: ReactNode; children?: ReactNode }) {
+/** The variant's name at the top of the panel; first on phones, right under the board. */
+function VariantHeading({ variant, aside }: { variant: Variant; aside?: ReactNode }) {
   const { t } = useTranslation()
-  return (
-    <GameHeading title={t(`variants.v.${variant.id}.name`)} aside={aside}>
-      {children}
-      {/* the rule is what the game is about: it wraps instead of being cut off */}
-      <p className="mt-0.5 text-sm text-fg-2 text-pretty">{t(`variants.v.${variant.id}.rule`)}</p>
-    </GameHeading>
-  )
+  return <GameHeading title={t(`variants.v.${variant.id}.name`)} aside={aside} />
 }
 
 function Game({ variant, rules }: { variant: Variant; rules: Rules }) {
@@ -562,21 +557,19 @@ function Game({ variant, rules }: { variant: Variant; rules: Rules }) {
                   mood={mood}
                   aside={
                     <button className="btn btn-ghost btn-icon -mr-1 shrink-0" onClick={() => setAssistOpen(true)} aria-label={t('play.assist')} title={t('play.assist')}>
-                      <SlidersHorizontal size={20} weight="bold" />
+                      <IkonPengaturan className="h-5 w-5" ariaLabel={undefined} />
                     </button>
                   }
                 >
                   <BotTitle name={rivalName} elo={bot.elo} />
-                  {/* the bot's lines are in its bubble over the board; here its story */}
-                  <p className="truncate text-sm text-fg-2">{localize(bot.bio, lang, `bots.${bot.id}.bio`)}</p>
                 </BotCard>
               )
             }
             moves={<GameMoves sans={game.sans} ply={game.ply} onSelect={game.goto} qualities={assist.feedback && !twoPlayers ? qualities : undefined} {...numbering} ordered />}
-            nav={<GameNav ply={game.ply} goto={game.goto} flip={flip} ordered typing={typing} />}
+            nav={<GameNav ply={game.ply} total={moveCount} goto={game.goto} flip={flip} ordered typing={typing} />}
             alert={botTurn.failed && !end && <BotFailedAlert onRetry={botTurn.retry} />}
             actions={
-              <ActionRow cols={twoPlayers ? 3 : 4} ordered note={!end && canAbort ? t('play.abortNote') : undefined}>
+              <ActionRow cols={twoPlayers ? 3 : 4} ordered>
                 {end ? (
                   <EndActions savedId={savedId} onReview={toReview} onRematch={restart} onNew={() => nav(setup)} />
                 ) : (
@@ -585,7 +578,7 @@ function Game({ variant, rules }: { variant: Variant; rules: Rules }) {
                       <HintButton onClick={showHint} yourTurn={game.turn === userColor} atLive={game.atLive} />
                     )}
                     <ActionButton
-                      icon={<ArrowCounterClockwise size={22} weight="bold" />}
+                      icon={<Refresh className="h-5 w-5" />}
                       label={t('play.undo')}
                       onClick={takeback}
                       disabled={moveCount < undoPlies}
@@ -599,7 +592,7 @@ function Game({ variant, rules }: { variant: Variant; rules: Rules }) {
                       reason={canAbort ? t('play.reasonDraw') : t('play.reasonWait', { name: rivalName })}
                     />
                     {canAbort ? (
-                      <ActionButton icon={<X size={22} weight="bold" />} label={t('play.abort')} onClick={abort} />
+                      <ActionButton icon={<IkonSilangKecil className="h-[18px] w-[18px]" strokeWidth={2} ariaLabel={undefined} />} label={t('play.abort')} onClick={abort} />
                     ) : (
                       <ActionButton icon={<Flag size={22} weight="bold" />} label={t('play.resign')} onClick={() => setConfirm('resign')} />
                     )}

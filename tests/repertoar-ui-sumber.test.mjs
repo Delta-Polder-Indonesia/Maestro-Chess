@@ -27,7 +27,7 @@ function preparasi(){
  const Challenge=load('src/halaman/LatihanRepertoar/TantanganSumber.jsx').default;
  const Practice=load('src/halaman/LatihanRepertoar/LatihanSumber.jsx').default;
  const Catalog=load('src/halaman/LatihanRepertoar/KatalogSumber.jsx').default;
- function Harness({aktif=true,view=false}){latest=useHook({aktif});return view?React.createElement(view==='tantangan'?Challenge:view==='latihan'?Practice:Catalog,{model:latest}):null;}
+ function Harness({aktif=true,view=false}){latest=useHook({aktif});return view?React.createElement(view==='tantangan'?(latest.tantangan?Challenge:Catalog):view==='latihan'?Practice:Catalog,{model:latest}):null;}
  return {Harness,get model(){return latest;},set fail(v){fail=v;},set seed(v){seed=v;},get writes(){return writes;}};
 }
 test('katalog memakai markup ChessClub dua kolom, pemilih sisi di atas dan pratinjau 210px',async()=>{
@@ -156,6 +156,41 @@ test('header repertoar disembunyikan hanya di koleksi dan tetap ada di katalog s
  await act(async()=>filled.model.bukaPembukaan(filled.model.daftarRepertoar[0]));
  assert.equal(filled.model.tampilan,'pembukaan');assert.equal(tree.root.findAllByType('header').length,1);
  assert.ok(tree.root.findAllByType('button').some(n=>n.children.join('')==='Tambah jalur'));
+ await act(async()=>tree.unmount());
+});
+
+test('keluar latihan mengembalikan jalur aktif dan membersihkan antrean tanpa menilai kartu',async()=>{
+ const h=preparasi();h.seed=awal;let tree;
+ await act(async()=>{tree=TestRenderer.create(React.createElement(h.Harness,{view:'latihan'}));});
+ await act(async()=>h.model.mulaiLatihanMassal());
+ assert.equal(h.model.massalAktif,true);
+ const tombol=tree.root.findAllByType('button').find(n=>n.children.join('')==='Keluar');
+ assert.ok(tombol);
+ await act(async()=>tombol.props.onClick());
+ assert.equal(h.model.tampilan,'pembukaan');
+ assert.equal(h.model.garisAktif.lineId,awal[0].lineId);
+ assert.equal(h.model.massalAktif,false);
+ assert.deepEqual(h.model.antreanMassal,[]);
+ assert.equal(h.writes,0);
+ await act(async()=>tree.unmount());
+});
+
+test('keluar tantangan mengikuti asal dan tidak mencatat rekor atau mengubah jadwal',async()=>{
+ const h=preparasi();h.seed=awal;let tree;
+ await act(async()=>{tree=TestRenderer.create(React.createElement(h.Harness,{view:'tantangan'}));});
+ const rekor=JSON.stringify(h.model.rekorPerJalur);
+ await act(async()=>h.model.mulaiTantangan(h.model.daftarRepertoar[0]));
+ let tombol=tree.root.findAllByType('button').find(n=>n.children.join('')==='Keluar');
+ assert.ok(tombol);
+ await act(async()=>tombol.props.onClick());
+ assert.equal(h.model.tampilan,'koleksi');assert.equal(h.model.tantangan,null);assert.equal(h.writes,0);
+ assert.equal(JSON.stringify(h.model.rekorPerJalur),rekor);
+ await act(async()=>h.model.bukaPembukaan(h.model.daftarRepertoar[0]));
+ await act(async()=>h.model.mulaiTantangan(h.model.daftarRepertoar[0]));
+ tombol=tree.root.findAllByType('button').find(n=>n.children.join('')==='Keluar');
+ await act(async()=>tombol.props.onClick());
+ assert.equal(h.model.tampilan,'pembukaan');assert.equal(h.model.tantangan,null);assert.equal(h.writes,0);
+ assert.equal(JSON.stringify(h.model.rekorPerJalur),rekor);
  await act(async()=>tree.unmount());
 });
 

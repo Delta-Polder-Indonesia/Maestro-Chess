@@ -1,8 +1,11 @@
 // UI disalin dari ChessClub, MIT © 2025–2026 Delta-Polder-Indonesia (Bintang Toba).
 import { PapanTekaTeki } from "./sumberBersama.jsx";
-import { BATAS_WAKTU_LANGKAH_MS } from "./sumberKonstanta.js";
+import { BATAS_WAKTU_LANGKAH_MS, KARTU, LENCANA, TOMBOL_SEKUNDER, TOMBOL_UTAMA } from "./sumberKonstanta.js";
+
+const KARTU_STATISTIK = "rounded-[6px] border border-borderKartu bg-backgroundBox p-3";
+
 export default function TantanganSumber({ model }) {
-const { t, pp, setTampilan, fen, langkahAkhir, terpilih, sasaran, tantangan, setTantangan, detikTantangan, rekorTantangan, tanda, tandaPetak, tandaPanah, hapusSemuaTanda, cobaLagiTantangan, pilihPetakTantangan, jawabTantangan } = model;
+const { t, pp, setTampilan, keluarTantangan, fen, langkahAkhir, terpilih, sasaran, tantangan, setTantangan, detikTantangan, rekorTantangan, tanda, tandaPetak, tandaPanah, hapusSemuaTanda, cobaLagiTantangan, pilihPetakTantangan, jawabTantangan } = model;
 const sisiTantangan = tantangan.warna === "w" ? t("papan.pvePutih") : t("papan.pveHitam");
 const jumlahSoal = tantangan.soal.length;
 const nomorSoal = Math.min(tantangan.indeks + 1, jumlahSoal);
@@ -58,59 +61,69 @@ return (<>
             {/* Dasbor tantangan: waktu, kemajuan langkah, rentetan, poin, rekor. */}
             <aside
               data-dasbor-tantangan
-              className="flex min-w-0 flex-col gap-5 self-start rounded-2xl border border-[#312e2b] bg-[#211f1c] p-4 text-sm text-gray-200 shadow-[0_18px_45px_-30px_rgba(0,0,0,0.9)] sm:p-6"
+              className={`${KARTU} flex min-w-0 flex-col gap-5 self-start p-4 text-sm text-foreground sm:p-6`}
             >
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded bg-[#2c2926] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#a3d168]">
-                    {tantangan.eco || "—"}
-                  </span>
-                  <span className="rounded bg-[#2c2926] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-gray-300">
-                    {sisiTantangan}
-                  </span>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className={`${LENCANA} bg-backgroundBoxBoxHighlighted/15 text-backgroundBoxBoxHighlighted`}>
+                      {tantangan.eco || "—"}
+                    </span>
+                    <span className={`${LENCANA} bg-backgroundBoxBox text-foregroundGrey`}>
+                      {sisiTantangan}
+                    </span>
+                    <span className={`${LENCANA} bg-backgroundBoxBox text-foregroundGrey`}>
+                      {t("papan.repertoarTantanganJudul")}
+                    </span>
+                  </div>
+                  <h2 className="mt-2 text-lg font-bold leading-tight text-foregroundHighlighted">{tantangan.nama}</h2>
+                  <p className="mt-1 text-xs text-foregroundGrey">
+                    {t("papan.repertoarSisiDimainkan", { sisi: sisiTantangan })}
+                  </p>
                 </div>
-                <h2 className="mt-2 text-lg font-bold leading-tight text-white">{tantangan.nama}</h2>
-                <p className="mt-1 text-xs text-gray-500">
-                  {t("papan.repertoarSisiDimainkan", { sisi: sisiTantangan })}
-                </p>
+                {!hasil && keluarTantangan && (
+                  <button type="button" onClick={keluarTantangan} className={`${TOMBOL_SEKUNDER} shrink-0 px-2.5 py-1.5 text-[11px]`}>
+                    {t("papan.repertoarKeluar")}
+                  </button>
+                )}
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                  <span className="text-[11px] font-semibold uppercase tracking-wide text-foregroundGrey">
                     {t("papan.repertoarTantanganLangkah", { sekarang: nomorSoal, total: jumlahSoal })}
                   </span>
                   <span
                     role="timer"
-                    className={`text-sm font-bold ${persenWaktu <= 30 && !hasil ? "text-amber-300" : "text-[#a3d168]"}`}
+                    className={`text-sm font-bold ${persenWaktu <= 30 && !hasil ? "text-amber-300" : "text-backgroundBoxBoxHighlighted"}`}
                   >
                     {t("papan.repertoarTantanganSisa", { detik: detikTantangan })}
                   </span>
                 </div>
-                <div aria-hidden="true" className="h-2 w-full overflow-hidden rounded-full bg-[#312e2b]">
+                <div aria-hidden="true" className="h-2 w-full overflow-hidden rounded-full bg-backgroundTrack">
                   <div
-                    className={`h-full rounded-full transition-[width] duration-200 ${persenWaktu <= 30 && !hasil ? "bg-amber-400" : "bg-[#81b64c]"}`}
+                    className={`h-full rounded-full transition-[width] duration-200 ${persenWaktu <= 30 && !hasil ? "bg-amber-400" : "bg-backgroundBoxBoxHighlighted"}`}
                     style={{ width: `${persenWaktu}%` }}
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl border border-[#312e2b] bg-[#262421] p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">
+                <div className={KARTU_STATISTIK}>
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-foregroundGrey">
                     {t("papan.repertoarTantanganStreak")}
                   </p>
-                  <p className="mt-1 text-base font-bold text-white">{tantangan.streak}</p>
+                  <p className="mt-1 text-base font-bold text-foregroundHighlighted">{tantangan.streak}</p>
                 </div>
-                <div className="rounded-xl border border-[#312e2b] bg-[#262421] p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">
+                <div className={KARTU_STATISTIK}>
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-foregroundGrey">
                     {t("papan.repertoarTantanganPoin")}
                   </p>
-                  <p className="mt-1 text-base font-bold text-[#a3d168]">{tantangan.poin}</p>
+                  <p className="mt-1 text-base font-bold text-backgroundBoxBoxHighlighted">{tantangan.poin}</p>
                 </div>
               </div>
 
-              <p className="text-[11px] text-gray-500">
+              <p className="text-[11px] text-foregroundGrey">
                 {t("papan.repertoarTantanganRekor", {
                   streak: Math.max(rekorTantangan.streakTerbaik, tantangan.streakTerbaik),
                   poin: Math.max(rekorTantangan.poin, tantangan.poin),
@@ -121,41 +134,41 @@ return (<>
                 <div
                   data-hasil-tantangan
                   aria-live="polite"
-                  className="flex flex-col gap-3 rounded-xl border border-[#312e2b] bg-[#262421] p-3"
+                  className="flex flex-col gap-3 rounded-xl border border-borderKartu bg-backgroundBox p-3"
                 >
-                  <p className="text-sm font-bold text-white">
+                  <p className="text-sm font-bold text-foregroundHighlighted">
                     {hasil.selesai
                       ? t("papan.repertoarTantanganBerhasil")
                       : teksAlasan}
                   </p>
                   <dl className="grid grid-cols-2 gap-2 text-xs">
                     <div>
-                      <dt className="text-[10px] uppercase tracking-wide text-gray-500">
+                      <dt className="text-[10px] uppercase tracking-wide text-foregroundGrey">
                         {t("papan.repertoarAkurasi")}
                       </dt>
-                      <dd className="font-bold text-white">
+                      <dd className="font-bold text-foregroundHighlighted">
                         {t("papan.repertoarTantanganAkurasi", { persen: hasil.akurasi })}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-[10px] uppercase tracking-wide text-gray-500">
+                      <dt className="text-[10px] uppercase tracking-wide text-foregroundGrey">
                         {t("papan.repertoarTantanganStreak")}
                       </dt>
-                      <dd className="font-bold text-white">{hasil.streakTerbaik}</dd>
+                      <dd className="font-bold text-foregroundHighlighted">{hasil.streakTerbaik}</dd>
                     </div>
                     <div>
-                      <dt className="text-[10px] uppercase tracking-wide text-gray-500">
+                      <dt className="text-[10px] uppercase tracking-wide text-foregroundGrey">
                         {t("papan.repertoarTantanganPoin")}
                       </dt>
-                      <dd className="font-bold text-[#a3d168]">{hasil.poin}</dd>
+                      <dd className="font-bold text-backgroundBoxBoxHighlighted">{hasil.poin}</dd>
                     </div>
                     <div>
-                      <dt className="text-[10px] uppercase tracking-wide text-gray-500">
+                      <dt className="text-[10px] uppercase tracking-wide text-foregroundGrey">
                         {t("papan.repertoarProgresLatihan")}
                       </dt>
-                      <dd className="font-bold text-white">
+                      <dd className="font-bold text-foregroundHighlighted">
                         {hasil.benar}
-                        <span className="text-xs font-semibold text-gray-500">
+                        <span className="text-xs font-semibold text-foregroundGrey">
                           {" / "}
                           {hasil.total}
                         </span>
@@ -163,7 +176,7 @@ return (<>
                     </div>
                   </dl>
                   {rekorTantangan.baru && (
-                    <p className="text-xs font-bold text-[#a3d168]">
+                    <p className="text-xs font-bold text-backgroundBoxBoxHighlighted">
                       {t("papan.repertoarTantanganRekorBaru")}
                     </p>
                   )}
@@ -171,17 +184,20 @@ return (<>
                     <button
                       type="button"
                       onClick={cobaLagiTantangan}
-                      className="rounded-lg bg-[#81b64c] px-3 py-2.5 text-xs font-bold text-[#1e1c18] transition hover:bg-[#91c45a]"
+                      className={`${TOMBOL_UTAMA} px-3 py-2.5`}
                     >
                       {t("papan.repertoarTantanganCobaLagi")}
                     </button>
                     <button
                       type="button"
                       onClick={() => {
-                        setTampilan(tantangan.asal);
-                        setTantangan(null);
+                        if (keluarTantangan) keluarTantangan();
+                        else {
+                          setTampilan(tantangan.asal);
+                          setTantangan(null);
+                        }
                       }}
-                      className="rounded-lg border border-[#363431] bg-[#262421] px-3 py-2.5 text-xs font-semibold text-gray-200 transition hover:border-[#81b64c] hover:text-white"
+                      className={`${TOMBOL_SEKUNDER} px-3 py-2.5`}
                     >
                       {t("papan.repertoarKembali")}
                     </button>
@@ -189,10 +205,10 @@ return (<>
                 </div>
               ) : (
                 <div aria-live="polite" className="flex flex-col gap-1.5">
-                  <p className="rounded-xl border border-[#363431] bg-[#262421] px-3 py-2.5 text-sm text-gray-200">
+                  <p className="rounded-[6px] border border-borderKartu bg-backgroundBox px-3 py-2.5 text-sm text-foreground">
                     {t("papan.repertoarInstruksi")}
                   </p>
-                  <p className="text-[11px] leading-relaxed text-gray-500">
+                  <p className="text-[11px] leading-relaxed text-foregroundGrey">
                     {t("papan.repertoarTantanganDeskripsi", {
                       detik: Math.round(BATAS_WAKTU_LANGKAH_MS / 1000),
                     })}
@@ -200,7 +216,7 @@ return (<>
                 </div>
               )}
 
-              <p className="border-t border-[#312e2b] pt-3 text-[11px] leading-relaxed text-gray-500">
+              <p className="border-t border-borderKartu pt-3 text-[11px] leading-relaxed text-foregroundGrey">
                 {t("papan.repertoarJadwalLokal")}
               </p>
             </aside>

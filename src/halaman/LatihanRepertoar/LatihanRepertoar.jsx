@@ -14,9 +14,9 @@ export default function LatihanRepertoar({ aktif = true, onKembali, onJelajah })
   const model = useRepertoarSumber({ aktif, onKembali, onJelajah });
   const { t, tampilan, tantangan, pesan, setPesan, jalurAkanDihapus, setJalurAkanDihapus, hapusJalur, sibuk } = model;
   const notifikasi = useMemo(() => pesan ? { teks: pesan, jenis: "info" } : null, [pesan]);
-  return <PanelLayar className="bg-[#262421]" kelasKonten="p-0">
+  return <PanelLayar kelasKonten="p-0">
     <KonteksRepertoarAktif.Provider value={aktif}>
-      <div className="flex min-h-0 flex-1 flex-col text-gray-200" data-uji="latihan-repertoar" style={{ backgroundColor: "#262421" }} aria-busy={sibuk} inert={!aktif || sibuk ? true : undefined}>
+      <div className="flex min-h-0 flex-1 flex-col bg-backgroundBoxDarker text-foreground" data-uji="latihan-repertoar" aria-busy={sibuk} inert={!aktif || sibuk ? true : undefined}>
         {tampilan === "latihan" ? <LatihanSumber model={model} /> : tampilan === "tantangan" && tantangan ? <TantanganSumber model={model} /> : tampilan === "statistik" ? <StatistikSumber model={model} /> : <KatalogSumber model={model} />}
       </div>
     </KonteksRepertoarAktif.Provider>
