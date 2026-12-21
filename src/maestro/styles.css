@@ -815,7 +815,7 @@ cg-board square.right {
     flex: 0 0 auto;
     border-bottom: 1px solid var(--line);
   }
-  .game-side-panel > :nth-child(2) {
+  .game-side-panel > .game-bot-card {
     flex: 0 0 auto;
     margin: 8px 12px 0;
     border: 1px solid var(--line);
@@ -826,8 +826,7 @@ cg-board square.right {
     min-width: 0;
   }
   .game-move-list {
-    max-height: 32%;
-    flex: 0 1 32%;
+    flex: 1 1 0%;
   }
 }
 

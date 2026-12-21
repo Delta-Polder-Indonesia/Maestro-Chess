@@ -147,6 +147,7 @@
     "gameVs": "Partai melawan {{name}}",
     "movesPlayed_one": "{{count}} langkah",
     "movesPlayed_other": "{{count}} langkah",
+    "noMoves": "Belum ada langkah",
     "continue": "Lanjutkan",
     "discard": "Buang",
     "saved": "Partai tersimpan. Anda bisa melanjutkannya dari Main.",

@@ -147,6 +147,7 @@
     "gameVs": "Game against {{name}}",
     "movesPlayed_one": "{{count}} move",
     "movesPlayed_other": "{{count}} moves",
+    "noMoves": "No moves yet",
     "continue": "Continue",
     "discard": "Discard",
     "saved": "Game saved. You can continue it from Play.",

@@ -151,7 +151,7 @@ export function GameSidePanel({
 /** The bot (or the game) at the top of the panel; its text goes in `children`. */
 export function BotCard({ bot, mood, children, aside }: { bot?: Bot; mood: Mood; children: ReactNode; aside?: ReactNode }) {
   return (
-    <div className="flex items-center gap-3 border-b border-line p-3 max-lg:order-4 max-lg:border-b-0 max-lg:border-t">
+    <div className="game-bot-card flex items-center gap-3 border-b border-line p-3 max-lg:order-4 max-lg:border-b-0 max-lg:border-t">
       {bot && <BotAvatar bot={bot} mood={mood} size={44} />}
       <div className="min-w-0 flex-1">{children}</div>
       {aside}
@@ -189,6 +189,7 @@ export function GameMoves({
   blackFirst: boolean
   ordered?: boolean
 }) {
+  const { t } = useTranslation()
   const numbering = { startNumber, blackFirst }
   return (
     <>
@@ -200,7 +201,15 @@ export function GameMoves({
         {...numbering}
         className={cx('border-b border-line', ordered && 'max-lg:order-1', 'lg:hidden')}
       />
-      <MoveList sans={sans} ply={ply} onSelect={onSelect} qualities={qualities} {...numbering} className="game-move-list hidden min-h-0 flex-1 py-1 lg:block" />
+      <div className="game-move-list hidden min-h-0 flex-1 lg:block">
+        {sans.length ? (
+          <MoveList sans={sans} ply={ply} onSelect={onSelect} qualities={qualities} {...numbering} className="h-full py-1" />
+        ) : (
+          <div className="grid h-full place-items-center px-4 text-center text-sm text-fg-3" role="status" data-testid="game-moves-empty">
+            <p>{t('play.noMoves')}</p>
+          </div>
+        )}
+      </div>
     </>
   )
 }
@@ -226,7 +235,7 @@ export function GameNav({ ply, total, goto, flip, ordered = false, typing }: { p
   const atStart = ply <= 0
   const atEnd = total !== undefined && ply >= total
   return (
-    <div className={cx('flex flex-col max-lg:flex-col-reverse', ordered && 'max-lg:order-3')}>
+    <div className={cx('flex flex-col max-lg:flex-col-reverse lg:mt-auto lg:shrink-0', ordered && 'max-lg:order-3')}>
       {typing && <MoveInput {...typing} id={fieldId} open={typingOpen} className="border-t border-line p-3" />}
       <div className="flex items-center justify-center gap-1 border-t border-line p-2">
         {total !== undefined && (

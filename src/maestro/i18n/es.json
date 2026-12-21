@@ -146,6 +146,7 @@
     "gameVs": "Partida contra {{name}}",
     "movesPlayed_one": "{{count}} jugada",
     "movesPlayed_other": "{{count}} jugadas",
+    "noMoves": "Aún no hay jugadas",
     "continue": "Continuar",
     "discard": "Descartar",
     "saved": "Partida guardada. Puedes continuarla desde Jugar.",
