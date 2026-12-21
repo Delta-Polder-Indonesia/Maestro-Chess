@@ -5,7 +5,7 @@
  */
 import dynamic from "next/dynamic";
 
-const LayarOpenChess = dynamic(() => import("./LayarOpenChess"), {
+const LayarMaestro = dynamic(() => import("./LayarMaestro"), {
   ssr: false,
   // Kerangka kosong: pemuatan chunk lokal cepat; tanpa impor kit di berkas
   // ini agar benar-benar bebas kode peramban saat pratinjau server.
@@ -13,5 +13,5 @@ const LayarOpenChess = dynamic(() => import("./LayarOpenChess"), {
 });
 
 export default function Variants() {
-  return <LayarOpenChess />;
+  return <LayarMaestro />;
 }

@@ -42,9 +42,9 @@ export function Avatar({ label, hue, size = 40, className = '', children }: { la
 }
 
 /** A side's own avatar when both players sit at one screen: its king, so the picture says which pieces it has. */
-export function SideAvatar({ side, size = 40 }: { side: Side; size?: number }) {
+export function SideAvatar({ side, size = 44, className = '' }: { side: Side; size?: number; className?: string }) {
   return (
-    <Avatar label="" size={size}>
+    <Avatar label="" size={size} className={className}>
       <PieceIcon piece="k" color={side} size={Math.round(size * 0.8)} />
     </Avatar>
   )
@@ -93,8 +93,8 @@ export function PlayerBar({
   const oppColor = color === 'w' ? 'b' : 'w'
   const low = clock !== undefined && clock < 20_000
   return (
-    <div className="relative flex h-12 items-center gap-2.5 px-0.5">
-      {avatar ?? <Avatar label={name} hue={hue} size={40} />}
+    <div className="player-bar relative flex h-9 items-center gap-2.5 px-0.5 lg:h-11">
+      {avatar ?? <Avatar label={name} hue={hue} size={44} className="player-avatar" />}
       {/* the bubble remounts for every line, which screen readers miss: they hear this region, which stays */}
       <span role="status" aria-live="polite" className="sr-only">
         {bubble ? `${name}: ${bubble.text}` : ''}

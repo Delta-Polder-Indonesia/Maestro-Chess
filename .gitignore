@@ -2,7 +2,7 @@
 
 # dependencies
 /node_modules
-/scripts/openchess-css/node_modules
+/scripts/maestro-css/node_modules
 /.pnp
 .pnp.*
 .yarn/*

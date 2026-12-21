@@ -6,7 +6,7 @@ const compat = new FlatCompat({ baseDirectory: dirname(fileURLToPath(import.meta
 
 const eslintConfig = [
   {
-    ignores: ["**/.*", "**/dist/**", "**/out/**", "**/next-env.d.ts", "public/engine/**", "public/fairy/**", "src/openchess/**"],
+    ignores: ["**/.*", "**/dist/**", "**/out/**", "**/next-env.d.ts", "public/engine/**", "public/fairy/**", "src/maestro/**"],
   },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {

@@ -1,7 +1,7 @@
 /**
  * Shell integrasi layar Variants — port 1:1 fitur Variants dari open-chess
  * (GPL-3.0-or-later; lihat kartu ATTRIBUTIONS). Seluruh isi layar berada di
- * `src/openchess/` sebagai salinan hampir verbatim dari repositori sumber;
+ * `src/maestro/` sebagai salinan hampir verbatim dari repositori sumber;
  * berkas ini hanya menambatkannya ke Maestro: rute HashRouter (sesuai aslinya),
  * init i18n, atribut pada pembungkus, dan Toaster.
  *
@@ -14,20 +14,20 @@
  */
 import { useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { HashRouter, Route, Routes } from "react-router-dom";
-import { i18nReady, applyLanguage } from "../../openchess/i18n";
-import { useSettings } from "../../openchess/settings";
+import { i18nReady, applyLanguage } from "../../maestro/i18n";
+import { useSettings } from "../../maestro/settings";
 import { ConfigContext, boardThemes } from "../../modul/sesi/preferensi.js";
 import { useI18n } from "../../lib/i18n.jsx";
-import { Toaster } from "../../openchess/ui/kit";
-import { NotFound } from "../../openchess/ui/NotFound";
-import VariantsHub from "../../openchess/features/variants/VariantsHub";
-import VariantSetup from "../../openchess/features/variants/VariantSetup";
-import VariantPlay from "../../openchess/features/variants/VariantPlay";
+import { Toaster } from "../../maestro/ui/kit";
+import { NotFound } from "../../maestro/ui/NotFound";
+import VariantsHub from "../../maestro/features/variants/VariantsHub";
+import VariantSetup from "../../maestro/features/variants/VariantSetup";
+import VariantPlay from "../../maestro/features/variants/VariantPlay";
 import { patchVariants, setBidakVarian, warnaPapan } from "./jembatanPengaturan";
-import "../../openchess/styles.generated.css";
-import "../../openchess/pieces.generated.css";
+import "../../maestro/styles.generated.css";
+import "../../maestro/pieces.generated.css";
 
-export default function LayarOpenChess() {
+export default function LayarMaestro() {
   const [siap, setSiap] = useState(false);
   const config = useContext(ConfigContext);
   const { bahasa } = useI18n();
@@ -74,7 +74,7 @@ export default function LayarOpenChess() {
 
   return (
     <div
-      className="openchess-app"
+      className="maestro-app h-full min-h-0"
       lang={bahasa}
       data-theme={tema}
       data-contrast="normal"

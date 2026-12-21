@@ -1,5 +1,5 @@
 {
-  "name": "openchess-css",
+  "name": "maestro-css",
   "private": true,
   "description": "Toolchain terisolasi Tailwind v4 hanya untuk mengompilasi CSS port open-chess (tidak menyentuh Tailwind v3 aplikasi).",
   "devDependencies": {
