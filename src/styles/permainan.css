@@ -815,6 +815,33 @@ cg-board square.right {
     padding: 0;
   }
 }
+/* Wide live boards (Capablanca): only the board and its profiles use the natural ratio. */
+.board-layout--wide-board { --wide-bar-gap: 4px; }
+.board-layout--wide-board .bl-board {
+  max-width: min(100%, max(0px, calc((100dvh - 72px - var(--bottom-nav) - var(--inset-top) - var(--inset-bottom) - var(--bars) * (var(--bar) + var(--wide-bar-gap))) * var(--board-ratio))));
+}
+.board-layout--wide-board .bl-board .bl-player { padding-inline: 0; }
+.board-layout--wide-board .bl-board .bl-player-top { padding-bottom: var(--wide-bar-gap); }
+.board-layout--wide-board .bl-board .bl-player-bottom { padding-top: var(--wide-bar-gap); }
+.board-layout--wide-board .bl-board .player-bar { padding-inline: 0; }
+@media (min-width: 1024px) {
+  .board-layout--wide-board {
+    --wide-board-width: max(
+      0px,
+      min(
+        calc((100cqh - 2 * var(--pad-y) - var(--bars) * (var(--bar) + var(--wide-bar-gap))) * var(--board-ratio)),
+        calc((100cqw - var(--gap) - 2 * var(--pad)) * 7 / 12 - var(--evalw)),
+        calc(100cqw - var(--side) - var(--gap) - 2 * var(--pad) - var(--evalw))
+      )
+    );
+    justify-content: normal;
+  }
+  .board-layout--wide-board .bl-board {
+    width: calc(var(--wide-board-width) + var(--evalw));
+    max-width: none;
+  }
+  .board-layout--wide-board .bl-board .bl-player { padding-inline-start: var(--evalw); }
+}
 @media (min-width: 1024px) {
   /* The variant rule and bot identity are separate cards, not one crowded header. */
   .game-side-panel > :first-child {

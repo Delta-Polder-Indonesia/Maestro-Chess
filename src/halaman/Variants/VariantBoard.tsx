@@ -432,9 +432,10 @@ export const VariantBoard = memo(function VariantBoard({
       )
     }
 
+  const wide = !preview && width > height
   return (
-    // boards that are not square sit centred in the square space the layout gives a board
-    <div className={`grid aspect-square w-full place-items-center ${className}`}>
+    // live wide boards use their own ratio; previews and other boards keep the square frame
+    <div className={`grid w-full place-items-center ${wide ? '' : 'aspect-square '}${className}`} style={wide ? { aspectRatio: `${width} / ${height}` } : undefined}>
       <div className="relative" style={{ aspectRatio: `${width} / ${height}`, width: width >= height ? '100%' : `${(width / height) * 100}%` }}>
         <div
           ref={root}

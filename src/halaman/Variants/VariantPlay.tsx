@@ -506,6 +506,7 @@ function Game({ variant, rules }: { variant: Variant; rules: Rules }) {
         above={showEval ? <EvalStrip score={help.score} orientation={orientation} /> : undefined}
         top={bar(other(orientation))}
         bottom={bar(orientation)}
+        boardRatio={position.width / position.height}
         evalBar={showEval ? <EvalBar score={help.score} orientation={orientation} /> : undefined}
         board={
           <VariantBoard
