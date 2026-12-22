@@ -21,6 +21,7 @@ Halaman memakai dua komponen tingkat tinggi. Jangan mengimpor primitive `alert-d
 - Tanpa `labelBatal`, komponen menjadi dialog informasi dengan satu tombol.
 - `paragraf` (array teks) dan `idDeskripsi` mendukung informasi beberapa paragraf.
 - `wadah` meneruskan target portal untuk pewarisan tema.
+- `aksi` opsional menggantikan pasangan tombol bawaan saat diperlukan beberapa pilihan: `{ label, onClick?, batal?, dataUji?, kelas? }`. `kelasFooter` mengatur susunan tombol tanpa mengganti primitive.
 - State domain dan operasi hapus/ulang tetap dimiliki halaman. Susunan tombol, primitive, aksesibilitas, posisi, serta gaya dimiliki komponen.
 
 ## Notifikasi
@@ -39,7 +40,8 @@ function tanganiSelesai() {
 - Hasil interaksi otomatis ditutup setelah **4 detik**. Halaman tidak menulis timer sendiri.
 - `progres` berisi teks proses aktif. Selama ada progres, komponen tidak memasang timer hasil; setelah selesai kirim `pesan` dan kosongkan `progres`.
 - `aktif={false}` menyembunyikan notifikasi, membatalkan timer, dan meminta halaman membersihkan hasil melalui `onTutup`.
-- `persisten` hanya untuk peringatan kritis yang tidak boleh hilang otomatis. Sertakan `labelTutup` terjemahan dan `onTutup` untuk tombol penutup.
+- `persisten` hanya untuk peringatan kritis yang tidak boleh hilang otomatis. Sertakan `labelTutup` terjemahan dan `onTutup` untuk tombol penutup; `tampilkanTutup` menambahkan tombol yang sama tanpa menonaktifkan timer.
+- `aksi` opsional menerima `{ label, onClick }`; `durasi` opsional hanya untuk pesan yang benar-benar perlu waktu aksi berbeda. `wadah` meneruskan target portal ketika fitur perlu mempertahankan notifikasi di atas dialog native.
 - `NotifikasiSudut` adalah detail internal: semua instance berbagi satu tumpukan portal kanan atas, mengikuti tema area kerja, tanpa mengambil ruang layout.
 - Timer dibersihkan ketika pesan berganti, panel tersembunyi, atau komponen dilepas. Render ulang biasa tidak memulai ulang timer.
 

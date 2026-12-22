@@ -9,7 +9,7 @@ import IkonBalikPapan from '../../../../components/svg/ikon/IkonBalikPapan.jsx'
 import { MoveList, MoveStrip } from '../../../board/MoveList'
 import { MoveInput, type TypedMove } from '../../../board/MoveInput'
 import type { Side } from '../../../chess/types'
-import { Panel, Sheet } from '../../../ui/kit'
+import { ConfirmSheet, Panel } from '../../../ui/kit'
 import type { Quality } from '../../review/classify'
 import { BotAvatar, type Mood } from '../BotAvatar'
 import type { Bot } from '../bots'
@@ -304,20 +304,18 @@ export function ActionRow({ cols, ordered = false, note, children }: { cols: key
 export function ResignSidesSheet({ open, onResign, onCancel }: { open: boolean; onResign: (side: Side) => void; onCancel: () => void }) {
   const { t } = useTranslation()
   return (
-    <Sheet open={open} onClose={onCancel} title={t('play.resign')}>
-      <p className="mb-4 text-fg-2 text-pretty">{t('play.resignWhich')}</p>
-      <div className="grid grid-cols-2 gap-2">
-        <button className="btn btn-danger" onClick={() => onResign('w')}>
-          {t('play.whiteResigns')}
-        </button>
-        <button className="btn btn-danger" onClick={() => onResign('b')}>
-          {t('play.blackResigns')}
-        </button>
-        <button className="btn col-span-2" onClick={onCancel} data-autofocus>
-          {t('common.cancel')}
-        </button>
-      </div>
-    </Sheet>
+    <ConfirmSheet
+      open={open}
+      title={t('play.resign')}
+      body={t('play.resignWhich')}
+      onCancel={onCancel}
+      actions={[
+        { label: t('play.whiteResigns'), onClick: () => onResign('w') },
+        { label: t('play.blackResigns'), onClick: () => onResign('b') },
+        { label: t('common.cancel'), cancel: true, className: 'col-span-2' },
+      ]}
+      footerClassName="grid grid-cols-2 gap-2 sm:grid sm:grid-cols-2 sm:justify-normal"
+    />
   )
 }
 

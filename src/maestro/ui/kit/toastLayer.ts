@@ -22,6 +22,7 @@ export function createToastLayer() {
   layer.className =
     'inset-x-0 top-auto w-auto overflow-visible bg-transparent text-inherit ' +
     'pointer-events-none fixed bottom-[calc(76px+var(--inset-bottom))] z-(--z-toast) flex flex-col items-center gap-2 px-4 lg:bottom-6'
+  layer.style.setProperty('--z-toast', '1150')
   return layer
 }
 
@@ -38,7 +39,7 @@ function topModal() {
 export function placeToasts(raise = false) {
   const layer = toastLayer
   if (!layer) return
-  const host = topModal() ?? document.body
+  const host = topModal() ?? document.querySelector<HTMLElement>('.analisa-root') ?? document.body
   const popover = 'showPopover' in layer
   if (layer.parentElement === host && !raise && (!popover || layer.matches(':popover-open'))) return
   // the toasts on screen move with the layer: they do not enter again

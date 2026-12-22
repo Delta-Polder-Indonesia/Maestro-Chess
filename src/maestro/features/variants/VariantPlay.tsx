@@ -624,10 +624,10 @@ function Game({ variant, rules }: { variant: Variant; rules: Rules }) {
       {twoPlayers && <ResignSidesSheet open={confirm === 'resign'} onResign={resign} onCancel={() => setConfirm(null)} />}
       <ConfirmSheet
         open={confirm === 'draw' || (!twoPlayers && confirm === 'resign')}
-        title={confirm === 'draw' ? t('play.draw') : t('play.resign')}
-        body={confirm === 'draw' ? t('play.confirmDraw') : t('play.confirmResign')}
-        confirmLabel={confirm === 'draw' ? t('play.acceptDraw') : t('play.resign')}
-        danger={confirm !== 'draw'}
+        title={twoPlayers || confirm === 'draw' ? t('play.draw') : t('play.resign')}
+        body={twoPlayers || confirm === 'draw' ? t('play.confirmDraw') : t('play.confirmResign')}
+        confirmLabel={twoPlayers || confirm === 'draw' ? t('play.acceptDraw') : t('play.resign')}
+        danger={!twoPlayers && confirm !== 'draw'}
         onConfirm={decide}
         onCancel={() => setConfirm(null)}
       />

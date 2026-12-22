@@ -2,6 +2,7 @@ import { useCallback, useId, useLayoutEffect, useRef, useState, type MouseEvent 
 import { create } from 'zustand'
 import { useTranslation } from 'react-i18next'
 import { X } from '@phosphor-icons/react'
+import DialogKonfirmasi from '../../../components/ui/DialogKonfirmasi.jsx'
 import { focusPageHeading, lastInputWasKey, useDismiss } from './overlay'
 import { SectionTitle } from './layout'
 import { placeToasts } from './toastLayer'
@@ -145,45 +146,67 @@ export function Sheet({
   )
 }
 
-/**
- * A yes-or-cancel question about an action that cannot be undone, such as resigning or discarding a saved game.
- * Focus starts on Cancel; the action is red when it destroys something.
- */
+interface ConfirmAction {
+  label: string
+  onClick?: () => void
+  cancel?: boolean
+  className?: string
+}
+
+/** The Maestro confirmation owns placement and presentation; callers keep their actions and copy. */
 export function ConfirmSheet({
   open,
   title,
   body,
   confirmLabel,
   cancelLabel,
-  danger = true,
   onConfirm,
   onCancel,
+  actions,
+  footerClassName,
 }: {
   open: boolean
   title: string
   body: ReactNode
-  confirmLabel: string
-  /** defaults to "Cancel" */
+  confirmLabel?: string
   cancelLabel?: string
-  /** false for an action that destroys nothing: it then takes the primary colour */
+  /** Kept for callers; the shared dialog owns the action styling. */
   danger?: boolean
-  onConfirm: () => void
+  onConfirm?: () => void
   onCancel: () => void
+  actions?: ConfirmAction[]
+  footerClassName?: string
 }) {
   const { t } = useTranslation()
+  const picked = useRef(false)
+  const pick = (action?: () => void) => {
+    picked.current = true
+    queueMicrotask(() => (picked.current = false))
+    action?.()
+  }
+  const wadah = typeof document === 'undefined' ? undefined : document.querySelector?.<HTMLElement>('.analisa-root') ?? undefined
   return (
-    <Sheet open={open} onClose={onCancel} title={title}>
-      <p className="mb-4 text-fg-2 text-pretty">{body}</p>
-      {/* side by side while both labels fit, stacked when a translation is long */}
-      <div className="flex flex-wrap gap-2">
-        <button className="btn flex-1" onClick={onCancel} data-autofocus>
-          {cancelLabel ?? t('common.cancel')}
-        </button>
-        <button className={`btn flex-1 ${danger ? 'btn-danger' : 'btn-primary'}`} onClick={onConfirm}>
-          {confirmLabel}
-        </button>
-      </div>
-    </Sheet>
+    <DialogKonfirmasi
+      terbuka={open}
+      onTerbuka={(next: boolean) => {
+        if (next) return
+        if (picked.current) { picked.current = false; return }
+        onCancel()
+      }}
+      wadah={wadah}
+      judul={title}
+      deskripsi={body}
+      labelBatal={cancelLabel ?? t('common.cancel')}
+      labelAksi={confirmLabel}
+      onAksi={() => pick(onConfirm)}
+      aksi={actions?.map((action) => ({
+        label: action.label,
+        batal: action.cancel,
+        kelas: action.className,
+        onClick: action.onClick ? () => pick(action.onClick) : undefined,
+      }))}
+      kelasFooter={footerClassName}
+    />
   )
 }
 

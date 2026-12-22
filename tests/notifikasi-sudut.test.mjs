@@ -313,6 +313,33 @@ test("FLIP mengompensasi scroll browser dan mencatat scroll pengguna tanpa perge
   assert.equal(wadah.listeners.has("scroll"), false);
 });
 
+test("wadah eksplisit menerima portal bersama tanpa mengubah target bawaan", (t) => {
+  const h = lingkungan(t);
+  const target = { appendChild: (el) => h.anak.push(el) };
+  h.render(isi(h.Notifikasi, { teks: "Di atas dialog" }, { wadah: target }));
+  h.siap();
+  assert.equal(h.anak.length, 1);
+  assert.equal(h.tujuan.at(-1), h.anak[0]);
+  h.lepas();
+  assert.equal(h.anak.length, 0);
+});
+
+test("aksi dan tombol tutup opsional tidak mengubah timer bawaan", (t) => {
+  const h = lingkungan(t);
+  let aksi = 0, ditutup = 0;
+  h.render(isi(h.Notifikasi, { teks: "Dihapus" }, { aksi: { label: "Batalkan", onClick: () => aksi++ }, tampilkanTutup: true, labelTutup: "Tutup", durasi: 8000, onTutup: () => ditutup++ }));
+  h.siap(); h.tick(4000);
+  assert.equal(h.pesan()[0].props["data-state"], "open");
+  const tombol = h.view.root.findAllByType("button");
+  assert.deepEqual(tombol.map((n) => n.children[0]), ["Batalkan", "Tutup"]);
+  act(() => tombol[0].props.onClick());
+  assert.equal(aksi, 1);
+  act(() => tombol[1].props.onClick());
+  assert.equal(h.pesan()[0].props["data-state"], "closing");
+  h.end(h.pesan()[0]);
+  assert.equal(ditutup, 1);
+});
+
 test("CSS memiliki state masuk/keluar terpisah serta reduced-motion fade 100ms tanpa transform", () => {
   const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
   assert.match(css, /\[data-slot="notifikasi-sudut"\]\[data-state="open"\]\s*\{\s*animation: notifikasi-masuk 380ms/);
