@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import React from 'react'
+import TestRenderer from 'react-test-renderer'
+import { buatPemuatJsx } from './bantuImporJsx.mjs'
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 const setup = read('src/halaman/Variants/VariantSetup.tsx')
@@ -9,6 +12,36 @@ const bots = read('src/components/chess/BotGrid.tsx')
 const styles = read('src/styles/permainan.css')
 const timeControl = read('src/components/chess/TimeControlPicker.tsx')
 const boardClockIcon = read('src/components/svg/ikon/IkonJamPapan.jsx')
+
+test('Play Bots heading renders the supplied colored robot at 24px with an isolated clip path', () => {
+  assert.match(layout, /<IkonRobot size=\{24\} className="text-fg-2" \/>/)
+  assert.doesNotMatch(layout, /\bRobot\b/)
+  const muat = buatPemuatJsx({ 'src/components/ui/tooltip.jsx': { TooltipLabel: ({ children }) => children } })
+  const { IkonRobot } = muat('src/components/svg/index.js')
+  assert.equal(IkonRobot, muat('src/components/svg/ikon/IkonRobot.jsx').default)
+  const view = TestRenderer.create(React.createElement(React.Fragment, null,
+    React.createElement(IkonRobot, { size: 24, className: 'text-fg-2' }),
+    React.createElement(IkonRobot),
+  ))
+  try {
+    const [first, second] = view.root.findAllByType('svg')
+    assert.equal(first.props.width, 24)
+    assert.equal(first.props.height, 24)
+    assert.equal(first.props.viewBox, '0 0 90 90')
+    assert.equal(first.props.fill, 'none')
+    assert.equal(first.props.className, 'text-fg-2')
+    assert.equal(first.props['aria-hidden'], 'true')
+    assert.equal(first.findAllByType('path').length, 17)
+    assert.deepEqual([...new Set(first.findAllByType('path').map((path) => path.props.fill).filter(Boolean))].sort(),
+      ['#324660', '#486688', '#749bbf', '#aed0f0', '#d0e6fb', '#dad8d6', '#e7e6e5', '#f1f1f1', '#f8f8f8'].sort())
+    assert.equal(first.findAllByType('g')[0].props.clipPath, `url(#${first.findByType('clipPath').props.id})`)
+    assert.equal(second.findAllByType('g')[0].props.clipPath, `url(#${second.findByType('clipPath').props.id})`)
+    assert.equal(first.findAllByType('g')[1].props.fill, '#486688')
+    assert.notEqual(first.findByType('clipPath').props.id, second.findByType('clipPath').props.id)
+    assert.equal(first.findByType('clipPath').findByType('path').props.d, 'm0 0h90v90h-90z')
+    assert.equal(first.findAllByType('path').find((path) => path.props.opacity)?.props.opacity, '.5')
+  } finally { view.unmount() }
+})
 
 test('Opsi toggles its expanded state and resets drawer scroll when opening', () => {
   assert.match(setup, /useLayoutEffect\(\(\) => \{\s*if \(bukaOpsi\) opsiDrawerRef\.current\?\.scrollTo\(\{ top: 0 \}\)/)
