@@ -62,6 +62,49 @@ test('bot selection updates the parent without toggling or closing its category'
   assert.doesNotMatch(bots, /onSelect\(bot\)[\s\S]{0,100}setOpenGroups/)
 })
 
+test('bot categories omit the chevron but still expand independently and select bots', () => {
+  assert.doesNotMatch(bots, /bot-category-chevron|⌄/)
+  assert.doesNotMatch(styles, /bot-category-chevron/)
+  assert.doesNotMatch(read('src/styles/permainan.generated.css'), /bot-category-chevron/)
+  const a = { id: 'a', name: 'A', group: 'beginner', elo: 100 }
+  const b = { id: 'b', name: 'B', group: 'intermediate', elo: 500 }
+  const c = { id: 'c', name: 'C', group: 'beginner', elo: 200 }
+  const muat = buatPemuatJsx({
+    'src/components/chess/BotAvatar.tsx': { BotAvatar: () => null },
+    'src/components/chess/PieceIcon.tsx': { PieceIcon: () => null },
+    'src/components/svg/catur/IkonAcakPapan.jsx': { IkonAcakPapan: () => null },
+    'src/components/svg/catur/IkonGiliranPapan.jsx': { IkonGiliranPapan: () => null },
+    'src/modul/sesi/permainan.ts': { useSettings: (selector) => selector({ lang: 'id' }) },
+    'src/modul/permainan/bots.ts': { botName: (bot) => bot.name },
+    'src/modul/permainan/standardBots.ts': { STANDARD_BOTS: [a, b, c], STANDARD_GROUPS: ['beginner', 'intermediate'] },
+  }, { 'react-i18next': { useTranslation: () => ({ t: (key) => key }) } })
+  const { BotGrid } = muat('src/components/chess/BotGrid.tsx')
+  const selected = []
+  let view
+  TestRenderer.act(() => { view = TestRenderer.create(React.createElement(BotGrid, { selected: a, onSelect: (bot) => selected.push(bot) })) })
+  try {
+    const [first, second] = view.root.findAllByType('section')
+    const trigger = (section) => section.findByProps({ className: 'bot-category-trigger' })
+    const content = (section) => section.findByProps({ id: trigger(section).props['aria-controls'] })
+    assert.equal(trigger(first).props['aria-expanded'], false)
+    assert.equal(trigger(second).props['aria-expanded'], false)
+    assert.equal(first.findByProps({ className: 'bot-category-count' }).children.join(''), '2 bot')
+    assert.equal(second.findByProps({ className: 'bot-category-count' }).children.join(''), '1 bot')
+    assert.equal(view.root.findAll((node) => node.type === 'span' && typeof node.props.className === 'string' && node.props.className.includes('bot-category-chevron')).length, 0)
+    TestRenderer.act(() => { trigger(first).props.onClick(); trigger(second).props.onClick() })
+    assert.equal(trigger(first).props['aria-expanded'], true)
+    assert.equal(trigger(second).props['aria-expanded'], true)
+    assert.equal(content(first).props['aria-hidden'], false)
+    assert.equal(content(second).props['aria-hidden'], false)
+    TestRenderer.act(() => { trigger(first).props.onClick() })
+    assert.equal(content(first).props['aria-hidden'], true)
+    assert.equal(content(second).props['aria-hidden'], false)
+    TestRenderer.act(() => { trigger(first).props.onClick(); content(first).findAllByType('button')[1].props.onClick() })
+    assert.deepEqual(selected, [c])
+    assert.equal(trigger(first).props['aria-expanded'], true)
+  } finally { TestRenderer.act(() => view.unmount()) }
+})
+
 test('Opsi uses the board-badge-clock glyph at the reference size', () => {
   assert.match(setup, /<IkonJamPapan size=\{17\} className="shrink-0 text-fg" \/>/)
   assert.doesNotMatch(setup, /SlidersHorizontal/)

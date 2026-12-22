@@ -324,8 +324,6 @@ h1[tabindex='-1']:focus,
 .bot-category-avatar { flex: 0 0 auto; overflow: hidden; border-radius: 6px !important; }
 .bot-category-name { min-width: 0; flex: 1 1 auto; overflow: hidden; color: var(--text); font-size: 14px; font-weight: 700; letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
 .bot-category-count { flex: 0 0 auto; color: var(--text-2); font-size: 12px; font-weight: 500; white-space: nowrap; }
-.bot-category-chevron { color: var(--text-2); font-size: 18px; line-height: 1; transition: transform 180ms ease; }
-.bot-category-chevron.is-open { transform: rotate(180deg); }
 .bot-category-content { display: grid; grid-template-rows: minmax(0, 0fr); opacity: 0; transition: grid-template-rows 240ms cubic-bezier(.22,1,.36,1), opacity 180ms ease; }
 .bot-category-content > div { min-height: 0; overflow: hidden; }
 .bot-category-content.is-open { grid-template-rows: minmax(0, 1fr); opacity: 1; }

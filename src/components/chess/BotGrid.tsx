@@ -39,7 +39,6 @@ export function BotGrid({ selected, onSelect }: { selected: Bot; onSelect: (bot:
               <BotAvatar bot={bots[0]} size={40} className="bot-category-avatar" />
               <span className="bot-category-name">{t(`bots.group.${group}`)}</span>
               <span className="bot-category-count">{bots.length} {lang === 'id' ? 'bot' : 'bots'}</span>
-              <span className={`bot-category-chevron ${expanded ? 'is-open' : ''}`} aria-hidden="true">⌄</span>
             </button>
             <div id={contentId} className={`bot-category-content ${expanded ? 'is-open' : ''}`} aria-hidden={!expanded} inert={!expanded}>
               <div className="bot-tile-grid">
