@@ -13,7 +13,7 @@ const ekstensiKode = [".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx"];
 function berkasKode(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entri) => {
     const path = join(dir, entri.name);
-    if (entri.isDirectory()) return entri.name === "maestro" ? [] : berkasKode(path);
+    if (entri.isDirectory()) return berkasKode(path);
     return entri.isFile() && ekstensiKode.includes(extname(entri.name)) ? [path] : [];
   });
 }
@@ -32,7 +32,7 @@ function referensiKode(teks, nama) {
       if (impor || require) {
         const argumen = node.arguments[0];
         if (argumen && ts.isStringLiteralLike(argumen)) literal.push(argumen.text);
-        else nonliteral.push(ast.getLineAndCharacterOfPosition(node.getStart(ast)).line + 1);
+        else if (!/webpackIgnore:\s*true/.test(node.getText(ast))) nonliteral.push(ast.getLineAndCharacterOfPosition(node.getStart(ast)).line + 1);
       }
     }
     ts.forEachChild(node, kunjungi);
@@ -113,9 +113,7 @@ test("source imports and re-exports have no circular dependencies", () => {
       const kandidat = [dasar, ...ekstensiKode.map((ext) => dasar + ext), ...ekstensiKode.map((ext) => join(dasar, "index" + ext))];
       const tujuan = kandidat.find((item) => himpunan.has(item));
       if (tujuan) graf.get(path).add(tujuan);
-      // Subtree port src/maestro diperlakukan seperti paket eksternal: di luar graf sumber.
-      else if (dasar.startsWith(join(src, "maestro"))) continue;
-      else if (!existsSync(dasar) || extname(dasar) !== ".css") belumTerpecahkan.push(`${relative(akar, path)}: ${ref}`);
+      else if (!existsSync(dasar) || ![".css", ".json"].includes(extname(dasar))) belumTerpecahkan.push(`${relative(akar, path)}: ${ref}`);
     }
   }
 

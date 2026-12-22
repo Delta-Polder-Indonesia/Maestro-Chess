@@ -46,7 +46,7 @@ const namaFase = [
 function berkasKode(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entri) => {
     const path = resolve(dir, entri.name);
-    if (entri.isDirectory()) return entri.name === "maestro" ? [] : berkasKode(path);
+    if (entri.isDirectory()) return berkasKode(path);
     return entri.isFile() && ekstensi.includes(extname(path)) ? [path] : [];
   });
 }
@@ -63,8 +63,9 @@ function referensi(path) {
     if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword
         || (ts.isIdentifier(node.expression) && node.expression.text === "require"))) argumen = node.arguments[0];
     if (argumen) {
+      if (!ts.isStringLiteralLike(argumen) && /webpackIgnore:\s*true/.test(node.getText())) return;
       assert.ok(ts.isStringLiteralLike(argumen), `Referensi nonliteral: ${relative(akar, path)}`);
-      hasil.push(argumen.text);
+      if (!/\.(?:css|json)$/.test(argumen.text)) hasil.push(argumen.text);
     }
     ts.forEachChild(node, kunjungi);
   }

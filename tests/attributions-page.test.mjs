@@ -204,6 +204,16 @@ test("the bundled fonts retain their full upstream licenses", () => {
   }
 });
 
+test("Variants attribution points to the feature rack and preserves the GPL origin", () => {
+  const { renderer } = renderPage();
+  const card = renderer.root.findByProps({ id: "fairy-stockfish" });
+  const content = text(card).replace(/\s+/g, " ");
+  assert.match(content, /open-chess \(GPL-3\.0-or-later\)/);
+  assert.match(content, /src\/halaman\/Variants/);
+  assert.doesNotMatch(content, /src\/maestro/);
+  renderer.unmount();
+});
+
 test("copyright, license, engine and trademark notices remain visible", () => {
   const { renderer } = renderPage();
   const content = text(renderer.root).replace(/\s+/g, " ");

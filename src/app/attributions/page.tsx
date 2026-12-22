@@ -147,7 +147,7 @@ export default function Attributions() {
                 </ul>
               }>
                 <p className="kartu-paragraf">Aturan langkah seluruh varian berjalan dari <code>fairy/fairy-stockfish.js</code> dan <code>fairy/ffish.js</code> — build WASM single-thread tanpa eksekusi dinamis milik open-chess — di dalam web worker terpisah, dilisensikan GPL-3.0. Resep build, varian kustom, uji aturan, dan lisensinya tersimpan pada <code>engine/source/maestro-fairy-build</code>.</p>
-                <p className="kartu-paragraf">Seluruh kode fitur Variants (katalog, layar setelan, permainan, basis data, pengaturan) disalin langsung dari open-chess (GPL-3.0-or-later) ke <code>src/maestro</code> dengan penyesuaian integrasi minimum. Papan analisis biasa tetap memakai mesin Stockfish seperti sebelumnya.</p>
+                <p className="kartu-paragraf">Kode Variants berasal dari open-chess (GPL-3.0-or-later). Katalog dan layar khusus berada di <code>src/halaman/Variants</code>; komponen, domain, terjemahan, dan aset yang dapat dipakai bersama dipindahkan ke area bersama Maestro. Papan analisis biasa tetap memakai mesin Stockfish seperti sebelumnya.</p>
               </AttributionCard>
             </div>
           </section>

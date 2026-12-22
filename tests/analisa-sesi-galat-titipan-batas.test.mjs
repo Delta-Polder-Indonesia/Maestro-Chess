@@ -26,7 +26,7 @@ const namaTitipan = ["KUNCI_PGN_TITIPAN", "adaPgnTitipan", "ambilPgnTitipan"];
 function berkasKode(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entri) => {
     const path = resolve(dir, entri.name);
-    if (entri.isDirectory()) return entri.name === "maestro" ? [] : berkasKode(path);
+    if (entri.isDirectory()) return berkasKode(path);
     return entri.isFile() && ekstensi.includes(extname(path)) ? [path] : [];
   });
 }
@@ -39,15 +39,16 @@ function referensi(path) {
   const hasil = [];
   function kunjungi(node) {
     if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) {
-      if (ts.isStringLiteralLike(node.moduleSpecifier)) hasil.push(node.moduleSpecifier.text);
+      if (ts.isStringLiteralLike(node.moduleSpecifier) && !/\.(?:css|json)$/.test(node.moduleSpecifier.text)) hasil.push(node.moduleSpecifier.text);
     }
     if (ts.isCallExpression(node)) {
       const impor = node.expression.kind === ts.SyntaxKind.ImportKeyword;
       const require = ts.isIdentifier(node.expression) && node.expression.text === "require";
       if (impor || require) {
         const argumen = node.arguments[0];
+        if (argumen && !ts.isStringLiteralLike(argumen) && /webpackIgnore:\s*true/.test(node.getText())) return;
         assert.ok(argumen && ts.isStringLiteralLike(argumen), `Import nonliteral: ${relative(akar, path)}`);
-        hasil.push(argumen.text);
+        if (!/\.(?:css|json)$/.test(argumen.text)) hasil.push(argumen.text);
       }
     }
     ts.forEachChild(node, kunjungi);

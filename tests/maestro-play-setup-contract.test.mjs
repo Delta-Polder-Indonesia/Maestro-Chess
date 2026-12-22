@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
-const setup = read('src/maestro/features/variants/VariantSetup.tsx')
-const layout = read('src/maestro/features/play/SetupLayout.tsx')
-const bots = read('src/maestro/features/play/BotGrid.tsx')
-const styles = read('src/maestro/styles.css')
-const timeControl = read('src/maestro/features/play/TimeControlPicker.tsx')
+const setup = read('src/halaman/Variants/VariantSetup.tsx')
+const layout = read('src/components/chess/SetupLayout.tsx')
+const bots = read('src/components/chess/BotGrid.tsx')
+const styles = read('src/styles/permainan.css')
+const timeControl = read('src/components/chess/TimeControlPicker.tsx')
 const boardClockIcon = read('src/components/svg/ikon/IkonJamPapan.jsx')
 
 test('Opsi toggles its expanded state and resets drawer scroll when opening', () => {

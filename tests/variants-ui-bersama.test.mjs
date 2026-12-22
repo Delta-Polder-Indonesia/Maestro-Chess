@@ -23,7 +23,7 @@ function notifikasiPort(tes) {
     './sheet': { ConfirmHost },
     './toastLayer': { createToastLayer: () => layer, placeToasts() {}, setToastLayer() {}, watchModals: () => ({ disconnect() {} }) },
   })
-  const { Toaster, toast, useToasts } = muat('src/maestro/ui/kit/toast.tsx')
+  const { Toaster, toast, useToasts } = muat('src/components/ui/toast.tsx')
   useToasts.setState({ items: [] })
   let view
   act(() => { view = TestRenderer.create(React.createElement(Toaster)) })
@@ -81,7 +81,7 @@ function konfirmasiPort(tes) {
     './layout': { SectionTitle: () => null },
     './toastLayer': { placeToasts() {} },
   })
-  const { ConfirmSheet } = muat('src/maestro/ui/kit/sheet.tsx')
+  const { ConfirmSheet } = muat('src/components/ui/sheet.tsx')
   let view
   tes.after(() => {
     act(() => view?.unmount())
@@ -128,7 +128,7 @@ test('pilihan menyerah dua pemain diteruskan sebagai tiga aksi bersama, termasuk
   h.props.aksi[1].onClick()
   h.props.onTerbuka(false)
   assert.deepEqual(dipilih, ['b'])
-  const panel = read('src/maestro/features/play/game/GamePanel.tsx')
+  const panel = read('src/components/chess/GamePanel.tsx')
   assert.match(panel, /<ConfirmSheet[\s\S]*actions=\{\[[\s\S]*play\.whiteResigns[\s\S]*play\.blackResigns[\s\S]*common\.cancel/)
 })
 

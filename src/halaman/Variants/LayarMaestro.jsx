@@ -1,31 +1,29 @@
 /**
  * Shell integrasi layar Variants — port 1:1 fitur Variants dari open-chess
- * (GPL-3.0-or-later; lihat kartu ATTRIBUTIONS). Seluruh isi layar berada di
- * `src/maestro/` sebagai salinan hampir verbatim dari repositori sumber;
- * berkas ini hanya menambatkannya ke Maestro: rute HashRouter (sesuai aslinya),
- * init i18n, atribut pada pembungkus, dan Toaster.
+ * (GPL-3.0-or-later; lihat kartu ATTRIBUTIONS). Rak ini hanya berisi produk
+ * Variants; komponen, domain umum, terjemahan dan aset memakai area bersama.
+ * Berkas ini menghubungkan rute HashRouter (sesuai aslinya), init i18n,
+ * atribut pada pembungkus, dan Toaster.
  *
  * PENYATUAN PENGATURAN: pembungkus ini tidak lagi membawa pengaturan sendiri
  * (halaman /settings sudah dibuang). Bahasa, tema, warna papan, set bidak,
  * perilaku, dan suara semuanya datang dari pengaturan terpusat Maestro
- * (ConfigContext + I18nProvider) lewat ./jembatanPengaturan, dan atribut
+ * (ConfigContext + I18nProvider) lewat jembatan sesi, dan atribut
  * data-* di div ini dibentuk LANGSUNG dari nilai terpusat — tanpa flash,
  * tanpa menunggu render pertama.
  */
 import { useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { HashRouter, Route, Routes } from "react-router-dom";
-import { i18nReady, applyLanguage } from "../../maestro/i18n";
-import { useSettings } from "../../maestro/settings";
+import { i18nReady, applyLanguage } from "../../lib/terjemahan/i18nPermainan";
+import { patchVariants, setBidakVarian, useSettings, warnaPapan } from "../../modul/sesi/permainan";
 import { ConfigContext, boardThemes } from "../../modul/sesi/preferensi.js";
 import { useI18n } from "../../lib/i18n.jsx";
-import { Toaster } from "../../maestro/ui/kit";
-import { NotFound } from "../../maestro/ui/NotFound";
-import VariantsHub from "../../maestro/features/variants/VariantsHub";
-import VariantSetup from "../../maestro/features/variants/VariantSetup";
-import VariantPlay from "../../maestro/features/variants/VariantPlay";
-import { patchVariants, setBidakVarian, warnaPapan } from "./jembatanPengaturan";
-import "../../maestro/styles.generated.css";
-import "../../maestro/pieces.generated.css";
+import { NotFound, Toaster } from "../../components/ui/permainan.js";
+import VariantsHub from "./VariantsHub";
+import VariantSetup from "./VariantSetup";
+import VariantPlay from "./VariantPlay";
+import "../../styles/permainan.generated.css";
+import "../../styles/bidak.generated.css";
 
 export default function LayarMaestro() {
   const [siap, setSiap] = useState(false);
