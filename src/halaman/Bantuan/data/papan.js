@@ -252,12 +252,12 @@ const kelompok = {
       "catatan": {
         "id": [
           "Di layar bermain, ketuk bidak lalu petak tujuan: titik menandai langkah sah, cincin menandai tangkapan, dan kotak menandai langkah terakhir. Pilihan promosi muncul otomatis di baris terakhir.",
-          "Belum ada lawan mesin maupun jam waktu pada tahap ini — analisis partai varian menyusul bersama fitur Analisa.",
+          "Lawan mesin (bot) tersedia dengan berbagai tingkat kekuatan. Jam waktu tersedia untuk permainan melawan bot maupun dua pemain, dan dapat dinonaktifkan.",
           "Bidak khusus digambar sebagai bidak dasar yang menyerupai gerakannya dengan lencana kecil: amazon = menteri + kuda, kanselir = benteng + kuda, arskup = gajah + kuda, dan seterusnya."
         ],
         "en": [
           "On the play screen, tap a piece then its target square: a dot marks a legal move, a ring marks a capture, and a box marks the last move. The promotion chooser opens automatically on the final rank.",
-          "There is no engine opponent or clock at this stage — variant game analysis arrives later with the Analysis feature.",
+          "Engine opponents (bots) are available at different strength levels. A clock is available for games against bots or two players and can be turned off.",
           "Special pieces are drawn as the base piece they resemble plus a small badge: amazon = queen + knight, chancellor = rook + knight, archbishop = bishop + knight, and so on."
         ]
       }

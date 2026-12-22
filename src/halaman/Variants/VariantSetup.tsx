@@ -17,14 +17,14 @@ import { rememberRival, rememberSetup, savedAutoFlip, savedClock, savedColor, sa
 import { VariantBoard } from './VariantBoard'
 
 /** Before a variant game: who to play, with which colour and clock, laid out as the Play screen. */
-export default function VariantSetup() {
+export default function VariantSetup({ scope }: { scope?: string }) {
   const { id } = useParams()
   const variant = variantById(id)
   if (!variant) return <NotFound />
-  return <Setup key={variant.id} variant={variant} />
+  return <Setup key={variant.id} variant={variant} scope={scope} />
 }
 
-function Setup({ variant }: { variant: Variant }) {
+function Setup({ variant, scope }: { variant: Variant; scope?: string }) {
   const { t } = useTranslation()
   const nav = useNavigate()
   const [selected, setSelected] = useState<Bot>(savedRival)
@@ -57,7 +57,7 @@ function Setup({ variant }: { variant: Variant }) {
   useLayoutEffect(() => {
     if (bukaOpsi) opsiDrawerRef.current?.scrollTo({ top: 0 })
   }, [bukaOpsi])
-  const { live, discard, sheet: discardSheet } = useVariantLive()
+  const { live, discard, sheet: discardSheet } = useVariantLive(scope)
   // a new game would replace the saved one: what to start once that is confirmed
   const [replacing, setReplacing] = useState<{ go: () => void } | null>(null)
   const position = useMemo(() => parsePosition(variant.fen), [variant.fen])
@@ -66,13 +66,13 @@ function Setup({ variant }: { variant: Variant }) {
   const guard = (go: () => void) => (live ? setReplacing({ go }) : go())
   const start = () =>
     guard(() => {
-      clearLiveGame('variant')
+      clearLiveGame('variant', scope)
       nav(variantGameUrl(variant.id, { bot: selected.id, color, tc }))
     })
   const startLocal = () => {
     setSheet(null)
     guard(() => {
-      clearLiveGame('variant')
+      clearLiveGame('variant', scope)
       nav(variantGameUrl(variant.id, { tc, twoPlayers: true, autoFlip }))
     })
   }

@@ -1,5 +1,24 @@
 import type { LiveGame } from '../../modul/koleksi/liveGame'
 
+/** The route inside the hash; the workspace only owns variant and review links. */
+export function hashRoute(hash: string): string | null {
+  return hash.startsWith('#') && hash.length > 1 ? hash.slice(1) : null
+}
+
+export function isVariantRoute(path: string | null): boolean {
+  return !!path && /^\/(variants|review)(\/|$|[?#])/.test(path)
+}
+
+/** Mirrors the active tab's route without dropping Next's history state or the page's base path. */
+export function writeVariantHash(path: string | null, replace = false) {
+  if (typeof window === 'undefined' || !window.location || !window.history) return
+  const hash = path ? `#${path}` : ''
+  if (window.location.hash === hash) return
+  const url = `${window.location.pathname}${window.location.search}${hash}`
+  if (replace) window.history.replaceState(window.history.state, '', url)
+  else window.history.pushState(window.history.state, '', url)
+}
+
 /** How a variant game is set up: against a bot with a colour, or two players at one screen. */
 export interface VariantGameOptions {
   bot?: string

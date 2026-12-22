@@ -24,7 +24,7 @@ import { useVariantGame } from './useVariantGame'
 import { VariantBoard, pieceNameKey, type BoardShape } from './VariantBoard'
 
 /** The variant from the URL, once the rules library has loaded. */
-export default function VariantPlay() {
+export default function VariantPlay({ scope, aktif = true }: { scope?: string; aktif?: boolean }) {
   const { t } = useTranslation()
   const { id } = useParams()
   const [params] = useSearchParams()
@@ -45,9 +45,9 @@ export default function VariantPlay() {
     }
   }, [attempt])
 
-  if (!variant) return <NotFound />
   // a saved game used to be stepped through here; it is reviewed like any other game now, and old links still land on it
   if (savedGame) return <Navigate to={`/review/${encodeURIComponent(savedGame)}`} replace />
+  if (!variant) return <NotFound />
   if (failed)
     return (
       <div className="flex flex-col items-start gap-3 p-6">
@@ -58,7 +58,7 @@ export default function VariantPlay() {
       </div>
     )
   if (!rules) return <BoardScreenSkeleton />
-  return <Game key={variant.id} variant={variant} rules={rules} />
+  return <Game key={variant.id} variant={variant} rules={rules} scope={scope} aktif={aktif} />
 }
 
 const NO_MOVES: VariantMove[] = []
@@ -98,7 +98,7 @@ function VariantHeading({ variant, aside }: { variant: Variant; aside?: ReactNod
   return <GameHeading title={t(`variants.v.${variant.id}.name`)} aside={aside} />
 }
 
-function Game({ variant, rules }: { variant: Variant; rules: Rules }) {
+function Game({ variant, rules, scope, aktif }: { variant: Variant; rules: Rules; scope?: string; aktif: boolean }) {
   const { t } = useTranslation()
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -113,7 +113,7 @@ function Game({ variant, rules }: { variant: Variant; rules: Rules }) {
 
   // the saved game in progress, when coming from "Continue" or reloading: same variant, same seats
   const [resumed] = useState(() => {
-    const g = params.get('resume') ? loadLiveGame('variant') : null
+    const g = params.get('resume') ? loadLiveGame('variant', scope) : null
     return g && g.variantId === variant.id && !!g.twoPlayers === twoPlayers && (twoPlayers || g.botId === bot.id) ? g : null
   })
   const pickColor = (): Side => {
@@ -128,6 +128,7 @@ function Game({ variant, rules }: { variant: Variant; rules: Rules }) {
   const game = useVariantGame(rules, variant, resumed?.moves)
   const [confirm, setConfirm] = useState<'resign' | 'draw' | null>(null)
   const [offering, setOffering] = useState(false)
+  const [saveFailed, setSaveFailed] = useState(false)
   const [hint, setHint] = useState<{ from: string; to: string } | null>(null)
   const botChat = useBotChat(bot, lang)
   const { chat, say } = botChat
@@ -172,6 +173,8 @@ function Game({ variant, rules }: { variant: Variant; rules: Rules }) {
     },
     // until it's in the DB the game stays resumable
     liveKind: 'variant',
+    liveScope: scope,
+    onSaved: (id) => setSaveFailed(!id),
     dialogDelay: twoPlayers ? 400 : 450,
   })
 
@@ -210,6 +213,7 @@ function Game({ variant, rules }: { variant: Variant; rules: Rules }) {
 
   // autosave after every move, and when the page is hidden or left (clock times)
   const autosave = useLiveGameAutosave('variant', {
+    scope,
     position: game.liveFen,
     skip: () => !!endRef.current || aborted.current,
     snapshot: () => {
@@ -280,7 +284,7 @@ function Game({ variant, rules }: { variant: Variant; rules: Rules }) {
   const { thinking } = botTurn
 
   const flip = () => setFlipped((f) => !f)
-  useBoardKeys({ ply: game.ply, total: moveCount, goto: game.goto, flip })
+  useBoardKeys({ ply: game.ply, total: moveCount, goto: game.goto, flip, active: aktif })
 
   const userTurn = !end && game.atLive && (twoPlayers || game.turn === userColor)
   const userMoves = userTurn ? game.legal : NO_MOVES
@@ -416,7 +420,7 @@ function Game({ variant, rules }: { variant: Variant; rules: Rules }) {
     aborted.current = true
     clock.stop()
     engine.current?.cancel()
-    clearLiveGame('variant')
+    clearLiveGame('variant', scope)
     toast(t('play.aborted'))
     nav(setup)
   }
@@ -427,11 +431,12 @@ function Game({ variant, rules }: { variant: Variant; rules: Rules }) {
     engine.current?.cancel()
     fresh.reset()
     resetEnd()
+    setSaveFailed(false)
     autosave.forget()
     botTurn.reset()
     botChat.reset()
     setHint(null)
-    clearLiveGame('variant')
+    clearLiveGame('variant', scope)
     if (!twoPlayers) setTimeout(() => say('greet'), 500)
     game.reset()
     clock.reset()
@@ -496,7 +501,7 @@ function Game({ variant, rules }: { variant: Variant; rules: Rules }) {
         },
       }
     : undefined
-  const toReview = (id: string) => nav(`/review/${id}`)
+  const toReview = (id: string) => nav(id ? `/review/${encodeURIComponent(id)}` : '/review')
   const showEval = assist.eval && !twoPlayers
 
   return (
@@ -550,7 +555,7 @@ function Game({ variant, rules }: { variant: Variant; rules: Rules }) {
             actions={
               <ActionRow cols={twoPlayers ? 3 : 4} ordered>
                 {end ? (
-                  <EndActions savedId={savedId} onReview={toReview} onRematch={restart} onNew={() => nav(setup)} />
+                  <EndActions savedId={savedId} reviewFailed={saveFailed} onReview={toReview} onRematch={restart} onNew={() => nav(setup)} />
                 ) : (
                   <>
                     {!twoPlayers && (
@@ -588,8 +593,8 @@ function Game({ variant, rules }: { variant: Variant; rules: Rules }) {
           userColor={twoPlayers ? undefined : userColor}
           open={dialog}
           onClose={() => setDialog(false)}
-          onReview={() => savedId && toReview(savedId)}
-          reviewReady={!!savedId}
+          onReview={() => toReview(savedId ?? '')}
+          reviewReady={!!savedId || saveFailed}
           onRematch={restart}
           onNew={() => nav(setup)}
         />

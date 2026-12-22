@@ -320,11 +320,11 @@ export function ResignSidesSheet({ open, onResign, onCancel }: { open: boolean; 
 }
 
 /** Inside an ActionRow once the game is over: review it, play again, or pick a new game. */
-export function EndActions({ savedId, onReview, onRematch, onNew }: { savedId: string | null; onReview: (id: string) => void; onRematch: () => void; onNew: () => void }) {
+export function EndActions({ savedId, onReview, onRematch, onNew, reviewFailed = false }: { savedId: string | null; onReview: (id: string) => void; onRematch: () => void; onNew: () => void; reviewFailed?: boolean }) {
   const { t } = useTranslation()
   return (
     <>
-      <button className="btn btn-primary col-span-full" disabled={!savedId} onClick={() => savedId && onReview(savedId)}>
+      <button className="btn btn-primary col-span-full" disabled={!savedId && !reviewFailed} onClick={() => onReview(savedId ?? '')}>
         {t('play.gameReview')}
       </button>
       <div className="col-span-full grid grid-cols-2 gap-2">

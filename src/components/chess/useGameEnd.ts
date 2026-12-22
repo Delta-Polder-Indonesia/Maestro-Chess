@@ -28,6 +28,7 @@ export interface GameEndOptions<E extends { result: GameResult }> {
   save?: (e: E) => Promise<{ id: string }>
   /** the saved-game slot to clear once the game is stored */
   liveKind?: LiveGame['kind']
+  liveScope?: string
   /** after saving, while it is still this game; `id` is null when the save failed */
   onSaved?: (id: string | null) => Promise<unknown> | void
   /** how long the board shows the final position before the dialog opens (ms) */
@@ -69,7 +70,7 @@ export function useGameEnd<E extends { result: GameResult }>(options: GameEndOpt
         const row = await o.save(e).catch(() => null)
         if (game !== token.current) return
         if (row) {
-          if (o.liveKind) clearLiveGame(o.liveKind)
+          if (o.liveKind) clearLiveGame(o.liveKind, o.liveScope)
           setSavedId(row.id)
         } else toast(t('play.saveFailed'), 'error')
         await o.onSaved?.(row?.id ?? null)

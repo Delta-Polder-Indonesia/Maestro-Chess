@@ -1,9 +1,9 @@
 /**
  * The game in progress, saved after every move so leaving the screen, the Android
- * back button or a reload never loses it. One slot per mode; finished games move to the DB.
+ * back button or a reload never loses it. One slot per mode and workspace scope; finished games move to the DB.
  */
 import type { ChallengePly } from '../permainan/challenges'
-import { readJson, removeKey, writeJson } from '../../lib/penyimpananLokal'
+import { readJson, removeKey, writeJson, type Store } from '../../lib/penyimpananLokal'
 
 export interface LiveGame {
   kind: 'bot' | 'local' | 'variant'
@@ -29,7 +29,21 @@ export interface LiveGame {
   savedAt: number
 }
 
-const key = (kind: LiveGame['kind']) => `oc-live-${kind}`
+const key = (kind: LiveGame['kind'], scope?: string) => `oc-live-${kind}${scope ? `-${scope}` : ''}`
+const memory = new Map<string, string>()
+let warned = false
+const fallback: Store = { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => { memory.set(k, v) }, removeItem: (k) => { memory.delete(k) } }
+
+/** A browser tab has its own sessionStorage even when its session state was copied from another tab. */
+function store(scope?: string): Store | undefined {
+  if (!scope) return undefined
+  try {
+    return typeof sessionStorage === 'undefined' ? fallback : sessionStorage
+  } catch (error) {
+    if (!warned) { warned = true; console.warn('Sesi partai Varian tidak tersedia:', error) }
+    return fallback
+  }
+}
 
 const strings = (x: unknown): x is string[] => Array.isArray(x) && x.every((s) => typeof s === 'string')
 
@@ -40,18 +54,18 @@ function valid(g: LiveGame, kind: LiveGame['kind']): boolean {
   return typeof g.variantId === 'string' && strings(g.moves) && g.moves.length > 0
 }
 
-export function loadLiveGame(kind: LiveGame['kind']): LiveGame | null {
-  const g = readJson(key(kind))
+export function loadLiveGame(kind: LiveGame['kind'], scope?: string): LiveGame | null {
+  const g = readJson(key(kind, scope), scope ? store(scope) : undefined)
   return g && typeof g === 'object' && valid(g as LiveGame, kind) ? (g as LiveGame) : null
 }
 
 /** Saves the game; an empty one is ignored so opening a new board never wipes a saved game. */
-export function saveLiveGame(g: Omit<LiveGame, 'savedAt'>) {
+export function saveLiveGame(g: Omit<LiveGame, 'savedAt'>, scope?: string) {
   if (!(g.kind === 'variant' ? g.moves?.length : g.sans.length)) return
   // storage full or blocked: the game just isn't resumable
-  writeJson(key(g.kind), { ...g, savedAt: Date.now() })
+  writeJson(key(g.kind, scope), { ...g, savedAt: Date.now() }, scope ? store(scope) : undefined)
 }
 
-export function clearLiveGame(kind: LiveGame['kind']) {
-  removeKey(key(kind))
+export function clearLiveGame(kind: LiveGame['kind'], scope?: string) {
+  removeKey(key(kind, scope), scope ? store(scope) : undefined)
 }

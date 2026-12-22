@@ -115,6 +115,7 @@ export class VariantGame {
   }
 
   legalMoves(): VariantMove[] {
+    if (this.extinction()) return []
     const text = this.b.legalMoves()
     return text ? text.split(' ').flatMap((u) => toVariantMove(u) ?? []) : []
   }
@@ -132,7 +133,7 @@ export class VariantGame {
 
   /** Plays a legal UCI move; false (and nothing changes) when it isn't one. */
   push(uci: string): boolean {
-    if (!this.b.legalMoves().split(' ').includes(uci)) return false
+    if (this.extinction() || !this.b.legalMoves().split(' ').includes(uci)) return false
     const san = this.b.sanMove(uci)
     this.b.push(uci)
     this.moves.push(uci)
@@ -164,9 +165,20 @@ export class VariantGame {
     return !!v.race && kings.some((sq) => squareCoords(sq).rank === pos.height - 1)
   }
 
+  /** The configured lone piece is gone: Fairy-Stockfish skips extinction for pseudo-royals without a blast. */
+  private extinction(): VariantEnd | null {
+    const target = this.variant.extinction
+    if (!target) return null
+    const pieces = parsePosition(this.fen).pieces
+    if ([...pieces.values()].some((p) => p.letter === target.piece && p.color === target.side)) return null
+    return { result: target.side === 'w' ? '0-1' : '1-0', reason: 'goal' }
+  }
+
   /** How the game ended, or null while it goes on. Draws by repetition and move count are claimed for the players. */
   end(): VariantEnd | null {
     const b = this.b
+    const extinction = this.extinction()
+    if (extinction) return extinction
     if (!b.isGameOver(true)) return null
     const text = b.result(true)
     const result = text === '1-0' || text === '0-1' ? text : '1/2-1/2'

@@ -49,7 +49,7 @@ export function patchVariants(config, bahasa) {
   const [soundCollection] = config.soundCollection;
   return {
     lang: bahasa,
-    theme,
+    theme: theme === "auto" ? "system" : theme,
     pieces: setBidakVarian(pieceSet),
     coords: coordinates !== "no",
     showDests: showLegalMoves,

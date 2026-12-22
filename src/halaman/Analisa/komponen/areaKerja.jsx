@@ -62,6 +62,7 @@ import { ambilPgnTitipan } from "../../../modul/sesi/titipan.js";
 // Penyimpanan preferensi sesi: dipakai untuk mengingat mode latihan terakhir.
 import { tulis } from "../../../modul/sesi/preferensi.js";
 import { useUkuranArea } from "./useUkuranArea.js";
+import { hashRoute, isVariantRoute, writeVariantHash } from "../../Variants/links";
 
 /*
  * LayarAkun (via DashboardAkun) mengimpor recharts ±97 KiB — bundle grafik
@@ -238,6 +239,9 @@ function LapisanLayar({
     catat, tambah, aktifkan, hapusLain, hapusAkunTerpilih, siapkanImpor, daftarkanPembukaPapan,
   } = useTabKerja();
   const [dialog, setDialog] = useState(null);
+  const [permintaanVarian, setPermintaanVarian] = useState({});
+  const hashAwalRef = useRef(null);
+  const layarSebelumnyaRef = useRef(tampilan);
   const permintaanRef = useRef(0);
   const tampilanRef = useRef(tampilan);
   const tabAktifRef = useRef(aktifId);
@@ -261,6 +265,52 @@ function LapisanLayar({
   tabAktifRef.current = aktifId;
   daftarTabRef.current = daftarTab;
   dataRef.current = data;
+
+  function bukaVarian(id) {
+    if (id !== tabAktifRef.current) return;
+    setPermintaanVarian((lama) => ({ ...lama, [id]: { path: "/variants" } }));
+    setTampilan(TAMPILAN_ANALISA.VARIANTS);
+  }
+
+  useEffect(() => {
+    if (hashAwalRef.current === null) {
+      const path = typeof window === "undefined" ? null : hashRoute(window.location?.hash ?? "");
+      hashAwalRef.current = isVariantRoute(path) ? path : false;
+      if (hashAwalRef.current) setPermintaanVarian((lama) => ({ ...lama, [aktifId]: { path } }));
+    }
+    if (perluPulih) return;
+    if (hashAwalRef.current) {
+      hashAwalRef.current = false;
+      const path = typeof window === "undefined" ? null : hashRoute(window.location?.hash ?? "");
+      if (isVariantRoute(path)) setTampilan(TAMPILAN_ANALISA.VARIANTS);
+    }
+  }, [aktifId, perluPulih, setTampilan]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const baca = () => {
+      const path = hashRoute(window.location?.hash ?? "");
+      if (!isVariantRoute(path)) return;
+      const id = tabAktifRef.current;
+      setPermintaanVarian((lama) => ({ ...lama, [id]: { path } }));
+      if (tampilanRef.current !== TAMPILAN_ANALISA.VARIANTS) setTampilan(TAMPILAN_ANALISA.VARIANTS);
+    };
+    window.addEventListener?.("hashchange", baca);
+    window.addEventListener?.("popstate", baca);
+    return () => {
+      window.removeEventListener?.("hashchange", baca);
+      window.removeEventListener?.("popstate", baca);
+    };
+  }, [setTampilan]);
+
+  useEffect(() => {
+    const sebelum = layarSebelumnyaRef.current;
+    layarSebelumnyaRef.current = tampilan;
+    if (perluPulih || sebelum !== TAMPILAN_ANALISA.VARIANTS || tampilan === TAMPILAN_ANALISA.VARIANTS || typeof window === "undefined") return;
+    const path = hashRoute(window.location?.hash ?? "");
+    if (isVariantRoute(path)) writeVariantHash(null, true);
+  }, [tampilan, perluPulih]);
+
   // Judul dan tujuan mengikuti layar aktual; laporan/draf yang pernah dipakai
   // tetap dikaitkan dengan tab agar bisa dibuka lagi setelah berpindah tab.
   useEffect(() => {
@@ -291,6 +341,11 @@ function LapisanLayar({
       try {
         await pekerjaan.init();
         if (!masihDipilih()) return;
+        const path = hashAwalRef.current && typeof window !== "undefined" ? hashRoute(window.location?.hash ?? "") : null;
+        if (isVariantRoute(path)) {
+          setTampilan(TAMPILAN_ANALISA.VARIANTS);
+          return;
+        }
         // Muat ulang tidak memindahkan pengguna dari layar nav samping yang
         // sedang dibukanya; tab tetap menyimpan fitur Papan sebagai identitas.
         if (target?.layarSamping && LAYAR_NAV_SAMPING.includes(target.layarSamping)) {
@@ -357,6 +412,12 @@ function LapisanLayar({
   function lepaskanTab(id, gantiLaporan = false) {
     panelTerpasangRef.current.delete(id);
     pgnTabDatabaseRef.current.delete(id);
+    setPermintaanVarian((lama) => {
+      if (!Object.hasOwn(lama, id)) return lama;
+      const berikut = { ...lama };
+      delete berikut[id];
+      return berikut;
+    });
     const laporanId = daftarTabRef.current.find((tab) => tab.id === id)?.laporanId;
     if (gantiLaporan || !laporanId || laporanId !== dataRef.current?.pekerjaanId) return;
     if (daftarTabRef.current.some((tab) => tab.id !== id && tab.laporanId === laporanId)) return;
@@ -485,6 +546,8 @@ function LapisanLayar({
       minta(laporan ? { jenis: "buka", item: laporan } : { jenis: "aktif" });
     } else if (item.fitur === TAMPILAN_ANALISA.IMPOR) {
       minta({ jenis: "buka", item: { jenis: "draf", id: item.targetId } });
+    } else if (item.fitur === TAMPILAN_ANALISA.VARIANTS) {
+      bukaVarian(aktifId);
     } else {
       setTampilan(item.fitur);
     }
@@ -691,7 +754,7 @@ function LapisanLayar({
                         onHandBrain={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.HAND_BRAIN); }}
                         onRepertoar={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.REPERTOAR); }}
                         onKuisCatur={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.KUIS_CATUR); }}
-                        onVariants={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.VARIANTS); }}
+                        onVariants={() => { if (masihAktif()) bukaVarian(tab.id); }}
                         onWawasan={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.WAWASAN); }}
                         onBukaPekerjaan={bukaRiwayat}
                       />
@@ -732,7 +795,7 @@ function LapisanLayar({
                     {layar === TAMPILAN_ANALISA.HAND_BRAIN ? <LayarHandBrain aktif={aktif} /> : null}
                     {layar === TAMPILAN_ANALISA.REPERTOAR ? <LayarRepertoar aktif={aktif} onKembali={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PAPAN); }} onJelajah={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PAPAN_ANALISIS); }} /> : null}
                     {layar === TAMPILAN_ANALISA.KUIS_CATUR ? <LayarKuisCatur aktif={aktif} /> : null}
-                    {layar === TAMPILAN_ANALISA.VARIANTS ? <LayarVariants /> : null}
+                    {layar === TAMPILAN_ANALISA.VARIANTS ? <LayarVariants aktif={aktif} tabId={tab.id} permintaan={permintaanVarian[tab.id]} /> : null}
                     {layar === TAMPILAN_ANALISA.WAWASAN ? <LayarWawasan aktif={aktif} akunTab={akunTab} /> : null}
                     {layar === TAMPILAN_ANALISA.BASIS_DATA ? (
                       <LayarDatabase

@@ -29,6 +29,8 @@ export interface Variant {
   race?: boolean
   /** having more pieces is no advantage (the aim is to lose them) */
   noMaterial?: boolean
+  /** a side loses when its only configured extinction piece is gone (not an ordinary stalemate) */
+  extinction?: { piece: string; side: 'w' | 'b' }
   /** who the single-player side should be by default, when the armies differ */
   suggested?: 'w' | 'b'
 }
@@ -66,6 +68,7 @@ amazon = m
 startFen = rnbqkbnr/pppppppp/8/8/8/8/8/4M3 w kq - 0 1
 extinctionValue = loss
 extinctionPieceTypes = m
+# The Amazon is pseudo-royal for move legality; rules.ts adjudicates its extinction explicitly.
 extinctionPseudoRoyal = true
 
 # Peasants' revolt
@@ -94,7 +97,7 @@ export const VARIANTS: Variant[] = [
   { id: 'knightmate', fen: 'rmbqkbmr/pppppppp/8/8/8/8/PPPPPPPP/RMBQKBMR w KQkq - 0 1', engine: 'knightmate', family: 'pieces', fairy: { k: 'royalKnight', m: 'commoner' } },
 
   { id: 'horde', fen: 'rnbqkbnr/pppppppp/8/1PP2PP1/PPPPPPPP/PPPPPPPP/PPPPPPPP/PPPPPPPP w kq - 0 1', engine: 'horde', family: 'armies', suggested: 'b' },
-  { id: 'maharajah', fen: 'rnbqkbnr/pppppppp/8/8/8/8/8/4M3 w kq - 0 1', engine: 'maharajah', family: 'armies', fairy: { m: 'amazon' }, suggested: 'b' },
+  { id: 'maharajah', fen: 'rnbqkbnr/pppppppp/8/8/8/8/8/4M3 w kq - 0 1', engine: 'maharajah', family: 'armies', fairy: { m: 'amazon' }, suggested: 'b', extinction: { piece: 'm', side: 'w' } },
   { id: 'peasant', fen: '1nn1k1n1/4p3/8/8/8/8/PPPPPPPP/4K3 w - - 0 1', engine: 'peasant', family: 'armies' },
   { id: 'weak', fen: 'nnnnknnn/pppppppp/2p2p2/1pppppp1/8/8/PPPPPPPP/RNBQKBNR w KQ - 0 1', engine: 'weak', family: 'armies' },
   { id: 'brigade', fen: 'nnnnknnn/pppppppp/8/8/8/8/PPPPPPPP/1Q1QK1Q1 w - - 0 1', engine: 'brigade', family: 'armies' },

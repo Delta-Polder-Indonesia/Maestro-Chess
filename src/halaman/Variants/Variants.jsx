@@ -12,6 +12,6 @@ const LayarMaestro = dynamic(() => import("./LayarMaestro"), {
   loading: () => null,
 });
 
-export default function Variants() {
-  return <LayarMaestro />;
+export default function Variants(props) {
+  return <LayarMaestro {...props} />;
 }

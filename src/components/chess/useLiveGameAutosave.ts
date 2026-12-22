@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef } from 'react'
 import { clearLiveGame, saveLiveGame, type LiveGame } from '../../modul/koleksi/liveGame'
 
 export interface LiveGameAutosaveOptions {
+  /** a workspace tab's slot; standalone screens keep the legacy slot */
+  scope?: string
   /** the live position: the game is saved after every move */
   position: string
   /** nothing to save now (the game ended, was aborted or hasn't started) */
@@ -28,11 +30,11 @@ export function useLiveGameAutosave(kind: LiveGame['kind'], options: LiveGameAut
     const g = o.snapshot()
     // taken back to the start: the old saved position mustn't stay resumable
     if (!g) {
-      if (hadMoves.current) clearLiveGame(kind)
+      if (hadMoves.current) clearLiveGame(kind, o.scope)
       return
     }
     hadMoves.current = true
-    saveLiveGame(g)
+    saveLiveGame(g, o.scope)
   }
 
   const { position } = options

@@ -13,10 +13,10 @@ import { rivalById } from './rival'
  * The variant game in progress, if any, and a way to drop it. Dropping asks first: the screen renders `sheet`
  * beside the card, so the question outlives the card it was asked from.
  */
-export function useVariantLive() {
+export function useVariantLive(scope?: string) {
   const { t } = useTranslation()
   const [live, setLive] = useState(() => {
-    const g = loadLiveGame('variant')
+    const g = loadLiveGame('variant', scope)
     // a variant that left the catalog can't be continued
     return g && variantById(g.variantId) ? g : null
   })
@@ -24,7 +24,7 @@ export function useVariantLive() {
   const discard = () => {
     if (!live) return
     confirmDiscard(t('variants.discardSaved', { variant: t(`variants.v.${live.variantId}.name`) }), () => {
-      clearLiveGame('variant')
+      clearLiveGame('variant', scope)
       setLive(null)
     })
   }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../components/ui/permainan.js'
@@ -6,6 +6,27 @@ import { FAMILIES, VARIANTS, type Family, type Variant } from './catalog'
 import { parsePosition } from './fen'
 import { VariantBoard } from './VariantBoard'
 import { VariantResumeCard, useVariantLive } from './ResumeCard'
+
+// Tailwind's sm breakpoint (640px) switches the tab row to a column.
+function mediaTab() {
+  const query = '(min-width: 640px)'
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') return window.matchMedia(query)
+  return typeof globalThis.matchMedia === 'function' ? globalThis.matchMedia(query) : null
+}
+const tabVertikal = () => Boolean(mediaTab()?.matches)
+const tabServer = () => false
+function langganTab(ubah: () => void) {
+  const media = mediaTab()
+  if (media?.addEventListener) {
+    media.addEventListener('change', ubah)
+    return () => media.removeEventListener?.('change', ubah)
+  }
+  if (media?.addListener) {
+    media.addListener(ubah)
+    return () => media.removeListener?.(ubah)
+  }
+  return () => {}
+}
 
 /**
  * The variants hub, grouped per family as tabs. The geometry mirrors
@@ -19,33 +40,50 @@ import { VariantResumeCard, useVariantLive } from './ResumeCard'
  * scroll bars hidden (`scrollbar-width: none`), so nothing spills below its
  * area and a vertical scrollbar never appears.
  */
-export default function VariantsHub() {
+export default function VariantsHub({ scope }: { scope?: string }) {
   const { t } = useTranslation()
-  const { live, discard, sheet } = useVariantLive()
+  const { live, discard, sheet } = useVariantLive(scope)
   const [keluarga, setKeluarga] = useState<Family>(FAMILIES[0])
+  const vertikal = useSyncExternalStore(langganTab, tabVertikal, tabServer)
+  const tombol = useRef<(HTMLButtonElement | null)[]>([])
+
+  function navigasi(event: KeyboardEvent<HTMLButtonElement>, indeks: number) {
+    const arah = event.key === 'ArrowLeft' || (vertikal && event.key === 'ArrowUp') ? -1
+      : event.key === 'ArrowRight' || (vertikal && event.key === 'ArrowDown') ? 1 : 0
+    if (!arah && event.key !== 'Home' && event.key !== 'End') return
+    event.preventDefault()
+    const berikut = event.key === 'Home' ? 0 : event.key === 'End' ? FAMILIES.length - 1
+      : (indeks + arah + FAMILIES.length) % FAMILIES.length
+    setKeluarga(FAMILIES[berikut])
+    tombol.current[berikut]?.focus()
+  }
+
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <PageHeader title={t('variants.title')} />
       <div className="-mr-4 flex min-h-0 flex-1 flex-col overflow-hidden px-4 pb-3 sm:flex-row lg:-mr-6 lg:px-6">
         <nav
           role="tablist"
-          aria-orientation="vertical"
+          aria-orientation={vertikal ? 'vertical' : 'horizontal'}
           aria-label={t('variants.title')}
           data-uji="tablist-keluarga"
           className="flex w-full shrink-0 flex-row overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:w-[200px] sm:flex-col sm:overflow-x-hidden sm:overflow-y-auto sm:border-b-0 sm:border-r sm:pl-1"
         >
-          {FAMILIES.map((f) => {
+          {FAMILIES.map((f, indeks) => {
             const dipilih = f === keluarga
             return (
               <button
                 key={f}
+                ref={(node) => { tombol.current[indeks] = node }}
                 type="button"
                 role="tab"
                 id={`tab-keluarga-${f}`}
                 aria-selected={dipilih}
                 aria-controls={`panel-keluarga-${f}`}
+                tabIndex={dipilih ? 0 : -1}
                 data-uji={`tab-keluarga-${f}`}
                 onClick={() => setKeluarga(f)}
+                onKeyDown={(event) => navigasi(event, indeks)}
                 className={`relative flex shrink-0 items-center gap-2.5 px-3 py-2.5 text-left text-ui transition-colors ${
                   dipilih
                     ? 'bg-raise font-semibold text-fg'
