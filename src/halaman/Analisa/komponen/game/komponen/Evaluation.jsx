@@ -1,29 +1,39 @@
 /* Port dari Brilliant-Chess (MIT, © 2025 Delo) — jangan sunting massal tanpa cek README. */
-import { apakahMateTerminal } from "../../../../../modul/analisis/evaluasi.js";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { apakahMateTerminal, normalisasiEval } from "../../../../../modul/analisis/evaluasi.js";
+
+const useEfekLayout = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 function Evaluation(props) {
   const { size, white, advantage, whiteMoving, navTop } = props;
+  const terakhir = useRef(null);
+  const skor = normalisasiEval(advantage);
+  const nilai = skor ? { advantage: skor, whiteMoving } : terakhir.current;
+  // Skor UCI relatif pihak bergilir; saat menunggu posisi baru, simpan juga
+  // perspektif skor lama agar perpindahan White/Black tidak membalik bilah.
+  useEfekLayout(() => { if (skor) terakhir.current = { advantage: skor, whiteMoving }; });
   const OLD_PERCENTS = [-400, 400];
   const NEW_PERCENTS = [5, 95];
-  const advantageAmount = Number(advantage[1]) * (whiteMoving ? 1 : -1);
+  const advantageAmount = nilai ? Number(nilai.advantage[1]) * (nilai.whiteMoving ? 1 : -1) : 0;
   const rawPercent = (advantageAmount - OLD_PERCENTS[0]) * (NEW_PERCENTS[1] - NEW_PERCENTS[0]) / (OLD_PERCENTS[1] - OLD_PERCENTS[0]) + NEW_PERCENTS[0];
-  let percent;
+  let percent = 50;
   // Mate terminal (skakmat SUDAH dikirim: ["mate","0"] atau warisan ["mate"])
   // selalu berarti pihak yang bergilir kalah — bukan 50/50, bukan menang.
-  const mateTerminal = apakahMateTerminal(advantage);
-  if (advantage[0] === "mate") {
+  const mateTerminal = apakahMateTerminal(nilai?.advantage);
+  if (nilai?.advantage[0] === "mate") {
     if (!mateTerminal) {
       percent = advantageAmount >= 0 ? 100 : 0;
     } else {
-      percent = whiteMoving ? 0 : 100;
+      percent = nilai.whiteMoving ? 0 : 100;
     }
-  } else {
+  } else if (nilai) {
     percent = Math.min(Math.max(rawPercent, NEW_PERCENTS[0]), NEW_PERCENTS[1]);
   }
   const winning = white ? percent >= 50 : percent <= 50;
-  let displayAdvantage;
-  if (advantage[0] === "mate") {
-    displayAdvantage = !mateTerminal ? "M" + Math.abs(advantageAmount) : whiteMoving ? "0-1" : "1-0";
-  } else {
+  let displayAdvantage = "—";
+  if (nilai?.advantage[0] === "mate") {
+    displayAdvantage = !mateTerminal ? "M" + Math.abs(advantageAmount) : nilai.whiteMoving ? "0-1" : "1-0";
+  } else if (nilai) {
     displayAdvantage = (Math.abs(advantageAmount) / 100).toFixed(1);
   }
   return <div style={{ [navTop ? "width" : "height"]: size }} className={`group-data-[panel-sejajar=true]/papan:w-9 navTop:w-7 h-7 bg-evaluationBarBlack overflow-hidden flex navTop:flex-col flex-row relative ${white ? "navTop:justify-end justify-start" : "navTop:justify-start justify-end"}`}>

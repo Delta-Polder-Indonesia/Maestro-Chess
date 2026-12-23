@@ -110,6 +110,9 @@ test("baris analisa menyiapkan evaluasi mentah untuk bilah evaluasi bersama", ()
   assert.equal(hitam[0].skor, "M3");
   const fallback = susunBaris(new Chess().fen(), null, { cp: 12, mate: null, pv: ["d2d4"] });
   assert.deepEqual(fallback[0].evaluasi, ["cp", "12"]);
+  assert.equal(susunBaris(new Chess().fen(), null, { cp: null, mate: null, pv: ["d2d4"] })[0].evaluasi, null);
+  assert.equal(susunBaris(new Chess().fen(), null, { cp: 900, adaBatas: true, pv: ["d2d4"] })[0].evaluasi, null);
+  assert.deepEqual(susunBaris(new Chess().fen(), null, { cp: 0, pv: ["d2d4"] })[0].evaluasi, ["cp", "0"]);
 });
 
 test("susunBaris menyiapkan langkah SAN, balasan lawan dan kedalaman (kolom tabel engine)", () => {
@@ -212,10 +215,78 @@ test("bilah evaluasi memakai komponen Evaluation milik Report Analisa", async (t
   act(() => view.root.findAllByType("button").find((n) => n.props["data-status"]).props.onClick());
   await act(async () => { await new Promise((selesai) => setTimeout(selesai, 700)); });
   const kelas = (node) => (typeof node.props.className === "string" ? node.props.className : "");
+  const bar = () => view.root.findAll((n) => kelas(n).includes("bg-evaluationBarBlack"))[0];
   assert.equal(view.root.findAll((n) => kelas(n).includes("bg-evaluationBarBlack")).length, 1);
   assert.equal(view.root.findAll((n) => kelas(n).includes("bg-evaluationBarWhite")).length, 1);
   assert.ok(view.root.findAll((n) => Array.isArray(n.children) && n.children.includes("0.4")).length >= 1);
+  const awal = bar();
+  assert.equal(bar().children[0].props.style.transform, "scaleY(0.545)");
+  act(() => view.root.findByType(Board).props.onLangkah({ from: "e2", to: "e4" }));
+  assert.strictEqual(bar(), awal);
+  assert.equal(bar().children[0].props.style.transform, "scaleY(0.545)");
+  await act(async () => { await new Promise((selesai) => setTimeout(selesai, 700)); });
+  assert.strictEqual(bar(), awal);
+  assert.equal(bar().children[0].props.style.transform, "scaleY(0.55625)");
   act(() => view.unmount());
+});
+
+test("bilah evaluasi tidak kedip atau remount saat ply berganti dan hasil lama datang", async (t) => {
+  const asli = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  const permintaan = [];
+  const engine = { setop() {}, cari: (opsi) => new Promise((resolve) => permintaan.push({ ...opsi, resolve })) };
+  const mesin = { status: "siap", idEngine: "stockfish-18-lite", opsi: { multiPv: 1 }, ambilMesin: () => ({ engine }) };
+  const config = { boardSounds: [false], tujuanBidak: [false], showMoveBadge: [false] };
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(ConfigContext.Provider, { value: config }, React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(PapanAnalisis, { aktif: true, pgnAwal: "1. e4 e5 *" })))); });
+  t.after(() => { act(() => view.unmount()); if (asli === undefined) delete globalThis.document; else globalThis.document = asli; });
+  const tunggu = () => act(async () => { await new Promise((r) => setTimeout(r, 190)); });
+  const navigasi = (nama) => act(() => view.root.findByProps({ "aria-label": `analisa.papanAnalisis.${nama}` }).props.onClick());
+  const bar = () => view.root.findAll((n) => typeof n.props.className === "string" && n.props.className.includes("bg-evaluationBarBlack"))[0];
+  const transform = () => bar()?.children[0].props.style.transform;
+  const label = () => bar()?.children[1].children[0].children[0];
+  const info = (cp, pv) => ({ kedalaman: 8, cp, mate: null, pv });
+  act(() => view.root.findAllByType("button").find((n) => n.props["data-status"]).props.onClick());
+  await tunggu();
+  assert.equal(permintaan.length, 1);
+  await act(async () => permintaan[0].resolve({ info: info(200, ["e2e4"]) }));
+  const awal = bar();
+  assert.ok(awal);
+  assert.equal(transform(), "scaleY(0.725)");
+  assert.equal(label(), "2.0");
+
+  navigasi("sesudah"); // Putih → Hitam; nilai lama harus tetap memakai perspektif Putih.
+  assert.strictEqual(bar(), awal);
+  assert.equal(transform(), "scaleY(0.725)");
+  await tunggu();
+  assert.equal(permintaan.length, 2);
+  act(() => permintaan[1].padaInfo(info(100, ["e7e5"])));
+  assert.equal(transform(), "scaleY(0.3875)"); // +100 untuk Hitam = −100 untuk Putih
+  assert.equal(label(), "1.0");
+
+  navigasi("sesudah"); // Hitam → Putih; pencarian Black masih berjalan.
+  assert.strictEqual(bar(), awal);
+  assert.equal(transform(), "scaleY(0.3875)");
+  await tunggu();
+  assert.equal(permintaan.length, 3);
+  act(() => permintaan[1].padaInfo(info(-900, ["e7e5"])));
+  await act(async () => permintaan[1].resolve({ info: info(-900, ["e7e5"]) }));
+  assert.equal(transform(), "scaleY(0.3875)");
+  assert.equal(label(), "1.0");
+  act(() => permintaan[2].padaInfo(info(null, ["g1f3"])));
+  await act(async () => permintaan[2].resolve({ info: info(null, ["g1f3"]) }));
+  assert.strictEqual(bar(), awal);
+  assert.equal(transform(), "scaleY(0.3875)");
+  assert.equal(label(), "1.0");
+  assert.equal(bar().children[0].props.style.transition, "transform 0.4s");
+
+  navigasi("sebelum");
+  await tunggu();
+  act(() => permintaan[3].padaInfo(info(0, ["e7e5"])));
+  assert.equal(transform(), "scaleY(0.5)"); // 0 nyata, bukan skor hilang.
+  assert.equal(label(), "0.0");
+  await act(async () => permintaan[3].resolve({ info: info(0, ["e7e5"]) }));
 });
 
 test("hover baris tabel engine melapor panah balasan ke papan (gaya PeshkaChess)", async (t) => {

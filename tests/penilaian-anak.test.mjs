@@ -88,6 +88,7 @@ test("teksChip memformat pecahan pion dan mate", () => {
   assert.equal(teksChip(-17), "-0.17");
   assert.equal(teksChip(0), "0.00");
   assert.equal(teksChip(10000 - 3), "M3");
+  assert.equal(teksChip(10000), "M1");
   assert.equal(teksChip(-(10000 - 2)), "-M2");
   assert.equal(teksChip(null), "");
 });
@@ -204,6 +205,7 @@ test("evaluasiDariNilai memetakan cp dan mate dua arah", () => {
   assert.deepEqual(evaluasiDariNilai(150), ["cp", "150"]);
   assert.deepEqual(evaluasiDariNilai(-88), ["cp", "-88"]);
   assert.deepEqual(evaluasiDariNilai(10000 - 3), ["mate", "3"]);
+  assert.deepEqual(evaluasiDariNilai(10000), ["mate", "1"]);
   assert.deepEqual(evaluasiDariNilai(-(10000 - 2)), ["mate", "-2"]);
   assert.equal(evaluasiDariNilai(null), null);
 });
@@ -249,4 +251,39 @@ test("barisUntukPanel terurut terbaik dulu, pv relatif akar, kolom tabel terisi"
   assert.equal(panel[2].nilaiCp, null);
   assert.equal(panel[2].skor, "");
   assert.equal(panel[2].selesai, false);
+  assert.equal(panel[2].evaluasi, null);
+  assert.equal(barisUntukPanel([{ ...baris[1], nilaiCp: null }], "w")[0].evaluasi, null);
+});
+
+test("hasil worker anak kedaluwarsa tidak menimpa langkah yang sama pada ply baru", async (t) => {
+  const panggilan = [];
+  class Mesin {
+    async mulai() {}
+    cari({ fen }) { return new Promise((resolve) => panggilan.push({ fen, resolve })); }
+    setop() {}
+    tamat() {}
+  }
+  const muatTerkendali = buatPemuatJsx({ "src/modul/analisis/mesin.js": { EngineCatur: Mesin, cariEngine: () => ({ url: "palsu" }) } });
+  const hook = muatTerkendali("src/halaman/PapanAnalisis/logika/penilaianAnak.js").usePenilaianAnak;
+  const game = new Chess(); const awal = game.fen(); game.move("e4"); game.move("e5"); const berikut = game.fen();
+  const langkahAwal = susunLangkah(awal)[0].uci;
+  assert.ok(susunLangkah(berikut).some((b) => b.uci === langkahAwal));
+  let state; let view;
+  function Probe({ fen }) { state = hook({ fen, aktif: true, kedalaman: 8, idEngine: "uji" }); return null; }
+  act(() => { view = TestRenderer.create(React.createElement(Probe, { fen: awal })); });
+  t.after(() => act(() => view.unmount()));
+  const tunggu = () => act(async () => { await new Promise((r) => setTimeout(r, 190)); });
+  await tunggu();
+  assert.equal(panggilan.length, 1);
+  act(() => view.update(React.createElement(Probe, { fen: berikut })));
+  assert.ok(state.baris.every((b) => !b.selesai));
+  await tunggu();
+  assert.equal(panggilan.length, 2);
+  const langkahBaru = susunLangkah(berikut).find((b) => b.fenAnak === panggilan[1].fen).uci;
+  await act(async () => panggilan[1].resolve({ info: { cp: -40, kedalaman: 8, pv: [] } }));
+  assert.equal(state.baris.find((b) => b.uci === langkahBaru).nilaiCp, 40);
+  await act(async () => panggilan[0].resolve({ info: { cp: 900, kedalaman: 8, pv: [] } }));
+  assert.equal(state.baris.find((b) => b.uci === langkahBaru).nilaiCp, 40);
+  assert.equal(state.baris.filter((b) => b.selesai).length, 1);
+  assert.equal(state.fenAkar, berikut);
 });

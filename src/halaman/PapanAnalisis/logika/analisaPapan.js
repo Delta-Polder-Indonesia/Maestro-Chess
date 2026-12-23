@@ -23,7 +23,7 @@ import { KonteksMesin } from "../../../modul/sesi/mesin.js";
 /** Jumlah baris MultiPV bawaan (sama dengan tampilan awal panel). */
 export const GARIS_BAKU = 3;
 
-const KEADAAN_AWAL = { baris: [], kedalaman: 0, statistik: null, fenStatistik: null, menghitung: false, galat: "" };
+const KEADAAN_AWAL = { baris: [], kedalaman: 0, statistik: null, fenStatistik: null, menghitung: false, galat: "", evaluasi: null, evaluasiTerakhir: null };
 
 /** Giliran dari FEN: "w" atau "b". */
 function giliranDariFen(fen) {
@@ -67,14 +67,22 @@ export function skorPutih({ cp, mate } = {}, giliran) {
  * Skor mentah UCI → `[tipe, nilai]` relatif pihak yang bergilir, bentuk yang
  * dipakai komponen bilah evaluasi Report Analisa (`Evaluation.jsx`).
  */
-export function evaluasiMentah({ cp, mate } = {}) {
+export function evaluasiMentah(info) {
+  const { cp, mate } = info ?? {};
   const adaMate = mate !== null && mate !== undefined && mate !== "";
   if (adaMate) {
     const nilai = Number(mate);
     if (Number.isFinite(nilai)) return ["mate", String(nilai)];
   }
+  if (cp === null || cp === undefined || cp === "") return null;
   const nilai = Number(cp);
-  return ["cp", String(Number.isFinite(nilai) ? nilai : 0)];
+  return Number.isFinite(nilai) ? ["cp", String(nilai)] : null;
+}
+
+function evaluasiPosisi(info, fen) {
+  if (info?.adaBatas) return null;
+  const advantage = evaluasiMentah(info);
+  return advantage ? { advantage, whiteMoving: giliranDariFen(fen) === "w", fen } : null;
 }
 
 /** Jumlah panah maksimum untuk satu jalur (sama dengan en-croissant). */
@@ -207,7 +215,7 @@ export function susunBaris(fen, daftarPv, info) {
     Array.isArray(daftarPv) && daftarPv.length > 0
       ? daftarPv
       : info
-        ? [{ peringkat: 1, cp: info.cp, mate: info.mate, pv: info.pv }]
+        ? [{ peringkat: 1, cp: info.cp, mate: info.mate, pv: info.pv, adaBatas: info.adaBatas }]
         : [];
   const kedalaman = Number(info?.kedalaman) || 0;
   return sumber
@@ -217,7 +225,7 @@ export function susunBaris(fen, daftarPv, info) {
       return {
         peringkat: baris.peringkat ?? 1,
         skor: skorPutih(baris, giliran),
-        evaluasi: evaluasiMentah(baris),
+        evaluasi: baris.adaBatas ? null : evaluasiMentah(baris),
         pv: [...baris.pv],
         teks: teksPv(fen, san),
         langkah: san[0] ?? "",
@@ -257,10 +265,16 @@ export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU, kedalaman, k
   const nodes = mesin?.opsi?.nodes ?? null;
 
   const identitas = useMemo(() => ({ aktif, fen, multiPv, idEngine, status, mode, movetime, nodes, kedalaman, kunciPengaturan, konteksPenilaian }), [aktif, fen, multiPv, idEngine, status, mode, movetime, nodes, kedalaman, kunciPengaturan, konteksPenilaian]);
+  const identitasRef = useRef(identitas);
+  identitasRef.current = identitas;
   useEffect(() => {
-    const tulis = (nilai) => setKeadaan((lama) => ({ ...(typeof nilai === "function" ? nilai(lama) : nilai), identitas }));
     const nomor = urutan.current + 1;
     urutan.current = nomor;
+    const tulis = (nilai) => setKeadaan((lama) => {
+      if (identitasRef.current !== identitas || urutan.current !== nomor) return lama;
+      const berikut = typeof nilai === "function" ? nilai(lama) : nilai;
+      return { ...berikut, identitas, evaluasiTerakhir: berikut.evaluasiTerakhir ?? lama.evaluasiTerakhir ?? null };
+    });
     const saatIni = mesinRef.current;
     if (!aktif || !saatIni || !fen) {
       tulis({ ...KEADAAN_AWAL });
@@ -279,35 +293,42 @@ export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU, kedalaman, k
     const kunciCache = JSON.stringify([idEngine, mode, movetime, nodes, kedalaman, multiPv, kunciPengaturan]);
     if (cachePenilaian.current.kunci !== kunciCache) cachePenilaian.current = { kunci: kunciCache, data: new Map() };
     const cache = cachePenilaian.current.data;
-    const masihAktif = () => hidup && urutan.current === nomor;
+    const masihAktif = () => hidup && urutan.current === nomor && identitasRef.current === identitas;
     const jumlahPv = konteksPenilaian ? Math.max(2, multiPv) : multiPv;
     const evaluasiHasil = (hasil) => ({ ...hasil?.info, bestUci: hasil?.uci ?? hasil?.info?.pv?.[0], kandidat: hasil?.daftarPv ?? [] });
     // Jeda kecil meredam pencarian beruntun saat pengguna menekan panah cepat.
     const timer = setTimeout(() => {
-      if (!hidup) return;
+      if (!masihAktif()) return;
       mulai = true;
       Promise.resolve().then(() => {
-        if (!hidup) return null;
+        if (!masihAktif()) return null;
         return engine.cari({
           fen, multiPv: jumlahPv, ...batas, statistikInfo: true,
           padaInfo: (info) => {
-            if (!hidup || urutan.current !== nomor) return;
-            tulis((sebelum) => ({ ...sebelum, statistik: info, fenStatistik: fen, kunciPengaturan }));
+            if (!masihAktif()) return;
+            const evaluasi = evaluasiPosisi(info, fen);
+            tulis((sebelum) => ({ ...sebelum, statistik: info, fenStatistik: fen, kunciPengaturan, ...(evaluasi ? { evaluasi, evaluasiTerakhir: evaluasi } : {}) }));
           },
         });
       })
         .then(async (hasil) => {
           mulai = false;
-          if (!hidup || urutan.current !== nomor) return;
-          tulis({
-            baris: susunBaris(fen, hasil?.daftarPv, hasil?.info).slice(0, multiPv),
+          if (!masihAktif()) return;
+          const baris = susunBaris(fen, hasil?.daftarPv, hasil?.info).slice(0, multiPv);
+          const evaluasi = evaluasiPosisi(hasil?.info, fen);
+          const terbaik = baris[0]?.evaluasi;
+          const skor = terbaik ? { advantage: terbaik, whiteMoving: giliranDariFen(fen) === "w", fen } : evaluasi;
+          tulis((sebelum) => ({
+            ...sebelum,
+            baris,
             kedalaman: hasil?.info?.kedalaman ?? 0,
             statistik: hasil?.info ?? null,
             fenStatistik: fen,
             kunciPengaturan,
             menghitung: false,
             galat: "",
-          });
+            ...(skor ? { evaluasi: skor, evaluasiTerakhir: skor } : {}),
+          }));
           try {
             if (!konteksPenilaian) return;
             if (cache.size >= 512) cache.delete(cache.keys().next().value);
@@ -340,15 +361,16 @@ export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU, kedalaman, k
         })
         .catch((galat) => {
           mulai = false;
-          if (!hidup || urutan.current !== nomor) return;
-          tulis({
+          if (!masihAktif()) return;
+          tulis((sebelum) => ({
+            ...sebelum,
             baris: [],
             kedalaman: 0,
             statistik: null,
             fenStatistik: null,
             menghitung: false,
             galat: galatDiabaikan(galat) ? "" : String(galat?.message ?? galat),
-          });
+          }));
         });
     }, 150);
 
@@ -361,5 +383,7 @@ export function useAnalisaPapan({ fen, aktif, multiPv = GARIS_BAKU, kedalaman, k
     };
   }, [aktif, fen, multiPv, idEngine, status, mode, movetime, nodes, kedalaman, kunciPengaturan, konteksPenilaian, identitas]);
 
-  return !aktif ? KEADAAN_AWAL : keadaan.identitas === identitas ? keadaan : { ...KEADAAN_AWAL, menghitung: true };
+  const terakhir = keadaan.evaluasiTerakhir ?? null;
+  if (!aktif) return { ...KEADAAN_AWAL, evaluasiTerakhir: terakhir };
+  return keadaan.identitas === identitas ? keadaan : { ...KEADAAN_AWAL, menghitung: true, evaluasiTerakhir: terakhir };
 }
