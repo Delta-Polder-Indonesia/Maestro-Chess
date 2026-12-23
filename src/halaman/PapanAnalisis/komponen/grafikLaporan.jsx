@@ -1,5 +1,5 @@
 /** Grafik CP dan WDL: area kontinu dengan titik yang tetap bisa dinavigasi. */
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { NAG_UTAMA } from "../logika/anotasi.js";
 
@@ -26,6 +26,43 @@ export function dataGrafik(deret) {
   }));
 }
 
+// Info engine bisa membuat objek baru dengan koordinat yang sama; abaikan metadata dan mode lain.
+function kurvaSama(lama, baru) {
+  if (lama.mode !== baru.mode || lama.data.length !== baru.data.length) return false;
+  return lama.data.every((titik, i) => {
+    const berikut = baru.data[i];
+    if (titik.indeks !== berikut.indeks) return false;
+    return lama.mode === "cp"
+      ? titik.positif === berikut.positif && titik.negatif === berikut.negatif
+      : titik.putih === berikut.putih && titik.seri === berikut.seri && titik.hitam === berikut.hitam;
+  });
+}
+
+// Geometri tetap terpasang; hover dan ply hanya memperbarui overlay HTML.
+const KurvaGrafik = memo(function KurvaGrafik({ data, mode }) {
+  const jumlah = data.length;
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <AreaChart data={data} margin={{ top: 4, right: 1, bottom: 4, left: 1 }}>
+        <XAxis dataKey="indeks" hide padding={{ left: 0, right: 0 }} />
+        <YAxis hide domain={mode === "cp" ? [-1, 1] : [0, 1]} />
+        {mode === "cp" ? (
+          <>
+            <Area type="monotone" dataKey="positif" baseValue={0} stroke="var(--foregroundGrey)" strokeWidth={1} fill="var(--evaluationBarWhite)" fillOpacity={0.8} dot={jumlah === 1 ? { r: 3 } : false} isAnimationActive={false} connectNulls={false} />
+            <Area type="monotone" dataKey="negatif" baseValue={0} stroke="var(--foregroundGrey)" strokeWidth={1} fill="var(--evaluationBarBlack)" fillOpacity={0.8} dot={false} isAnimationActive={false} connectNulls={false} />
+          </>
+        ) : (
+          <>
+            <Area type="monotone" dataKey="putih" stackId="wdl" stroke="none" fill="var(--evaluationBarWhite)" fillOpacity={0.8} dot={false} isAnimationActive={false} connectNulls={false} />
+            <Area type="monotone" dataKey="seri" stackId="wdl" stroke="none" fill="var(--foregroundGrey)" fillOpacity={0.8} dot={false} isAnimationActive={false} connectNulls={false} />
+            <Area type="monotone" dataKey="hitam" stackId="wdl" stroke="none" fill="var(--evaluationBarBlack)" fillOpacity={0.8} dot={false} isAnimationActive={false} connectNulls={false} />
+          </>
+        )}
+      </AreaChart>
+    </ResponsiveContainer>
+  );
+}, kurvaSama);
+
 export default function GrafikLaporan({ deret = [], mode = "cp", aktif = 0, onPilih, label }) {
   const [sorot, setSorot] = useState(null);
   const data = useMemo(() => dataGrafik(deret), [deret]);
@@ -45,26 +82,11 @@ export default function GrafikLaporan({ deret = [], mode = "cp", aktif = 0, onPi
   return (
     <div role="group" aria-label={label("grafikEvaluasi")} data-uji="grafik-laporan" className="relative h-[150px] w-full overflow-hidden">
       <div className="absolute inset-0" aria-hidden="true">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 4, right: 1, bottom: 4, left: 1 }}>
-            <XAxis dataKey="indeks" hide padding={{ left: 0, right: 0 }} />
-            <YAxis hide domain={mode === "cp" ? [-1, 1] : [0, 1]} />
-            {mode === "cp" ? (
-              <>
-                <Area type="monotone" dataKey="positif" baseValue={0} stroke="var(--foregroundGrey)" strokeWidth={1} fill="var(--evaluationBarWhite)" fillOpacity={0.8} dot={jumlah === 1 ? { r: 3 } : false} isAnimationActive={false} connectNulls={false} />
-                <Area type="monotone" dataKey="negatif" baseValue={0} stroke="var(--foregroundGrey)" strokeWidth={1} fill="var(--evaluationBarBlack)" fillOpacity={0.8} dot={false} isAnimationActive={false} connectNulls={false} />
-              </>
-            ) : (
-              <>
-                <Area type="monotone" dataKey="putih" stackId="wdl" stroke="none" fill="var(--evaluationBarWhite)" fillOpacity={0.8} dot={false} isAnimationActive={false} connectNulls={false} />
-                <Area type="monotone" dataKey="seri" stackId="wdl" stroke="none" fill="var(--foregroundGrey)" fillOpacity={0.8} dot={false} isAnimationActive={false} connectNulls={false} />
-                <Area type="monotone" dataKey="hitam" stackId="wdl" stroke="none" fill="var(--evaluationBarBlack)" fillOpacity={0.8} dot={false} isAnimationActive={false} connectNulls={false} />
-              </>
-            )}
-          </AreaChart>
-        </ResponsiveContainer>
+        <KurvaGrafik data={data} mode={mode} />
       </div>
-      {indeksAktif >= 0 && <span aria-hidden="true" className="pointer-events-none absolute bottom-1 top-1 w-px bg-backgroundBoxBoxHighlighted" style={{ left: posisiX(indeksAktif) }} />}
+      {indeksAktif >= 0 && <span aria-hidden="true" data-uji="grafik-penanda" className="pointer-events-none absolute bottom-1 top-1 left-0 w-full" style={{ transform: `translateX(${posisiX(indeksAktif)})` }}>
+        <span className="absolute bottom-0 left-0 top-0 w-px bg-backgroundBoxBoxHighlighted" />
+      </span>}
       {data.map((titik, i) => {
         const ada = (nilai) => mode === "wdl" ? Boolean(nilai?.wdl) : Number.isFinite(nilai?.nilai);
         const terisolasi = ada(titik) && !ada(data[i - 1]) && !ada(data[i + 1]);
