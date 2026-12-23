@@ -64,6 +64,7 @@ const requiredFiles = [
   "images/analisa/settings.svg",
   "images/stockfish.webp",
   "images/atribusi-editorial.jpg",
+  "images/garuda-pancasila.svg",
   "flags/id.svg",
   "sounds/standard/capture.mp3",
   "sounds/standard/castle.mp3",
