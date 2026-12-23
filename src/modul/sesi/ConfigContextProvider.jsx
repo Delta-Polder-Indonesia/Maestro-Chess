@@ -1,6 +1,6 @@
 /* Port dari Brilliant-Chess (MIT, © 2025 Delo) — jangan sunting massal tanpa cek README. */
 import { useState, useRef, useEffect } from "react";
-import { ConfigContext, defaultUsedRatings, DAFTAR_AKSEN, DAFTAR_KOLEKSI_SUARA } from "./configKonteks.js";
+import { bantuanTersimpan, ConfigContext, defaultUsedRatings, DAFTAR_AKSEN, DAFTAR_KOLEKSI_SUARA, HAPTIK_BAWAAN, KEDALAMAN_BANTUAN_BAWAAN } from "./configKonteks.js";
 import { bacaAngka, bacaBoolean, bacaTeks } from "./penyimpanan.js";
 import { boardThemes } from "./boardThemes.js";
 
@@ -30,6 +30,12 @@ function ConfigContextProvider(props) {
   const [showLegalMoves, setShowLegalMoves] = useState(() => bacaBoolean("showLegalMoves", true));
   const [animateMoves, setAnimateMoves] = useState(() => bacaBoolean("animateMoves", true));
   const [boardSounds, setBoardSounds] = useState(() => bacaBoolean("boardSounds", true));
+  const [assist, setAssist] = useState(() => bantuanTersimpan(bacaTeks("assist", null)));
+  const [reviewDepth, setReviewDepth] = useState(() => {
+    const nilai = bacaAngka("reviewDepth", KEDALAMAN_BANTUAN_BAWAAN);
+    return Number.isFinite(nilai) ? Math.min(20, Math.max(6, Math.round(nilai))) : KEDALAMAN_BANTUAN_BAWAAN;
+  });
+  const [haptics, setHaptics] = useState(() => bacaBoolean("haptics", HAPTIK_BAWAAN));
   // Tier 1 adopsi En Croissant. Koordinat divalidasi ke enum di sini (string
   // mentah), sementara boolean memakai format "0"/"1" yang sama seperti sakelar
   // lain. Tidak ada impor baru agar graf fasad preferensi tetap terkunci.
@@ -143,7 +149,7 @@ function ConfigContextProvider(props) {
     return () => akar.removeAttribute("data-tema");
   }, [theme]);
   const boardMenuSettingsRef = useRef(null);
-  return <ConfigContext.Provider value={{ boardTheme: [boardTheme, setBoardTheme], pieceSet: [pieceSet, setPieceSet], openedMenu: [openedMenu, setOpenedMenu], usedRatings: [usedRatings, setUsedRatings], highlightByRating: [highlightByRating, setHighlightByRating], showArrows: [showArrows, setShowArrows], showEvaluationBar: [showEvaluationBar, setShowEvaluationBar], showEngineLine: [showEngineLine, setShowEngineLine], showMoveBadge: [showMoveBadge, setShowMoveBadge], arrowAfterMove: [arrowAfterMove, setArrowAfterMove], showLegalMoves: [showLegalMoves, setShowLegalMoves], animateMoves: [animateMoves, setAnimateMoves], boardSounds: [boardSounds, setBoardSounds], coordinates: [coordinates, setCoordinates], moveHighlight: [moveHighlight, setMoveHighlight], autoPromote: [autoPromote, setAutoPromote], eraseArrowsOnClick: [eraseArrowsOnClick, setEraseArrowsOnClick], volume: [volume, setVolume], animationSpeed: [animationSpeed, setAnimationSpeed], materialDisplay: [materialDisplay, setMaterialDisplay], moveNotation: [moveNotation, setMoveNotation], panahBerantai: [panahBerantai, setPanahBerantai], tujuanBidak: [tujuanBidak, setTujuanBidak], panahBalasan: [panahBalasan, setPanahBalasan], previewBoardOnHover: [previewBoardOnHover, setPreviewBoardOnHover], boardScroll: [boardScroll, setBoardScroll], soundCollection: [soundCollection, setSoundCollection], fontSize: [fontSize, setFontSize], accentColor: [accentColor, setAccentColor], theme: [theme, setTheme], evalDisplay: [evalDisplay, setEvalDisplay], tablebase: [tablebase, setTablebase], boardMenuSettingsRef }}>
+  return <ConfigContext.Provider value={{ boardTheme: [boardTheme, setBoardTheme], pieceSet: [pieceSet, setPieceSet], openedMenu: [openedMenu, setOpenedMenu], usedRatings: [usedRatings, setUsedRatings], highlightByRating: [highlightByRating, setHighlightByRating], showArrows: [showArrows, setShowArrows], showEvaluationBar: [showEvaluationBar, setShowEvaluationBar], showEngineLine: [showEngineLine, setShowEngineLine], showMoveBadge: [showMoveBadge, setShowMoveBadge], arrowAfterMove: [arrowAfterMove, setArrowAfterMove], showLegalMoves: [showLegalMoves, setShowLegalMoves], animateMoves: [animateMoves, setAnimateMoves], boardSounds: [boardSounds, setBoardSounds], assist: [assist, setAssist], reviewDepth: [reviewDepth, setReviewDepth], haptics: [haptics, setHaptics], coordinates: [coordinates, setCoordinates], moveHighlight: [moveHighlight, setMoveHighlight], autoPromote: [autoPromote, setAutoPromote], eraseArrowsOnClick: [eraseArrowsOnClick, setEraseArrowsOnClick], volume: [volume, setVolume], animationSpeed: [animationSpeed, setAnimationSpeed], materialDisplay: [materialDisplay, setMaterialDisplay], moveNotation: [moveNotation, setMoveNotation], panahBerantai: [panahBerantai, setPanahBerantai], tujuanBidak: [tujuanBidak, setTujuanBidak], panahBalasan: [panahBalasan, setPanahBalasan], previewBoardOnHover: [previewBoardOnHover, setPreviewBoardOnHover], boardScroll: [boardScroll, setBoardScroll], soundCollection: [soundCollection, setSoundCollection], fontSize: [fontSize, setFontSize], accentColor: [accentColor, setAccentColor], theme: [theme, setTheme], evalDisplay: [evalDisplay, setEvalDisplay], tablebase: [tablebase, setTablebase], boardMenuSettingsRef }}>
             {props.children}
         </ConfigContext.Provider>;
 }

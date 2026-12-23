@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useSettings } from '../../modul/sesi/permainan'
+import { useGameLanguage } from '../../modul/sesi/permainan'
 import { botName } from '../../modul/permainan/index.js'
 import { BotAvatar, PeopleAvatar, SavedGameCard, useDiscardSaved } from '../../components/chess/permainan.js'
 import { clearLiveGame, loadLiveGame, type LiveGame } from '../../modul/koleksi/permainan.js'
@@ -35,7 +35,7 @@ export function useVariantLive(scope?: string) {
 export function VariantResumeCard({ live, onDiscard }: { live: LiveGame; onDiscard: () => void }) {
   const { t } = useTranslation()
   const nav = useNavigate()
-  const lang = useSettings((s) => s.lang)
+  const lang = useGameLanguage()
   const variant = t(`variants.v.${live.variantId}.name`)
   const bot = live.twoPlayers ? null : rivalById(live.botId)
   return (

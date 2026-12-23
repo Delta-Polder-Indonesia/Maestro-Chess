@@ -91,6 +91,9 @@
   },
   "play": {
     "botsTab": "Bot",
+    "playBots": "Main melawan bot",
+    "setupAria": "Pengaturan {{name}}",
+    "optionsAria": "Opsi permainan",
     "title": "Main",
     "local": "Dua pemain",
     "color": "Anda bermain",

@@ -58,12 +58,12 @@ test('variant catalog and FEN keep dynamic board sizes and fairy piece mappings'
   assert.equal(fen.toVariantMove('0000'), null)
 })
 
-test('translations keep all ten languages and the six content overlays in the shared rack', () => {
+test('translations keep all ten languages and the seven content overlays in the shared rack', () => {
   for (const lang of ['id', 'en', 'es', 'fr', 'it', 'ja', 'pl', 'pt', 'tr', 'zh']) {
     const data = json(`src/lib/terjemahan/${lang}/permainan.json`)
     assert.ok(data.variants && data.play && data.bots, lang)
   }
-  for (const lang of ['fr', 'it', 'ja', 'pl', 'pt', 'zh']) assert.ok(json(`src/lib/terjemahan/${lang}/kontenPermainan.json`).bots, lang)
+  for (const lang of ['id', 'fr', 'it', 'ja', 'pl', 'pt', 'zh']) assert.ok(json(`src/lib/terjemahan/${lang}/kontenPermainan.json`).bots, lang)
   assert.equal(json('src/lib/terjemahan/id/permainan.json').variants.title, 'Varian')
   assert.equal(json('src/lib/terjemahan/en/permainan.json').variants.title, 'Variants')
 })
@@ -107,8 +107,9 @@ test('bot portraits and generated sprite CSS preserve static base paths', () => 
   }
 })
 
-test('the legacy game settings, live slots and databases keep their storage keys', () => {
-  assert.match(read('src/modul/sesi/pengaturanPermainan.ts'), /name: 'oc-settings'/)
+test('game settings no longer use legacy storage; live slots and databases keep their keys', () => {
+  assert.doesNotMatch(read('src/modul/sesi/pengaturanPermainan.ts'), /oc-settings|patchVariants|useSettings/)
+  assert.doesNotMatch(read('src/modul/sesi/jembatanPermainan.js'), /oc-settings|patchVariants|useSettings/)
   assert.match(read('src/modul/koleksi/liveGame.ts'), /oc-live-\$\{kind\}/)
   assert.match(read(feature + 'rival.ts'), /oc-variant-rival/)
   assert.match(read(feature + 'rival.ts'), /oc-variant-setup/)

@@ -243,9 +243,11 @@ test("session module has no new external dependencies and keeps the one tab-sess
       else if (!diDalam(target, modul)) keluar.add(`${relative(akar, source)} -> ${relative(akar, target)}`);
     }
   }
-  assert.deepEqual([...paket].sort(), ["react", "zustand", "zustand/middleware"]);
+  assert.deepEqual([...paket].sort(), ["react"]);
   assert.deepEqual([...keluar].sort(), [
     "src/modul/sesi/BoardProvider.jsx -> src/lib/i18n.jsx",
+    "src/modul/sesi/pengaturanPermainan.ts -> src/components/chess/setBidak.js",
+    "src/modul/sesi/pengaturanPermainan.ts -> src/lib/i18n.jsx",
     "src/modul/sesi/ImportProvider.jsx -> src/modul/pekerjaan/index.js",
     "src/modul/sesi/TabKerjaProvider.jsx -> src/modul/pekerjaan/index.js",
     "src/modul/sesi/tabKerja.js -> src/modul/pekerjaan/index.js",

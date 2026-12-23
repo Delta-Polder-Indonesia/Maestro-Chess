@@ -15,8 +15,10 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { i18nReady, applyLanguage } from "../../lib/terjemahan/i18nPermainan";
-import { patchVariants, setBidakVarian, useSettings, warnaPapan } from "../../modul/sesi/permainan";
+import { warnaPapan } from "../../modul/sesi/permainan";
 import { ConfigContext, boardThemes } from "../../modul/sesi/preferensi.js";
+import { idSetBidak } from "../../components/chess/setBidak.js";
+import { GameSoundProvider, sinkronSuara } from "../../lib/suaraPermainan";
 import { useI18n } from "../../lib/i18n.jsx";
 import { NotFound, Toaster } from "../../components/ui/permainan.js";
 import VariantsHub from "./VariantsHub";
@@ -97,11 +99,16 @@ function SinkronHash({ aktif, permintaan }) {
 
 export default function LayarMaestro({ aktif = true, tabId, permintaan } = {}) {
   const [siap, setSiap] = useState(false);
+  const siapRef = useRef(false);
   const config = useContext(ConfigContext);
   const { bahasa } = useI18n();
   const [themePusat] = config.theme;
   const [boardTheme] = config.boardTheme;
   const [pieceSet] = config.pieceSet;
+  const sound = config.boardSounds?.[0] ?? true;
+  const volume = config.volume?.[0] ?? 100;
+  const collection = config.soundCollection?.[0] ?? "standard";
+  const haptics = config.haptics?.[0] ?? true;
   const [awal] = useState(() => permintaan?.path ?? (tabId ? "/variants" : (typeof window !== "undefined" ? hashRoute(window.location?.hash ?? "") : null) ?? "/variants"));
 
   // Maestro memakai auto, runtime memakai system; keduanya mengikuti OS secara
@@ -111,28 +118,23 @@ export default function LayarMaestro({ aktif = true, tabId, permintaan } = {}) {
     ? (terangSistem ? "light" : "dark")
     : themePusat;
 
-  // Satu-satunya penulis oc-settings: proyeksi pengaturan terpusat ke runtime
-  // (useLayoutEffect — sebelum paint, jadi konsumen tidak pernah melihat nilai
-  // lama). Guard equality supaya render ulang yang tak terkait tak menulis.
-  useLayoutEffect(() => {
-    const patch = patchVariants(config, bahasa);
-    const kini = useSettings.getState();
-    if (Object.entries(patch).some(([k, v]) => kini[k] !== v)) useSettings.setState(patch);
-  }, [config, bahasa]);
+  // Mesin suara Maestro juga dipakai papan native; sinkronisasi ini idempoten.
+  useLayoutEffect(() => { sinkronSuara({ sound, volume, collection }); }, [sound, volume, collection]);
 
-  // Render setelah i18n siap DAN bahasa terpusat sudah diterapkan — tanpa
-  // kilasan bahasa salah (i18n awal mengikuti deteksi, bisa berbeda dari
-  // pilihan terpusat).
-  useEffect(() => {
+  // Tunggu bahasa provider sebelum render pertama; perubahan ID/EN berikutnya
+  // diterapkan sebelum paint tanpa melepas router atau partai yang sedang berjalan.
+  useLayoutEffect(() => {
+    if (siapRef.current) {
+      void applyLanguage(bahasa);
+      return undefined;
+    }
     let hidup = true;
     i18nReady
-      .then(() => applyLanguage(bahasa))
+      .then(() => { if (hidup) return applyLanguage(bahasa); })
       .then(() => {
-        if (hidup) setSiap(true);
+        if (hidup) { siapRef.current = true; setSiap(true); }
       });
-    return () => {
-      hidup = false;
-    };
+    return () => { hidup = false; };
   }, [bahasa]);
 
   // Render setelah i18n siap agar tidak ada kilasan bahasa salah.
@@ -145,9 +147,10 @@ export default function LayarMaestro({ aktif = true, tabId, permintaan } = {}) {
       data-theme={tema}
       data-contrast="normal"
       data-board={boardThemes[boardTheme]?.kunci}
-      data-pieces={setBidakVarian(pieceSet)}
+      data-pieces={idSetBidak(pieceSet)}
       style={warnaPapan(boardTheme)}
     >
+      <GameSoundProvider aktif={aktif} haptics={haptics}>
       <MemoryRouter initialEntries={[awal]}>
         <SinkronHash aktif={aktif} permintaan={permintaan} />
         <Routes>
@@ -161,6 +164,7 @@ export default function LayarMaestro({ aktif = true, tabId, permintaan } = {}) {
         </Routes>
         <Toaster />
       </MemoryRouter>
+      </GameSoundProvider>
     </div>
   );
 }

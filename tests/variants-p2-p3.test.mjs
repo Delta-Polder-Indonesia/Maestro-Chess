@@ -65,13 +65,11 @@ function shellModule() {
   const ConfigContext = React.createContext(null)
   const preferensi = { ConfigContext, boardThemes: { 0: boardTheme } }
   const bridge = buatPemuatJsx({ 'src/modul/sesi/preferensi.js': preferensi })('src/modul/sesi/jembatanPermainan.js')
-  const state = {}
-  const patches = []
-  const useSettings = { getState: () => state, setState(patch) { patches.push(patch); Object.assign(state, patch) } }
   const screen = () => null
   const muat = buatPemuatJsx({
     'src/lib/terjemahan/i18nPermainan.ts': { i18nReady: Promise.resolve(), applyLanguage() {} },
-    'src/modul/sesi/permainan.ts': { ...bridge, useSettings },
+    'src/modul/sesi/permainan.ts': bridge,
+    'src/lib/suaraPermainan.ts': { GameSoundProvider: ({ children }) => children, sinkronSuara() {} },
     'src/modul/sesi/preferensi.js': preferensi,
     'src/lib/i18n.jsx': { useI18n: () => ({ bahasa: 'id' }) },
     'src/components/ui/permainan.js': { NotFound: screen, Toaster: screen },
@@ -81,7 +79,7 @@ function shellModule() {
     'src/halaman/Variants/VariantReview.tsx': { default: screen },
     'src/styles/permainan.generated.css': {}, 'src/styles/bidak.generated.css': {},
   }, { 'react-router-dom': router })
-  return { Shell: muat('src/halaman/Variants/LayarMaestro.jsx').default, ConfigContext, bridge, state, patches }
+  return { Shell: muat('src/halaman/Variants/LayarMaestro.jsx').default, ConfigContext, bridge }
 }
 
 async function shellView(mod, theme) {
@@ -93,42 +91,34 @@ async function shellView(mod, theme) {
 
 const themeOf = (view) => view.root.find((n) => n.type === 'div' && n.props?.className === 'maestro-app h-full min-h-0').props['data-theme']
 
-test('the bridge maps Maestro auto to the runtime system contract and leaves explicit modes alone', () => {
+test('the bridge only maps native board colors and does not expose a runtime settings projection', () => {
   const { bridge } = shellModule()
-  for (const [input, expected] of [['auto', 'system'], ['system', 'system'], ['light', 'light'], ['dark', 'dark']]) {
-    const patch = bridge.patchVariants(config(input), 'id')
-    assert.equal(patch.theme, expected)
-    assert.deepEqual(patch, { lang: 'id', theme: expected, pieces: 'cburnett', coords: true, showDests: true, animation: true, autoQueen: false, sound: true, soundSet: 'standard' })
-  }
+  assert.equal(bridge.patchVariants, undefined)
+  assert.deepEqual(bridge.warnaPapan(0), { '--sq-light': '#fff', '--sq-dark': '#000', '--sq-last': '#0f0' })
+  assert.deepEqual(bridge.warnaPapan(99), bridge.warnaPapan(0))
 })
 
-test('the shell follows the OS live for auto and system, projects system and leaves explicit themes alone', async (t) => {
+test('the shell follows the OS live for auto and system and leaves explicit themes alone', async (t) => {
   const media = mediaController({ [themeQuery]: true })
   globalValue(t, 'window', { matchMedia: media.matchMedia })
   const mod = shellModule()
   const { view, update } = await shellView(mod, 'auto')
   try {
     assert.equal(themeOf(view), 'light')
-    assert.equal(mod.state.theme, 'system')
     assert.ok(media.calls.every((query) => query === themeQuery))
     assert.equal(media.get(themeQuery).listeners.size, 1)
     await act(async () => { media.set(themeQuery, false); await flush() })
     assert.equal(themeOf(view), 'dark')
-    assert.equal(mod.state.theme, 'system')
     await update('system')
     await act(async () => { media.set(themeQuery, true); await flush() })
     assert.equal(themeOf(view), 'light')
-    assert.equal(mod.state.theme, 'system')
     await update('dark')
     await act(async () => { media.set(themeQuery, false); await flush() })
     assert.equal(themeOf(view), 'dark')
-    assert.equal(mod.state.theme, 'dark')
     await update('light')
     assert.equal(themeOf(view), 'light')
-    assert.equal(mod.state.theme, 'light')
     await update('auto')
     assert.equal(themeOf(view), 'dark')
-    assert.equal(mod.state.theme, 'system')
   } finally { act(() => view.unmount()) }
   assert.equal(media.get(themeQuery).listeners.size, 0)
 })
@@ -139,7 +129,6 @@ test('missing matchMedia falls back to dark and legacy media listeners still fol
   let mod = shellModule()
   let mounted = await shellView(mod, 'auto')
   assert.equal(themeOf(mounted.view), 'dark')
-  assert.equal(mod.state.theme, 'system')
   act(() => mounted.view.unmount())
 
   const media = mediaController({ [themeQuery]: false }, true)

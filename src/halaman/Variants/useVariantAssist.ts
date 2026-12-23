@@ -3,7 +3,7 @@ import type { GameEnd, Side } from '../../modul/permainan/types'
 import { fenTurn } from '../../modul/papan/util'
 import { GRADE_WINDOW, gradeStart } from '../../modul/analisis/useAssist'
 import { classifyMoves, type PositionEval, type Quality } from '../../modul/analisis/review/classify'
-import { useSettings, type AssistSettings } from '../../modul/sesi/permainan'
+import { useReviewDepth, type AssistSettings } from '../../modul/sesi/permainan'
 import type { Variant } from './catalog'
 import { FairyEngine } from './fairyEngine'
 import { endScore, variantEval, variantGradeRules } from './review'
@@ -54,7 +54,7 @@ export function useVariantAssist({
   paused: boolean
 }) {
   const enabled = on && (assist.eval || assist.suggest || assist.feedback)
-  const depth = useSettings((s) => s.reviewDepth)
+  const depth = useReviewDepth()
   const engine = useRef<FairyEngine | null>(null)
   // once the screen is gone, searches still queued must not start a new worker
   const gone = useRef(false)

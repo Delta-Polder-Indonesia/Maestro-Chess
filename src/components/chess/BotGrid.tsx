@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { IkonAcakPapan } from '../svg/catur/IkonAcakPapan.jsx'
 import { IkonGiliranPapan } from '../svg/catur/IkonGiliranPapan.jsx'
 import { PieceIcon } from './PieceIcon'
-import { useSettings } from '../../modul/sesi/permainan'
+import { useGameLanguage } from '../../modul/sesi/permainan'
 import { botName, type Bot, type BotGroup } from '../../modul/permainan/bots'
 import { BotAvatar } from './BotAvatar'
 import { STANDARD_BOTS, STANDARD_GROUPS } from '../../modul/permainan/standardBots'
@@ -15,7 +15,7 @@ export const pickedClass = (picked: boolean) => (picked ? 'bg-raise-2 ring-2 rin
 /** Categories expand independently, just like the reference: opening one never closes another. */
 export function BotGrid({ selected, onSelect }: { selected: Bot; onSelect: (bot: Bot) => void }) {
   const { t } = useTranslation()
-  const lang = useSettings((s) => s.lang)
+  const lang = useGameLanguage()
   const id = useId()
   const [openGroups, setOpenGroups] = useState<Set<BotGroup>>(() => new Set())
 

@@ -74,7 +74,7 @@ test('bot categories omit the chevron but still expand independently and select 
     'src/components/chess/PieceIcon.tsx': { PieceIcon: () => null },
     'src/components/svg/catur/IkonAcakPapan.jsx': { IkonAcakPapan: () => null },
     'src/components/svg/catur/IkonGiliranPapan.jsx': { IkonGiliranPapan: () => null },
-    'src/modul/sesi/permainan.ts': { useSettings: (selector) => selector({ lang: 'id' }) },
+    'src/modul/sesi/permainan.ts': { useGameLanguage: () => 'id' },
     'src/modul/permainan/bots.ts': { botName: (bot) => bot.name },
     'src/modul/permainan/standardBots.ts': { STANDARD_BOTS: [a, b, c], STANDARD_GROUPS: ['beginner', 'intermediate'] },
   }, { 'react-i18next': { useTranslation: () => ({ t: (key) => key }) } })

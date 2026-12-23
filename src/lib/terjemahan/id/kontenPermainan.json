@@ -1,0 +1,183 @@
+{
+  "bots": {
+    "pip": {
+      "bio": "Baru belajar cara kuda bergerak dan suka sekali memakainya.",
+      "says": {
+        "greet": ["Hai! Tahu nggak, kuda melompat membentuk huruf L? Itu favoritku!", "Ayo main! Aku akan mengeluarkan si kuda."],
+        "win": ["AKU MENANG!! Aku mau cerita ke Ibu."],
+        "lose": ["Aduh… main lagi, yuk? Kali ini aku yang menang."]
+      }
+    },
+    "lola": {
+      "bio": "Mengeluarkan ratu sejak awal. Kadang berhasil.",
+      "says": {
+        "greet": ["Peringatan dulu: ratuku keluar pada langkah kedua.", "Hai! Siap-siap, aku akan bermain habis-habisan."],
+        "win": ["Sudah kubilang! Ratu selalu menang."],
+        "lose": ["Iya, iya… mungkin ratunya keluar sedikit terlalu cepat."]
+      }
+    },
+    "teo": {
+      "bio": "Bermain di klub sekitar setiap Sabtu pagi.",
+      "says": { "greet": ["Hai! Seperti di klub, cuma tanpa kopi dari mesin penjual otomatis."] }
+    },
+    "marga": {
+      "bio": "Suka posisi tertutup dan tidak pernah terburu-buru.",
+      "says": {
+        "greet": ["Silakan duduk. Jangan buru-buru, kita santai saja di sini."],
+        "win": ["Oh, maaf, ya. Kesabaran adalah trik andalanku."]
+      }
+    },
+    "ivan": {
+      "bio": "Penyerang sejak lahir: kalau ada pengorbanan, dia akan mencobanya.",
+      "says": {
+        "greet": ["Bertahan? Itu untuk orang yang tidak bisa menyerang.", "Hari ini aku akan mengorbankan sesuatu. Belum tahu apa."],
+        "win": ["Selalu menyerang! Lihat akhir permainan tadi?"],
+        "lose": ["Pengorbanan itu benar. Hampir pasti."]
+      }
+    },
+    "noa": {
+      "bio": "Mempelajari pembukaan setiap malam dan cukup menguasainya.",
+      "says": {
+        "greet": ["Semalam aku mengulas dua belas variasi. Kejutkan aku."],
+        "lose": ["Itu tidak ada di catatanku. Aku catat dulu."]
+      }
+    },
+    "rafa": {
+      "bio": "Pemain turnamen yang solid. Menghukum kesalahan taktik.",
+      "says": { "greet": ["Semoga beruntung. Bermainlah dengan hati-hati."] }
+    },
+    "kira": {
+      "bio": "Cepat dan tepat. Sangat suka babak akhir.",
+      "says": {
+        "greet": ["Ayo tukar ratu dan bertemu di babak akhir."],
+        "win": ["Babak akhir tidak memberi ampun."]
+      }
+    },
+    "oscar": {
+      "bio": "Ahli klub dengan repertoar yang tajam.",
+      "says": { "greet": ["Sisilia, seperti biasa. Silakan pilih penderitaanmu sendiri."] }
+    },
+    "vera": {
+      "bio": "Calon master. Posisi adalah kekuatannya; dia tidak memberi apa pun secara cuma-cuma.",
+      "says": { "greet": ["Satu petak lemah saja sudah cukup buatku."] }
+    },
+    "boris": {
+      "bio": "Master FIDE aliran lama. Perhitungannya dalam.",
+      "says": {
+        "greet": ["Pada zamanku tidak ada mesin. Hanya kopi dan perhitungan."],
+        "win": ["Hm. Bagus sampai langkah kedua puluh."],
+        "lose": ["Hm. Bagus. Sangat bagus. Sekali lagi."]
+      }
+    },
+    "elena": {
+      "bio": "Grandmaster. Bersiaplah untuk menderita.",
+      "says": {
+        "greet": ["Silakan. Tunjukkan apa yang kamu tahu."],
+        "lose": ["Mengesankan. Sungguh."]
+      }
+    },
+    "stockfish": { "bio": "Mesin dengan kekuatan penuh. Tidak ada yang bisa mengalahkannya." }
+  },
+  "chat": {
+    "kid": {
+      "greet": ["Hai! Mau main?"],
+      "capture": ["Nyam! Ini jadi punyaku.", "Kena!"],
+      "lostPiece": ["Hei! Itu punyaku!", "Ups… aku tidak melihatnya."],
+      "check": ["Skak! Skak! Skak!"],
+      "blunder": ["Eh, kamu yakin mau melakukan itu?"],
+      "win": ["Aku menang, aku menang!"],
+      "lose": ["Aduh, jangan lagi…"],
+      "draw": ["Remis? Tos dulu!"]
+    },
+    "bold": {
+      "greet": ["Mari mulai pertarungan!"],
+      "capture": ["Tambah bahan untuk panci!", "Terima kasih untuk hadiahnya."],
+      "lostPiece": ["Ah, itu pengorbanan. Jelas, kan?", "Sudah diperhitungkan. Kurang lebih."],
+      "check": ["Skak! Mulai kepanasan?", "Serang rajanya!"],
+      "blunder": ["Ha! Bahkan aku melihatnya."],
+      "win": ["Menang! Begini cara menyerang."],
+      "lose": ["Aku terlalu berani. Main lagi."],
+      "draw": ["Remis? Membosankan… tapi boleh."]
+    },
+    "friendly": {
+      "greet": ["Semoga pemain terbaik menang!"],
+      "capture": ["Maaf, aku tidak bisa menahan diri."],
+      "lostPiece": ["Bagus, kamu melihatnya!", "Wah, langkah yang bagus."],
+      "check": ["Skak, awasi rajamu!"],
+      "blunder": ["Hmm, mau dipikirkan lagi?"],
+      "win": ["Partai yang bagus! Hampir saja kamu menang."],
+      "lose": ["Selamat! Kamu bermain dengan hebat."],
+      "draw": ["Remis yang adil. Partai yang bagus!"]
+    },
+    "calm": {
+      "greet": ["Santai saja. Catur tidak pernah terburu-buru."],
+      "capture": ["Terima kasih.", "Sekarang itu punyaku."],
+      "lostPiece": ["Bagus. Sangat bagus."],
+      "check": ["Skak, tetap tenang."],
+      "blunder": ["Pelan-pelan. Lihat papannya baik-baik."],
+      "win": ["Langkah demi langkah membawa kita jauh."],
+      "lose": ["Sangat bagus. Aku memang pantas kalah."],
+      "draw": ["Remis yang seimbang."]
+    },
+    "studious": {
+      "greet": ["Mari lihat pembukaan apa yang kamu pilih."],
+      "capture": ["Menurut catatanku, itu gratis."],
+      "lostPiece": ["Menarik. Itu tidak kupersiapkan."],
+      "check": ["Skak. Teori murni."],
+      "blunder": ["Itu contoh ketidaktepatan di buku pelajaran."],
+      "win": ["Persiapan selalu membuahkan hasil."],
+      "lose": ["Aku perlu meninjau variasi ini."],
+      "draw": ["Remis teoretis, seperti yang diduga."]
+    },
+    "serious": {
+      "greet": ["Mari mulai."],
+      "capture": ["Kesalahan dihukum."],
+      "lostPiece": ["Bagus."],
+      "check": ["Skak."],
+      "blunder": ["Itu akan merugikanmu."],
+      "win": ["Partai yang bagus."],
+      "lose": ["Pantas. Selamat."],
+      "draw": ["Remis. Adil."]
+    },
+    "cool": {
+      "greet": ["Mari lihat kemampuanmu."],
+      "capture": ["Terima kasih.", "Terlalu mudah."],
+      "lostPiece": ["Hm. Lumayan."],
+      "check": ["Skak.", "Sudah melihatnya datang?"],
+      "blunder": ["Itu tadi hadiah."],
+      "win": ["GG! Partai yang bagus."],
+      "lose": ["Bagus. Sungguh."],
+      "draw": ["Remis. Sampai jumpa."]
+    },
+    "old": {
+      "greet": ["Ah, anak muda. Mari kita lihat."],
+      "capture": ["Hm. Gratis.", "Pada zamanku, kami tidak memberikan itu begitu saja."],
+      "lostPiece": ["Hm. Bagus, Nak, kamu melihatnya."],
+      "check": ["Skak. Perhatikan baik-baik."],
+      "blunder": ["Hm. Tidak ada buku yang mengajarkan itu."],
+      "win": ["Pengalaman itu penting."],
+      "lose": ["Hm. Kamu membuatku merasa muda lagi."],
+      "draw": ["Remis. Seperti zaman dahulu."]
+    },
+    "gm": {
+      "greet": ["Mainkan catur terbaikmu."],
+      "capture": ["Terima kasih."],
+      "lostPiece": ["Langkah yang tepat."],
+      "check": ["Skak."],
+      "blunder": ["Itu tidak bisa diperbaiki lagi."],
+      "win": ["Partai yang bagus. Teruslah berlatih."],
+      "lose": ["Luar biasa. Kamu mengalahkanku."],
+      "draw": ["Remis yang pantas."]
+    },
+    "machine": {
+      "greet": ["Pencarian dimulai. Kedalaman: cukup."],
+      "capture": ["Material +1. Evaluasi diperbarui."],
+      "lostPiece": ["Pengorbanan dihitung 23 langkah lalu."],
+      "check": ["Skak. Skakmat mendekat."],
+      "blunder": ["Kesalahan terdeteksi. Evaluasi: −4.2."],
+      "win": ["Hasil sesuai prediksi. Proses berakhir."],
+      "lose": ["ERROR: hasil tidak mungkin."],
+      "draw": ["Remis. Tidak biasa."]
+    }
+  }
+}

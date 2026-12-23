@@ -304,7 +304,7 @@ export const VariantBoard = memo(function VariantBoard({
     }
     if (e.button !== 0) return
     // a left press wipes the drawings
-    if (shapes.length) setShapes([])
+    if (shapes.length && settings.eraseArrowsOnClick !== false) setShapes([])
     if (!sq) return
     const wasSelected = selected === sq
     if (!press(sq)) return
@@ -367,7 +367,7 @@ export const VariantBoard = memo(function VariantBoard({
   }
   // the square Tab lands on: the last one visited, or the first of the board
   const tabStop = cursor ?? squareName(flip ? width - 1 : 0, flip ? 0 : height - 1)
-  const showCoords = settings.coords && !preview
+  const showCoords = Boolean(settings.coords) && settings.coords !== 'no' && !preview
   const promoTo = asking ? squareCoords(asking[0].to) : null
   const kings = useMemo(() => {
     if (!outcome) return null
@@ -393,7 +393,7 @@ export const VariantBoard = memo(function VariantBoard({
       const cls = [
         'vsq',
         (file + rank) % 2 === 0 ? 'dark' : '',
-        lastMove?.includes(sq) ? 'last' : '',
+        settings.moveHighlight !== false && lastMove?.includes(sq) ? 'last' : '',
         selected === sq ? 'sel' : '',
         checked?.includes(sq) ? 'check' : '',
         marks?.includes(sq) ? 'mark' : '',
@@ -420,8 +420,8 @@ export const VariantBoard = memo(function VariantBoard({
           // where pressing the selected piece again puts it down, as a second tap does
           onClick={(e) => e.detail === 0 && (selected === sq ? setPicked(null) : press(sq))}
         >
-          {showCoords && c === 0 && <span className="vcoord rank">{rank + 1}</span>}
-          {showCoords && r === height - 1 && <span className="vcoord file">{FILES[file]}</span>}
+          {showCoords && (settings.coords === 'all' || c === 0) && <span className="vcoord rank" aria-hidden="true">{rank + 1}</span>}
+          {showCoords && (settings.coords === 'all' || r === height - 1) && <span className="vcoord file" aria-hidden="true">{FILES[file]}</span>}
           {piece && asking?.[0].from !== sq && (
             <span key={sliding ? lastKey : 'still'} className={`vpiece ${sliding ? 'vslide' : ''}`} style={offset}>
               <VariantPiece letter={piece.letter} color={piece.color} fairy={fairy} />

@@ -1,7 +1,9 @@
 import { type ReactNode, type RefObject } from 'react'
+import { useTranslation } from 'react-i18next'
 import { IkonRobot } from '../svg/index.js'
-import { useSettings } from '../../modul/sesi/permainan'
+import { useGameLanguage } from '../../modul/sesi/permainan'
 import { botName, type Bot } from '../../modul/permainan/bots'
+import { localize, localizeList } from '../../lib/terjemahan/kontenPermainan'
 import { BotAvatar } from './BotAvatar'
 
 /** Shared responsive setup surface, restyled around the supplied Play Bots panel reference. */
@@ -13,18 +15,19 @@ export function SetupLayout({
   tabs?: ReactNode; list: ReactNode; optionsExpanded?: boolean; optionsHeader?: ReactNode; optionsDrawer?: ReactNode
   optionsDrawerRef?: RefObject<HTMLDivElement>; footer: ReactNode; children?: ReactNode
 }) {
-  const lang = useSettings((s) => s.lang)
-  const greet = bot.says?.greet?.[lang === 'es' ? 'es' : 'en']?.[0] ?? bot.bio.en
+  const { t } = useTranslation()
+  const lang = useGameLanguage()
+  const greet = bot.says?.greet ? localizeList(bot.says.greet, lang, `bots.${bot.id}.says.greet`)[0] : localize(bot.bio, lang, `bots.${bot.id}.bio`)
   return (
     <div className="flex h-full min-h-0 flex-col">
       {header}
       {notices}
       <main className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-4 px-3 pb-3 sm:px-4 sm:pb-4 lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)] lg:gap-6 lg:px-6 lg:pb-6">
         <div className="hidden min-h-0 items-center justify-center lg:flex"><div className="aspect-square h-full max-h-full max-w-full">{preview}</div></div>
-        <section className="setup-panel flex h-full min-h-0 w-full max-w-[318px] flex-col self-center justify-self-center overflow-hidden" aria-label={`${botName(bot, lang)} setup`}>
+        <section className="setup-panel flex h-full min-h-0 w-full max-w-[318px] flex-col self-center justify-self-center overflow-hidden" aria-label={t('play.setupAria', { name: botName(bot, lang) })}>
           <div className="setup-panel-heading">
             <IkonRobot size={24} className="text-fg-2" />
-            <h2>Play Bots</h2>
+            <h2>{t('play.playBots')}</h2>
           </div>
           <div className="setup-bot-profile">
             <div className="setup-bot-intro">
@@ -43,7 +46,7 @@ export function SetupLayout({
             <section className={`setup-options min-h-0 ${optionsExpanded ? 'is-expanded flex-1' : 'flex-none'}`}>
               <div className="setup-options-row shrink-0">{optionsHeader}</div>
               {optionsExpanded && (
-                <div ref={optionsDrawerRef} className="setup-drawer min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-label="Play options">
+                <div ref={optionsDrawerRef} className="setup-drawer min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-label={t('play.optionsAria')}>
                   <div className="space-y-4 px-3.5 pb-4 pt-3">{optionsDrawer}</div>
                 </div>
               )}

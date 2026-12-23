@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ConfirmSheet } from '../ui/kit'
 import { db } from '../../modul/koleksi/db'
-import { useSettings } from '../../modul/sesi/permainan'
+import { useGameLanguage } from '../../modul/sesi/permainan'
 import { botName, resolveBot } from '../../modul/permainan/bots'
 import { loadLiveGame, type LiveGame } from '../../modul/koleksi/liveGame'
 import { botFromRef } from '../../modul/permainan/botRef'
@@ -43,7 +43,7 @@ export function ReplaceSavedSheet({
  * business (it links to the resume URL instead of calling `guard`).
  */
 export function useReplaceSaved() {
-  const lang = useSettings((s) => s.lang)
+  const lang = useGameLanguage()
   const [pending, setPending] = useState<{ live: LiveGame; go: () => void } | null>(null)
   const live = pending?.live
   const ref = live?.botId ? resolveBot(live.botId) : null

@@ -91,6 +91,9 @@
   },
   "play": {
     "botsTab": "Bots",
+    "playBots": "Play Bots",
+    "setupAria": "{{name}} setup",
+    "optionsAria": "Play options",
     "title": "Play",
     "local": "Two players",
     "color": "You play",

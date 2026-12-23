@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { play } from '../../lib/suaraPermainan'
+import { useGameSound } from '../../lib/suaraPermainan'
 
 /** Two-sided chess clock. `active` is the side whose time runs (null = paused). */
 export function useClock(baseSec: number, incSec: number, onFlag: (side: 'w' | 'b') => void) {
+  const play = useGameSound()
   const enabled = baseSec > 0
   const [time, setTime] = useState({ w: baseSec * 1000, b: baseSec * 1000 })
   const [active, setActive] = useState<'w' | 'b' | null>(null)
@@ -34,7 +35,7 @@ export function useClock(baseSec: number, incSec: number, onFlag: (side: 'w' | '
       setActive(null)
       onFlagRef.current(side)
     }
-  }, [])
+  }, [play])
 
   const start = useCallback(
     (side: 'w' | 'b' | null) => {

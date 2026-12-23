@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { Chess, type Move } from 'chess.js'
 import { START_FEN, gameResultText, isUciMove, parseUci } from '../papan/util'
-import { play, playMoveSound, sanSound } from '../../lib/suaraPermainan'
+import { sanSound, useGameSound } from '../../lib/suaraPermainan'
 import type { GameEnd, Side } from './types'
 
 /** The recorded move after `ply` when it is exactly from→to(+promotion), so a branch can just step forward. */
@@ -190,6 +190,7 @@ const NONE: string[] = []
  * accepted at the live position. `init` makes the first game; without it there is none until `load`.
  */
 export function useRulesGame<G extends GameRules, X = undefined>(options: { init?: () => G; extra?: (g: G) => X } = {}) {
+  const play = useGameSound()
   const latest = useRef(options)
   latest.current = options
   const read = useCallback(
@@ -237,7 +238,7 @@ export function useRulesGame<G extends GameRules, X = undefined>(options: { init
       sync(g, true)
       return true
     },
-    [sync],
+    [sync, play],
   )
 
   const undo = useCallback(
@@ -307,6 +308,7 @@ const NO_HISTORY: Move[] = []
  * moves, playing by from/to (and from a browsed ply), loading a PGN and the chess.js game itself.
  */
 export function useGame(initialFen: string = START_FEN) {
+  const play = useGameSound()
   const core = useRulesGame<ChessRules, Move[]>({ init: () => ChessRules.from(initialFen), extra: (g) => [...g.history] })
   const { live, load, show, plyRef, push } = core
   const moves = core.extra ?? NO_HISTORY
@@ -322,7 +324,7 @@ export function useGame(initialFen: string = START_FEN) {
           // replaying the game's own next move is navigation, not a new branch: keep the rest
           const same = nextRecordedMove(g.history, plyRef.current, from, to, promotion)
           if (same) {
-            if (sound) playMoveSound(same)
+            if (sound) play(sanSound(same.san))
             show(plyRef.current + 1, true)
             return same
           }
@@ -337,7 +339,7 @@ export function useGame(initialFen: string = START_FEN) {
       }
       return push(`${from}${to}${promotion ?? ''}`, sound) ? g.history[g.history.length - 1] : null
     },
-    [live, plyRef, show, push],
+    [live, plyRef, show, push, play],
   )
 
   const reset = useCallback((fen: string = START_FEN) => load(ChessRules.from(fen)), [load])

@@ -38,6 +38,7 @@ export const SUARA = {
   mulai: "game-start",
   selesai: "game-end",
   menang: "game-win",
+  kalah: "game-lose",
   remis: "game-draw",
   klik: "click",
   notifikasi: "notify",
@@ -315,12 +316,12 @@ function bunyikanElemen(nama, volume) {
  * Bunyikan satu suara. Aman dipanggil kapan saja: kalau berkasnya belum
  * termuat, ia dimuat dulu lalu dibunyikan (hanya kali pertama yang telat).
  */
-export function mainkanSuara(nama, { volume } = {}) {
-  if (!nama || typeof window === "undefined" || !SUARA_AKTIF) return;
+export function mainkanSuara(nama, { volume, boleh } = {}) {
+  if (!nama || typeof window === "undefined" || !SUARA_AKTIF || (boleh && !boleh())) return;
   const generasi = generasiPemutaran;
   const koleksi = generasiKoleksi;
   const putar = (buffer, fallback = false) => {
-    if (!SUARA_AKTIF || generasi !== generasiPemutaran || koleksi !== generasiKoleksi) return;
+    if (!SUARA_AKTIF || generasi !== generasiPemutaran || koleksi !== generasiKoleksi || (boleh && !boleh())) return;
     const keras = (volume ?? VOLUME[nama] ?? 1) * VOLUME_UTAMA * VOLUME_PENGGUNA;
     if (keras <= 0) return;
     try {
