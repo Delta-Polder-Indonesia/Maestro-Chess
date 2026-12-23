@@ -17,7 +17,7 @@ export * from "./akun.js";
 export {
   AWALAN_ID_VARIAN_LAMA, ID_STATUS_MIGRASI_VARIAN,
   ambilPartaiVarian, ambilPartaiVarianNative, bacaJurnalMigrasiVarian, bacaPartaiVarianLama,
-  daftarPartaiVarianLama, daftarPartaiVarianNative, idLamaPartaiVarian, idPartaiVarianLama,
+  daftarPartaiVarianLama, daftarPartaiVarianNative, aliasPartaiVarianCocok, idLamaPartaiVarian, idPartaiVarianLama, idTargetMigrasiVarian,
   imporPartaiVarianLama, migrasiPartaiVarianLama, normalisasiPartaiVarian, partaiVarianKeGameRow,
   pratinjauMigrasiVarian, sidikPartaiVarian, simpanPartaiVarian, simpanReviewPartaiVarian,
   statusMigrasiVarian, tandaiTombstoneVarian,

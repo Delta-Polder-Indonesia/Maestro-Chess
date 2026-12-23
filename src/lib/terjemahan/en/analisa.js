@@ -358,7 +358,7 @@ export const analisa = {
       imporVarianSelesai: "{jumlah} games saved; {sudah} already present; {gagal} failed.",
       imporVarianTertunda: "Import deferred: native IndexedDB is unavailable.",
       imporVarianStatus: { siap: "Ready", sudah: "Already saved", terhapus: "Deleted", konflik: "Native conflict", invalid: "Invalid", gagal: "Failed", tersimpan: "Saved" },
-      imporVarianAlasan: { id: "Invalid ID", varian: "Unknown variant", sumber: "Invalid source", pgn: "PGN unavailable", fen: "Invalid start FEN", fenPgn: "PGN FEN differs", varianPgn: "PGN variant differs", langkah: "UCI moves unavailable", uci: "Invalid UCI move", san: "Invalid SAN", penyimpanan: "Storage failed" },
+      imporVarianAlasan: { id: "Invalid ID", varian: "Unknown variant", sumber: "Invalid source", pgn: "PGN unavailable", fen: "Invalid start FEN", fenPgn: "PGN FEN differs", varianPgn: "PGN variant differs", langkah: "UCI moves unavailable", uci: "Invalid UCI move", san: "Invalid SAN", penyimpanan: "Storage failed", idAmbigu: "ID conflicts with another game", nativeBerbeda: "The native row does not match the legacy game" },
       hasilTidakDiketahui: "Unknown",
       filterHasil: "Result",
       filterWaktu: "Time Control",

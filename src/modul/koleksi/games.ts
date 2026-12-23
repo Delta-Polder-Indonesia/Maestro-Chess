@@ -5,7 +5,7 @@ import { uid } from '../papan/util'
 import { latestOpening } from '../analisis/openings'
 import { variantPgn } from '../permainan/pgn'
 import { stamp } from './stamp'
-import { bacaJurnalMigrasiVarian, daftarPartaiVarianNative, idPartaiVarianLama, simpanPartaiVarian } from './repository/partaiVarian.js'
+import { bacaJurnalMigrasiVarian, daftarPartaiVarianNative, idTargetMigrasiVarian, simpanPartaiVarian } from './repository/partaiVarian.js'
 
 interface SaveGameBase {
   source: GameSource
@@ -95,17 +95,33 @@ async function gabungkanPartai(lama: GameRow[]): Promise<GameRow[]> {
     daftarPartaiVarianNative().catch(() => []),
     bacaJurnalMigrasiVarian().catch(() => []),
   ])
-  const terhapus = new Set(jurnal.filter((j: { deleted?: boolean; status?: string }) => j.deleted || j.status === 'terhapus').map((j: { id: string }) => j.id))
+  const checkpoint = Array.isArray(jurnal) ? jurnal : []
+  const terhapus = new Set(checkpoint.filter((j: { deleted?: boolean; status?: string }) => j.deleted || j.status === 'terhapus').map((j: { id: string }) => j.id))
   const hasil = new Map<string, GameRow>()
   const alias = new Set<string>()
-  for (const row of native as GameRow[]) {
+  const idLegacy = new Set(lama.map((row) => row.id))
+  for (const row of (Array.isArray(native) ? native : []) as GameRow[]) {
     if (row.legacyId) alias.add(row.legacyId)
-    if (!row.legacyId && row.id.startsWith('variant:open-chess:')) alias.add(row.id)
+    else if (row.fingerprint) {
+      const entri = checkpoint.find((j: { legacyId?: string; targetId?: string; fingerprint?: string }) => j.legacyId && j.targetId === row.id && j.fingerprint === row.fingerprint)
+      if (entri?.legacyId) alias.add(entri.legacyId)
+    }
     hasil.set(row.id, row)
   }
   for (const row of lama) {
     if (row.variant) {
-      if (terhapus.has(row.id) || alias.has(row.id) || hasil.has(idPartaiVarianLama(row.id))) continue
+      if (terhapus.has(row.id) || alias.has(row.id)) continue
+      if (hasil.has(row.id)) {
+        // ID native dan ID mentah Dexie dapat sama, tetapi identitasnya berbeda.
+        // Jangan menimpa salah satunya; gunakan target migration sebagai ID tampilan.
+        let id = idTargetMigrasiVarian(row.id)
+        if (hasil.has(id) || idLegacy.has(id)) {
+          let urutan = 0
+          do { id = `variant:open-chess:__maestro-legacy__:${urutan++}:${encodeURIComponent(row.id)}` } while (hasil.has(id) || idLegacy.has(id))
+        }
+        hasil.set(id, { ...row, id, legacyId: row.id })
+        continue
+      }
     }
     if (!hasil.has(row.id)) hasil.set(row.id, row)
   }

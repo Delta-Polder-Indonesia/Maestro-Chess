@@ -123,6 +123,17 @@ test('native review updates do not replace metadata and revision follows committ
   assert.equal(await native(id), null)
 })
 
+test('native saves reject another legacy owner at the same ID', async () => {
+  const id = 'variant:open-chess:save-collision'
+  const first = { ...game(id, 'gardner'), legacyId: 'save-collision' }
+  const second = { ...game(id, 'gardner', { result: '1-0' }), legacyId: id }
+  await repo.simpanPartaiVarian(first)
+  await assert.rejects(repo.simpanPartaiVarian(second))
+  assert.equal((await native(id)).legacyId, first.legacyId)
+  assert.equal((await native(id)).result, 'unknown')
+  assert.equal(await facade.hapusPartai(id), true)
+})
+
 test('fallback localStorage succeeds only when persisted and memory-only writes reject', async () => {
   const id = 'db-fallback'
   const input = game(id, 'gardner', { moves: [] })
@@ -187,6 +198,67 @@ test('games.ts routes variant saves native and leaves standard saves on Dexie', 
   assert.equal(calls[1][1], 'games')
 })
 
+test('games merge deduplicates only proven identities and keeps colliding legacy rows visible', async () => {
+  const foo = { id: 'foo', variant: 'gardner', date: 1 }
+  const raw = { id: 'variant:open-chess:foo', variant: 'gardner', date: 2 }
+  const nativeFoo = { id: 'variant:open-chess:foo', legacyId: 'foo', variant: 'gardner', date: 3 }
+  const nativeRaw = { id: 'variant:open-chess:variant%3Aopen-chess%3Afoo', legacyId: raw.id, variant: 'gardner', date: 4 }
+  let nativeRows = [nativeFoo]
+  let jurnal = []
+  let legacyRows = [foo, raw]
+  const fakeDb = { games: { orderBy() { return { reverse() { return this }, filter() { return this }, toArray: async () => legacyRows } } } }
+  const muat = buatPemuatJsx({
+    'src/modul/koleksi/db.ts': { db: fakeDb, put: async () => {} },
+    'src/modul/papan/util.ts': {},
+    'src/modul/analisis/openings.ts': {},
+    'src/modul/permainan/pgn.ts': {},
+    'src/modul/koleksi/stamp.ts': {},
+    'src/modul/koleksi/repository/partaiVarian.js': { simpanPartaiVarian: async () => {}, daftarPartaiVarianNative: async () => nativeRows, bacaJurnalMigrasiVarian: async () => jurnal, idTargetMigrasiVarian: (id) => `variant:open-chess:${encodeURIComponent(id)}` },
+  }, { 'dexie-react-hooks': { useLiveQuery: () => undefined } })
+  const { recentGames } = muat('src/modul/koleksi/games.ts')
+  let rows = await recentGames(20)
+  assert.deepEqual(rows.map((row) => [row.id, row.legacyId]), [[nativeFoo.id, foo.id], [nativeRaw.id, raw.id]])
+  nativeRows = [nativeFoo, nativeRaw]
+  rows = await recentGames(20)
+  assert.deepEqual(rows.map((row) => row.id), [nativeRaw.id, nativeFoo.id])
+  nativeRows = [{ ...nativeFoo, legacyId: undefined, fingerprint: 'proof' }]
+  jurnal = [{ id: foo.id, legacyId: foo.id, targetId: nativeFoo.id, fingerprint: 'proof', status: 'selesai' }]
+  rows = await recentGames(20)
+  assert.deepEqual(rows.map((row) => row.id), [nativeFoo.id, nativeRaw.id])
+  jurnal = [{ id: raw.id, legacyId: raw.id, targetId: nativeRaw.id, fingerprint: 'proof', status: 'terhapus' }]
+  rows = await recentGames(20)
+  assert.deepEqual(rows.map((row) => row.id), [nativeFoo.id, foo.id])
+  legacyRows = [foo, raw, { id: nativeRaw.id, variant: 'gardner', date: 5 }]
+  jurnal = []
+  rows = await recentGames(20)
+  assert.ok(rows.some((row) => row.legacyId === raw.id && row.id.startsWith('variant:open-chess:__maestro-legacy__:')))
+})
+
+test('softDelete resolves explicit raw aliases without deleting another native owner', async () => {
+  const raw = 'variant:open-chess:soft'
+  const fooTarget = raw
+  const rawTarget = 'variant:open-chess:variant%3Aopen-chess%3Asoft'
+  const calls = []
+  const gameTable = { get: async (id) => id === 'legacy-only' ? { id, variant: 'gardner' } : id === 'standard' ? { id, pgn: '1. e4 *' } : undefined, put: async (row) => { calls.push(['put', row]) } }
+  class FakeDexie {
+    constructor() { this.games = gameTable }
+    version() { return { stores() {} } }
+    transaction(_mode, _table, aksi) { return aksi() }
+  }
+  const muat = buatPemuatJsx({
+    'src/modul/koleksi/stamp.ts': { stamp: () => 9 },
+    'src/modul/koleksi/repository/partaiVarian.js': { ambilPartaiVarianNative: async (id, opsi) => { calls.push(['native', id, opsi?.mentah ?? false]); return id === raw && opsi?.mentah ? { id: rawTarget } : id === 'soft' ? { id: fooTarget } : undefined }, simpanPartaiVarian: async () => {} },
+    'src/modul/koleksi/repository/partai.js': { hapusPartai: async (id) => { calls.push(['hapus', id]); return true } },
+  }, { dexie: { default: FakeDexie } })
+  const { db, softDelete } = muat('src/modul/koleksi/db.ts')
+  db.games = gameTable
+  await softDelete('games', raw, { mentah: true })
+  await softDelete('games', 'soft')
+  await softDelete('games', 'legacy-only')
+  await softDelete('games', 'standard')
+  assert.deepEqual(calls, [['native', raw, true], ['hapus', rawTarget], ['native', 'soft', false], ['hapus', fooTarget], ['native', 'legacy-only', false], ['native', 'standard', false], ['put', { id: 'standard', updatedAt: 9, deleted: true }]])
+})
+
 test('getGame prefers native, respects tombstones and reads canonical legacy IDs without Dexie', async () => {
   const calls = []
   const native = { id: 'native', variant: 'gardner' }
@@ -198,7 +270,7 @@ test('getGame prefers native, respects tombstones and reads canonical legacy IDs
     'src/modul/analisis/review/classify.ts': {},
     'src/modul/analisis/openings.ts': {},
     'src/modul/koleksi/db.ts': { db: { games: { get: async (id) => { calls.push(['dexie', id]); return id === 'standard' ? standard : undefined } } }, put: async () => {} },
-    'src/modul/koleksi/repository/partaiVarian.js': { AWALAN_ID_VARIAN_LAMA: 'variant:open-chess:', ambilPartaiVarianNative: async (id) => id === 'native' ? native : undefined, bacaJurnalMigrasiVarian: async (id) => id === 'deleted' ? { deleted: true } : null, bacaPartaiVarianLama: async (id) => { calls.push(['legacy', id]); return id === 'old' ? legacy : undefined }, idLamaPartaiVarian: (id) => id.startsWith('variant:open-chess:') ? decodeURIComponent(id.slice('variant:open-chess:'.length)) : '', simpanReviewPartaiVarian: async () => {} },
+    'src/modul/koleksi/repository/partaiVarian.js': { AWALAN_ID_VARIAN_LAMA: 'variant:open-chess:', ambilPartaiVarianNative: async (id) => id === 'native' ? native : undefined, bacaJurnalMigrasiVarian: async (id) => id === 'deleted' ? { deleted: true } : null, bacaPartaiVarianLama: async (id) => { calls.push(['legacy', id]); return id === 'variant:open-chess:old' ? legacy : id === 'variant:open-chess:deleted' ? { id: 'deleted', variant: 'gardner' } : undefined }, simpanReviewPartaiVarian: async () => {} },
     'src/modul/analisis/review/partial.ts': {},
     'src/modul/papan/util.ts': {},
   })
@@ -207,7 +279,7 @@ test('getGame prefers native, respects tombstones and reads canonical legacy IDs
   assert.equal(await getGame('variant:open-chess:old'), legacy)
   assert.equal(await getGame('variant:open-chess:deleted'), undefined)
   assert.equal(await getGame('standard'), standard)
-  assert.deepEqual(calls, [['legacy', 'old'], ['dexie', 'standard']])
+  assert.deepEqual(calls, [['legacy', 'variant:open-chess:old'], ['legacy', 'variant:open-chess:deleted'], ['dexie', 'standard']])
 })
 
 test('Database previews opt-in and routes variant rows to review without standard PGN analysis', async (t) => {
@@ -254,6 +326,12 @@ test('variant indicator and ID/EN labels use the existing translation keys', asy
   assert.equal(en.variants.v.threecheck.name, 'Three-check')
   const source = readFileSync(new URL('../src/halaman/Database/komponen/tabelPartai.jsx', import.meta.url), 'utf8')
   assert.match(source, /variants\.v\.\$\{id\}\.name/)
+  const { analisa: idAnalisa } = await import('../src/lib/terjemahan/id/analisa.js')
+  const { analisa: enAnalisa } = await import('../src/lib/terjemahan/en/analisa.js')
+  assert.ok(idAnalisa.basisData.imporVarianAlasan.idAmbigu)
+  assert.ok(idAnalisa.basisData.imporVarianAlasan.nativeBerbeda)
+  assert.ok(enAnalisa.basisData.imporVarianAlasan.idAmbigu)
+  assert.ok(enAnalisa.basisData.imporVarianAlasan.nativeBerbeda)
   const { statusHasil } = await import('../src/halaman/Database/komponen/formatDatabase.js')
   assert.equal(statusHasil({ variant: { id: 'gardner' }, result: 'white', whiteName: 'White' }, 'local'), 'win')
   assert.equal(statusHasil({ variant: { id: 'gardner' }, result: 'black', blackName: 'Black' }, 'local'), 'loss')

@@ -19,6 +19,7 @@ export { KOLEKSI_VARIAN };
 export const AWALAN_ID_VARIAN_LAMA = "variant:open-chess:";
 export const ID_STATUS_MIGRASI_VARIAN = "migrasi:status";
 const NAMA_DB_LAMA = "open-chess";
+const AWALAN_ALIAS_TAMPILAN = `${AWALAN_ID_VARIAN_LAMA}__maestro-legacy__:`;
 
 // Semua nama engine di katalog sama dengan ID, kecuali 3-check. Menyimpan
 // tabel kecil ini di daun JS juga memungkinkan migrasi/pratinjau tanpa
@@ -56,16 +57,54 @@ function idVarian(nilai) {
   return ALIAS.get(ringkas) ?? (VARIAN.has(ringkas) ? ringkas : "");
 }
 
-export function idPartaiVarianLama(id) {
+/** ID publik/native sudah berprefiks dipertahankan; `mentah` menandai ID Dexie persis. */
+export function idPartaiVarianLama(id, { mentah = false } = {}) {
   const lama = idMentah(id);
   if (!lama) return "";
-  return lama.startsWith(AWALAN_ID_VARIAN_LAMA) ? lama : `${AWALAN_ID_VARIAN_LAMA}${encodeURIComponent(lama)}`;
+  return !mentah && lama.startsWith(AWALAN_ID_VARIAN_LAMA) ? lama : idTargetMigrasiVarian(lama);
+}
+
+/** ID mentah legacy selalu dienkode; prefiks di dalam ID bukan alias native. */
+export function idTargetMigrasiVarian(id) {
+  const lama = idMentah(id);
+  if (!lama) return "";
+  try { return `${AWALAN_ID_VARIAN_LAMA}${encodeURIComponent(lama)}`; } catch { return ""; }
 }
 
 export function idLamaPartaiVarian(id) {
   const nilai = idMentah(id);
   if (!nilai.startsWith(AWALAN_ID_VARIAN_LAMA)) return "";
   try { return decodeURIComponent(nilai.slice(AWALAN_ID_VARIAN_LAMA.length)); } catch { return ""; }
+}
+
+function jurnalTerhapus(jurnal) {
+  return Boolean(jurnal?.deleted || jurnal?.status === "terhapus");
+}
+
+function legacyIdBaris(row) {
+  return idMentah(row?.legacyId);
+}
+
+/** Alias hanya boleh menunjuk baris dengan identitas legacy yang terbukti. */
+export function aliasPartaiVarianCocok(row, id, jurnal) {
+  if (!row?.variant || row.deleted || !id) return false;
+  if (idMentah(row.legacyId)) return row.legacyId === id;
+  return Boolean(row.fingerprint && jurnal?.legacyId === id && jurnal.targetId === row.id && jurnal.fingerprint === row.fingerprint);
+}
+
+function jurnalUntukBaris(row, jurnal) {
+  if (!row?.variant) return null;
+  const eksplisit = legacyIdBaris(row);
+  if (eksplisit) return jurnal?.get?.(eksplisit) ?? null;
+  const decoded = idLamaPartaiVarian(row.id);
+  const entri = decoded ? jurnal?.get?.(decoded) : null;
+  if (aliasPartaiVarianCocok(row, decoded, entri)) return entri;
+  if (row.id && jurnal?.values) return [...jurnal.values()].find((item) => item?.legacyId && aliasPartaiVarianCocok(row, item.legacyId, item)) ?? null;
+  return null;
+}
+
+function barisTerhapus(row, jurnal) {
+  return jurnalTerhapus(jurnalUntukBaris(row, jurnal));
 }
 
 function headerPgn(pgn) {
@@ -270,10 +309,14 @@ function hitungKoleksi(store) {
   });
 }
 
-function tulisKoleksi(storePartai, storeKoleksi, sekarang) {
+function tulisKoleksi(storePartai, storeKoleksi, sekarang, { hanyaJikaBerbeda = false } = {}) {
   return hitungKoleksi(storePartai).then((jumlah) => baca(storeKoleksi, KOLEKSI_VARIAN).then((lama) => {
-    storeKoleksi.put(koleksiVarian(lama, jumlah, sekarang));
+    if (!hanyaJikaBerbeda || !lama || lama.jumlahPartai !== jumlah) storeKoleksi.put(koleksiVarian(lama, jumlah, sekarang));
   }));
+}
+
+function identitasNativeBertabrakan(lama, baru) {
+  return Boolean(lama && (!lama.variant || ((lama.legacyId || baru.legacyId) && lama.legacyId !== baru.legacyId)));
 }
 
 /** Simpan partai varian baru; fallback memori saja selalu gagal. */
@@ -291,7 +334,7 @@ export async function simpanPartaiVarian(input, { signal } = {}) {
       const ditulis = simpanFallbackKeStorage({ ubahAtomik: () => {
         const lama = memoriPartai.get(row.id);
         const kol = memoriKoleksi.get(KOLEKSI_VARIAN);
-        if (lama && lama.variant && lama.legacyId && !row.legacyId) return null;
+        if (identitasNativeBertabrakan(lama, row)) return null;
         memoriPartai.set(row.id, row);
         memoriKoleksi.set(KOLEKSI_VARIAN, koleksiVarian(kol, [...memoriPartai.values()].filter((p) => p.koleksiId === KOLEKSI_VARIAN).length, Date.now()));
         tersimpan = true;
@@ -316,7 +359,7 @@ export async function simpanPartaiVarian(input, { signal } = {}) {
       const partai = tx.objectStore(STORE_PARTAI);
       const koleksi = tx.objectStore(STORE_KOLEKSI);
       baca(partai, row.id).then(async (lama) => {
-        if (lama && (!lama.variant || (lama.legacyId && !row.legacyId))) throw new Error("ID partai Variants bertabrakan");
+        if (identitasNativeBertabrakan(lama, row)) throw new Error("ID partai Variants bertabrakan");
         const tersimpan = lama?.disimpanPada ? { ...row, disimpanPada: lama.disimpanPada } : row;
         partai.put(tersimpan);
         await tulisKoleksi(partai, koleksi, sekarang);
@@ -328,44 +371,43 @@ export async function simpanPartaiVarian(input, { signal } = {}) {
   }, { signal });
 }
 
-/** Baca hanya native (termasuk cadangan localStorage), lalu alias ID lama. */
-export async function ambilPartaiVarianNative(id) {
-  const mentah = idMentah(id);
-  if (!mentah) return undefined;
+/** Baca native persis dahulu; alias hanya dipakai bila asal legacy terbukti. */
+export async function ambilPartaiVarianNative(id, { mentah = false } = {}) {
+  const nilai = idMentah(id);
+  if (!nilai) return undefined;
   const db = await bukaDB();
-  if (!db) {
-    const lama = idLamaPartaiVarian(mentah) || mentah;
-    if (memoriMigrasiVarian.get(lama)?.deleted) return undefined;
-    const row = memoriPartai.get(mentah) ?? memoriPartai.get(idPartaiVarianLama(mentah));
-    if (row?.legacyId && memoriMigrasiVarian.get(row.legacyId)?.deleted) return undefined;
-    return row?.variant ? partaiVarianKeGameRow(row) : undefined;
-  }
-  const target = idPartaiVarianLama(mentah);
+  const target = mentah ? idTargetMigrasiVarian(nilai) : idPartaiVarianLama(nilai);
+  const pilih = (rows, jurnal) => {
+    const row = rows.get(nilai);
+    if (!mentah && row?.variant && !row.deleted && !barisTerhapus(row, jurnal)) return partaiVarianKeGameRow(row);
+    const alias = target !== nilai ? rows.get(target) : undefined;
+    const cocok = (item) => aliasPartaiVarianCocok(item, nilai, jurnal.get(nilai)) && !barisTerhapus(item, jurnal);
+    if (mentah && cocok(row) && cocok(alias)) return undefined;
+    if (mentah && cocok(row)) return partaiVarianKeGameRow(row);
+    if (cocok(alias)) return partaiVarianKeGameRow(alias);
+    return undefined;
+  };
+  if (!db) return pilih(new Map([[nilai, memoriPartai.get(nilai)], ...(target !== nilai ? [[target, memoriPartai.get(target)]] : [])]), memoriMigrasiVarian);
   return new Promise((resolve, reject) => {
     try {
       const tx = db.transaction([STORE_PARTAI, STORE_MIGRASI_VARIAN], "readonly");
       const partai = tx.objectStore(STORE_PARTAI);
       const jurnal = tx.objectStore(STORE_MIGRASI_VARIAN);
-      const lama = idLamaPartaiVarian(mentah) || mentah;
-      let hasil;
-      const checkpoint = jurnal.get(lama);
-      checkpoint.onsuccess = () => {
-        const entri = checkpoint.result;
-        if (entri?.deleted || entri?.status === "terhapus") return;
-        const req = partai.get(mentah);
-        req.onsuccess = () => {
-          if (req.result?.variant && !req.result.deleted) { hasil = partaiVarianKeGameRow(req.result); return; }
-          if (target !== mentah) {
-            const alias = partai.get(target);
-            alias.onsuccess = () => { if (alias.result?.variant && !alias.result.deleted) hasil = partaiVarianKeGameRow(alias.result); };
-          }
-          if (entri?.targetId && entri.targetId !== mentah && entri.targetId !== target) {
-            const mapped = partai.get(entri.targetId);
-            mapped.onsuccess = () => { if (mapped.result?.variant && !mapped.result.deleted) hasil = partaiVarianKeGameRow(mapped.result); };
-          }
-        };
+      const langsung = partai.get(nilai);
+      let alias = null;
+      langsung.onsuccess = () => {
+        if (target !== nilai && (mentah || !langsung.result)) alias = partai.get(target);
       };
-      tx.oncomplete = () => resolve(hasil);
+      const checkpoint = jurnal.get(nilai);
+      const decoded = idLamaPartaiVarian(nilai);
+      const checkpointAlias = decoded && decoded !== nilai ? jurnal.get(decoded) : null;
+      tx.oncomplete = () => {
+        const peta = new Map([[nilai, checkpoint.result]]);
+        if (checkpointAlias) peta.set(decoded, checkpointAlias.result);
+        const rows = new Map([[nilai, langsung.result]]);
+        if (alias) rows.set(target, alias.result);
+        resolve(pilih(rows, peta));
+      };
       tx.onabort = () => reject(tx.error ?? new Error("Gagal membaca partai Variants"));
     } catch (error) { reject(error); }
   });
@@ -387,20 +429,23 @@ export async function bacaJurnalMigrasiVarian(id) {
 
 export async function daftarPartaiVarianNative() {
   const db = await bukaDB();
-  if (!db) return [...memoriPartai.values()].filter((p) => p.variant && !p.deleted && !memoriMigrasiVarian.get(p.legacyId || idLamaPartaiVarian(p.id))?.deleted).map(partaiVarianKeGameRow).filter(Boolean);
+  if (!db) return [...memoriPartai.values()].filter((p) => p.variant && !p.deleted && !barisTerhapus(p, memoriMigrasiVarian)).map(partaiVarianKeGameRow).filter(Boolean);
   return new Promise((resolve, reject) => {
     try {
-      const tx = db.transaction([STORE_PARTAI], "readonly");
+      const tx = db.transaction([STORE_PARTAI, STORE_MIGRASI_VARIAN], "readonly");
+      const jurnal = tx.objectStore(STORE_MIGRASI_VARIAN).getAll();
       const req = tx.objectStore(STORE_PARTAI).index("koleksiWaktu").openCursor(IDBKeyRange.bound([KOLEKSI_VARIAN, -Infinity], [KOLEKSI_VARIAN, Infinity]));
-      const hasil = [];
+      const baris = [];
       req.onsuccess = () => {
         const cursor = req.result;
         if (!cursor) return;
-        const row = partaiVarianKeGameRow(cursor.value);
-        if (row) hasil.push(row);
+        baris.push(cursor.value);
         cursor.continue();
       };
-      tx.oncomplete = () => resolve(hasil);
+      tx.oncomplete = () => {
+        const peta = new Map((jurnal.result ?? []).filter((j) => j?.id).map((j) => [j.id, j]));
+        resolve(baris.filter((row) => !barisTerhapus(row, peta)).map(partaiVarianKeGameRow).filter(Boolean));
+      };
       tx.onabort = () => reject(tx.error ?? new Error("Gagal membaca koleksi Variants"));
     } catch (error) { reject(error); }
   });
@@ -474,11 +519,31 @@ async function bacaLegacy(aksi) {
   } finally { db.close(); }
 }
 
-export async function bacaPartaiVarianLama(id) {
-  const lama = idLamaPartaiVarian(id) || idMentah(id);
-  if (!lama) return undefined;
-  const row = await bacaLegacy((store) => store.get(lama));
+async function bacaLegacyMentah(id) {
+  if (!id) return undefined;
+  const row = await bacaLegacy((store) => store.get(id));
   return row?.variant && !row.deleted ? row : undefined;
+}
+
+/** `mentah` dipakai saat pemanggil sudah tahu ID berasal persis dari basis lama. */
+export async function bacaPartaiVarianLama(id, { mentah = false } = {}) {
+  const nilai = idMentah(id);
+  if (!nilai) return undefined;
+  if (mentah) return bacaLegacyMentah(nilai);
+  if (nilai.startsWith(AWALAN_ALIAS_TAMPILAN)) {
+    const exact = await bacaLegacyMentah(nilai);
+    if (exact) return exact;
+    const match = /^\d+:(.*)$/.exec(nilai.slice(AWALAN_ALIAS_TAMPILAN.length));
+    if (!match) return undefined;
+    try { return await bacaLegacyMentah(decodeURIComponent(match[1])); } catch { return undefined; }
+  }
+  const decoded = idLamaPartaiVarian(nilai);
+  if (decoded && decoded !== nilai) {
+    const [exact, alias] = await Promise.all([bacaLegacyMentah(nilai), bacaLegacyMentah(decoded)]);
+    if (exact && alias && exact.id !== alias.id) return undefined;
+    return exact ?? alias;
+  }
+  return bacaLegacyMentah(nilai);
 }
 
 export async function daftarPartaiVarianLama() {
@@ -487,14 +552,16 @@ export async function daftarPartaiVarianLama() {
 }
 
 /** ID native dahulu; fallback lama hanya baca, dan tombstone selalu menang. */
-export async function ambilPartaiVarian(id) {
-  const native = await ambilPartaiVarianNative(id);
+export async function ambilPartaiVarian(id, { mentah = false } = {}) {
+  const native = await ambilPartaiVarianNative(id, { mentah });
   if (native) return native;
-  const lama = idLamaPartaiVarian(id) || idMentah(id);
-  const jurnal = lama ? await bacaJurnalMigrasiVarian(lama) : null;
-  if (jurnal?.deleted || jurnal?.status === "terhapus") return undefined;
-  const row = await bacaPartaiVarianLama(lama);
-  return row ? partaiVarianKeGameRow(row) : undefined;
+  const nilai = idMentah(id);
+  if (!nilai) return undefined;
+  const row = await bacaPartaiVarianLama(nilai, { mentah });
+  if (!row) return undefined;
+  const jurnal = await bacaJurnalMigrasiVarian(row.id);
+  if (jurnalTerhapus(jurnal)) return undefined;
+  return partaiVarianKeGameRow(row);
 }
 
 function urutkanJson(nilai) {
@@ -507,12 +574,97 @@ export function sidikPartaiVarian(row) {
   return `v1:${hashPgn(JSON.stringify(urutkanJson(row)))}`;
 }
 
-function statusKandidat(jurnal, row) {
-  if (jurnal?.deleted || jurnal?.status === "terhapus") return "terhapus";
-  if (jurnal?.status === "selesai") return "sudah";
-  if (jurnal?.status === "konflik") return "konflik";
-  if (jurnal?.status === "gagal") return row?.fingerprint && row.fingerprint !== jurnal.fingerprint ? "siap" : "gagal";
+/** Isi partai yang menentukan identitas; review dan updatedAt boleh berubah. */
+function sidikIdentitasPartaiVarian(row) {
+  const normal = normalisasiPartaiVarian(row, { id: "identitas", legacyId: idMentah(row?.legacyId) || idMentah(row?.id) });
+  if (normal.galat) return "";
+  const p = normal.partai;
+  const data = {
+    source: p.source, pgn: p.pgn, whiteName: p.whiteName, blackName: p.blackName, whiteElo: p.whiteElo, blackElo: p.blackElo,
+    result: p.result, resultPgn: p.resultPgn, timestamp: p.timestamp, tanggalPgn: p.tanggalPgn, timeClass: p.timeClass,
+    event: p.event, site: p.site, url: p.url, variant: p.variant, startFen: p.startFen, variantMoves: p.variantMoves,
+    variantSans: p.variantSans, plyCount: p.plyCount, timeControl: p.timeControl, userColor: p.userColor, botId: p.botId,
+    termination: p.termination, externalId: p.externalId,
+  };
+  return `identitas:${hashPgn(JSON.stringify(urutkanJson(data)))}`;
+}
+
+function targetJurnal(id, jurnal) {
+  const tercatat = idMentah(jurnal?.targetId);
+  return jurnal?.legacyId === id && tercatat.startsWith(AWALAN_ID_VARIAN_LAMA) ? tercatat : "";
+}
+
+function targetKandidat(id, jurnal) {
+  const utama = idTargetMigrasiVarian(id);
+  if (!utama) return [];
+  const kompat = idPartaiVarianLama(id);
+  const tercatat = targetJurnal(id, jurnal);
+  return [...new Set([utama, ...(tercatat ? [tercatat] : []), ...(kompat !== utama ? [kompat] : [])].filter(Boolean))];
+}
+
+function nativeCocok(row, id, fingerprint, identitas, jurnal, targetId) {
+  if (!row?.variant || row.deleted || (row.koleksiId && row.koleksiId !== KOLEKSI_VARIAN)) return false;
+  const pemilik = row.legacyId === id || (!row.legacyId && jurnal?.legacyId === id && jurnal.targetId === targetId && jurnal.fingerprint === row.fingerprint);
+  if (!pemilik) return false;
+  if (row.fingerprint === fingerprint) return true;
+  return Boolean(identitas && jurnal?.fingerprint === row.fingerprint && sidikIdentitasPartaiVarian(row) === identitas);
+}
+
+function nativeHilang(row, id) {
+  return !row || Boolean(row.deleted && row.legacyId === id);
+}
+
+function alasanNative(row, id) {
+  return row?.legacyId && row.legacyId !== id ? "idAmbigu" : "nativeBerbeda";
+}
+
+function evaluasiNative(id, fingerprint, identitas, jurnal, native) {
+  const utama = idTargetMigrasiVarian(id);
+  const target = targetKandidat(id, jurnal);
+  const cocok = target.filter((kunci) => nativeCocok(native.get(kunci), id, fingerprint, identitas, jurnal, kunci));
+  const rowUtama = native.get(utama);
+  if (cocok.length > 1) return { status: "konflik", targetId: utama, alasan: "idAmbigu" };
+  if (cocok.length === 1) {
+    if (cocok[0] !== utama && rowUtama?.legacyId === id && !nativeHilang(rowUtama, id)) return { status: "konflik", targetId: utama, alasan: "nativeBerbeda" };
+    return { status: "sudah", targetId: cocok[0], row: native.get(cocok[0]), perbaruiFingerprint: native.get(cocok[0]).fingerprint !== fingerprint };
+  }
+  if (!nativeHilang(rowUtama, id)) return { status: "konflik", targetId: utama, alasan: alasanNative(rowUtama, id) };
+  const tercatat = jurnal?.legacyId === id && target.includes(jurnal.targetId) ? jurnal.targetId : "";
+  if (tercatat && tercatat !== utama && !nativeHilang(native.get(tercatat), id)) {
+    return { status: "konflik", targetId: tercatat, alasan: alasanNative(native.get(tercatat), id) };
+  }
+  const berubah = target.find((kunci) => {
+    const row = native.get(kunci);
+    return row?.legacyId === id && !nativeHilang(row, id) && row.fingerprint !== fingerprint;
+  });
+  if (berubah) return { status: "konflik", targetId: berubah, alasan: "nativeBerbeda" };
+  return { status: "siap", targetId: utama };
+}
+
+function statusKandidat(jurnal, fingerprint, evaluasi) {
+  if (jurnalTerhapus(jurnal)) return "terhapus";
+  if (evaluasi.status !== "siap") return evaluasi.status;
+  if (jurnal?.status === "gagal" && jurnal.fingerprint === fingerprint) return "gagal";
   return "siap";
+}
+
+async function bacaNativeKandidat(target) {
+  const unik = [...new Set(target.filter(Boolean))];
+  const db = await bukaDB();
+  if (!db) return new Map(unik.map((id) => [id, memoriPartai.get(id) ?? null]));
+  return new Promise((resolve, reject) => {
+    try {
+      const tx = db.transaction([STORE_PARTAI], "readonly");
+      const store = tx.objectStore(STORE_PARTAI);
+      const hasil = new Map();
+      for (const id of unik) {
+        const req = store.get(id);
+        req.onsuccess = () => hasil.set(id, req.result ?? null);
+      }
+      tx.oncomplete = () => resolve(hasil);
+      tx.onabort = () => reject(tx.error ?? new Error("Gagal membaca partai Variants"));
+    } catch (error) { reject(error); }
+  });
 }
 
 /** Pratinjau eksplisit; tidak menyalin atau mengubah basis lama/native. */
@@ -521,27 +673,32 @@ export async function pratinjauMigrasiVarian({ signal } = {}) {
   const rows = await daftarPartaiVarianLama();
   pastikanTidakDibatalkan(signal);
   const jurnal = await bacaJurnalMigrasiVarian();
-  const peta = new Map(jurnal.filter((j) => j.id !== ID_STATUS_MIGRASI_VARIAN).map((j) => [j.id, j]));
+  const peta = new Map(jurnal.filter((j) => j?.id && j.id !== ID_STATUS_MIGRASI_VARIAN).map((j) => [j.id, j]));
+  const target = rows.flatMap((row) => targetKandidat(idMentah(row.id), peta.get(idMentah(row.id))));
+  const native = await bacaNativeKandidat(target);
   return rows.map((row) => {
     const id = idMentah(row.id);
-    const targetId = idPartaiVarianLama(id);
-    const normal = normalisasiPartaiVarian(row, { id: targetId, legacyId: id });
+    const checkpoint = peta.get(id);
     const fingerprint = sidikPartaiVarian(row);
-    const status = statusKandidat(peta.get(id), { fingerprint });
+    const identitas = sidikIdentitasPartaiVarian(row);
+    const evaluasi = evaluasiNative(id, fingerprint, identitas, checkpoint, native);
+    const normal = normalisasiPartaiVarian(row, { id: evaluasi.targetId, legacyId: id });
+    const status = jurnalTerhapus(checkpoint) ? "terhapus" : normal.galat ? "invalid" : statusKandidat(checkpoint, fingerprint, evaluasi);
+    const alasan = status === "terhapus" ? undefined : normal.galat || (status === "konflik" ? evaluasi.alasan : undefined);
+    const targetId = status === "terhapus" ? targetJurnal(id, checkpoint) || evaluasi.targetId : evaluasi.targetId;
     return {
       id, targetId, variant: normal.partai?.variant?.id ?? teks(row.variant),
       white: row.white ?? "", black: row.black ?? "", date: waktu(row.date) ?? 0,
-      fingerprint, status: status === "terhapus" ? status : normal.galat ? "invalid" : status,
-      ...(normal.galat ? { alasan: normal.galat } : {}),
+      fingerprint, status, ...(alasan ? { alasan } : {}),
     };
   });
 }
 
-function tombstone(lama, row, sekarang = Date.now()) {
-  const legacyId = idMentah(row?.legacyId) || idLamaPartaiVarian(row?.id);
+function tombstone(lama, row, legacyId = legacyIdBaris(row), sekarang = Date.now()) {
   if (!legacyId) return null;
   return {
-    ...lama, id: legacyId, legacyId, targetId: idPartaiVarianLama(legacyId),
+    ...(lama && typeof lama === "object" && !Array.isArray(lama) ? lama : {}),
+    id: legacyId, legacyId, targetId: idMentah(row?.id) || idTargetMigrasiVarian(legacyId),
     ...(row?.fingerprint ? { fingerprint: row.fingerprint } : {}),
     status: "terhapus", deleted: true, updatedAt: sekarang,
   };
@@ -550,10 +707,26 @@ function tombstone(lama, row, sekarang = Date.now()) {
 /** Dipanggil di transaksi native yang juga menghapus baris/koleksi. */
 export function tandaiTombstoneVarian(store, row) {
   if (!store || !row?.variant) return;
-  const legacyId = idMentah(row.legacyId) || idLamaPartaiVarian(row.id);
+  const eksplisit = legacyIdBaris(row);
+  const legacyId = eksplisit || idLamaPartaiVarian(row.id);
   if (!legacyId) return;
   const req = store.get(legacyId);
-  req.onsuccess = () => { const nilai = tombstone(req.result, row); if (nilai) store.put(nilai); };
+  req.onsuccess = () => {
+    const checkpoint = req.result;
+    if (!eksplisit && !(row.fingerprint && checkpoint?.legacyId === legacyId && checkpoint.targetId === row.id && checkpoint.fingerprint === row.fingerprint)) return;
+    const nilai = tombstone(checkpoint, row, legacyId);
+    if (nilai) store.put(nilai);
+  };
+}
+
+function checkpointSama(lama, data) {
+  return lama && typeof lama === "object" && !Array.isArray(lama) && !jurnalTerhapus(lama) &&
+    ["id", "legacyId", "targetId", "fingerprint", "status", "alasan"].every((kunci) => lama[kunci] === data[kunci]);
+}
+
+function tulisCheckpoint(store, lama, data) {
+  if (checkpointSama(lama, data)) return;
+  store.put({ ...data, updatedAt: Date.now() });
 }
 
 function catatJurnal(tx, raw, normal, fingerprint, signal) {
@@ -561,22 +734,28 @@ function catatJurnal(tx, raw, normal, fingerprint, signal) {
   const koleksi = tx.objectStore(STORE_KOLEKSI);
   const jurnal = tx.objectStore(STORE_MIGRASI_VARIAN);
   const id = idMentah(raw.id);
-  const targetId = idPartaiVarianLama(id);
+  const targetId = idTargetMigrasiVarian(id);
   return baca(jurnal, id).then(async (lama) => {
-    if (lama?.deleted || lama?.status === "terhapus") return { id, targetId, status: "terhapus" };
-    if (lama?.status === "selesai") return { id, targetId, status: "sudah" };
-    if (lama?.status === "konflik") return { id, targetId, status: "konflik" };
+    if (jurnalTerhapus(lama)) return { id, targetId: targetJurnal(id, lama) || targetId, status: "terhapus" };
     if (normal.galat) {
-      jurnal.put({ id, legacyId: id, targetId, fingerprint, status: "gagal", alasan: normal.galat, updatedAt: Date.now() });
+      tulisCheckpoint(jurnal, lama, { id, legacyId: id, targetId, fingerprint, status: "gagal", alasan: normal.galat });
       return { id, targetId, status: "invalid", alasan: normal.galat };
     }
-    const ada = await baca(partai, targetId);
-    if (ada && (ada.legacyId !== id || ada.fingerprint !== fingerprint)) {
-      jurnal.put({ id, legacyId: id, targetId, fingerprint, status: "konflik", updatedAt: Date.now() });
-      return { id, targetId, status: "konflik" };
+    const target = targetKandidat(id, lama);
+    const rows = await Promise.all(target.map(async (kunci) => [kunci, await baca(partai, kunci)]));
+    const evaluasi = evaluasiNative(id, fingerprint, sidikIdentitasPartaiVarian(raw), lama, new Map(rows));
+    if (evaluasi.status === "konflik") {
+      tulisCheckpoint(jurnal, lama, { id, legacyId: id, targetId: evaluasi.targetId, fingerprint, status: "konflik", alasan: evaluasi.alasan });
+      return { id, targetId: evaluasi.targetId, status: "konflik", alasan: evaluasi.alasan };
     }
-    if (!ada) partai.put({ ...normal.partai, fingerprint, legacyId: id, disimpanPada: Date.now() });
-    jurnal.put({ id, legacyId: id, targetId, fingerprint, status: "selesai", updatedAt: Date.now() });
+    if (evaluasi.status === "sudah") {
+      if (evaluasi.perbaruiFingerprint) partai.put({ ...evaluasi.row, fingerprint });
+      tulisCheckpoint(jurnal, lama, { id, legacyId: id, targetId: evaluasi.targetId, fingerprint, status: "selesai" });
+      if (evaluasi.row?.koleksiId === KOLEKSI_VARIAN) await tulisKoleksi(partai, koleksi, Date.now(), { hanyaJikaBerbeda: true });
+      return { id, targetId: evaluasi.targetId, status: "sudah" };
+    }
+    partai.put({ ...normal.partai, id: targetId, fingerprint, legacyId: id, disimpanPada: Date.now() });
+    tulisCheckpoint(jurnal, lama, { id, legacyId: id, targetId, fingerprint, status: "selesai" });
     await tulisKoleksi(partai, koleksi, Date.now());
     pastikanTidakDibatalkan(signal);
     return { id, targetId, status: "tersimpan" };
@@ -631,14 +810,15 @@ export async function imporPartaiVarianLama({ ids, signal } = {}) {
     const { db, siap } = await bukaDBMutasi();
     if (!db || !siap) return { status: "tertunda", total: 0, tersimpan: 0, sudah: 0, terhapus: 0, konflik: 0, gagal: 0, hasil: [] };
     const rows = await daftarPartaiVarianLama();
-    const dipilih = Array.isArray(ids) ? new Set(ids.map(idMentah)) : null;
-    const kandidat = dipilih ? rows.filter((row) => dipilih.has(idMentah(row.id))) : rows;
+    const dipilih = Array.isArray(ids) ? [...new Set(ids.map(idMentah).filter(Boolean))] : null;
+    const petaRows = dipilih ? new Map(rows.map((row) => [idMentah(row.id), row])) : null;
+    const kandidat = dipilih ? dipilih.map((id) => petaRows.get(id)).filter(Boolean) : rows;
     const hasil = [];
     let dibatalkan = false;
     for (const raw of kandidat) {
       if (signal?.aborted) { dibatalkan = true; break; }
       const id = idMentah(raw.id);
-      const targetId = idPartaiVarianLama(id);
+      const targetId = idTargetMigrasiVarian(id);
       const normal = normalisasiPartaiVarian(raw, { id: targetId, legacyId: id });
       const fingerprint = sidikPartaiVarian(raw);
       try {
@@ -653,7 +833,13 @@ export async function imporPartaiVarianLama({ ids, signal } = {}) {
         if (id) {
           try {
             await transaksi(db, [STORE_MIGRASI_VARIAN], (tx) => {
-              tx.objectStore(STORE_MIGRASI_VARIAN).put({ id, legacyId: id, targetId, fingerprint, status: "gagal", alasan: "penyimpanan", updatedAt: Date.now() });
+              const store = tx.objectStore(STORE_MIGRASI_VARIAN);
+              const req = store.get(id);
+              req.onsuccess = () => {
+                if (jurnalTerhapus(req.result)) return;
+                if (req.result?.status === "selesai" && req.result.fingerprint === fingerprint && req.result.legacyId === id) return;
+                store.put({ id, legacyId: id, targetId, fingerprint, status: "gagal", alasan: "penyimpanan", updatedAt: Date.now() });
+              };
             });
           } catch { /* rerun tetap mencoba ID tanpa checkpoint sukses */ }
         }

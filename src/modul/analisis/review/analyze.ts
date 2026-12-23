@@ -4,7 +4,7 @@ import { getCachedEval, isCut, putCachedEval, reviewSearchOptions, toPositionEva
 import { classifyMoves, gameAccuracy, repetitionDraws, terminalScore, winPercent, type GradeRules, type PositionEval } from './classify'
 import { bookChecker } from '../openings'
 import { db, put, type GameRow } from '../../koleksi/db'
-import { AWALAN_ID_VARIAN_LAMA, ambilPartaiVarianNative, bacaJurnalMigrasiVarian, bacaPartaiVarianLama, idLamaPartaiVarian, simpanReviewPartaiVarian } from '../../koleksi/repository/partaiVarian.js'
+import { AWALAN_ID_VARIAN_LAMA, ambilPartaiVarianNative, bacaJurnalMigrasiVarian, bacaPartaiVarianLama, simpanReviewPartaiVarian } from '../../koleksi/repository/partaiVarian.js'
 import { clearPartial, loadPartial, savePartial } from './partial'
 import { fenTurn, uciOf } from '../../papan/util'
 
@@ -128,17 +128,24 @@ export async function analyzeGame(
   return review
 }
 
-export async function getGame(id: string): Promise<GameRow | undefined> {
+export async function getGame(id: string, { mentah = false } = {}): Promise<GameRow | undefined> {
   try {
-    const native = await ambilPartaiVarianNative(id)
+    const native = mentah ? await ambilPartaiVarianNative(id, { mentah: true }) : await ambilPartaiVarianNative(id)
     if (native) return native as GameRow
   } catch { /* standard games and read-only legacy still use Dexie */ }
-  const lama = idLamaPartaiVarian(id) || id
+  if (mentah || id.startsWith(AWALAN_ID_VARIAN_LAMA)) {
+    const row = (mentah ? await bacaPartaiVarianLama(id, { mentah: true }) : await bacaPartaiVarianLama(id)) as GameRow | undefined
+    if (!row) return undefined
+    try {
+      const jurnal = await bacaJurnalMigrasiVarian(row.id)
+      if (jurnal?.deleted || jurnal?.status === 'terhapus') return undefined
+    } catch { /* a failed native read must not break standard games */ }
+    return row
+  }
   try {
-    const jurnal = await bacaJurnalMigrasiVarian(lama)
+    const jurnal = await bacaJurnalMigrasiVarian(id)
     if (jurnal?.deleted || jurnal?.status === 'terhapus') return undefined
   } catch { /* a failed native read must not break standard games */ }
-  if (id.startsWith(AWALAN_ID_VARIAN_LAMA)) return await bacaPartaiVarianLama(lama) as GameRow | undefined
-  const g = await db.games.get(id) ?? (lama !== id ? await db.games.get(lama) : undefined)
+  const g = await db.games.get(id)
   return g && !g.deleted ? g : undefined
 }
