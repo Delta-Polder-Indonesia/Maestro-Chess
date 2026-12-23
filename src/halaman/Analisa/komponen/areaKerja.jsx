@@ -62,7 +62,7 @@ import { ambilPgnTitipan } from "../../../modul/sesi/titipan.js";
 // Penyimpanan preferensi sesi: dipakai untuk mengingat mode latihan terakhir.
 import { tulis } from "../../../modul/sesi/preferensi.js";
 import { useUkuranArea } from "./useUkuranArea.js";
-import { hashRoute, isVariantRoute, writeVariantHash } from "../../Variants/links";
+import { hashRoute, isVariantRoute, normalisasiRuteVarian, variantHistoryKey, variantHistoryOwner, variantHistoryTarget, writeVariantHash } from "../../Variants/links";
 
 /*
  * LayarAkun (via DashboardAkun) mengimpor recharts ±97 KiB — bundle grafik
@@ -239,9 +239,10 @@ function LapisanLayar({
     catat, tambah, aktifkan, hapusLain, hapusAkunTerpilih, siapkanImpor, daftarkanPembukaPapan,
   } = useTabKerja();
   const [dialog, setDialog] = useState(null);
-  const [permintaanVarian, setPermintaanVarian] = useState({});
   const hashAwalRef = useRef(null);
-  const layarSebelumnyaRef = useRef(tampilan);
+  const riwayatVarianRef = useRef(null);
+  const perbaikanRiwayatRef = useRef(null);
+  const layarSebelumnyaRef = useRef({ id: aktifId, tampilan });
   const permintaanRef = useRef(0);
   const tampilanRef = useRef(tampilan);
   const tabAktifRef = useRef(aktifId);
@@ -266,25 +267,65 @@ function LapisanLayar({
   daftarTabRef.current = daftarTab;
   dataRef.current = data;
 
-  function bukaVarian(id) {
+  const terapkanLokasiVarian = useCallback((id, path, { replace = true, tulis = true, buka = false, tampilkan = true } = {}) => {
+    const lokasi = normalisasiRuteVarian(path);
+    if (!lokasi || !daftarTabRef.current.some((tab) => tab.id === id)) return;
+    catat(id, buka ? { tampilan: TAMPILAN_ANALISA.VARIANTS, lokasiVarian: lokasi } : { lokasiVarian: lokasi });
+    if (buka && tampilkan && id === tabAktifRef.current) setTampilan(TAMPILAN_ANALISA.VARIANTS);
+    if (tulis && id === tabAktifRef.current && (buka || tampilanRef.current === TAMPILAN_ANALISA.VARIANTS)) {
+      writeVariantHash(lokasi, replace, id);
+      if (typeof window !== "undefined") riwayatVarianRef.current = variantHistoryKey(lokasi, window.history?.state, id);
+    }
+  }, [catat, setTampilan]);
+
+  function bukaVarian(id, path = "/variants") {
     if (id !== tabAktifRef.current) return;
-    setPermintaanVarian((lama) => ({ ...lama, [id]: { path: "/variants" } }));
-    setTampilan(TAMPILAN_ANALISA.VARIANTS);
+    terapkanLokasiVarian(id, path, { buka: true });
   }
+
+  const navigasiVarian = useCallback((id, path, opsi) => {
+    terapkanLokasiVarian(id, path, { replace: opsi?.replace ?? false });
+  }, [terapkanLokasiVarian]);
+
+  const perbaikiRiwayatVarian = useCallback((path, target, state) => {
+    const pemilik = variantHistoryOwner(state);
+    if (!target.stale && pemilik) return;
+    writeVariantHash(target.path, true, target.tabId);
+    // Next dapat memulihkan URL kanonis dari popstate setelah listener kita,
+    // termasuk saat deep-link dipulihkan. Tanpa perubahan, writer idempoten.
+    if (perbaikanRiwayatRef.current) clearTimeout(perbaikanRiwayatRef.current);
+    perbaikanRiwayatRef.current = setTimeout(() => {
+      perbaikanRiwayatRef.current = null;
+      if (tabAktifRef.current !== target.tabId) return;
+      const kini = hashRoute(window.location?.hash ?? "");
+      const pemilikKini = variantHistoryOwner(window.history?.state);
+      if (normalisasiRuteVarian(kini) !== normalisasiRuteVarian(path) || (pemilikKini !== pemilik && pemilikKini !== target.tabId)) return;
+      writeVariantHash(target.path, true, target.tabId);
+      riwayatVarianRef.current = variantHistoryKey(target.path, window.history?.state, target.tabId);
+    }, 0);
+  }, []);
 
   useEffect(() => {
     if (hashAwalRef.current === null) {
       const path = typeof window === "undefined" ? null : hashRoute(window.location?.hash ?? "");
-      hashAwalRef.current = isVariantRoute(path) ? path : false;
-      if (hashAwalRef.current) setPermintaanVarian((lama) => ({ ...lama, [aktifId]: { path } }));
+      const target = isVariantRoute(path) ? variantHistoryTarget(path, window.history?.state, daftarTabRef.current, aktifId) : null;
+      hashAwalRef.current = target ?? false;
+      if (target) {
+        if (target.tabId !== aktifId) aktifkan(target.tabId);
+        terapkanLokasiVarian(target.tabId, target.path, { tulis: false, buka: true, tampilkan: !perluPulih });
+        perbaikiRiwayatVarian(path, target, window.history?.state);
+        riwayatVarianRef.current = variantHistoryKey(target.path, window.history?.state, target.tabId);
+      }
     }
     if (perluPulih) return;
     if (hashAwalRef.current) {
+      const target = hashAwalRef.current;
+      if (target.tabId !== aktifId) return;
       hashAwalRef.current = false;
-      const path = typeof window === "undefined" ? null : hashRoute(window.location?.hash ?? "");
+      const path = target.path;
       if (isVariantRoute(path)) setTampilan(TAMPILAN_ANALISA.VARIANTS);
     }
-  }, [aktifId, perluPulih, setTampilan]);
+  }, [aktifId, perluPulih, aktifkan, setTampilan, terapkanLokasiVarian, perbaikiRiwayatVarian]);
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -292,24 +333,45 @@ function LapisanLayar({
       const path = hashRoute(window.location?.hash ?? "");
       if (!isVariantRoute(path)) return;
       const id = tabAktifRef.current;
-      setPermintaanVarian((lama) => ({ ...lama, [id]: { path } }));
+      const state = window.history?.state;
+      const kunci = variantHistoryKey(path, state, id);
+      if (riwayatVarianRef.current === kunci) return;
+      const target = variantHistoryTarget(path, state, daftarTabRef.current, id);
+      if (!target?.tabId) return;
+      if (target.tabId !== id) {
+        peralihanTabRef.current = { aktifId: target.tabId, tampilan: TAMPILAN_ANALISA.VARIANTS };
+        aktifkan(target.tabId);
+      }
+      terapkanLokasiVarian(target.tabId, target.path, { tulis: false, buka: true });
+      perbaikiRiwayatVarian(path, target, state);
       if (tampilanRef.current !== TAMPILAN_ANALISA.VARIANTS) setTampilan(TAMPILAN_ANALISA.VARIANTS);
+      riwayatVarianRef.current = variantHistoryKey(target.path, window.history?.state, target.tabId);
     };
     window.addEventListener?.("hashchange", baca);
     window.addEventListener?.("popstate", baca);
     return () => {
       window.removeEventListener?.("hashchange", baca);
       window.removeEventListener?.("popstate", baca);
+      if (perbaikanRiwayatRef.current) clearTimeout(perbaikanRiwayatRef.current);
     };
-  }, [setTampilan]);
+  }, [aktifkan, setTampilan, terapkanLokasiVarian, perbaikiRiwayatVarian]);
 
   useEffect(() => {
     const sebelum = layarSebelumnyaRef.current;
-    layarSebelumnyaRef.current = tampilan;
-    if (perluPulih || sebelum !== TAMPILAN_ANALISA.VARIANTS || tampilan === TAMPILAN_ANALISA.VARIANTS || typeof window === "undefined") return;
+    layarSebelumnyaRef.current = { id: aktifId, tampilan };
+    if (perluPulih || typeof window === "undefined") return;
     const path = hashRoute(window.location?.hash ?? "");
-    if (isVariantRoute(path)) writeVariantHash(null, true);
-  }, [tampilan, perluPulih]);
+    if (tampilan === TAMPILAN_ANALISA.VARIANTS) {
+      if (sebelum.id !== aktifId || sebelum.tampilan !== tampilan || !isVariantRoute(path)) {
+        const lokasi = daftarTabRef.current.find((tab) => tab.id === aktifId)?.lokasiVarian ?? "/variants";
+        writeVariantHash(lokasi, true, aktifId);
+        riwayatVarianRef.current = variantHistoryKey(lokasi, window.history?.state, aktifId);
+      }
+    } else if (sebelum.tampilan === TAMPILAN_ANALISA.VARIANTS && isVariantRoute(path)) {
+      writeVariantHash(null, true);
+      riwayatVarianRef.current = variantHistoryKey(null, window.history?.state, aktifId);
+    }
+  }, [aktifId, tampilan, perluPulih]);
 
   // Judul dan tujuan mengikuti layar aktual; laporan/draf yang pernah dipakai
   // tetap dikaitkan dengan tab agar bisa dibuka lagi setelah berpindah tab.
@@ -341,7 +403,7 @@ function LapisanLayar({
       try {
         await pekerjaan.init();
         if (!masihDipilih()) return;
-        const path = hashAwalRef.current && typeof window !== "undefined" ? hashRoute(window.location?.hash ?? "") : null;
+        const path = hashAwalRef.current?.path ?? null;
         if (isVariantRoute(path)) {
           setTampilan(TAMPILAN_ANALISA.VARIANTS);
           return;
@@ -412,12 +474,6 @@ function LapisanLayar({
   function lepaskanTab(id, gantiLaporan = false) {
     panelTerpasangRef.current.delete(id);
     pgnTabDatabaseRef.current.delete(id);
-    setPermintaanVarian((lama) => {
-      if (!Object.hasOwn(lama, id)) return lama;
-      const berikut = { ...lama };
-      delete berikut[id];
-      return berikut;
-    });
     const laporanId = daftarTabRef.current.find((tab) => tab.id === id)?.laporanId;
     if (gantiLaporan || !laporanId || laporanId !== dataRef.current?.pekerjaanId) return;
     if (daftarTabRef.current.some((tab) => tab.id !== id && tab.laporanId === laporanId)) return;
@@ -480,6 +536,10 @@ function LapisanLayar({
       else muatPartai(aksi.data);
       return;
     }
+    if (aksi.jenis === "varian") {
+      bukaVarian(aksi.asalTabId, `/review/${encodeURIComponent(aksi.id)}`);
+      return;
+    }
     if (aksi.item?.jenis === "draf") {
       const id = await siapkanImpor(aksi.tabTujuan ?? aksi.asalTabId, aksi.item.id, masihDipilih);
       if (!id || !masihDipilih()) return;
@@ -525,7 +585,7 @@ function LapisanLayar({
     const nomor = ++permintaanRef.current;
     const tindakan = { ...aksi, asalTampilan: tampilanRef.current, asalTabId: tabAktifRef.current };
     const aktif = pekerjaan.snapshot().aktif;
-    const berganti = aksi.jenis === "muat" ||
+    const berganti = aksi.jenis === "muat" || aksi.jenis === "varian" ||
       (aksi.jenis === "buka" && aksi.item?.jenis === "laporan" && (aksi.ulang || aksi.item.id !== aktif.id || aksi.item.id !== dataRef.current?.pekerjaanId)) ||
       (aksi.jenis === "kosong" && aksi.id !== aktif.id);
     if (aktif.berjalan && berganti) {
@@ -674,7 +734,7 @@ function LapisanLayar({
   useEffect(() => {
     if (tampilan === TAMPILAN_ANALISA.BERMAIN || perluPulih) return undefined;
     const tekan = (e) => {
-      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector('[role="alertdialog"][data-state="open"]')) {
+      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector('[role="alertdialog"][data-state="open"]') && !document.querySelector('dialog[open]')) {
         void kembaliPapanRef.current?.();
       }
     };
@@ -795,7 +855,7 @@ function LapisanLayar({
                     {layar === TAMPILAN_ANALISA.HAND_BRAIN ? <LayarHandBrain aktif={aktif} /> : null}
                     {layar === TAMPILAN_ANALISA.REPERTOAR ? <LayarRepertoar aktif={aktif} onKembali={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PAPAN); }} onJelajah={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PAPAN_ANALISIS); }} /> : null}
                     {layar === TAMPILAN_ANALISA.KUIS_CATUR ? <LayarKuisCatur aktif={aktif} /> : null}
-                    {layar === TAMPILAN_ANALISA.VARIANTS ? <LayarVariants aktif={aktif} tabId={tab.id} permintaan={permintaanVarian[tab.id]} /> : null}
+                    {layar === TAMPILAN_ANALISA.VARIANTS ? <LayarVariants aktif={aktif} tabId={tab.id} lokasi={tab.lokasiVarian} onNavigasi={navigasiVarian} onPengaturan={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PENGATURAN); }} /> : null}
                     {layar === TAMPILAN_ANALISA.WAWASAN ? <LayarWawasan aktif={aktif} akunTab={akunTab} /> : null}
                     {layar === TAMPILAN_ANALISA.BASIS_DATA ? (
                       <LayarDatabase
@@ -804,6 +864,10 @@ function LapisanLayar({
                         onBukaAkun={() => { if (masihAktif()) keAkun(); }}
                         onAnalisa={(partai) => {
                           if (masihAktif()) minta({ jenis: "muat", data: partai });
+                          return false;
+                        }}
+                        onTinjauVarian={(id) => {
+                          if (masihAktif() && id) minta({ jenis: "varian", id });
                           return false;
                         }}
                       />

@@ -20,6 +20,14 @@ import { flexRender } from "@tanstack/react-table";
 /* Pencarian, pengurutan dan pagination berlaku pada SELURUH koleksi di
  * basis data. Hanya metadata halaman yang terlihat dikirim ke tabel; teks PGN
  * dapat dicari oleh kueri tanpa dibawa seluruhnya ke React. */
+function namaVarian(variant, t) {
+  const id = typeof variant === "string" ? variant : variant?.id;
+  if (!id) return "";
+  const kunci = `variants.v.${id}.name`;
+  const nama = t(kunci);
+  return nama && nama !== kunci ? nama : (variant?.name || variant?.engine || id);
+}
+
 const PERIODE_MUNDUR = [
   { nilai: "mingguan", hari: 7 },
   { nilai: "bulanan", hari: 31 },
@@ -145,11 +153,13 @@ export function TabelRingkasan({ koleksiId, t, locale, revisi, username, totalKo
         accessorKey: "event",
         header: t("analisa.basisData.event"),
         enableSorting: false,
-        cell: (info) => (
-          <div className="truncate whitespace-nowrap text-xs text-foregroundGrey">
-            {info.row.original.event || "—"}
-          </div>
-        ),
+        cell: (info) => {
+          const varian = namaVarian(info.row.original.variant, t);
+          return <div className="truncate whitespace-nowrap text-xs text-foregroundGrey">
+            <div className="truncate">{info.row.original.event || "—"}</div>
+            {varian ? <span data-uji="database-varian" title={varian} className="block truncate text-[10px] font-semibold text-foregroundHighlighted">{varian}</span> : null}
+          </div>;
+        },
       },
       {
         accessorKey: "timestamp",
@@ -281,6 +291,7 @@ export function TabelRingkasan({ koleksiId, t, locale, revisi, username, totalKo
                 {tabel.getRowModel().rows.map((r) => (
                   <tr
                     key={r.id}
+                    data-varian={typeof r.original.variant === "string" ? r.original.variant : r.original.variant?.id}
                     onClick={() => tanganiAnalisa(r.original)}
                     className="cursor-pointer select-none border-b border-border/50 transition-colors hover:bg-backgroundBoxHover focus-within:bg-backgroundBoxHover"
                   >
@@ -298,7 +309,7 @@ export function TabelRingkasan({ koleksiId, t, locale, revisi, username, totalKo
                         {c.column.id === "nomor" ? (
                           <button
                             type="button"
-                            aria-label={`${pagination.pageIndex * pagination.pageSize + r.index + 1}: ${t("analisa.basisData.analisaSekarang")}: ${r.original.whiteName || t("analisa.basisData.putih")} – ${r.original.blackName || t("analisa.basisData.hitam")}`}
+                            aria-label={`${pagination.pageIndex * pagination.pageSize + r.index + 1}: ${t(r.original.variant ? "analisa.basisData.tinjauVarian" : "analisa.basisData.analisaSekarang")}: ${r.original.whiteName || t("analisa.basisData.putih")} – ${r.original.blackName || t("analisa.basisData.hitam")}`}
                             onClick={(e) => { e.stopPropagation(); tanganiAnalisa(r.original); }}
                             className="-mx-1 rounded px-1 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-backgroundBoxBoxHighlighted"
                           >

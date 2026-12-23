@@ -1,5 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Users, CaretDown } from '@phosphor-icons/react'
 import IkonJamPapan from '../../components/svg/ikon/IkonJamPapan.jsx'
@@ -11,22 +10,21 @@ import { clearLiveGame } from '../../modul/koleksi/permainan.js'
 import { VARIANT_NO_ASSIST } from './assist'
 import { variantById, type Variant } from './catalog'
 import { parsePosition } from './fen'
-import { variantGameUrl } from './links'
+import { variantGameUrl, variantHref, type VariantNavigation } from './links'
 import { VariantResumeCard, useVariantLive } from './ResumeCard'
 import { rememberRival, rememberSetup, savedAutoFlip, savedClock, savedColor, savedRival } from './rival'
 import { VariantBoard } from './VariantBoard'
 
 /** Before a variant game: who to play, with which colour and clock, laid out as the Play screen. */
-export default function VariantSetup({ scope }: { scope?: string }) {
-  const { id } = useParams()
+export default function VariantSetup({ scope, id, params, aktif = true, onNavigasi }: { scope?: string; id?: string; params?: URLSearchParams; aktif?: boolean; onNavigasi?: VariantNavigation }) {
   const variant = variantById(id)
-  if (!variant) return <NotFound />
-  return <Setup key={variant.id} variant={variant} scope={scope} />
+  if (!variant) return <NotFound aktif={aktif} href={variantHref('/')} onHome={() => onNavigasi?.('/')} />
+  return <Setup key={variant.id} variant={variant} scope={scope} params={params} onNavigasi={onNavigasi} />
 }
 
-function Setup({ variant, scope }: { variant: Variant; scope?: string }) {
+function Setup({ variant, scope, params, onNavigasi }: { variant: Variant; scope?: string; params?: URLSearchParams; onNavigasi?: VariantNavigation }) {
   const { t } = useTranslation()
-  const nav = useNavigate()
+  const nav = onNavigasi ?? (() => {})
   const [selected, setSelected] = useState<Bot>(savedRival)
   const [color, setColor] = useState<ColorChoice>(() => savedColor(variant))
   const [tc, setTc] = useState(savedClock)
@@ -49,8 +47,9 @@ function Setup({ variant, scope }: { variant: Variant; scope?: string }) {
     rememberSetup(variant, { autoFlip: v })
   }
   // "new game" after a game between two players comes back to its own options
-  const [params] = useSearchParams()
-  const [sheet, setSheet] = useState<'local' | null>(params.get('vs') === 'human' ? 'local' : null)
+  const vs = params?.get('vs')
+  const [sheet, setSheet] = useState<'local' | null>(vs === 'human' ? 'local' : null)
+  useEffect(() => { setSheet(vs === 'human' ? 'local' : null) }, [vs])
   // Opening options collapses the rival list, letting the control row slide up below the profile.
   const [bukaOpsi, setBukaOpsi] = useState(false)
   const opsiDrawerRef = useRef<HTMLDivElement>(null)
@@ -90,6 +89,7 @@ function Setup({ variant, scope }: { variant: Variant; scope?: string }) {
         <PageHeader
           title={name}
           back="/variants"
+          onBack={() => nav('/variants', { replace: true })}
           right={
             <button className={`${KELAS_TOMBOL_SEKUNDER} inline-flex items-center justify-center gap-1.5 px-3`} onClick={() => setSheet('local')} aria-haspopup="dialog">
               <Users size={18} weight="bold" /> {t('play.local')}
@@ -101,7 +101,7 @@ function Setup({ variant, scope }: { variant: Variant; scope?: string }) {
         <>
           {live && (
             <div className="shrink-0 px-4 pb-3 lg:px-6">
-              <VariantResumeCard live={live} onDiscard={discard} />
+              <VariantResumeCard live={live} onDiscard={discard} onNavigasi={onNavigasi} />
             </div>
           )}
 

@@ -99,6 +99,42 @@ test("audit: old live engine rows hidden during navigation; late result and sync
   assert.match(state.galat, /sync failure/);
 });
 
+test("audit: live evaluation keeps the last valid score while clearing position-specific data", async (t) => {
+  const muat = buatPemuatJsx();
+  const { KonteksMesin } = muat("src/modul/sesi/mesin.js");
+  const { useAnalisaPapan } = muat("src/halaman/PapanAnalisis/logika/analisaPapan.js");
+  const jobs = [];
+  const engine = { setop() {}, cari(opsi) { return new Promise((resolve) => jobs.push({ ...opsi, resolve })); } };
+  const mesin = { status: "siap", idEngine: "test", ambilMesin: () => ({ engine }) };
+  let state; let view;
+  function Probe({ fen }) { state = useAnalisaPapan({ fen, aktif: true, kedalaman: 8 }); return null; }
+  const render = (f) => React.createElement(KonteksMesin.Provider, { value: mesin }, React.createElement(Probe, { fen: f }));
+  act(() => { view = TestRenderer.create(render(fen)); });
+  t.after(() => act(() => view.unmount()));
+  await act(jeda);
+  act(() => jobs[0].padaInfo({ cp: 200, pv: ["e2e4"] }));
+  assert.deepEqual(state.evaluasi, { advantage: ["cp", "200"], whiteMoving: true, fen });
+  const game = new Chess(); game.move("e4"); const berikut = game.fen();
+  act(() => view.update(render(berikut)));
+  assert.equal(state.evaluasi, null);
+  assert.deepEqual(state.evaluasiTerakhir, { advantage: ["cp", "200"], whiteMoving: true, fen });
+  assert.deepEqual(state.baris, []);
+  await act(jeda);
+  act(() => jobs[0].padaInfo({ cp: -900, pv: ["e2e4"] }));
+  await act(async () => jobs[0].resolve({ info: { cp: -900, pv: ["e2e4"] } }));
+  assert.equal(state.evaluasi, null);
+  assert.deepEqual(state.evaluasiTerakhir, { advantage: ["cp", "200"], whiteMoving: true, fen });
+  act(() => jobs[1].padaInfo({ cp: null, mate: null, pv: ["e7e5"] }));
+  assert.equal(state.evaluasi, null);
+  act(() => jobs[1].padaInfo({ cp: 75, pv: ["e7e5"], adaBatas: true }));
+  assert.equal(state.evaluasi, null);
+  act(() => jobs[1].padaInfo({ cp: 75, pv: ["e7e5"] }));
+  assert.deepEqual(state.evaluasi, { advantage: ["cp", "75"], whiteMoving: false, fen: berikut });
+  await act(async () => jobs[1].resolve({ info: { cp: null, mate: null, pv: ["e7e5"] } }));
+  assert.deepEqual(state.evaluasi, { advantage: ["cp", "75"], whiteMoving: false, fen: berikut });
+  assert.deepEqual(state.evaluasiTerakhir, state.evaluasi);
+});
+
 test("audit: child evaluator replaces worker after engine choice changes", async (t) => {
   const workers = [];
   class Engine {

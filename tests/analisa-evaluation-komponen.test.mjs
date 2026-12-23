@@ -18,6 +18,35 @@ test("implementasi, barrel named dan adaptor default beridentitas sama", () => {
   assert.strictEqual(adaptor.default, Evaluation);
 });
 
+test("bar evaluasi mempertahankan skor dan perspektif saat data berikutnya belum tersedia", () => {
+  const { act } = TestRenderer;
+  let view;
+  const render = (advantage, whiteMoving = true, white = true) => React.createElement(Evaluation, { size: 320, white, advantage, whiteMoving });
+  act(() => { view = TestRenderer.create(render(null)); });
+  const bar = () => view.root.find((n) => typeof n.props.className === "string" && n.props.className.includes("bg-evaluationBarBlack"));
+  const awal = bar();
+  assert.equal(bar().children[0].props.style.transform, "scaleY(0.5)");
+  assert.equal(bar().children[1].children[0].children[0], "—");
+  act(() => view.update(render(["cp", "200"], false)));
+  assert.equal(bar().children[0].props.style.transform, "scaleY(0.275)");
+  assert.strictEqual(bar(), awal);
+  for (const kosong of [null, undefined, ["cp", ""], ["tidak-valid", "900"]]) {
+    act(() => view.update(render(kosong, true)));
+    assert.strictEqual(bar(), awal);
+    assert.equal(bar().children[0].props.style.transform, "scaleY(0.275)");
+    assert.equal(bar().children[1].children[0].children[0], "2.0");
+    assert.equal(bar().children[0].props.style.transition, "transform 0.4s");
+  }
+  act(() => view.update(render(null, true, false)));
+  assert.strictEqual(bar(), awal);
+  assert.equal(bar().children[0].props.style.transformOrigin, "top");
+  assert.equal(bar().children[0].props.style.transform, "scaleY(0.275)");
+  act(() => view.update(render(["cp", "0"], true)));
+  assert.equal(bar().children[0].props.style.transform, "scaleY(0.5)");
+  assert.equal(bar().children[1].children[0].children[0], "0.0");
+  act(() => view.unmount());
+});
+
 test("bar evaluasi mempertahankan centipawn, mate, orientasi dan tata letak", () => {
   const kasus = [
     { advantage: ["cp", "200"], whiteMoving: true, percent: 72.5, label: "2.0" },

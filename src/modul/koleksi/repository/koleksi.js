@@ -8,6 +8,8 @@
 import {
   STORE_PARTAI,
   STORE_KOLEKSI,
+  STORE_MIGRASI_VARIAN,
+  KOLEKSI_VARIAN,
   memoriKoleksi,
   bukaDB,
   bukaDBMutasi,
@@ -18,6 +20,7 @@ import {
 import { naikkanRevisi } from "./revisiBasis.js";
 import { akunSedangDihapus, daftarkanOperasiAkun, denganKunciAkun } from "../koordinasi.js";
 import { ambilDaftarPartai } from "./partai.js";
+import { tandaiTombstoneVarian } from "./partaiVarian.js";
 
 /**
  * Pastikan sebuah koleksi akun ada di basis (meski belum ada partai).
@@ -43,7 +46,7 @@ async function pastikanKoleksiTerkunci(plat, user, operasi) {
   operasi.periksa();
   if (operasi.signal.aborted || akunSedangDihapus(plat, user)) return null;
   const koleksiId = `${plat}:${user.toLowerCase()}`;
-  const label = user
+  const label = koleksiId === KOLEKSI_VARIAN ? "Variants" : user
     ? `${user} ${plat === "chessCom" ? "Chess.com" : plat === "lichessOrg" ? "Lichess.org" : plat}`
     : plat;
 
@@ -184,9 +187,12 @@ async function hapusKoleksiDenganDB(koleksiId, db) {
       akhiri(false);
     };
     try {
-      tx = db.transaction([STORE_PARTAI, STORE_KOLEKSI], "readwrite");
+      const stores = [STORE_PARTAI, STORE_KOLEKSI];
+      if (koleksiId === KOLEKSI_VARIAN && db.objectStoreNames.contains(STORE_MIGRASI_VARIAN)) stores.push(STORE_MIGRASI_VARIAN);
+      tx = db.transaction(stores, "readwrite");
       const storePartai = tx.objectStore(STORE_PARTAI);
       const storeKoleksi = tx.objectStore(STORE_KOLEKSI);
+      const jurnal = stores.includes(STORE_MIGRASI_VARIAN) ? tx.objectStore(STORE_MIGRASI_VARIAN) : null;
 
       tx.oncomplete = () => {
         // Data fallback dari sesi lama bisa tetap ada meski IndexedDB kini
@@ -208,7 +214,10 @@ async function hapusKoleksiDenganDB(koleksiId, db) {
         try {
           const kursor = e.target.result;
           if (!kursor) return; // selesai — tx.oncomplete yang menyelesaikan
-          if (kursor.value?.koleksiId === koleksiId) kursor.delete();
+          if (kursor.value?.koleksiId === koleksiId) {
+            tandaiTombstoneVarian(jurnal, kursor.value);
+            kursor.delete();
+          }
           kursor.continue();
         } catch { gagal(); }
       };
@@ -224,7 +233,7 @@ async function hapusKoleksiDenganDB(koleksiId, db) {
  * Hasil kosong adalah string kosong; kegagalan baca menolak promise.
  */
 export async function eksporPgnKoleksi(opsi = {}) {
-  const { partai, galat } = await ambilDaftarPartai({ ...opsi, limit: 0 });
+  const { partai, galat } = await ambilDaftarPartai({ ...opsi, limit: 0, sertakanPgn: true });
   if (galat) throw new Error("Gagal membaca partai untuk ekspor PGN");
-  return partai.map((p) => p.pgn.trim()).filter(Boolean).join("\n\n");
+  return partai.map((p) => typeof p.pgn === "string" ? p.pgn.trim() : "").filter(Boolean).join("\n\n");
 }

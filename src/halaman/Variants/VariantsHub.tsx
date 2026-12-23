@@ -1,11 +1,11 @@
 import { useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
-import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../components/ui/permainan.js'
 import { FAMILIES, VARIANTS, type Family, type Variant } from './catalog'
 import { parsePosition } from './fen'
 import { VariantBoard } from './VariantBoard'
 import { VariantResumeCard, useVariantLive } from './ResumeCard'
+import { variantHref, variantLinkClick, type VariantNavigation } from './links'
 
 // Tailwind's sm breakpoint (640px) switches the tab row to a column.
 function mediaTab() {
@@ -40,7 +40,7 @@ function langganTab(ubah: () => void) {
  * scroll bars hidden (`scrollbar-width: none`), so nothing spills below its
  * area and a vertical scrollbar never appears.
  */
-export default function VariantsHub({ scope }: { scope?: string }) {
+export default function VariantsHub({ scope, onNavigasi }: { scope?: string; onNavigasi?: VariantNavigation }) {
   const { t } = useTranslation()
   const { live, discard, sheet } = useVariantLive(scope)
   const [keluarga, setKeluarga] = useState<Family>(FAMILIES[0])
@@ -106,7 +106,7 @@ export default function VariantsHub({ scope }: { scope?: string }) {
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4 pl-1 pr-3 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:pl-4 sm:pr-5 sm:pt-0"
         >
           <div className="flex flex-col gap-3">
-            {live && <VariantResumeCard live={live} onDiscard={discard} />}
+            {live && <VariantResumeCard live={live} onDiscard={discard} onNavigasi={onNavigasi} />}
             <section aria-labelledby={`family-${keluarga}`} className="overflow-hidden rounded-ui-lg border border-line bg-panel">
               <div className="border-b border-line px-4 py-3">
                 <h2 id={`family-${keluarga}`} className="text-sm font-bold text-fg">
@@ -118,7 +118,7 @@ export default function VariantsHub({ scope }: { scope?: string }) {
                 {/* two columns: a family of five ends with a card as wide as the row instead of a lone one */}
                 <ul role="list" className="grid gap-3 sm:grid-cols-2 sm:[&>li:last-child:nth-child(odd)]:col-span-2">
                   {VARIANTS.filter((v) => v.family === keluarga).map((v) => (
-                    <VariantCard key={v.id} variant={v} />
+                    <VariantCard key={v.id} variant={v} onNavigasi={onNavigasi} />
                   ))}
                 </ul>
               </div>
@@ -131,9 +131,10 @@ export default function VariantsHub({ scope }: { scope?: string }) {
   )
 }
 
-function VariantCard({ variant }: { variant: Variant }) {
+function VariantCard({ variant, onNavigasi }: { variant: Variant; onNavigasi?: VariantNavigation }) {
   const { t } = useTranslation()
   const position = useMemo(() => parsePosition(variant.fen), [variant.fen])
+  const path = `/variants/${variant.id}`
   return (
     <li className="relative flex gap-3 rounded-ui-lg border border-line bg-raise/40 p-3 transition-colors hover:bg-raise">
       {/* a picture of the start position in a fixed square, whatever the board's shape: not for playing here */}
@@ -144,13 +145,14 @@ function VariantCard({ variant }: { variant: Variant }) {
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <h3 className="text-ui font-bold leading-tight">
             {/* the link covers the card; its focus ring is drawn on that cover so it wraps the whole card */}
-            <Link
-              to={`/variants/${variant.id}`}
+            <a
+              href={variantHref(path)}
+              onClick={onNavigasi ? (event) => variantLinkClick(event, () => onNavigasi(path)) : undefined}
               className="after:absolute after:inset-0 after:rounded-ui-lg focus-visible:outline-none! focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent-hi focus-visible:after:outline-solid"
               data-testid={`variant-${variant.id}`}
             >
               {t(`variants.v.${variant.id}.name`)}
-            </Link>
+            </a>
           </h3>
           <span className="tabular rounded bg-raise-2 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-fg-2">
             {position.width}×{position.height}

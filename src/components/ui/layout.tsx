@@ -1,5 +1,4 @@
 import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CaretRight, WarningCircle } from '@phosphor-icons/react'
 import Back from '../svg/ikon/back.jsx'
@@ -10,8 +9,14 @@ function parentPath(path: string): string {
   return '/' + parts.slice(0, -1).join('/')
 }
 
-/** Whether the history has an earlier entry inside the app, so going back stays in it: React Router numbers its entries from 0. */
+/** Whether a legacy in-app history index says an earlier entry exists. */
 export const previousIsInApp = () => ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0
+
+function replaceHash(path: string) {
+  if (window.location.hash === `#${path}`) return
+  window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#${path}`)
+  window.dispatchEvent?.(new Event('hashchange'))
+}
 
 /**
  * `back`: true for the parent route, or the path of the parent section. The arrow always opens
@@ -19,11 +24,20 @@ export const previousIsInApp = () => ((window.history.state as { idx?: number } 
  * game screen after "new game" (Play → setup), so the arrow pointed into the board instead of
  * up to the variant list. Replacing leaves no loop behind, from a deep link or a return alike.
  */
-export function PageHeader({ title, back, right }: { title: string; back?: boolean | string; right?: ReactNode }) {
-  const nav = useNavigate()
+export function PageHeader({ title, back, right, onBack }: { title: string; back?: boolean | string; right?: ReactNode; onBack?: () => void }) {
   const { t } = useTranslation()
-  const { pathname } = useLocation()
-  const goBack = () => nav(typeof back === 'string' ? back : parentPath(pathname), { replace: true })
+  const goBack = () => {
+    if (onBack) { onBack(); return }
+    const hash = window.location.hash.startsWith('#/');
+    if (typeof back === 'string') {
+      if (hash || /^\/(variants|review)(\/|$)/.test(back)) replaceHash(back);
+      else window.location.replace(back);
+      return;
+    }
+    const path = parentPath(hash ? window.location.hash.slice(1) : window.location.pathname);
+    if (hash) replaceHash(path);
+    else window.location.replace(path);
+  }
   return (
     <header className="flex items-center gap-2 px-4 pb-3 pt-4 lg:px-6 lg:pt-6">
       {back && (
@@ -93,9 +107,9 @@ export function ErrorNotice({ text, onRetry, id, className = '' }: { text: strin
 export function LinkCard({ to, className = '', children }: { to: string; className?: string; children: ReactNode }) {
   return (
     // block and rounded so the focus ring follows the card
-    <Link to={to} className="group block h-full rounded-ui-lg">
+    <a href={to} className="group block h-full rounded-ui-lg">
       <Panel className={`group-hover:bg-raise ${className}`}>{children}</Panel>
-    </Link>
+    </a>
   )
 }
 

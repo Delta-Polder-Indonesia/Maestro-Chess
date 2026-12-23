@@ -3,6 +3,8 @@ import type { MoveReview } from '../analisis/quality'
 import type { PvLine } from '../analisis/uci/engine'
 import type { GameResult } from '../permainan/types'
 import { stamp } from './stamp'
+import { ambilPartaiVarianNative, simpanPartaiVarian } from './repository/partaiVarian.js'
+import { hapusPartai } from './repository/partai.js'
 
 /** Every synced row carries these. */
 export interface SyncRow {
@@ -25,6 +27,7 @@ export interface GameRow extends SyncRow {
   userColor?: 'w' | 'b'
   botId?: string
   timeControl?: string
+  termination?: string
   date: number
   externalId?: string
   opening?: string
@@ -35,6 +38,9 @@ export interface GameRow extends SyncRow {
   variant?: string
   /** variant games: the moves in UCI from `startFen` */
   moves?: string[]
+  sans?: string[]
+  legacyId?: string
+  fingerprint?: string
   /** variant games: the start position */
   startFen?: string
   review?: {
@@ -144,12 +150,22 @@ export type SyncTable = (typeof SYNC_TABLES)[number]
 /** Writes a row stamping updatedAt so the sync engine picks it up. */
 export async function put<T extends SyncRow>(table: SyncTable, row: Omit<T, 'updatedAt'> & { updatedAt?: number }) {
   const stamped = { ...row, updatedAt: stamp() }
+  if (table === 'games' && (row as unknown as GameRow).variant) return simpanPartaiVarian(stamped) as Promise<T>
   await (db[table] as unknown as EntityTable<SyncRow, 'id'>).put(stamped as SyncRow)
   return stamped as T
 }
 
 /** Replaces the row with a bare tombstone: the deletion still syncs, the content (a game's PGN, its review) goes. */
 export async function softDelete(table: SyncTable, id: string) {
+  if (table === 'games') {
+    const native = await ambilPartaiVarianNative(id)
+    if (native) {
+      if (!await hapusPartai(native.id)) throw new Error('Gagal menghapus partai Variants')
+      return
+    }
+    const lama = await db.games.get(id)
+    if (lama?.variant) return // legacy is read-only; deletion of an imported row is handled natively
+  }
   const t = db[table] as unknown as EntityTable<SyncRow, 'id'>
   await db.transaction('rw', t, async () => {
     if (await t.get(id)) await t.put({ id, updatedAt: stamp(), deleted: true })

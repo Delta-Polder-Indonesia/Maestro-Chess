@@ -242,17 +242,27 @@ export function HeaderTabel({ urut, ubahUrut, t }) {
 /* ── Komponen Baris Data Partai ─────────────────────────────────────── */
 
 
+function namaVarian(variant, t) {
+  const id = typeof variant === "string" ? variant : variant?.id;
+  if (!id) return "";
+  const kunci = `variants.v.${id}.name`;
+  const nama = t(kunci);
+  return nama && nama !== kunci ? nama : (variant?.name || variant?.engine || id);
+}
+
 export function BarisPartai({ game, locale, tanganiAnalisa, bukaDialogHapusPartai, perspectiveUser, t }) {
   const whiteWon = game.result === "white";
   const blackWon = game.result === "black";
   const status = statusHasil(game, perspectiveUser);
   const putih = game.whiteName || t("analisa.basisData.putih");
   const hitam = game.blackName || t("analisa.basisData.hitam");
+  const varian = namaVarian(game.variant, t);
 
   return (
     <tr
       tabIndex={0}
-      aria-label={`${t("analisa.basisData.analisaSekarang")}: ${putih} – ${hitam}`}
+      data-varian={typeof game.variant === "string" ? game.variant : game.variant?.id}
+      aria-label={`${t(game.variant ? "analisa.basisData.tinjauVarian" : "analisa.basisData.analisaSekarang")}: ${putih} – ${hitam}`}
       onClick={() => tanganiAnalisa(game)}
       onKeyDown={(e) => {
         if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
@@ -265,19 +275,22 @@ export function BarisPartai({ game, locale, tanganiAnalisa, bukaDialogHapusParta
       {/* Pemain — putih di kiri, hitam di kanan, nama di atas ELO di bawah */}
       <td className="py-2 pl-4 pr-2 overflow-hidden">
         <div className="flex items-center gap-1">
-          <div className="grid min-w-0 flex-1 grid-cols-2 items-center gap-x-2 text-[13px] leading-5">
-            <div className="min-w-0">
-              <div className="truncate font-medium">{putih}</div>
-              <div className="truncate text-[10px] tabular-nums text-foregroundGrey">
-                {game.whiteElo || ""}
+          <div className="min-w-0 flex-1">
+            <div className="grid grid-cols-2 items-center gap-x-2 text-[13px] leading-5">
+              <div className="min-w-0">
+                <div className="truncate font-medium">{putih}</div>
+                <div className="truncate text-[10px] tabular-nums text-foregroundGrey">
+                  {game.whiteElo || ""}
+                </div>
+              </div>
+              <div className="min-w-0">
+                <div className="truncate font-medium">{hitam}</div>
+                <div className="truncate text-[10px] tabular-nums text-foregroundGrey">
+                  {game.blackElo || ""}
+                </div>
               </div>
             </div>
-            <div className="min-w-0">
-              <div className="truncate font-medium">{hitam}</div>
-              <div className="truncate text-[10px] tabular-nums text-foregroundGrey">
-                {game.blackElo || ""}
-              </div>
-            </div>
+            {varian ? <span data-uji="database-varian" title={varian} className="block truncate text-[10px] font-semibold leading-3 text-foregroundHighlighted">{varian}</span> : null}
           </div>
           <TooltipLabel label={t("analisa.basisData.hapusPartai")}>
             <button

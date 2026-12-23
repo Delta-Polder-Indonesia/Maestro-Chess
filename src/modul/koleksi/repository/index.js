@@ -14,3 +14,11 @@ export * from "./partai.js";
 export * from "./koleksi.js";
 export * from "./statistik.js";
 export * from "./akun.js";
+export {
+  AWALAN_ID_VARIAN_LAMA, ID_STATUS_MIGRASI_VARIAN,
+  ambilPartaiVarian, ambilPartaiVarianNative, bacaJurnalMigrasiVarian, bacaPartaiVarianLama,
+  daftarPartaiVarianLama, daftarPartaiVarianNative, idLamaPartaiVarian, idPartaiVarianLama,
+  imporPartaiVarianLama, migrasiPartaiVarianLama, normalisasiPartaiVarian, partaiVarianKeGameRow,
+  pratinjauMigrasiVarian, sidikPartaiVarian, simpanPartaiVarian, simpanReviewPartaiVarian,
+  statusMigrasiVarian, tandaiTombstoneVarian,
+} from "./partaiVarian.js";

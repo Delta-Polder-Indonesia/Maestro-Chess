@@ -1,4 +1,5 @@
 import { KUNCI_FITUR, MODE_TEKA_TEKI_BAWAAN, modeTekaTekiSah } from "../pekerjaan/index.js";
+import { normalisasiRuteVarian } from "./ruteVarian.js";
 
 export const KUNCI_SESI_TAB = "maestro-analisa-tab-v1";
 
@@ -83,6 +84,7 @@ export function bacaSesiTab(storage) {
       // `tampilan`, yang sekarang dipakai untuk identitas tab.
       const layarSamping = LAYAR_NAV_SAMPING.has(tab.layarSamping) ? tab.layarSamping
         : LAYAR_NAV_SAMPING.has(tab.tampilan) ? tab.tampilan : null;
+      const lokasiVarian = normalisasiRuteVarian(tab.lokasiVarian);
       daftar.push({
         id: tab.id,
         tampilan: tujuan,
@@ -92,6 +94,7 @@ export function bacaSesiTab(storage) {
         drafId: idAman(tab.drafId) ? tab.drafId : null,
         modeTekaTeki: modeTekaTekiSah(tab.modeTekaTeki) ? tab.modeTekaTeki : MODE_TEKA_TEKI_BAWAAN,
         akun: normalisasiAkunTab(tab.akun),
+        ...(lokasiVarian ? { lokasiVarian } : {}),
       });
     }
     if (!daftar.length || !daftar.some((tab) => tab.id === nilai.aktifId)) return null;
@@ -141,10 +144,16 @@ export function perbaruiTab(sesi, id, perubahan) {
     if (Object.hasOwn(perubahanSah, "modeTekaTeki") && !modeTekaTekiSah(berikut.modeTekaTeki)) {
       berikut.modeTekaTeki = MODE_TEKA_TEKI_BAWAAN;
     }
+    if (Object.hasOwn(perubahanSah, "lokasiVarian")) {
+      const lokasi = normalisasiRuteVarian(perubahanSah.lokasiVarian);
+      if (lokasi) berikut.lokasiVarian = lokasi;
+      else if (perubahanSah.lokasiVarian == null || !tab.lokasiVarian) delete berikut.lokasiVarian;
+      else berikut.lokasiVarian = tab.lokasiVarian;
+    }
     if (tab.tampilan === berikut.tampilan && tab.tampilanPapan === berikut.tampilanPapan &&
       (tab.layarSamping ?? null) === berikut.layarSamping &&
       tab.laporanId === berikut.laporanId && tab.drafId === berikut.drafId &&
-      tab.modeTekaTeki === berikut.modeTekaTeki &&
+      tab.modeTekaTeki === berikut.modeTekaTeki && tab.lokasiVarian === berikut.lokasiVarian &&
       tab.akun?.platform === berikut.akun?.platform && tab.akun?.username === berikut.akun?.username) return tab;
     berubah = true;
     return berikut;

@@ -29,14 +29,18 @@ const NAMA_DB = "maestro_chess_database_v1";
  * membaca sebanyak baris yang ditampilkan.
  */
 // Version 3 repairs dates of older PGN imports without changing their IDs.
-const VERSI_DB = 3;
+// Version 4 adds the opt-in Variants migration journal; it never opens the legacy DB.
+const VERSI_DB = 4;
 const STORE_PARTAI = "partai";
 const STORE_KOLEKSI = "koleksi";
+const STORE_MIGRASI_VARIAN = "migrasiVarian";
+const KOLEKSI_VARIAN = "variants:local";
 const AWALAN_STORAGE = "maestro-analisa-db-";
 
 /* --- Penyimpanan Fallback (Memori + localStorage) --- */
 const memoriPartai = new Map();
 const memoriKoleksi = new Map();
+const memoriMigrasiVarian = new Map();
 let masalahIndexedDB = false;
 let pemulihanTertunda = false;
 const pendengarPemulihan = new Set();
@@ -76,12 +80,14 @@ const KUNCI_PARTAI_LAMA = AWALAN_STORAGE + "partai";
 // yang belum berhasil ditulis tetap dapat digabungkan saat tab lain menulis.
 let dasarPartai = new Map();
 let dasarKoleksi = new Map();
+let dasarMigrasiVarian = new Map();
 const generasiMemori = new Map();
 
-function validasiFallback(koleksi, partai) {
+function validasiFallback(koleksi, partai, jurnal) {
   const berId = (item) => item && typeof item === "object" && !Array.isArray(item) && typeof item.id === "string" && item.id.trim();
   if (!Array.isArray(koleksi) || !Array.isArray(partai) ||
-    !koleksi.every(berId) || !partai.every((p) => berId(p) && typeof p.koleksiId === "string" && p.koleksiId.trim())) {
+    !koleksi.every(berId) || !partai.every((p) => berId(p) && typeof p.koleksiId === "string" && p.koleksiId.trim()) ||
+    (jurnal !== undefined && (!Array.isArray(jurnal) || !jurnal.every(berId)))) {
     throw new Error("Cadangan tidak valid");
   }
 }
@@ -92,7 +98,7 @@ function bacaFallback(storage) {
   const partaiLama = storage.getItem(KUNCI_PARTAI_LAMA);
   if (mentah !== null) {
     const snapshot = JSON.parse(mentah);
-    validasiFallback(snapshot?.koleksi, snapshot?.partai);
+    validasiFallback(snapshot?.koleksi, snapshot?.partai, snapshot?.migrasiVarian);
     return { ...snapshot, ada: true, warisan: koleksiLama !== null || partaiLama !== null };
   }
   const koleksi = koleksiLama === null ? [] : JSON.parse(koleksiLama);
@@ -102,8 +108,31 @@ function bacaFallback(storage) {
 }
 
 function keadaanKoleksi(id) {
+  if (id === KOLEKSI_VARIAN) return { tersedia: true, status: "aktif", versi: "0" };
   const i = String(id || "").indexOf(":");
   return i < 0 ? { tersedia: false } : bacaGenerasiAkun(id.slice(0, i), id.slice(i + 1));
+}
+
+function idLamaVarianFallback(row) {
+  if (typeof row?.legacyId === "string" && row.legacyId.trim()) return row.legacyId;
+  const awalan = "variant:open-chess:";
+  if (typeof row?.id !== "string" || !row.id.startsWith(awalan)) return "";
+  try { return decodeURIComponent(row.id.slice(awalan.length)); } catch { return ""; }
+}
+
+function tombstoneVarianFallback(row, lama) {
+  const id = idLamaVarianFallback(row);
+  if (!row?.variant || !id) return null;
+  return { ...lama, id, legacyId: id, targetId: `variant:open-chess:${encodeURIComponent(id)}`, ...(row.fingerprint ? { fingerprint: row.fingerprint } : {}), status: "terhapus", deleted: true, updatedAt: Date.now() };
+}
+
+/** Mutasi jurnal fallback; pemanggil menyertakannya dalam rollback snapshot. */
+function tandaiTombstoneVarianFallback(row) {
+  const lama = memoriMigrasiVarian.get(idLamaVarianFallback(row));
+  const nilai = tombstoneVarianFallback(row, lama);
+  if (!nilai) return () => {};
+  memoriMigrasiVarian.set(nilai.id, nilai);
+  return () => { if (lama) memoriMigrasiVarian.set(nilai.id, lama); else memoriMigrasiVarian.delete(nilai.id); };
 }
 
 /**
@@ -117,6 +146,7 @@ function sinkronkanFallback() {
     const data = bacaFallback(localStorage);
     const diskPartai = new Map(data.partai.filter((p) => p?.id).map((p) => [p.id, perbaikiTanggalImpor(p)]));
     const diskKoleksi = new Map(data.koleksi.filter((k) => k?.id).map((k) => [k.id, k]));
+    const diskJurnal = new Map((data.migrasiVarian ?? []).map((j) => [j.id, j]));
     const ids = new Set([
       ...generasiMemori.keys(), ...memoriKoleksi.keys(), ...diskKoleksi.keys(),
       ...[...memoriPartai.values(), ...diskPartai.values()].map((p) => p?.koleksiId).filter(Boolean),
@@ -145,8 +175,16 @@ function sinkronkanFallback() {
     }
     gabung(memoriPartai, dasarPartai, diskPartai, (p) => p?.koleksiId);
     gabung(memoriKoleksi, dasarKoleksi, diskKoleksi, (k) => k?.id);
+    for (const [id, lama] of dasarMigrasiVarian) {
+      if (!diskJurnal.has(id) && memoriMigrasiVarian.get(id) === lama) memoriMigrasiVarian.delete(id);
+    }
+    for (const [id, nilai] of diskJurnal) {
+      const lokal = memoriMigrasiVarian.get(id);
+      if (!lokal || lokal === dasarMigrasiVarian.get(id) || (Number(nilai.updatedAt) || 0) > (Number(lokal.updatedAt) || 0)) memoriMigrasiVarian.set(id, nilai);
+    }
     dasarPartai = diskPartai;
     dasarKoleksi = diskKoleksi;
+    dasarMigrasiVarian = diskJurnal;
     return true;
   } catch {
     // Jangan menimpa cadangan yang gagal dibaca dengan data kosong.
@@ -210,10 +248,12 @@ function simpanFallbackKeStorage({ ubahAtomik } = {}) {
     storage.setItem(KUNCI_SNAPSHOT, JSON.stringify({
       koleksi: Array.from(memoriKoleksi.values()),
       partai: Array.from(memoriPartai.values()),
+      ...(memoriMigrasiVarian.size ? { migrasiVarian: Array.from(memoriMigrasiVarian.values()) } : {}),
     }));
     batalkan = null; // Snapshot sudah tersimpan; jangan rollback sesudahnya.
     dasarPartai = new Map(memoriPartai);
     dasarKoleksi = new Map(memoriKoleksi);
+    dasarMigrasiVarian = new Map(memoriMigrasiVarian);
     // Snapshot sudah lengkap sebelum kunci lama dihapus. Jika penghapusan
     // gagal, snapshot tetap valid; penghapusan akun akan mencoba lagi.
     try {
@@ -235,11 +275,21 @@ function hapusFallbackKoleksi(koleksiId) {
       const data = bacaFallback(storage);
       const koleksi = data.koleksi.filter((k) => k?.id !== koleksiId);
       const partai = data.partai.filter((p) => p?.koleksiId !== koleksiId);
-      if (data.warisan || koleksi.length !== data.koleksi.length || partai.length !== data.partai.length) {
-        storage.setItem(KUNCI_SNAPSHOT, JSON.stringify({ koleksi, partai }));
+      const jurnal = new Map(memoriMigrasiVarian);
+      if (koleksiId === KOLEKSI_VARIAN) {
+        for (const row of [...data.partai, ...memoriPartai.values()]) {
+          if (row?.koleksiId !== KOLEKSI_VARIAN) continue;
+          const nilai = tombstoneVarianFallback(row, jurnal.get(idLamaVarianFallback(row)));
+          if (nilai) jurnal.set(nilai.id, nilai);
+        }
+      }
+      if (data.warisan || koleksi.length !== data.koleksi.length || partai.length !== data.partai.length || jurnal.size !== memoriMigrasiVarian.size) {
+        storage.setItem(KUNCI_SNAPSHOT, JSON.stringify({ koleksi, partai, ...(jurnal.size ? { migrasiVarian: [...jurnal.values()] } : {}) }));
         storage.removeItem(KUNCI_KOLEKSI_LAMA);
         storage.removeItem(KUNCI_PARTAI_LAMA);
       }
+      memoriMigrasiVarian.clear();
+      for (const [id, row] of jurnal) memoriMigrasiVarian.set(id, row);
     }
     memoriKoleksi.delete(koleksiId);
     for (const [id, partai] of memoriPartai) {
@@ -254,11 +304,17 @@ function hapusFallbackKoleksi(koleksiId) {
 /** Hapus snapshot juga saat pengguna mengosongkan seluruh basis data. */
 function hapusSeluruhFallback() {
   try {
+    const jurnal = new Map(memoriMigrasiVarian);
+    for (const row of memoriPartai.values()) {
+      const nilai = tombstoneVarianFallback(row, jurnal.get(idLamaVarianFallback(row)));
+      if (nilai) jurnal.set(nilai.id, nilai);
+    }
     if (typeof localStorage !== "undefined") {
       const storage = localStorage;
       storage.removeItem(KUNCI_KOLEKSI_LAMA);
       storage.removeItem(KUNCI_PARTAI_LAMA);
-      storage.removeItem(KUNCI_SNAPSHOT);
+      if (jurnal.size) storage.setItem(KUNCI_SNAPSHOT, JSON.stringify({ koleksi: [], partai: [], migrasiVarian: [...jurnal.values()] }));
+      else storage.removeItem(KUNCI_SNAPSHOT);
     } else if (typeof window !== "undefined" && typeof document !== "undefined") {
       return false;
     }
@@ -267,6 +323,9 @@ function hapusSeluruhFallback() {
     dasarPartai.clear();
     dasarKoleksi.clear();
     generasiMemori.clear();
+    memoriMigrasiVarian.clear();
+    for (const [id, row] of jurnal) memoriMigrasiVarian.set(id, row);
+    dasarMigrasiVarian = new Map(memoriMigrasiVarian);
     return true;
   } catch {
     return false;
@@ -285,9 +344,10 @@ function pulihkanFallbackKeIndexedDB(db, { fallbackTerbaca, sebelumSinkron }) {
   };
   const identitas = new Set([...memoriKoleksi.keys(), ...[...memoriPartai.values()].map((p) => p.koleksiId)]);
   if ([...identitas].some((id) => !keadaanKoleksi(id).tersedia)) return Promise.resolve(false);
-  const partai = [...memoriPartai.values()].filter((p) => dapatDipulihkan(p.koleksiId));
+  const tersedia = [...memoriPartai.values()].filter((p) => dapatDipulihkan(p.koleksiId));
+  const partai = tersedia.filter((p) => !memoriMigrasiVarian.get(idLamaVarianFallback(p))?.deleted);
   const koleksi = new Map([...memoriKoleksi].filter(([id]) => dapatDipulihkan(id)));
-  const adaDitahan = partai.length !== memoriPartai.size || koleksi.size !== memoriKoleksi.size;
+  const adaDitahan = tersedia.length !== memoriPartai.size || koleksi.size !== memoriKoleksi.size;
   let storage;
   let sebelum;
   const kunci = [KUNCI_SNAPSHOT, KUNCI_KOLEKSI_LAMA, KUNCI_PARTAI_LAMA];
@@ -296,7 +356,7 @@ function pulihkanFallbackKeIndexedDB(db, { fallbackTerbaca, sebelumSinkron }) {
     storage = localStorage;
     sebelum = kunci.map((k) => storage.getItem(k));
     if (!sebelumSinkron || !sebelum.every((nilai, i) => nilai === sebelumSinkron[i])) return Promise.resolve(false);
-    if (!partai.length && !koleksi.size && !adaDitahan && sebelum.every((x) => x === null)) {
+    if (!partai.length && !koleksi.size && !adaDitahan && !memoriMigrasiVarian.size && sebelum.every((x) => x === null)) {
       if (bacaPenandaPemulihan() === "bersih") return Promise.resolve(true);
       if (typeof window !== "undefined" && typeof document !== "undefined" && !kunciLintasTabTersedia()) return Promise.resolve(false);
       const bersih = hapusPenandaPemulihan();
@@ -327,11 +387,14 @@ function pulihkanFallbackKeIndexedDB(db, { fallbackTerbaca, sebelumSinkron }) {
       try { tx.abort(); } catch { akhiri(false); }
     };
     try {
-      tx = db.transaction([STORE_PARTAI, STORE_KOLEKSI], "readwrite");
+      const stores = [STORE_PARTAI, STORE_KOLEKSI];
+      if (memoriMigrasiVarian.size && db.objectStoreNames.contains(STORE_MIGRASI_VARIAN)) stores.push(STORE_MIGRASI_VARIAN);
+      tx = db.transaction(stores, "readwrite");
       tx.onerror = () => { /* tunggu abort sebelum melepas lock */ };
       tx.onabort = () => akhiri(false);
       const sPartai = tx.objectStore(STORE_PARTAI);
       const sKoleksi = tx.objectStore(STORE_KOLEKSI);
+      const sJurnal = stores.includes(STORE_MIGRASI_VARIAN) ? tx.objectStore(STORE_MIGRASI_VARIAN) : null;
       tx.oncomplete = () => {
         try {
           if (adaDitahan || !kunci.every((k, i) => storage.getItem(k) === sebelum[i])) { akhiri("tertundaSetelahKomit"); return; }
@@ -340,12 +403,23 @@ function pulihkanFallbackKeIndexedDB(db, { fallbackTerbaca, sebelumSinkron }) {
           storage.removeItem(KUNCI_SNAPSHOT);
           // Jangan hilangkan penanda bila penyimpanan tidak benar-benar bersih.
           if (!kunci.every((k) => storage.getItem(k) === null)) { akhiri("tertundaSetelahKomit"); return; }
-          memoriPartai.clear(); memoriKoleksi.clear(); dasarPartai.clear(); dasarKoleksi.clear(); generasiMemori.clear();
+          memoriPartai.clear(); memoriKoleksi.clear(); dasarPartai.clear(); dasarKoleksi.clear(); generasiMemori.clear(); memoriMigrasiVarian.clear(); dasarMigrasiVarian.clear();
           const bersih = hapusPenandaPemulihan();
           if (bersih) naikkanRevisi();
           akhiri(bersih ? true : "tertundaSetelahKomit");
         } catch { akhiri("tertundaSetelahKomit"); }
       };
+
+      if (sJurnal) for (const [id, cadangan] of memoriMigrasiVarian) {
+        const req = sJurnal.get(id);
+        req.onsuccess = () => {
+          const lama = req.result;
+          if (lama?.deleted || lama?.status === "terhapus") return;
+          if (cadangan.deleted && cadangan.targetId) sPartai.delete(cadangan.targetId);
+          sJurnal.put({ ...lama, ...cadangan });
+        };
+        req.onerror = gagal;
+      }
 
       function perbaruiKoleksi() {
         for (const [id, cadangan] of koleksi) {
@@ -435,6 +509,7 @@ function bukaKoneksi() {
         pastikanIndeks("kombinasiWaktu", ["platform", "username", "timestamp"]);
         pastikanIndeks("koleksiWaktu", ["koleksiId", "timestamp"]);
         if (!db.objectStoreNames.contains(STORE_KOLEKSI)) db.createObjectStore(STORE_KOLEKSI, { keyPath: "id" });
+        if (!db.objectStoreNames.contains(STORE_MIGRASI_VARIAN)) db.createObjectStore(STORE_MIGRASI_VARIAN, { keyPath: "id" });
         if (e.oldVersion < 3) {
           // An upgrade transaction is atomic: no old import is partially
           // rewritten if the cursor/update fails or another tab blocks it.
@@ -576,8 +651,12 @@ export async function cobaPemulihan() {
 export {
   STORE_PARTAI,
   STORE_KOLEKSI,
+  STORE_MIGRASI_VARIAN,
+  KOLEKSI_VARIAN,
   memoriPartai,
   memoriKoleksi,
+  memoriMigrasiVarian,
+  tandaiTombstoneVarianFallback,
   simpanFallbackKeStorage,
   sinkronkanFallback,
   hapusFallbackKoleksi,

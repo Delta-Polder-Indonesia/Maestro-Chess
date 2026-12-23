@@ -45,6 +45,8 @@ export function TabKerjaProvider({ children }) {
     if (!perluPulih) setSesiTersedia(simpanSesiTab(storageSesi(), sesi));
   }, [sesi, perluPulih]);
 
+  // Penunjuk opsional seperti lokasi Variants memakai catat yang sama; sesi
+  // tetap satu sumber kebenaran dan field lama yang tidak dikenal diabaikan.
   const catat = useCallback((id, perubahan) => setSesi((lama) => perbaruiTab(lama, id, perubahan)), []);
   const tambah = useCallback((hapusId = null) => {
     const akunSaatIni = sesiRef.current.daftar.find((tab) => tab.id === sesiRef.current.aktifId)?.akun;

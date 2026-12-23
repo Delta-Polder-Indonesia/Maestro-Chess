@@ -79,12 +79,19 @@ export function urutkanNilai(baris) {
   return [...selesai, ...menunggu];
 }
 
+function mateDariNilai(nilaiCp) {
+  const sisa = 10000 - Math.abs(Math.trunc(nilaiCp));
+  // 10000 berarti langkah akar baru saja memberi mat di anak: dari akar itu
+  // mate dalam satu langkah, bukan mate 0 (akar sudah kalah).
+  return (nilaiCp > 0 ? 1 : -1) * (sisa || 1);
+}
+
 /** Teks angka singkat untuk chip di petak (gaya PeshkaChess, "-0.17"/"0.25"/"M3"). */
 export function teksChip(nilaiCp) {
   if (nilaiCp === null || nilaiCp === undefined || !Number.isFinite(nilaiCp)) return "";
   if (Math.abs(nilaiCp) >= 9000) {
-    const sisa = 10000 - Math.abs(Math.trunc(nilaiCp));
-    return `${nilaiCp >= 0 ? "" : "-"}M${sisa}`;
+    const mate = mateDariNilai(nilaiCp);
+    return `${mate > 0 ? "" : "-"}M${Math.abs(mate)}`;
   }
   const pawn = nilaiCp / 100;
   return pawn > 0 ? `${pawn.toFixed(2)}` : pawn.toFixed(2);
@@ -97,20 +104,14 @@ export function teksChip(nilaiCp) {
  */
 export function evaluasiDariNilai(nilaiCp) {
   if (nilaiCp === null || nilaiCp === undefined || !Number.isFinite(nilaiCp)) return null;
-  if (Math.abs(nilaiCp) >= 9000) {
-    const sisa = 10000 - Math.abs(Math.trunc(nilaiCp));
-    return ["mate", String(nilaiCp > 0 ? sisa : -sisa)];
-  }
+  if (Math.abs(nilaiCp) >= 9000) return ["mate", String(mateDariNilai(nilaiCp))];
   return ["cp", String(Math.trunc(nilaiCp))];
 }
 
 /** {cp|mate} object untuk helper skor teks putih-vs-hitam. */
 function objekEvaluasiDariNilai(nilaiCp) {
   if (nilaiCp === null || nilaiCp === undefined || !Number.isFinite(nilaiCp)) return {};
-  if (Math.abs(nilaiCp) >= 9000) {
-    const sisa = 10000 - Math.abs(Math.trunc(nilaiCp));
-    return { mate: nilaiCp > 0 ? sisa : -sisa };
-  }
+  if (Math.abs(nilaiCp) >= 9000) return { mate: mateDariNilai(nilaiCp) };
   return { cp: Math.trunc(nilaiCp) };
 }
 
@@ -157,7 +158,7 @@ export function barisUntukPanel(baris, giliran) {
       peringkat: i + 1,
       langkah: b.san,
       skor: b.nilaiCp === null || b.nilaiCp === undefined ? "" : skorPutih(objekEvaluasiDariNilai(b.nilaiCp), giliran),
-      evaluasi: evaluasi ?? ["cp", "0"],
+      evaluasi,
       balasan: b.balasan ?? "",
       pvtext: b.pvtext ?? "",
       kedalaman: b.depth ?? 0,
@@ -191,8 +192,14 @@ export function usePenilaianAnak({ fen, aktif = true, kedalaman = 8, idEngine })
   const batas = Math.max(1, Math.min(24, Math.trunc(Number(kedalaman)) || 8));
 
   const identitas = useMemo(() => ({ aktif, fen, batas, idEngine }), [aktif, fen, batas, idEngine]);
+  const identitasRef = useRef(identitas);
+  identitasRef.current = identitas;
   const [hasilUntuk, setHasilUntuk] = useState(null);
   useEffect(() => {
+    const nomor = nomorRef.current + 1;
+    nomorRef.current = nomor;
+    let batal = false;
+    const masihAktif = () => !batal && nomorRef.current === nomor && identitasRef.current === identitas;
     setHasilUntuk(identitas);
     const langkah = aktif && fen ? susunLangkah(fen) : [];
     setBaris(langkah.map((l) => ({ ...l, nilaiCp: null, depth: 0, pv: [], pvtext: "", balasan: "", teks: "", selesai: false })));
@@ -209,31 +216,28 @@ export function usePenilaianAnak({ fen, aktif = true, kedalaman = 8, idEngine })
       try { engine?.tamat(); } catch { /* worker sudah berhenti */ }
       return undefined;
     }
-    const nomor = nomorRef.current + 1;
-    nomorRef.current = nomor;
-    let batal = false;
     setStatus("menghitung");
 
     const jalankan = async () => {
       // Jeda sesaat meredam panah navigasi yang ditekan beruntun.
       await new Promise((selesai) => setTimeout(selesai, 150));
-      if (batal || nomorRef.current !== nomor) return;
+      if (!masihAktif()) return;
       const pilihan = cariEngine(idEngine);
       let engine;
       try {
         engine = (engineRef.current ||= new EngineCatur({ url: pilihan.url, hash: 16, threads: 1 }));
         await engine.mulai();
       } catch {
-        if (!batal && nomorRef.current === nomor) setStatus("gagal");
+        if (masihAktif()) setStatus((sebelum) => masihAktif() ? "gagal" : sebelum);
         return;
       }
       for (const item of langkah) {
-        if (batal || nomorRef.current !== nomor) return;
+        if (!masihAktif()) return;
         if (item.terminal) {
           // Skakmat di anak = langkah akar memberi mat; seri = 0.00.
           const nilai = item.terminal === "mat" ? 10000 : 0;
           setBaris((sebelum) =>
-            sebelum.map((b) =>
+            !masihAktif() ? sebelum : sebelum.map((b) =>
               b.uci === item.uci
                 ? {
                     ...b,
@@ -252,11 +256,11 @@ export function usePenilaianAnak({ fen, aktif = true, kedalaman = 8, idEngine })
         }
         try {
           const hasil = await engine.cari({ fen: item.fenAnak, kedalaman: batas });
-          if (batal || nomorRef.current !== nomor) return;
+          if (!masihAktif()) return;
           const pv = hasil.info?.pv ?? [];
           const sanPv = pvKeSan(item.fenAnak, pv);
           setBaris((sebelum) =>
-            sebelum.map((b) =>
+            !masihAktif() ? sebelum : sebelum.map((b) =>
               b.uci === item.uci
                 ? {
                     ...b,
@@ -275,7 +279,7 @@ export function usePenilaianAnak({ fen, aktif = true, kedalaman = 8, idEngine })
           // Satu anak gagal: biarkan nilaiCp null; anak lain tetap dinilai.
         }
       }
-      if (!batal && nomorRef.current === nomor) setStatus("siap");
+      if (masihAktif()) setStatus((sebelum) => masihAktif() ? "siap" : sebelum);
     };
     jalankan();
 

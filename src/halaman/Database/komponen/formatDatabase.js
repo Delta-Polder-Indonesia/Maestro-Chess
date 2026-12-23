@@ -61,7 +61,7 @@ export function formatUkuran(byte) {
 export function statusHasil(game, perspectiveUser) {
   const pemenang = game.result === "white" ? "white" : game.result === "black" ? "black" : "";
   if (!pemenang) return game.result === "draw" ? "draw" : "unknown";
-  const pemain = String(perspectiveUser || "").trim().toLowerCase();
+  const pemain = game.variant && String(perspectiveUser || "").trim().toLowerCase() === "local" ? "" : String(perspectiveUser || "").trim().toLowerCase();
   if (!pemain) return pemenang === "white" ? "win" : "loss";
   const pemainMenang =
     (pemenang === "white" && String(game.whiteName || "").toLowerCase() === pemain) ||

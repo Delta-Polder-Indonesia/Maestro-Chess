@@ -168,7 +168,12 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   const terbaikLegacy = analisa.baris[0];
   const terbaikMapped = analisaTampil.baris[0];
   const terbaik = terbaikMapped?.pv?.length ? terbaikMapped : terbaikLegacy;
-  const evaluasiBilah = terbaikMapped?.selesai && terbaikMapped?.evaluasi ? terbaikMapped.evaluasi : terbaikLegacy?.evaluasi;
+  // Bilah tetap terpasang saat posisi berganti. Hanya skor sah dari posisi
+  // aktif yang boleh menggantikan skor terakhir; baris anak yang belum
+  // dinilai atau hasil worker lama tidak boleh menyamar sebagai 0.
+  const evaluasiAnak = tujuanBidak && penilaian.fenAkar === posisi.fen
+    ? analisaTampil.baris.find((baris) => baris.selesai && baris.evaluasi)?.evaluasi : null;
+  const evaluasiBilah = evaluasiAnak ?? analisa.evaluasi?.advantage ?? terbaikLegacy?.evaluasi ?? null;
   const panah = useMemo(
     () => (terbaik && tampilPanah ? panahPv(terbaik.pv, panahBerantai) : []),
     [terbaik, panahBerantai, tampilPanah],
@@ -271,7 +276,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
         <div className="w-9 shrink-0" aria-hidden="true" />
         <div ref={refPapan} className="flex min-w-0 flex-1 items-center justify-center">
           <div className="relative shrink-0" style={{ width: ukuran }}>
-            {!editor && engineSiap && terbaik && tampilBilahEvaluasi && (
+            {!editor && engineSiap && tampilBilahEvaluasi && (
               <div className="absolute right-full top-0 mr-2">
                 <Evaluation
                   size={ukuran}

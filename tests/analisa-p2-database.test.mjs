@@ -66,7 +66,7 @@ test("PGN dates require a complete, valid calendar date and prefer a valid UTCDa
 
 test("v2 IndexedDB upgrades imported dates atomically, keeps IDs, and indexes unknown timestamps", async () => {
   const db = await migrasi.bukaDB();
-  assert.equal(db.version, 3);
+  assert.equal(db.version, 4);
   const valid = await basis.ambilPartai("legacy-valid");
   assert.equal(valid.timestamp, Date.UTC(1999, 11, 31, 12));
   assert.equal(valid.tanggalPgn, "1999-12-31");
