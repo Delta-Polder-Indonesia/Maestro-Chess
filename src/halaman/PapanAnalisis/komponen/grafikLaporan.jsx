@@ -14,16 +14,44 @@ function labelTitik(titik, mode, label) {
   return `${langkah} · ${titik.evalTeks ?? label("grafikBelumAnalisis")}`;
 }
 
+function wdlSah(wdl) {
+  if (!wdl) return false;
+  const nilai = [wdl.putih, wdl.seri, wdl.hitam];
+  const total = nilai.reduce((jumlah, n) => jumlah + n, 0);
+  return nilai.every((n) => Number.isFinite(n) && n >= 0) && Number.isFinite(total) && total > 0;
+}
+
 /** Recharts tidak boleh mengisi celah hasil yang belum dianalisis dengan nol. */
 export function dataGrafik(deret) {
-  return (Array.isArray(deret) ? deret : []).map((titik) => ({
-    ...titik,
-    positif: Number.isFinite(titik.nilai) ? Math.max(0, titik.nilai) : null,
-    negatif: Number.isFinite(titik.nilai) ? Math.min(0, titik.nilai) : null,
-    putih: titik.wdl?.putih ?? null,
-    seri: titik.wdl?.seri ?? null,
-    hitam: titik.wdl?.hitam ?? null,
-  }));
+  return (Array.isArray(deret) ? deret : []).map((titik) => {
+    const wdl = wdlSah(titik.wdl) ? titik.wdl : null;
+    return {
+      ...titik,
+      wdl,
+      positif: Number.isFinite(titik.nilai) ? Math.max(0, titik.nilai) : null,
+      negatif: Number.isFinite(titik.nilai) ? Math.min(0, titik.nilai) : null,
+      putih: wdl?.putih ?? null,
+      seri: wdl?.seri ?? null,
+      hitam: wdl?.hitam ?? null,
+    };
+  });
+}
+
+/** Tahan ujung terakhir yang sah sampai ply baru dievaluasi; celah internal tetap putus. */
+export function dataKurva(data = [], mode = "cp") {
+  let terakhir = -1;
+  for (let i = 0; i < data.length; i++) {
+    if (mode === "wdl" ? wdlSah(data[i].wdl) : Number.isFinite(data[i].nilai)) terakhir = i;
+  }
+  if (terakhir < 0 || terakhir === data.length - 1) return data;
+  const titik = data[terakhir];
+  return data.map((entri, i) => {
+    if (i <= terakhir) return entri;
+    // Nilai asli tetap null agar tooltip dan data laporan tidak mengklaim evaluasi palsu.
+    return mode === "wdl"
+      ? { ...entri, putih: titik.wdl.putih, seri: titik.wdl.seri, hitam: titik.wdl.hitam }
+      : { ...entri, positif: Math.max(0, titik.nilai), negatif: Math.min(0, titik.nilai) };
+  });
 }
 
 // Info engine bisa membuat objek baru dengan koordinat yang sama; abaikan metadata dan mode lain.
@@ -48,14 +76,14 @@ const KurvaGrafik = memo(function KurvaGrafik({ data, mode }) {
         <YAxis hide domain={mode === "cp" ? [-1, 1] : [0, 1]} />
         {mode === "cp" ? (
           <>
-            <Area type="monotone" dataKey="positif" baseValue={0} stroke="var(--foregroundGrey)" strokeWidth={1} fill="var(--evaluationBarWhite)" fillOpacity={0.8} dot={jumlah === 1 ? { r: 3 } : false} isAnimationActive={false} connectNulls={false} />
-            <Area type="monotone" dataKey="negatif" baseValue={0} stroke="var(--foregroundGrey)" strokeWidth={1} fill="var(--evaluationBarBlack)" fillOpacity={0.8} dot={false} isAnimationActive={false} connectNulls={false} />
+            <Area type="linear" dataKey="positif" baseValue={0} stroke="var(--foregroundGrey)" strokeWidth={1} fill="var(--evaluationBarWhite)" fillOpacity={0.8} dot={jumlah === 1 ? { r: 3 } : false} isAnimationActive={false} connectNulls={false} />
+            <Area type="linear" dataKey="negatif" baseValue={0} stroke="var(--foregroundGrey)" strokeWidth={1} fill="var(--evaluationBarBlack)" fillOpacity={0.8} dot={false} isAnimationActive={false} connectNulls={false} />
           </>
         ) : (
           <>
-            <Area type="monotone" dataKey="putih" stackId="wdl" stroke="none" fill="var(--evaluationBarWhite)" fillOpacity={0.8} dot={false} isAnimationActive={false} connectNulls={false} />
-            <Area type="monotone" dataKey="seri" stackId="wdl" stroke="none" fill="var(--foregroundGrey)" fillOpacity={0.8} dot={false} isAnimationActive={false} connectNulls={false} />
-            <Area type="monotone" dataKey="hitam" stackId="wdl" stroke="none" fill="var(--evaluationBarBlack)" fillOpacity={0.8} dot={false} isAnimationActive={false} connectNulls={false} />
+            <Area type="linear" dataKey="putih" stackId="wdl" stroke="none" fill="var(--evaluationBarWhite)" fillOpacity={0.8} dot={false} isAnimationActive={false} connectNulls={false} />
+            <Area type="linear" dataKey="seri" stackId="wdl" stroke="none" fill="var(--foregroundGrey)" fillOpacity={0.8} dot={false} isAnimationActive={false} connectNulls={false} />
+            <Area type="linear" dataKey="hitam" stackId="wdl" stroke="none" fill="var(--evaluationBarBlack)" fillOpacity={0.8} dot={false} isAnimationActive={false} connectNulls={false} />
           </>
         )}
       </AreaChart>
@@ -66,7 +94,8 @@ const KurvaGrafik = memo(function KurvaGrafik({ data, mode }) {
 export default function GrafikLaporan({ deret = [], mode = "cp", aktif = 0, onPilih, label }) {
   const [sorot, setSorot] = useState(null);
   const data = useMemo(() => dataGrafik(deret), [deret]);
-  const tersedia = data.some((titik) => mode === "wdl" ? titik.wdl !== null && titik.wdl !== undefined : Number.isFinite(titik.nilai));
+  const kurva = useMemo(() => dataKurva(data, mode), [data, mode]);
+  const tersedia = data.some((titik) => mode === "wdl" ? wdlSah(titik.wdl) : Number.isFinite(titik.nilai));
   const jumlah = data.length;
   const x = (i) => jumlah > 1 ? i / (jumlah - 1) * 100 : 50;
   const posisiX = (i) => i === 0 && jumlah > 1 ? "1px" : i === jumlah - 1 && jumlah > 1 ? "calc(100% - 1px)" : `${x(i)}%`;
@@ -82,7 +111,7 @@ export default function GrafikLaporan({ deret = [], mode = "cp", aktif = 0, onPi
   return (
     <div role="group" aria-label={label("grafikEvaluasi")} data-uji="grafik-laporan" className="relative h-[150px] w-full overflow-hidden">
       <div className="absolute inset-0" aria-hidden="true">
-        <KurvaGrafik data={data} mode={mode} />
+        <KurvaGrafik data={kurva} mode={mode} />
       </div>
       {indeksAktif >= 0 && <span aria-hidden="true" data-uji="grafik-penanda" className="pointer-events-none absolute bottom-1 top-1 left-0 w-full" style={{ transform: `translateX(${posisiX(indeksAktif)})` }}>
         <span className="absolute bottom-0 left-0 top-0 w-px bg-backgroundBoxBoxHighlighted" />

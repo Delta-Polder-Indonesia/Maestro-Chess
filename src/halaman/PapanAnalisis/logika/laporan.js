@@ -64,7 +64,7 @@ function evalMentah(info) {
 export function wdlEngine(wdl, giliran) {
   if (!Array.isArray(wdl) || wdl.length !== 3 || wdl.some((n) => !Number.isFinite(n) || n < 0)) return null;
   const total = wdl.reduce((a, b) => a + b, 0);
-  if (!total) return null;
+  if (!Number.isFinite(total) || total <= 0) return null;
   const [menang, seri, kalah] = wdl.map((n) => n / total);
   return giliran === "b" ? { putih: kalah, seri, hitam: menang } : { putih: menang, seri, hitam: kalah };
 }
@@ -75,7 +75,9 @@ function daftarSebelum(riwayat, i) { return i > 0 ? riwayat[i - 1] : null; }
 export function susunGrafik(riwayat, evaluasi = []) {
   return (Array.isArray(riwayat) ? riwayat : []).map((entri, i) => {
     const giliran = giliranDariFen(entri?.fen);
-    const mentah = evalMentah(evaluasi[i]);
+    // Skor lower/upperbound bukan evaluasi titik; jangan menggambar 0 atau WDL sementara.
+    const info = evaluasi[i]?.adaBatas ? null : evaluasi[i];
+    const mentah = evalMentah(info);
     const tanda = giliran === "b" ? -1 : 1;
     const mate = mentah?.[0] === "mate" ? Number(mentah[1]) : null;
     const cp = mate !== null ? cpBaku(mentah, giliran === "b") : mentah ? Number(mentah[1]) * tanda : null;
@@ -83,7 +85,7 @@ export function susunGrafik(riwayat, evaluasi = []) {
     const evalTeks = mate !== null ? (mate === 0 ? "#" : `${mate * tanda > 0 ? "+" : "-"}M${Math.abs(mate)}`)
       : Number.isFinite(cp) ? `${cp > 0 ? "+" : ""}${(cp / 100).toFixed(2)}` : null;
     const [, pemain, , , , nomor] = (daftarSebelum(riwayat, i)?.fen ?? "").split(" ");
-    return { indeks: i, san: entri?.san ?? null, nomor: Number(nomor) || null, pemain, nag: entri?.nag ?? "", cp, nilai, evalTeks, wdl: wdlEngine(evaluasi[i]?.wdl, giliran) };
+    return { indeks: i, san: entri?.san ?? null, nomor: Number(nomor) || null, pemain, nag: entri?.nag ?? "", cp, nilai, evalTeks, wdl: wdlEngine(info?.wdl, giliran) };
   });
 }
 
