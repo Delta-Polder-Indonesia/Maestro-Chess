@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useGameLanguage } from '../../modul/sesi/permainan'
 import { botName } from '../../modul/permainan/index.js'
 import { BotAvatar, PeopleAvatar, SavedGameCard, useDiscardSaved } from '../../components/chess/permainan.js'
 import { clearLiveGame, loadLiveGame, type LiveGame } from '../../modul/koleksi/permainan.js'
 import { variantById } from './catalog'
-import { variantResumeUrl } from './links'
+import { variantResumeUrl, type VariantNavigation } from './links'
 import { rivalById } from './rival'
 
 /**
@@ -32,9 +31,8 @@ export function useVariantLive(scope?: string) {
 }
 
 /** "Gardner in progress against Lola": continue the saved variant game or discard it, as on Play. */
-export function VariantResumeCard({ live, onDiscard }: { live: LiveGame; onDiscard: () => void }) {
+export function VariantResumeCard({ live, onDiscard, onNavigasi }: { live: LiveGame; onDiscard: () => void; onNavigasi?: VariantNavigation }) {
   const { t } = useTranslation()
-  const nav = useNavigate()
   const lang = useGameLanguage()
   const variant = t(`variants.v.${live.variantId}.name`)
   const bot = live.twoPlayers ? null : rivalById(live.botId)
@@ -44,7 +42,7 @@ export function VariantResumeCard({ live, onDiscard }: { live: LiveGame; onDisca
       title={bot ? t('variants.inProgress', { variant, name: botName(bot, lang) }) : t('variants.inProgressLocal', { variant })}
       plies={live.moves?.length ?? 0}
       tc={live.tc}
-      onContinue={() => nav(variantResumeUrl(live))}
+      onContinue={() => onNavigasi?.(variantResumeUrl(live))}
       onDiscard={onDiscard}
     />
   )

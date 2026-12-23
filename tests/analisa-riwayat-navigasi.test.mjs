@@ -13,6 +13,7 @@ import { TAMPILAN_ANALISA } from "../src/halaman/Analisa/konteks/analyzeKonteks.
 import { buatIdDrafImpor, buatPenyimpananPekerjaan, ID_DRAF_IMPOR, simpanDrafImpor, snapshotLaporanAman } from "../src/halaman/Analisa/pekerjaan.js";
 import { catatFitur, KUNCI_FITUR } from "../src/halaman/Analisa/riwayatFitur.js";
 import * as modelTab from "../src/halaman/Analisa/tabKerja.js";
+import * as ruteVarian from "../src/modul/sesi/ruteVarian.js";
 import { useUkuranArea } from "../src/halaman/Analisa/komponen/useUkuranArea.js";
 import { tangkapGalatDiuji } from "./bantuGalat.mjs";
 
@@ -80,6 +81,11 @@ function siapkanAreaKerja(store, navigasi) {
     return React.createElement("input", { "data-uji": "database-cari-test", "data-tab-aktif": aktif, value: cari, onChange: (e) => setCari(e.target.value) });
   };
   const LayarAkunTabMock = (props) => React.createElement("div", { "data-uji": "akun-tab-test", ...props });
+  const LayarVariantsMock = (props) => {
+    navigasi.varian ??= {};
+    navigasi.varian[props.tabId] = props;
+    return React.createElement("div", { "data-uji": "varian-tab-test", "data-tab": props.tabId });
+  };
   function TabBarMock(props) {
     navigasi.tabBar = props;
     React.useEffect(() => () => { navigasi.tabBar = null; }, []);
@@ -89,6 +95,7 @@ function siapkanAreaKerja(store, navigasi) {
   layar["../../DeteksiEngine/DeteksiEngine.jsx"] = { default: LayarAkunTabMock };
   layar["../../Wawasan/Wawasan.jsx"] = { default: LayarAkunTabMock };
   layar["../../Pengaturan/Pengaturan.jsx"] = { default: kosong };
+  layar["../../Variants/Variants.jsx"] = { default: LayarVariantsMock };
   layar["./nav/layarEngine.jsx"] = { default: kosong };
   const dependencies = {
     "../../../modul/sesi/analisa.js": { TAMPILAN_ANALISA },
@@ -125,7 +132,7 @@ function siapkanAreaKerja(store, navigasi) {
     "../../../modul/sesi/titipan.js": { ambilPgnTitipan: () => "" },
     // areaKerja mengingat mode latihan terakhir lewat penyimpanan preferensi.
     "../../../modul/sesi/preferensi.js": { tulis: (k, v) => { navigasi.tersimpan = { ...navigasi.tersimpan, [k]: v }; } },
-    "../../Variants/links": { hashRoute: (hash) => hash.startsWith('#') && hash.length > 1 ? hash.slice(1) : null, isVariantRoute: (path) => !!path && /^\/(variants|review)(\/|$|[?#])/.test(path), writeVariantHash() {} },
+    "../../Variants/links": { ...ruteVarian, writeVariantHash: (...args) => navigasi.tulisHash?.(...args) },
     "./nav/layarPapan.jsx": { default: layarPapan },
     "../../ImporPermainan/ImporPermainan.jsx": { default: layarImpor },
     "../../TekaTeki/TekaTeki.jsx": { default: layarTekaTeki },
@@ -179,6 +186,138 @@ function pasangSession(t, awal = null) {
   t.after(() => { if (sebelumnya === undefined) delete globalThis.sessionStorage; else globalThis.sessionStorage = sebelumnya; });
   return nilai;
 }
+
+function pasangWindowVarian(t, hash = '', state = { __NA: true, __N: true, tree: ['root'] }) {
+  const lama = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const pendengar = new Map();
+  const location = { pathname: '/Maestro-Chess/', search: '?uji=1', hash };
+  const calls = [];
+  const history = {
+    state,
+    pushState(state, _, url) { calls.push(['push', url, state]); this.state = state; location.hash = new URL(url, 'https://example.test').hash; },
+    replaceState(state, _, url) { calls.push(['replace', url, state]); this.state = state; location.hash = new URL(url, 'https://example.test').hash; },
+  };
+  const win = {
+    location, history, calls,
+    addEventListener(jenis, fn) { if (!pendengar.has(jenis)) pendengar.set(jenis, new Set()); pendengar.get(jenis).add(fn); },
+    removeEventListener(jenis, fn) { pendengar.get(jenis)?.delete(fn); },
+    dispatch(jenis, state = history.state) { for (const fn of pendengar.get(jenis) ?? []) fn({ type: jenis, state }); },
+    external(hash, state = history.state) { location.hash = hash; history.state = state; },
+  };
+  Object.defineProperty(globalThis, 'window', { configurable: true, writable: true, value: win });
+  t.after(() => { if (lama) Object.defineProperty(globalThis, 'window', lama); else delete globalThis.window; });
+  return win;
+}
+
+test("cold Variants deep-link with a closed owner survives Next restoring the old URL", async (t) => {
+  pasangDocument(t);
+  pasangSession(t, { versi: 1, daftar: [{ ...modelTab.tabBaru('tab:a'), tampilan: 'variants', lokasiVarian: '/variants/gardner' }], aktifId: 'tab:a' });
+  const win = pasangWindowVarian(t, '#/variants/losalamos', { __NA: true, maestroVariants: { tabId: 'tab:closed' } });
+  const replace = win.history.replaceState.bind(win.history);
+  let dipulihkan = false;
+  win.history.replaceState = (state, _, url) => {
+    replace(state, _, url);
+    if (!dipulihkan && url.endsWith('#/variants')) {
+      dipulihkan = true;
+      queueMicrotask(() => win.external('#/variants/losalamos', state));
+    }
+  };
+  const store = buatPenyimpananPekerjaan(adapterMemori()); await store.init();
+  const navigasi = { tulisHash: ruteVarian.writeVariantHash };
+  let renderer;
+  await act(async () => { renderer = TestRenderer.create(React.createElement(siapkanAreaKerja(store, navigasi))); await new Promise((resolve) => setTimeout(resolve, 10)); await flush(); });
+  try {
+    assert.equal(navigasi.tab.aktifId, 'tab:a');
+    assert.equal(navigasi.tampilan, 'variants');
+    assert.equal(navigasi.varian['tab:a'].lokasi, '/variants');
+    assert.equal(win.location.hash, '#/variants');
+    assert.equal(ruteVarian.variantHistoryOwner(win.history.state), 'tab:a');
+    assert.equal(win.calls.length, 2);
+  } finally { await act(async () => { renderer.unmount(); await store.tungguTulis(); }); }
+});
+
+test("Variants workspace owns hash/history, isolates tabs, and safely handles a closed owner twice", async (t) => {
+  const pendengar = pasangDocument(t);
+  pasangSession(t);
+  const win = pasangWindowVarian(t, '#/variants/gardner');
+  const store = buatPenyimpananPekerjaan(adapterMemori());
+  await store.init();
+  const navigasi = { tulisHash: ruteVarian.writeVariantHash };
+  let renderer;
+  await act(async () => { renderer = TestRenderer.create(React.createElement(siapkanAreaKerja(store, navigasi))); await flush(); });
+  try {
+    const a = navigasi.tab.aktifId;
+    assert.equal(navigasi.tampilan, 'variants');
+    assert.equal(navigasi.varian[a].lokasi, '/variants/gardner');
+    assert.equal(ruteVarian.variantHistoryOwner(win.history.state), a);
+    assert.deepEqual(win.history.state.tree, ['root']);
+    assert.equal(win.calls[0][1], '/Maestro-Chess/?uji=1#/variants/gardner');
+    const queryAsli = globalThis.document.querySelector;
+    globalThis.document.querySelector = (selector) => selector === 'dialog[open]' ? {} : null;
+    await act(async () => { for (const fn of pendengar.get('keydown') ?? []) fn({ key: 'Escape', defaultPrevented: false }); await flush(); });
+    assert.equal(navigasi.tampilan, 'variants', 'Escape pada sheet native tidak meninggalkan Variants');
+    globalThis.document.querySelector = queryAsli;
+    await act(async () => { navigasi.varian[a].onNavigasi(a, '/variants/gardner/play?vs=human&tc=none'); await flush(); });
+    assert.equal(win.location.hash, '#/variants/gardner/play?vs=human&tc=none');
+    assert.equal(navigasi.tab.daftar.find((tab) => tab.id === a).lokasiVarian, '/variants/gardner/play?vs=human&tc=none');
+    assert.equal(win.calls.at(-1)[0], 'push');
+
+    await act(async () => { navigasi.tabBar.onTambah(); await flush(); });
+    const b = navigasi.tab.aktifId;
+    assert.notEqual(b, a);
+    assert.equal(win.location.hash, '');
+    await act(async () => { navigasi.setTampilan('variants'); await flush(); });
+    assert.equal(navigasi.varian[b].lokasi, undefined);
+    assert.equal(win.location.hash, '#/variants');
+    assert.equal(ruteVarian.variantHistoryOwner(win.history.state), b);
+    await act(async () => { await navigasi.tabBar.onPilih(a); await flush(); });
+    assert.equal(navigasi.tab.aktifId, a);
+    assert.equal(navigasi.varian[a].lokasi, '/variants/gardner/play?vs=human&tc=none');
+    assert.equal(win.location.hash, '#/variants/gardner/play?vs=human&tc=none');
+    assert.equal(ruteVarian.variantHistoryOwner(win.history.state), a);
+
+    win.external('#/review/id-b', { __NA: true, __N: true, maestroVariants: { tabId: b } });
+    const sebelum = win.calls.length;
+    await act(async () => { win.dispatch('popstate'); win.dispatch('hashchange'); await flush(); });
+    assert.equal(navigasi.tab.aktifId, b);
+    assert.equal(navigasi.varian[b].lokasi, '/review/id-b');
+    assert.equal(win.calls.length, sebelum, 'dua event tidak menulis ulang entri yang sudah tepat');
+
+    await act(async () => { await navigasi.tabBar.onPilih(a); await flush(); });
+    await act(async () => { navigasi.tabBar.onTutup(b); await flush(); });
+    assert.deepEqual(navigasi.tab.daftar.map((tab) => tab.id), [a]);
+    win.external('#/variants/gardner/play?resume=1', { __NA: true, __N: true, maestroVariants: { tabId: b } });
+    const sebelumTutup = win.calls.length;
+    await act(async () => { win.dispatch('popstate'); win.dispatch('hashchange'); await flush(); });
+    assert.equal(navigasi.tab.aktifId, a);
+    assert.equal(navigasi.varian[a].lokasi, '/variants');
+    assert.equal(win.location.hash, '#/variants');
+    assert.equal(ruteVarian.variantHistoryOwner(win.history.state), a);
+    assert.equal(win.calls.length, sebelumTutup + 1, 'fallback pemilik tertutup hanya replace sekali');
+    assert.equal(win.calls.at(-1)[0], 'replace');
+
+    const sebelumNext = win.calls.length;
+    win.external('#/variants/gardner/play?resume=1', { __NA: true, __N: true, maestroVariants: { tabId: b } });
+    await act(async () => {
+      win.dispatch('popstate'); win.dispatch('hashchange');
+      queueMicrotask(() => win.external('#/variants/gardner/play?resume=1', { __NA: true, __N: true, maestroVariants: { tabId: a } }));
+      await new Promise((resolve) => setTimeout(resolve, 10)); await flush();
+    });
+    assert.equal(win.location.hash, '#/variants', 'Next yang memulihkan URL lama tidak menimpa fallback');
+    assert.equal(win.calls.length, sebelumNext + 2, 'hanya satu perbaikan tambahan setelah Next');
+    assert.equal(ruteVarian.variantHistoryOwner(win.history.state), a);
+
+    await act(async () => { navigasi.varian[a].onNavigasi(a, '/variants/gardner', { replace: true }); await flush(); });
+    await act(async () => { navigasi.varian[a].onPengaturan(); await flush(); });
+    assert.equal(navigasi.tampilan, 'pengaturan');
+    assert.equal(win.location.hash, '');
+    assert.equal(navigasi.tab.daftar.find((tab) => tab.id === a).lokasiVarian, '/variants/gardner');
+    await act(async () => { navigasi.tab.bukaPapan(); await flush(); });
+    assert.equal(navigasi.tampilan, 'variants');
+    assert.equal(navigasi.varian[a].lokasi, '/variants/gardner');
+    assert.equal(win.location.hash, '#/variants/gardner');
+  } finally { await act(async () => { renderer.unmount(); await store.tungguTulis(); }); }
+});
 
 test("screen changes and Escape keep the board mounted without rebuilding it", async (t) => {
   const pendengar = pasangDocument(t);

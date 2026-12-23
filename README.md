@@ -8,6 +8,7 @@ Maestro Chess adalah aplikasi analisa catur mandiri. Antarmukanya diadaptasi dar
 - Laporan langkah, grafik evaluasi, klasifikasi langkah, akurasi, saran engine, variasi di papan, dan ekspor.
 - Akun publik, pengambilan partai, database lokal, wawasan pemain, dan peninjauan indikasi penggunaan engine. Indikasi tersebut **bukan bukti kecurangan** dan perlu ditinjau manusia.
 - Pengaturan papan, suara, kedalaman, dan bahasa Indonesia/Inggris.
+- Variants catur, lawan bot atau dua pemain, dan tinjauan partai tersimpan; lihat [integrasi navigasi Variants](src/halaman/Variants/README.md).
 
 Aplikasi menyediakan enam pilihan worker single-thread: **Stockfish 16**, **Stockfish 16.1 Lite**, **Stockfish 17.1 Lite**, **Stockfish 18 Lite**, **Stockfish 18 Lite (JS 18.0.8)**, dan **Stockfish 19 Lite**. Pilihan terakhir untuk Stockfish 18 menggunakan pemuat dari paket stockfish.js 18.0.8, dan menggunakan satu berkas WASM bersama Stockfish 18 Lite bawaan melalui URL fragment worker. Pilihan disimpan di peramban dan digunakan pada analisis berikutnya. Worker dan WASM lokal dimuat saat diperlukan. Stockfish 16 juga memuat jaringan NNUE lokal sekitar 38 MiB pada penggunaan pertama. SharedArrayBuffer dan header cross-origin isolation tidak diperlukan. Kedalaman bawaan adalah 13 (dapat diatur 6–20); kedalaman tinggi dan analisis banyak partai bisa memerlukan waktu lama, terutama di ponsel. Hasil dan klasifikasi dapat berbeda antarversi atau kedalaman.
 

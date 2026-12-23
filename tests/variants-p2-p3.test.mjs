@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict'
-import { createRequire } from 'node:module'
 import test from 'node:test'
 import React from 'react'
 import TestRenderer from 'react-test-renderer'
 import papan from '../src/halaman/Bantuan/data/papan.js'
 import { buatPemuatJsx } from './bantuImporJsx.mjs'
 
-const router = createRequire(import.meta.url)('react-router-dom')
 const { act } = TestRenderer
 const flush = () => new Promise((resolve) => setImmediate(resolve))
 const themeQuery = '(prefers-color-scheme: light)'
@@ -78,7 +76,7 @@ function shellModule() {
     'src/halaman/Variants/VariantPlay.tsx': { default: screen },
     'src/halaman/Variants/VariantReview.tsx': { default: screen },
     'src/styles/permainan.generated.css': {}, 'src/styles/bidak.generated.css': {},
-  }, { 'react-router-dom': router })
+  })
   return { Shell: muat('src/halaman/Variants/LayarMaestro.jsx').default, ConfigContext, bridge }
 }
 
@@ -149,14 +147,14 @@ function hubModule() {
     'src/halaman/Variants/VariantBoard.tsx': { VariantBoard: () => null },
     'src/halaman/Variants/ResumeCard.tsx': { useVariantLive: () => ({ live: null, discard() {}, sheet: null }), VariantResumeCard: () => null },
     'src/modul/permainan/bots.ts': {},
-  }, { 'react-router-dom': router, 'react-i18next': { useTranslation: () => ({ t: (key) => key }) } })('src/halaman/Variants/VariantsHub.tsx').default
+  }, { 'react-i18next': { useTranslation: () => ({ t: (key) => key }) } })('src/halaman/Variants/VariantsHub.tsx').default
 }
 
 function renderHub(Hub) {
   const focus = []
   let view
   act(() => {
-    view = TestRenderer.create(React.createElement(router.MemoryRouter, null, React.createElement(Hub)), {
+    view = TestRenderer.create(React.createElement(Hub), {
       createNodeMock: (node) => node.type === 'button' && node.props.role === 'tab' ? { focus: () => focus.push(node.props.id) } : null,
     })
   })

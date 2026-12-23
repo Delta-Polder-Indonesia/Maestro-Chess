@@ -1,14 +1,11 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import path from 'node:path'
 import test from 'node:test'
 import React from 'react'
 import TestRenderer from 'react-test-renderer'
 import { buatPemuatJsx } from './bantuImporJsx.mjs'
-
-const require = createRequire(import.meta.url)
-const router = require('react-router-dom')
+import { writeVariantHash } from '../src/modul/sesi/ruteVarian.js'
 const { act } = TestRenderer
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
 const flush = () => new Promise((resolve) => setImmediate(resolve))
@@ -34,7 +31,7 @@ function browser(hash = '') {
   const listeners = new Map()
   const location = { pathname: '/Maestro-Chess/', search: '?test=1', hash }
   const calls = []
-  const history = { state: { next: true }, pushState(state, _, url) { calls.push(['push', url, state]); location.hash = new URL(url, 'https://example.test').hash }, replaceState(state, _, url) { calls.push(['replace', url, state]); location.hash = new URL(url, 'https://example.test').hash } }
+  const history = { state: { next: true }, pushState(state, _, url) { calls.push(['push', url, state]); this.state = state; location.hash = new URL(url, 'https://example.test').hash }, replaceState(state, _, url) { calls.push(['replace', url, state]); this.state = state; location.hash = new URL(url, 'https://example.test').hash } }
   return {
     location, history, calls,
     addEventListener: (type, fn) => { if (!listeners.has(type)) listeners.set(type, new Set()); listeners.get(type).add(fn) },
@@ -46,13 +43,12 @@ function browser(hash = '') {
 
 function shellModule() {
   const ConfigContext = React.createContext({ theme: ['dark'], boardTheme: ['green'], pieceSet: ['staunty'] })
-  const screen = (name) => function Screen({ scope, aktif }) {
-    const location = router.useLocation()
-    const nav = router.useNavigate()
-    const params = router.useParams()
-    return React.createElement('div', { 'data-screen': name, 'data-scope': scope, 'data-active': aktif, 'data-path': `${location.pathname}${location.search}`, 'data-id': params.id },
-      React.createElement('button', { 'data-go': 'setup', onClick: () => nav('/variants/gardner') }),
-      React.createElement('button', { 'data-go': 'play', onClick: () => nav('/variants/gardner/play?vs=human&tc=none') }),
+  const screen = (name) => function Screen({ scope, aktif, id, params, onNavigasi }) {
+    const search = params?.toString();
+    const path = name === 'hub' ? '/variants' : name === 'setup' ? `/variants/${id}` : name === 'play' ? `/variants/${id}/play${search ? `?${search}` : ''}` : `/review${id ? `/${id}` : ''}`;
+    return React.createElement('div', { 'data-screen': name, 'data-scope': scope, 'data-active': aktif, 'data-path': path, 'data-id': id },
+      React.createElement('button', { 'data-go': 'setup', onClick: () => onNavigasi('/variants/gardner') }),
+      React.createElement('button', { 'data-go': 'play', onClick: () => onNavigasi('/variants/gardner/play?vs=human&tc=none') }),
     )
   }
   const muat = buatPemuatJsx({
@@ -67,7 +63,7 @@ function shellModule() {
     'src/lib/i18n.jsx': { useI18n: () => ({ bahasa: 'id' }) },
     'src/components/ui/permainan.js': { NotFound: () => React.createElement('div', { 'data-screen': 'notfound' }), Toaster: () => null },
     'src/styles/permainan.generated.css': {}, 'src/styles/bidak.generated.css': {},
-  }, { 'react-router-dom': router })
+  })
   return muat('src/halaman/Variants/LayarMaestro.jsx').default
 }
 
@@ -83,7 +79,7 @@ test('cold hash opens hub, setup, play and review; the review ID is a real route
   const win = browser('#/variants')
   globalValue(t, 'window', win)
   const Shell = shellModule()
-  let view = await renderShell(Shell, { tabId: 'a', aktif: true, permintaan: { path: '/variants' } })
+  let view = await renderShell(Shell, { aktif: true })
   try {
     assert.equal(node(view, 'hub').props['data-path'], '/variants')
     for (const [path, name] of [['/variants/gardner', 'setup'], ['/variants/gardner/play?vs=human&tc=none', 'play'], ['/review/saved-id', 'review']]) {
@@ -92,19 +88,34 @@ test('cold hash opens hub, setup, play and review; the review ID is a real route
       if (name === 'review') assert.equal(node(view, name).props['data-id'], 'saved-id')
     }
     act(() => view.unmount())
-    view = await renderShell(Shell, { tabId: 'a', aktif: true, permintaan: { path: '/review/missing' } })
+    view = await renderShell(Shell, { tabId: 'a', aktif: true, lokasi: '/review/missing' })
     assert.equal(node(view, 'review').props['data-id'], 'missing')
   } finally { act(() => view.unmount()) }
 })
 
-test('workspace routers retain their own paths and only the visible tab writes the browser hash', async (t) => {
+test('workspace shells retain their own paths and only the visible tab writes the browser hash', async (t) => {
   const win = browser('#/variants')
   globalValue(t, 'window', win)
   const Shell = shellModule()
-  const pair = (a, b, requestA) => React.createElement(React.Fragment, null,
-    React.createElement(Shell, { key: 'a', tabId: 'a', aktif: a, permintaan: requestA }),
-    React.createElement(Shell, { key: 'b', tabId: 'b', aktif: b }),
-  )
+  function Pair({ a, b, requestA }) {
+    const [paths, setPaths] = React.useState({ a: '/variants', b: '/variants' })
+    const pathsRef = React.useRef(paths)
+    pathsRef.current = paths
+    const active = a ? 'a' : 'b'
+    const nav = React.useCallback((id, path, opsi) => {
+      setPaths((old) => ({ ...old, [id]: path }))
+      if (id === active) writeVariantHash(path, opsi?.replace ?? false, id)
+    }, [active])
+    React.useLayoutEffect(() => { writeVariantHash(pathsRef.current[active], true, active) }, [active])
+    React.useEffect(() => {
+      if (requestA) nav('a', requestA.path, { replace: true })
+    }, [requestA, nav])
+    return React.createElement(React.Fragment, null,
+      React.createElement(Shell, { key: 'a', tabId: 'a', aktif: a, lokasi: paths.a, onNavigasi: nav }),
+      React.createElement(Shell, { key: 'b', tabId: 'b', aktif: b, lokasi: paths.b, onNavigasi: nav }),
+    )
+  }
+  const pair = (a, b, requestA) => React.createElement(Pair, { a, b, requestA })
   let view
   await act(async () => { view = TestRenderer.create(pair(true, false)); await flush() })
   try {
@@ -242,7 +253,7 @@ function reviewModule(getGame, parseVariantGame, loadRules = async () => ({})) {
       PageHeader: ({ title }) => React.createElement('div', { 'data-ui': 'header', title }),
       ErrorNotice: ({ text, onRetry }) => React.createElement('button', { 'data-ui': 'error', onClick: onRetry }, text),
     },
-  }, { 'react-i18next': { useTranslation: () => ({ t: (key) => key }) }, 'react-router-dom': router })('src/halaman/Variants/VariantReview.tsx').default
+  }, { 'react-i18next': { useTranslation: () => ({ t: (key) => key }) } })('src/halaman/Variants/VariantReview.tsx').default
 }
 
 const savedRow = { id: 'saved', variant: 'gardner', source: 'local', white: 'White', black: 'Black', result: '1-0', moves: ['b2b3'], startFen: 'start', pgn: '' }
@@ -250,8 +261,7 @@ const parsed = { startFen: 'start', fens: ['start', 'end'], moves: [{ san: 'b3',
 
 async function reviewAt(Component, id) {
   let view
-  await act(async () => { view = TestRenderer.create(React.createElement(router.MemoryRouter, { initialEntries: [id ? `/review/${id}` : '/review'] }, React.createElement(router.Routes, null,
-    React.createElement(router.Route, { path: '/review/:id', element: React.createElement(Component) }), React.createElement(router.Route, { path: '/review', element: React.createElement(Component) })))); await flush() })
+  await act(async () => { view = TestRenderer.create(React.createElement(Component, { id: id ?? undefined })); await flush() })
   return view
 }
 
@@ -269,7 +279,7 @@ test('review reads the saved row, replays moves, and provides an explicit missin
     act(() => view.unmount())
     view = await reviewAt(Component, 'missing')
     assert.equal(view.root.findByProps({ 'data-ui': 'missing' }).props.title, 'review.notFound')
-    assert.equal(view.root.findByProps({ 'data-ui': 'missing' }).findByType('a').props.href, '/variants')
+    assert.equal(view.root.findByProps({ 'data-ui': 'missing' }).findByType('a').props.href, '#/variants')
     act(() => view.unmount())
     view = await reviewAt(Component, null)
     assert.equal(view.root.findByProps({ 'data-ui': 'missing' }).props.title, 'review.notFound')
@@ -297,9 +307,9 @@ test('workspace forwards variant scope/visibility and play wires saved and missi
   const area = read('src/halaman/Analisa/komponen/areaKerja.jsx')
   const shell = read('src/halaman/Variants/LayarMaestro.jsx')
   const play = read('src/halaman/Variants/VariantPlay.tsx')
-  assert.match(area, /<LayarVariants aktif=\{aktif\} tabId=\{tab\.id\} permintaan=\{permintaanVarian\[tab\.id\]\}/)
+  assert.match(area, /<LayarVariants aktif=\{aktif\} tabId=\{tab\.id\} lokasi=\{tab\.lokasiVarian\} onNavigasi=\{navigasiVarian\}/)
   assert.match(area, /if \(isVariantRoute\(path\)\) setTampilan\(TAMPILAN_ANALISA\.VARIANTS\)/)
-  assert.match(shell, /path="\/review\/:id" element=\{<VariantReview aktif=\{aktif\}/)
+  assert.match(shell, /rute\.kind === "review" \? <VariantReview id=\{rute\.id\}/)
   assert.match(play, /nav\(id \? `\/review\/\$\{encodeURIComponent\(id\)\}` : '\/review'\)/)
   assert.match(play, /reviewFailed=\{saveFailed\}/)
   assert.match(play, /active: aktif/)

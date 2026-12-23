@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BoardLayout, GameHeading, GameMoves, GameNav, GameSidePanel, PlayerBar, sideBar, useBoardKeys } from '../../components/chess/permainan.js'
 import { BoardScreenSkeleton, ErrorNotice, NotFound, PageHeader } from '../../components/ui/permainan.js'
@@ -13,14 +12,14 @@ import { variantMaterial } from './material'
 import { parseVariantGame, type VariantParsed } from './review'
 import { loadRules, type Rules } from './rules'
 import { VariantPositionBoard } from './VariantPositionBoard'
+import { variantHref, variantLinkClick, type VariantNavigation } from './links'
 
 interface Saved { row: GameRow; variant: Variant; rules: Rules; parsed: VariantParsed }
 type State = { id: string; kind: 'loading' | 'missing' | 'error' } | { id: string; kind: 'ready'; saved: Saved }
 
 /** The saved variant game, replayed with the same rules as play; an absent or deleted ID has a deliberate fallback. */
-export default function VariantReview({ aktif = true }: { aktif?: boolean }) {
+export default function VariantReview({ aktif = true, id, onNavigasi }: { aktif?: boolean; id?: string; onNavigasi?: VariantNavigation }) {
   const { t } = useTranslation()
-  const { id } = useParams()
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState<State | null>(null)
 
@@ -54,21 +53,21 @@ export default function VariantReview({ aktif = true }: { aktif?: boolean }) {
   }, [id, attempt])
 
   if (!id || (state?.id === id && state.kind === 'missing')) {
-    return <NotFound title={t('review.notFound')} action={<Link to="/variants" className="btn btn-primary">{t('variants.title')}</Link>} />
+    return <NotFound aktif={aktif} title={t('review.notFound')} action={<a href={variantHref('/variants')} className="btn btn-primary" onClick={onNavigasi ? (event) => variantLinkClick(event, () => onNavigasi('/variants')) : undefined}>{t('variants.title')}</a>} />
   }
   if (state?.id === id && state.kind === 'error') {
     return (
       <>
-        <PageHeader title={t('review.title')} back="/variants" />
+        <PageHeader title={t('review.title')} back="/variants" onBack={() => onNavigasi?.('/variants', { replace: true })} />
         <div className="px-4 lg:px-6"><ErrorNotice text={t('common.error')} onRetry={() => setAttempt((n) => n + 1)} /></div>
       </>
     )
   }
   if (state?.id !== id || state.kind !== 'ready') return <BoardScreenSkeleton />
-  return <SavedReview key={id} saved={state.saved} aktif={aktif} />
+  return <SavedReview key={id} saved={state.saved} aktif={aktif} onNavigasi={onNavigasi} />
 }
 
-function SavedReview({ saved, aktif }: { saved: Saved; aktif: boolean }) {
+function SavedReview({ saved, aktif, onNavigasi }: { saved: Saved; aktif: boolean; onNavigasi?: VariantNavigation }) {
   const { t } = useTranslation()
   const { row, variant, rules, parsed } = saved
   const [ply, setPly] = useState(0)
@@ -90,7 +89,7 @@ function SavedReview({ saved, aktif }: { saved: Saved; aktif: boolean }) {
   )
   return (
     <>
-      <PageHeader title={t('review.title')} back="/variants" />
+      <PageHeader title={t('review.title')} back="/variants" onBack={() => onNavigasi?.('/variants', { replace: true })} />
       <BoardLayout
         top={bar(orientation === 'w' ? 'b' : 'w')}
         bottom={bar(orientation)}

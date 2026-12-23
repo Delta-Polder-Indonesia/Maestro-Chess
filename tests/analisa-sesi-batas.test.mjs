@@ -33,6 +33,7 @@ const analisa = resolve(modul, "analisa.js");
 const analisaProvider = resolve(modul, "analisaProvider.js");
 const mesin = resolve(modul, "mesin.js");
 const permainan = resolve(modul, "permainan.ts");
+const ruteVarian = resolve(modul, "ruteVarian.js");
 const lamaModel = resolve(src, "halaman/Analisa/tabKerja.js");
 const lamaProvider = resolve(src, "halaman/Analisa/konteks/tabKerja.jsx");
 const legacyTargets = new Map([
@@ -267,7 +268,7 @@ test("application consumers use the public facade, never legacy or private sessi
       assert.equal(legacy.has(target), false, `Import Sesi lama di source: ${relative(akar, source)} -> ${ref}`);
       if (diDalam(target, modul)) {
         if (legacyTargets.has(source)) assert.equal(target, legacyTargets.get(source), `Shim salah: ${relative(akar, source)}`);
-        else assert.ok([api, preferensi, galat, titipan, impor, imporProvider, panel, papan, papanProvider, analisa, analisaProvider, mesin, permainan].includes(target), `Import internal Sesi dari luar modul: ${relative(akar, source)} -> ${ref}`);
+        else assert.ok([api, preferensi, galat, titipan, impor, imporProvider, panel, papan, papanProvider, analisa, analisaProvider, mesin, permainan, ruteVarian].includes(target), `Import internal Sesi dari luar modul: ${relative(akar, source)} -> ${ref}`);
         if (!legacy.has(source)) {
           if (target === permainan) konsumenPermainan.add(relative(akar, source));
           else konsumen.add(`${relative(akar, source)} -> ${relative(akar, target)}`);
@@ -290,6 +291,7 @@ test("application consumers use the public facade, never legacy or private sessi
     "src/halaman/LatihanRepertoar/useRepertoarSumber.js -> src/modul/sesi/preferensi.js",
     "src/halaman/TuringTest/PapanTuring.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/Variants/LayarMaestro.jsx -> src/modul/sesi/preferensi.js",
+    "src/halaman/Variants/links.ts -> src/modul/sesi/ruteVarian.js",
     "src/halaman/HandBrain/HandBrain.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/HandBrain/PapanHandBrain.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/Analisa/Analisa.jsx -> src/modul/sesi/analisaProvider.js",

@@ -12,8 +12,7 @@
  * data-* di div ini dibentuk LANGSUNG dari nilai terpusat — tanpa flash,
  * tanpa menunggu render pertama.
  */
-import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { MemoryRouter, Route, Routes, useLocation, useNavigate, useNavigationType } from "react-router-dom";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { i18nReady, applyLanguage } from "../../lib/terjemahan/i18nPermainan";
 import { warnaPapan } from "../../modul/sesi/permainan";
 import { ConfigContext, boardThemes } from "../../modul/sesi/preferensi.js";
@@ -25,7 +24,7 @@ import VariantsHub from "./VariantsHub";
 import VariantSetup from "./VariantSetup";
 import VariantPlay from "./VariantPlay";
 import VariantReview from "./VariantReview";
-import { hashRoute, isVariantRoute, writeVariantHash } from "./links";
+import { hashRoute, isVariantRoute, normalisasiRuteVarian, parseVariantRoute, variantHref, writeVariantHash } from "./links";
 import "../../styles/permainan.generated.css";
 import "../../styles/bidak.generated.css";
 
@@ -49,55 +48,7 @@ function langganTema(ubah) {
   return () => {};
 }
 
-/** Each mounted workspace tab owns its router; only the visible one writes the browser hash. */
-function SinkronHash({ aktif, permintaan }) {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const jenis = useNavigationType();
-  const lokasiRef = useRef(location);
-  const sebelumnya = useRef({ aktif: false, permintaan: null, path: null });
-  lokasiRef.current = location;
-
-  useEffect(() => {
-    if (!aktif || typeof window === "undefined") return undefined;
-    const baca = () => {
-      const path = hashRoute(window.location?.hash ?? "");
-      const kini = lokasiRef.current;
-      if (isVariantRoute(path) && path !== `${kini.pathname}${kini.search}${kini.hash}`) navigate(path, { replace: true });
-    };
-    window.addEventListener?.("hashchange", baca);
-    window.addEventListener?.("popstate", baca);
-    return () => {
-      window.removeEventListener?.("hashchange", baca);
-      window.removeEventListener?.("popstate", baca);
-    };
-  }, [aktif, navigate]);
-
-  useLayoutEffect(() => {
-    if (!aktif) {
-      sebelumnya.current.aktif = false;
-      return;
-    }
-    const lama = sebelumnya.current;
-    const path = `${location.pathname}${location.search}${location.hash}`;
-    const baru = !lama.aktif;
-    const permintaanBaru = permintaan && permintaan !== lama.permintaan;
-    if (permintaanBaru) {
-      lama.permintaan = permintaan;
-      if (path !== permintaan.path) {
-        writeVariantHash(permintaan.path, true);
-        navigate(permintaan.path, { replace: true });
-        return;
-      }
-    }
-    if (baru || path !== lama.path) writeVariantHash(path, baru || jenis === "REPLACE");
-    lama.aktif = true;
-    lama.path = path;
-  }, [aktif, permintaan, location, jenis, navigate]);
-  return null;
-}
-
-export default function LayarMaestro({ aktif = true, tabId, permintaan } = {}) {
+export default function LayarMaestro({ aktif = true, tabId, lokasi, onNavigasi, onPengaturan } = {}) {
   const [siap, setSiap] = useState(false);
   const siapRef = useRef(false);
   const config = useContext(ConfigContext);
@@ -109,7 +60,40 @@ export default function LayarMaestro({ aktif = true, tabId, permintaan } = {}) {
   const volume = config.volume?.[0] ?? 100;
   const collection = config.soundCollection?.[0] ?? "standard";
   const haptics = config.haptics?.[0] ?? true;
-  const [awal] = useState(() => permintaan?.path ?? (tabId ? "/variants" : (typeof window !== "undefined" ? hashRoute(window.location?.hash ?? "") : null) ?? "/variants"));
+  const [lokasiMandiri, setLokasiMandiri] = useState(() => {
+    if (!tabId && typeof window !== "undefined") return hashRoute(window.location?.hash ?? "") ?? "/variants";
+    return "/variants";
+  });
+  const path = lokasi ?? lokasiMandiri;
+  const rute = useMemo(() => parseVariantRoute(path), [path]);
+  const navigasi = useCallback((tujuan, opsi) => {
+    const berikut = normalisasiRuteVarian(tujuan);
+    if (!berikut) return;
+    if (onNavigasi) { onNavigasi(tabId, berikut, opsi); return; }
+    setLokasiMandiri(berikut);
+    if (!tabId) writeVariantHash(berikut, opsi?.replace ?? false);
+  }, [onNavigasi, tabId]);
+
+  // Hanya pemakaian mandiri yang mendengar browser; workspace memiliki satu
+  // pemilik listener di AreaKerja. State tab tetap menjadi sumber kebenaran.
+  useEffect(() => {
+    if (tabId || onNavigasi || !aktif || typeof window === "undefined") return undefined;
+    const baca = () => {
+      const berikut = hashRoute(window.location?.hash ?? "");
+      if (berikut && (isVariantRoute(berikut) || berikut === "/")) setLokasiMandiri(normalisasiRuteVarian(berikut) ?? berikut);
+    };
+    window.addEventListener?.("hashchange", baca);
+    window.addEventListener?.("popstate", baca);
+    return () => {
+      window.removeEventListener?.("hashchange", baca);
+      window.removeEventListener?.("popstate", baca);
+    };
+  }, [aktif, onNavigasi, tabId]);
+  useLayoutEffect(() => {
+    if (tabId || onNavigasi || !aktif || typeof window === "undefined") return;
+    const berikut = hashRoute(window.location?.hash ?? "");
+    if (!berikut || berikut === "/") writeVariantHash(path, true);
+  }, [aktif, onNavigasi, path, tabId]);
 
   // Maestro memakai auto, runtime memakai system; keduanya mengikuti OS secara
   // langsung. Tema hanya menempel pada pembungkus, bukan <html> Maestro.
@@ -122,7 +106,7 @@ export default function LayarMaestro({ aktif = true, tabId, permintaan } = {}) {
   useLayoutEffect(() => { sinkronSuara({ sound, volume, collection }); }, [sound, volume, collection]);
 
   // Tunggu bahasa provider sebelum render pertama; perubahan ID/EN berikutnya
-  // diterapkan sebelum paint tanpa melepas router atau partai yang sedang berjalan.
+  // diterapkan sebelum paint tanpa melepas layar atau partai yang sedang berjalan.
   useLayoutEffect(() => {
     if (siapRef.current) {
       void applyLanguage(bahasa);
@@ -151,19 +135,12 @@ export default function LayarMaestro({ aktif = true, tabId, permintaan } = {}) {
       style={warnaPapan(boardTheme)}
     >
       <GameSoundProvider aktif={aktif} haptics={haptics}>
-      <MemoryRouter initialEntries={[awal]}>
-        <SinkronHash aktif={aktif} permintaan={permintaan} />
-        <Routes>
-          <Route path="/" element={<VariantsHub scope={tabId} />} />
-          <Route path="/variants" element={<VariantsHub scope={tabId} />} />
-          <Route path="/variants/:id" element={<VariantSetup scope={tabId} />} />
-          <Route path="/variants/:id/play" element={<VariantPlay scope={tabId} aktif={aktif} />} />
-          <Route path="/review" element={<VariantReview aktif={aktif} />} />
-          <Route path="/review/:id" element={<VariantReview aktif={aktif} />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        {rute.kind === "hub" ? <VariantsHub scope={tabId} onNavigasi={navigasi} /> : null}
+        {rute.kind === "setup" ? <VariantSetup scope={tabId} id={rute.id} params={rute.params} aktif={aktif} onNavigasi={navigasi} /> : null}
+        {rute.kind === "play" ? <VariantPlay scope={tabId} id={rute.id} params={rute.params} aktif={aktif} onNavigasi={navigasi} onPengaturan={onPengaturan} /> : null}
+        {rute.kind === "review" ? <VariantReview id={rute.id} aktif={aktif} onNavigasi={navigasi} /> : null}
+        {rute.kind === "notfound" ? <NotFound aktif={aktif} pathname={path} href={variantHref("/")} onHome={() => navigasi("/")} /> : null}
         <Toaster />
-      </MemoryRouter>
       </GameSoundProvider>
     </div>
   );

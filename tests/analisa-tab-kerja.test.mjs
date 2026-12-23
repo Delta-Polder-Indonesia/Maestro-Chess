@@ -40,6 +40,28 @@ test("each tab remembers its board destination across features and session recov
   assert.deepEqual(bacaSesiTab(storage).daftar.map((tab) => tab.tampilanPapan), ["bermain", "papan", "papan"]);
 });
 
+test("lokasi Variants opsional, terisolasi per tab, dan bertahan melalui layar samping serta reload", () => {
+  const storage = storageMemori();
+  let sesi = { daftar: [tabBaru("tab:a"), tabBaru("tab:b")], aktifId: "tab:a" };
+  assert.equal(Object.hasOwn(sesi.daftar[0], "lokasiVarian"), false);
+  sesi = perbaruiTab(sesi, "tab:a", { tampilan: "variants", lokasiVarian: "/variants/gardner/play?vs=human&tc=none&resume=1" });
+  sesi = perbaruiTab(sesi, "tab:b", { tampilan: "variants", lokasiVarian: "/review/id-b" });
+  sesi = perbaruiTab(sesi, "tab:a", { tampilan: "pengaturan" });
+  assert.equal(sesi.daftar[0].tampilan, "variants");
+  assert.equal(sesi.daftar[0].layarSamping, "pengaturan");
+  assert.equal(sesi.daftar[0].lokasiVarian, "/variants/gardner/play?vs=human&tc=none&resume=1");
+  assert.equal(sesi.daftar[1].lokasiVarian, "/review/id-b");
+  assert.equal(simpanSesiTab(storage, sesi), true);
+  assert.deepEqual(bacaSesiTab(storage), sesi);
+  assert.equal(perbaruiTab(sesi, "tab:a", { lokasiVarian: "/variants/gardner/play?vs=human&tc=none&resume=1" }), sesi);
+  assert.equal(perbaruiTab(sesi, "tab:a", { lokasiVarian: "/database" }), sesi);
+  sesi = perbaruiTab(sesi, "tab:a", { lokasiVarian: null });
+  assert.equal(Object.hasOwn(sesi.daftar[0], "lokasiVarian"), false);
+  assert.equal(sesi.daftar[1].lokasiVarian, "/review/id-b");
+  storage.setItem(KUNCI_SESI_TAB, JSON.stringify({ versi: 1, aktifId: "tab:a", daftar: [{ id: "tab:a", tampilan: "variants", lokasiVarian: "/other" }] }));
+  assert.equal(Object.hasOwn(bacaSesiTab(storage).daftar[0], "lokasiVarian"), false);
+});
+
 test("session keeps separate feature, report and draft pointers through tab operations", () => {
   const first = tabBaru("tab:1");
   const second = tabBaru("tab:2");

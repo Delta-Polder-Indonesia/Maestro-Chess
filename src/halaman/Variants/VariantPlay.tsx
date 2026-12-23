@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Flag, Handshake } from '@phosphor-icons/react'
 import Refresh from '../../components/svg/ikon/refresh.jsx'
 import { IkonPengaturan, IkonSilangKecil } from '../../components/svg/ikon/IkonKontrolPanel.jsx'
+import IkonBantuan from '../../components/svg/ikon/IkonBantuan.jsx'
 import { ActionButton, ActionRow, AssistToggles, BoardLayout, BotAvatar, BotCard, BotFailedAlert, BotTitle, EndActions, EvalBar, EvalStrip, GameAnnouncer, GameHeading, GameMoves, GameNav, GameOverDialog, GameSidePanel, HintButton, PlayerBar, ResignSidesSheet, SideAvatar, endAnnouncement, sideBar, useBoardKeys, useBotChat, useBotTurn, useFreshMoves, useGameEnd, useLiveGameAutosave } from '../../components/chess/permainan.js'
 import { useGameSound } from '../../lib/suaraPermainan'
 import { PLAYER, botAcceptsDraw, botMood, botName, takebackPlies, timeControl, useClock, userOutcome, type GameEnd, type Mood, type Side } from '../../modul/permainan/index.js'
@@ -22,12 +22,11 @@ import { loadRules, type Rules } from './rules'
 import { useVariantAssist } from './useVariantAssist'
 import { useVariantGame } from './useVariantGame'
 import { VariantBoard, pieceNameKey, type BoardShape } from './VariantBoard'
+import { variantHref, type VariantNavigation } from './links'
 
 /** The variant from the URL, once the rules library has loaded. */
-export default function VariantPlay({ scope, aktif = true }: { scope?: string; aktif?: boolean }) {
+export default function VariantPlay({ scope, aktif = true, id, params = new URLSearchParams(), onNavigasi, onPengaturan }: { scope?: string; aktif?: boolean; id?: string; params?: URLSearchParams; onNavigasi?: VariantNavigation; onPengaturan?: () => void }) {
   const { t } = useTranslation()
-  const { id } = useParams()
-  const [params] = useSearchParams()
   const savedGame = params.get('game')
   const variant = variantById(id)
   const [rules, setRules] = useState<Rules | null>(null)
@@ -46,8 +45,11 @@ export default function VariantPlay({ scope, aktif = true }: { scope?: string; a
   }, [attempt])
 
   // a saved game used to be stepped through here; it is reviewed like any other game now, and old links still land on it
-  if (savedGame) return <Navigate to={`/review/${encodeURIComponent(savedGame)}`} replace />
-  if (!variant) return <NotFound />
+  useEffect(() => {
+    if (savedGame) onNavigasi?.(`/review/${encodeURIComponent(savedGame)}`, { replace: true })
+  }, [savedGame, onNavigasi])
+  if (savedGame) return null
+  if (!variant) return <NotFound aktif={aktif} href={variantHref('/')} onHome={() => onNavigasi?.('/')} />
   if (failed)
     return (
       <div className="flex flex-col items-start gap-3 p-6">
@@ -58,12 +60,13 @@ export default function VariantPlay({ scope, aktif = true }: { scope?: string; a
       </div>
     )
   if (!rules) return <BoardScreenSkeleton />
-  return <Game key={variant.id} variant={variant} rules={rules} scope={scope} aktif={aktif} />
+  return <Game key={variant.id} variant={variant} rules={rules} scope={scope} aktif={aktif} params={params} onNavigasi={onNavigasi} onPengaturan={onPengaturan} />
 }
 
 const NO_MOVES: VariantMove[] = []
 const NO_SQUARES: string[] = []
 const NO_SHAPES: BoardShape[] = []
+const navigasiKosong: VariantNavigation = () => {}
 const other = (s: Side): Side => (s === 'w' ? 'b' : 'w')
 
 /** The pieces each side has taken and who is ahead, at the viewed position. */
@@ -98,16 +101,27 @@ function VariantHeading({ variant, aside }: { variant: Variant; aside?: ReactNod
   return <GameHeading title={t(`variants.v.${variant.id}.name`)} aside={aside} />
 }
 
-function Game({ variant, rules, scope, aktif }: { variant: Variant; rules: Rules; scope?: string; aktif: boolean }) {
+function TombolPengaturan({ onClick }: { onClick?: () => void }) {
   const { t } = useTranslation()
-  const nav = useNavigate()
-  const [params, setParams] = useSearchParams()
+  return <button type="button" className="btn btn-ghost btn-icon -mr-1 shrink-0" onClick={onClick} aria-label={t('common.settings')} title={t('common.settings')} data-uji="varian-pengaturan"><IkonPengaturan className="h-5 w-5" ariaLabel={undefined} /></button>
+}
+
+function Game({ variant, rules, scope, aktif, params, onNavigasi, onPengaturan }: { variant: Variant; rules: Rules; scope?: string; aktif: boolean; params: URLSearchParams; onNavigasi?: VariantNavigation; onPengaturan?: () => void }) {
+  const { t } = useTranslation()
+  const nav = onNavigasi ?? navigasiKosong
+  const setParams = useCallback((ubah: (p: URLSearchParams) => URLSearchParams, opsi?: { replace?: boolean }) => {
+    const berikut = ubah(new URLSearchParams(params));
+    const search = berikut.toString();
+    nav(`/variants/${variant.id}/play${search ? `?${search}` : ''}`, opsi)
+  }, [nav, params, variant.id])
   const twoPlayers = params.get('vs') === 'human'
   const autoFlip = twoPlayers && params.get('flip') === '1'
   const lang = useGameLanguage()
   const [assist] = useGameAssist()
   const play = useGameSound()
   const [assistOpen, setAssistOpen] = useState(false)
+  const bantuanRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => { if (twoPlayers) setAssistOpen(false) }, [twoPlayers])
   const bot = rivalById(params.get('bot'))
   const tc = timeControl(params.get('tc'))
   const rivalName = botName(bot, lang)
@@ -539,16 +553,19 @@ function Game({ variant, rules, scope, aktif }: { variant: Variant; rules: Rules
         }
         side={
           <GameSidePanel
-            heading={<VariantHeading variant={variant} aside={tc.base > 0 && <span className="tabular shrink-0 text-sm text-fg-3">{tc.label}</span>} />}
+            heading={<VariantHeading variant={variant} aside={(tc.base > 0 || twoPlayers) && <div className="flex shrink-0 items-center gap-1">{tc.base > 0 && <span className="tabular shrink-0 text-sm text-fg-3">{tc.label}</span>}{twoPlayers && <TombolPengaturan onClick={onPengaturan} />}</div>} />}
             card={
               !twoPlayers && (
                 <BotCard
                   bot={bot}
                   mood={mood}
                   aside={
-                    <button className="btn btn-ghost btn-icon -mr-1 shrink-0" onClick={() => setAssistOpen(true)} aria-label={t('play.assist')} title={t('play.assist')}>
-                      <IkonPengaturan className="h-5 w-5" ariaLabel={undefined} />
-                    </button>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button ref={bantuanRef} type="button" className="btn btn-ghost btn-icon shrink-0" onClick={() => setAssistOpen(true)} aria-label={t('play.assist')} title={t('play.assist')} aria-haspopup="dialog" data-uji="varian-bantuan">
+                        <IkonBantuan size={20} />
+                      </button>
+                      <TombolPengaturan onClick={onPengaturan} />
+                    </div>
                   }
                 >
                   <BotTitle name={rivalName} elo={bot.elo} />
@@ -606,7 +623,7 @@ function Game({ variant, rules, scope, aktif }: { variant: Variant; rules: Rules
         />
       )}
       {!twoPlayers && (
-        <Sheet open={assistOpen} onClose={() => setAssistOpen(false)} title={t('play.assist')}>
+        <Sheet open={assistOpen} onClose={() => setAssistOpen(false)} title={t('play.assist')} returnFocus={() => bantuanRef.current}>
           {/* Fairy-Stockfish gives no threats or lines here: only the helps it can give */}
           <AssistToggles hide={VARIANT_NO_ASSIST} />
         </Sheet>

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import test from 'node:test'
 import React from 'react'
 import TestRenderer from 'react-test-renderer'
@@ -9,8 +8,6 @@ import { SUARA } from '../src/lib/suara.js'
 import { buatPemuatJsx } from './bantuImporJsx.mjs'
 
 const { act } = TestRenderer
-const require = createRequire(import.meta.url)
-const router = require('react-router-dom')
 const flush = () => new Promise((resolve) => setImmediate(resolve))
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 const noop = () => {}
@@ -41,7 +38,7 @@ function shellModule() {
     'src/halaman/Variants/VariantPlay.tsx': { default: screen },
     'src/halaman/Variants/VariantReview.tsx': { default: screen },
     'src/styles/permainan.generated.css': {}, 'src/styles/bidak.generated.css': {},
-  }, { 'react-router-dom': router })
+  })
   return { Shell: muat('src/halaman/Variants/LayarMaestro.jsx').default, ConfigContext, bahasa, audio }
 }
 
@@ -50,6 +47,20 @@ function shellTree(mod, value) {
 }
 
 const wrapper = (view) => view.root.find((n) => n.type === 'div' && n.props.className === 'maestro-app h-full min-h-0')
+
+test('gear Variants membuka Pengaturan Maestro dan bantuan memakai kontrol terpisah', () => {
+  const play = read('src/halaman/Variants/VariantPlay.tsx');
+  const area = read('src/halaman/Analisa/komponen/areaKerja.jsx');
+  assert.match(play, /data-uji="varian-pengaturan"/);
+  assert.match(play, /aria-label=\{t\('common\.settings'\)\}/);
+  assert.match(play, /data-uji="varian-bantuan"/);
+  assert.match(play, /aria-label=\{t\('play\.assist'\)\}/);
+  assert.match(play, /onClick=\{\(\) => setAssistOpen\(true\)\}/);
+  assert.match(play, /returnFocus=\{\(\) => bantuanRef\.current\}/);
+  assert.match(play, /<TombolPengaturan onClick=\{onPengaturan\}/);
+  assert.match(play, /twoPlayers && <TombolPengaturan/);
+  assert.match(area, /onPengaturan=\{\(\) => \{ if \(masihAktif\(\)\) setTampilan\(TAMPILAN_ANALISA\.PENGATURAN\); \}\}/);
+});
 
 test('runtime Variants tidak memuat, membaca, menulis atau memproyeksikan oc-settings', () => {
   const paths = [

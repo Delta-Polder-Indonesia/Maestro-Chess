@@ -31,6 +31,31 @@ function notifikasiPort(tes) {
   return { Notifikasi, ConfirmHost, layer, toast, useToasts, view, tick: (ms) => act(() => tes.mock.timers.tick(ms)) }
 }
 
+test('PageHeader memakai callback atau replace hash yang mempertahankan base path dan state Next', (tes) => {
+  const lama = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  const location = { pathname: '/Maestro-Chess/', search: '?uji=1', hash: '#/variants/gardner/play?tc=none' }
+  const calls = [], events = []
+  const state = { __NA: true, tree: ['root'] }
+  globalThis.window = { location, history: { state, replaceState(s, _, url) { calls.push([s, url]); this.state = s; location.hash = new URL(url, 'https://example.test').hash } }, dispatchEvent(event) { events.push(event.type) } }
+  const { PageHeader } = buatPemuatJsx({ 'src/components/svg/ikon/back.jsx': { default: () => null } }, {
+    'react-i18next': { useTranslation: () => ({ t }) }, '@phosphor-icons/react': { CaretRight: () => null, WarningCircle: () => null },
+  })('src/components/ui/layout.tsx')
+  let view
+  tes.after(() => { act(() => view?.unmount()); if (lama) Object.defineProperty(globalThis, 'window', lama); else delete globalThis.window })
+  act(() => { view = TestRenderer.create(React.createElement(PageHeader, { title: 'Judul', back: true })) })
+  act(() => view.root.findByType('button').props.onClick())
+  assert.deepEqual(calls, [[state, '/Maestro-Chess/?uji=1#/variants/gardner']])
+  assert.deepEqual(events, ['hashchange'])
+  act(() => view.update(React.createElement(PageHeader, { title: 'Judul', back: '/variants' })))
+  act(() => view.root.findByType('button').props.onClick())
+  assert.deepEqual(calls[1], [state, '/Maestro-Chess/?uji=1#/variants'])
+  let callback = 0
+  act(() => view.update(React.createElement(PageHeader, { title: 'Judul', back: '/variants', onBack: () => callback++ })))
+  act(() => view.root.findByType('button').props.onClick())
+  assert.equal(callback, 1)
+  assert.equal(calls.length, 2)
+})
+
 test('toast Variants memakai Notifikasi Maestro, tetap menumpuk, dan tidak mengulang timer pesan lama', (tes) => {
   const h = notifikasiPort(tes)
   act(() => { h.toast('Partai tersimpan') })
