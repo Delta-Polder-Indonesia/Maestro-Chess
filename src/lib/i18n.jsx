@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { analisa as indonesia } from "./terjemahan/id/analisa.js";
 import { tekaTeki as tekaTekiId } from "./terjemahan/id/tekaTeki.js";
+import permainanId from "./terjemahan/id/permainan.json";
 
 const Context = createContext(null);
 const KUNCI_BAHASA = "maestro-chess-bahasa";
@@ -18,6 +19,7 @@ export function I18nProvider({ children }) {
   });
   const [inggris, setInggris] = useState(null);
   const [inggrisTekaTeki, setInggrisTekaTeki] = useState(null);
+  const [inggrisPermainan, setInggrisPermainan] = useState(null);
 
   useEffect(() => {
     if (bahasa !== "en" || inggris) return undefined;
@@ -27,6 +29,9 @@ export function I18nProvider({ children }) {
       .catch(() => {});
     import("./terjemahan/en/tekaTeki.js")
       .then((modul) => { if (aktif) setInggrisTekaTeki(modul.tekaTeki); })
+      .catch(() => {});
+    import("./terjemahan/en/permainan.json")
+      .then((modul) => { if (aktif) setInggrisPermainan(modul.default ?? modul); })
       .catch(() => {});
     return () => { aktif = false; };
   }, [bahasa, inggris]);
@@ -40,12 +45,13 @@ export function I18nProvider({ children }) {
     const kamus = {
       analisa: bahasa === "en" && inggris ? inggris : indonesia,
       tekaTeki: bahasa === "en" && inggrisTekaTeki ? inggrisTekaTeki : tekaTekiId,
+      variants: (bahasa === "en" && inggrisPermainan ? inggrisPermainan : permainanId).variants,
     };
     let teks = kunci.split(".").reduce((nilai, bagian) => nilai?.[bagian], kamus) ?? kunci;
     if (typeof teks !== "string") return teks;
     for (const [nama, nilai] of Object.entries(ganti)) teks = teks.replaceAll(`{${nama}}`, String(nilai));
     return teks;
-  }, [bahasa, inggris, inggrisTekaTeki]);
+  }, [bahasa, inggris, inggrisTekaTeki, inggrisPermainan]);
 
   const nilai = useMemo(() => ({ bahasa, setBahasa, t }), [bahasa, t]);
   return <Context.Provider value={nilai}>{children}</Context.Provider>;

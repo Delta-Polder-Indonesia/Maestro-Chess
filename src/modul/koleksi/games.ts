@@ -4,6 +4,8 @@ import { db, put, type GameRow, type GameSource } from './db'
 import { uid } from '../papan/util'
 import { latestOpening } from '../analisis/openings'
 import { variantPgn } from '../permainan/pgn'
+import { stamp } from './stamp'
+import { bacaJurnalMigrasiVarian, daftarPartaiVarianNative, idPartaiVarianLama, simpanPartaiVarian } from './repository/partaiVarian.js'
 
 interface SaveGameBase {
   source: GameSource
@@ -76,8 +78,9 @@ export async function saveGame(input: SaveGameInput): Promise<GameRow> {
     timeControl: input.timeControl,
     date: Date.now(),
     opening,
-    ...(input.variant ? { variant: input.variant.id, moves: input.variant.moves, startFen: input.variant.startFen } : {}),
+    ...(input.variant ? { variant: input.variant.id, moves: input.variant.moves, sans: input.variant.sans, startFen: input.variant.startFen, termination: input.termination } : {}),
   }
+  if (input.variant) return simpanPartaiVarian({ ...row, variant: input.variant, updatedAt: stamp() }) as Promise<GameRow>
   return put<GameRow>('games', row)
 }
 
@@ -87,9 +90,33 @@ export async function openingName(c: Chess): Promise<string | undefined> {
   return o && `${o.eco} ${o.name}`
 }
 
+async function gabungkanPartai(lama: GameRow[]): Promise<GameRow[]> {
+  const [native, jurnal] = await Promise.all([
+    daftarPartaiVarianNative().catch(() => []),
+    bacaJurnalMigrasiVarian().catch(() => []),
+  ])
+  const terhapus = new Set(jurnal.filter((j: { deleted?: boolean; status?: string }) => j.deleted || j.status === 'terhapus').map((j: { id: string }) => j.id))
+  const hasil = new Map<string, GameRow>()
+  const alias = new Set<string>()
+  for (const row of native as GameRow[]) {
+    if (row.legacyId) alias.add(row.legacyId)
+    if (!row.legacyId && row.id.startsWith('variant:open-chess:')) alias.add(row.id)
+    hasil.set(row.id, row)
+  }
+  for (const row of lama) {
+    if (row.variant) {
+      if (terhapus.has(row.id) || alias.has(row.id) || hasil.has(idPartaiVarianLama(row.id))) continue
+    }
+    if (!hasil.has(row.id)) hasil.set(row.id, row)
+  }
+  return [...hasil.values()]
+}
+
 export async function recentGames(limit = 20): Promise<GameRow[]> {
   // filter before limit so tombstones don't eat into the page
-  return db.games.orderBy('date').reverse().filter((r) => !r.deleted).limit(limit).toArray()
+  const lama = await db.games.orderBy('date').reverse().filter((r) => !r.deleted).toArray()
+  const semua = await gabungkanPartai(lama)
+  return semua.filter((r) => !r.deleted).sort((a, b) => b.date - a.date).slice(0, Math.max(0, limit))
 }
 
 /** The newest games, live; undefined while loading. */
@@ -103,8 +130,9 @@ export function reviewedUserGames(): Promise<GameRow[]> {
 }
 
 /** Games against one bot, deleted ones included: callers skip tombstones themselves. */
-export function gamesVsBot(botId: string): Promise<GameRow[]> {
-  return db.games.where('[source+botId]').equals(['bot', botId]).toArray()
+export async function gamesVsBot(botId: string): Promise<GameRow[]> {
+  const lama = await db.games.where('[source+botId]').equals(['bot', botId]).toArray()
+  return (await gabungkanPartai(lama)).filter((g) => g.source === 'bot' && g.botId === botId)
 }
 
 /** What the daily goals read of a game. */
@@ -116,14 +144,15 @@ export type GameDay = Pick<GameRow, 'id' | 'date' | 'result' | 'deleted' | 'sour
  */
 export async function botGameDays(): Promise<GameDay[]> {
   const out: GameDay[] = []
-  await db.games
-    .where('source')
-    .equals('bot')
-    .each((g) => void out.push({ id: g.id, date: g.date, result: g.result, deleted: g.deleted, source: g.source }))
+  const lama = await db.games.where('source').equals('bot').toArray()
+  for (const g of await gabungkanPartai(lama)) {
+    if (g.source === 'bot') out.push({ id: g.id, date: g.date, result: g.result, deleted: g.deleted, source: g.source })
+  }
   return out
 }
 
 /** Games saved since `date` (ms), deleted ones included. */
-export function gamesSince(date: number): Promise<GameRow[]> {
-  return db.games.where('date').aboveOrEqual(date).toArray()
+export async function gamesSince(date: number): Promise<GameRow[]> {
+  const lama = await db.games.where('date').aboveOrEqual(date).toArray()
+  return (await gabungkanPartai(lama)).filter((g) => g.date >= date)
 }

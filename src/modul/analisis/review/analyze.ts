@@ -4,6 +4,7 @@ import { getCachedEval, isCut, putCachedEval, reviewSearchOptions, toPositionEva
 import { classifyMoves, gameAccuracy, repetitionDraws, terminalScore, winPercent, type GradeRules, type PositionEval } from './classify'
 import { bookChecker } from '../openings'
 import { db, put, type GameRow } from '../../koleksi/db'
+import { AWALAN_ID_VARIAN_LAMA, ambilPartaiVarianNative, bacaJurnalMigrasiVarian, bacaPartaiVarianLama, idLamaPartaiVarian, simpanReviewPartaiVarian } from '../../koleksi/repository/partaiVarian.js'
 import { clearPartial, loadPartial, savePartial } from './partial'
 import { fenTurn, uciOf } from '../../papan/util'
 
@@ -121,12 +122,23 @@ export async function analyzeGame(
   // short PVs are all the lines panel shows, and keep the synced row small
   const lines = positions.map((p) => p.lines)
   const review = { depth, accuracy: gameAccuracy(curve, fenTurn(parsed.startFen)), moves, curve, lines }
-  await put<GameRow>('games', { ...game, review })
+  if (game.variant) await simpanReviewPartaiVarian({ ...game, review })
+  else await put<GameRow>('games', { ...game, review })
   clearPartial(game.id)
   return review
 }
 
 export async function getGame(id: string): Promise<GameRow | undefined> {
-  const g = await db.games.get(id)
+  try {
+    const native = await ambilPartaiVarianNative(id)
+    if (native) return native as GameRow
+  } catch { /* standard games and read-only legacy still use Dexie */ }
+  const lama = idLamaPartaiVarian(id) || id
+  try {
+    const jurnal = await bacaJurnalMigrasiVarian(lama)
+    if (jurnal?.deleted || jurnal?.status === 'terhapus') return undefined
+  } catch { /* a failed native read must not break standard games */ }
+  if (id.startsWith(AWALAN_ID_VARIAN_LAMA)) return await bacaPartaiVarianLama(lama) as GameRow | undefined
+  const g = await db.games.get(id) ?? (lama !== id ? await db.games.get(lama) : undefined)
   return g && !g.deleted ? g : undefined
 }

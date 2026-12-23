@@ -8,6 +8,7 @@
 import {
   STORE_PARTAI,
   STORE_KOLEKSI,
+  STORE_MIGRASI_VARIAN,
   memoriPartai,
   bukaDBMutasi,
   simpanFallbackKeStorage,
@@ -16,6 +17,7 @@ import {
 } from "./migrasi.js";
 import { naikkanRevisi } from "./revisiBasis.js";
 import { denganKunciAkun } from "../koordinasi.js";
+import { tandaiTombstoneVarian } from "./partaiVarian.js";
 
 /**
  * Gabungkan dua pemain dalam satu koleksi: semua partai yang memakai nama
@@ -136,8 +138,19 @@ async function bersihkanBasisDataTerkunci() {
 
   return new Promise((resolve) => {
     try {
-      const tx = db.transaction([STORE_PARTAI, STORE_KOLEKSI], "readwrite");
-      tx.objectStore(STORE_PARTAI).clear();
+      const stores = [STORE_PARTAI, STORE_KOLEKSI];
+      if (db.objectStoreNames.contains(STORE_MIGRASI_VARIAN)) stores.push(STORE_MIGRASI_VARIAN);
+      const tx = db.transaction(stores, "readwrite");
+      const partai = tx.objectStore(STORE_PARTAI);
+      const jurnal = stores.includes(STORE_MIGRASI_VARIAN) ? tx.objectStore(STORE_MIGRASI_VARIAN) : null;
+      const req = partai.openCursor();
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (!cursor) return;
+        tandaiTombstoneVarian(jurnal, cursor.value);
+        cursor.delete();
+        cursor.continue();
+      };
       tx.objectStore(STORE_KOLEKSI).clear();
       tx.oncomplete = () => {
         const bersih = hapusSeluruhFallback();

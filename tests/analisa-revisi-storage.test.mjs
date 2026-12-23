@@ -26,8 +26,8 @@ const indeksDiharapkan = {
 test("database name, version, stores, key paths and indexes remain unchanged", async () => {
   const db = await bukaDB();
   assert.equal(db.name, "maestro_chess_database_v1");
-  assert.equal(db.version, 3);
-  assert.deepEqual([...db.objectStoreNames], ["koleksi", "partai"]);
+  assert.equal(db.version, 4);
+  assert.deepEqual([...db.objectStoreNames], ["koleksi", "migrasiVarian", "partai"]);
   const tx = db.transaction(["partai", "koleksi"], "readonly");
   assert.equal(tx.objectStore("koleksi").keyPath, "id");
   const partai = tx.objectStore("partai");

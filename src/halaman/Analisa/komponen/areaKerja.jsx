@@ -266,9 +266,9 @@ function LapisanLayar({
   daftarTabRef.current = daftarTab;
   dataRef.current = data;
 
-  function bukaVarian(id) {
+  function bukaVarian(id, path = "/variants") {
     if (id !== tabAktifRef.current) return;
-    setPermintaanVarian((lama) => ({ ...lama, [id]: { path: "/variants" } }));
+    setPermintaanVarian((lama) => ({ ...lama, [id]: { path } }));
     setTampilan(TAMPILAN_ANALISA.VARIANTS);
   }
 
@@ -480,6 +480,10 @@ function LapisanLayar({
       else muatPartai(aksi.data);
       return;
     }
+    if (aksi.jenis === "varian") {
+      bukaVarian(aksi.asalTabId, `/review/${encodeURIComponent(aksi.id)}`);
+      return;
+    }
     if (aksi.item?.jenis === "draf") {
       const id = await siapkanImpor(aksi.tabTujuan ?? aksi.asalTabId, aksi.item.id, masihDipilih);
       if (!id || !masihDipilih()) return;
@@ -525,7 +529,7 @@ function LapisanLayar({
     const nomor = ++permintaanRef.current;
     const tindakan = { ...aksi, asalTampilan: tampilanRef.current, asalTabId: tabAktifRef.current };
     const aktif = pekerjaan.snapshot().aktif;
-    const berganti = aksi.jenis === "muat" ||
+    const berganti = aksi.jenis === "muat" || aksi.jenis === "varian" ||
       (aksi.jenis === "buka" && aksi.item?.jenis === "laporan" && (aksi.ulang || aksi.item.id !== aktif.id || aksi.item.id !== dataRef.current?.pekerjaanId)) ||
       (aksi.jenis === "kosong" && aksi.id !== aktif.id);
     if (aktif.berjalan && berganti) {
@@ -804,6 +808,10 @@ function LapisanLayar({
                         onBukaAkun={() => { if (masihAktif()) keAkun(); }}
                         onAnalisa={(partai) => {
                           if (masihAktif()) minta({ jenis: "muat", data: partai });
+                          return false;
+                        }}
+                        onTinjauVarian={(id) => {
+                          if (masihAktif() && id) minta({ jenis: "varian", id });
                           return false;
                         }}
                       />

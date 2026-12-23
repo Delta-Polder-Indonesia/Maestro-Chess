@@ -17,14 +17,18 @@ import { daftarkanOperasiAkun, denganKunciAkun, periksaSinyalAkun } from "../koo
 import {
   STORE_PARTAI,
   STORE_KOLEKSI,
+  STORE_MIGRASI_VARIAN,
+  KOLEKSI_VARIAN,
   memoriPartai,
   memoriKoleksi,
   bukaDB,
   bukaDBMutasi,
   simpanFallbackKeStorage,
+  tandaiTombstoneVarianFallback,
 } from "./migrasi.js";
 import { naikkanRevisi } from "./revisiBasis.js";
 import { tanggalDariHeaderPgn } from "../tanggal.js";
+import { idPartaiVarianLama, normalisasiPartaiVarian, tandaiTombstoneVarian } from "./partaiVarian.js";
 
 export function buatIdPartai(p, platform = "chessCom", username = "") {
   if (p.id) return String(p.id);
@@ -48,6 +52,11 @@ export { normalisasiHasil };
  * Normalisasi data partai agar formatnya seragam dan aman disimpan.
  */
 export function normalisasiDataPartai(p, platform = "chessCom", username = "") {
+  if (p?.variant) {
+    const normal = normalisasiPartaiVarian({ ...p, platform: p.platform || platform, username: p.username || username });
+    if (normal.galat) throw new Error(`Partai Variants tidak valid: ${normal.galat}`);
+    return normal.partai;
+  }
   const plat = String(p.platform || platform || "chessCom").trim();
   const user = String(p.username || username || "").trim();
   const pgn = typeof p.pgn === "string" ? p.pgn : "";
@@ -130,11 +139,14 @@ export function normalisasiDataPartai(p, platform = "chessCom", username = "") {
  * Simpan banyak partai sekaligus ke IndexedDB (dan update metadata koleksi).
  */
 export async function simpanBanyakPartai(daftarPartai, { platform = "chessCom", username = "", signal } = {}) {
-  const operasi = daftarkanOperasiAkun(platform, username, signal);
+  const hanyaVarian = Array.isArray(daftarPartai) && daftarPartai.length > 0 && daftarPartai.every((p) => p?.variant);
+  const plat = hanyaVarian ? "variants" : platform;
+  const user = hanyaVarian ? "local" : username;
+  const operasi = daftarkanOperasiAkun(plat, user, signal);
   try {
     return await denganKunciAkun(() => {
       operasi.periksa();
-      return simpanBanyakPartaiInti(daftarPartai, { platform, username, signal: operasi.signal });
+      return simpanBanyakPartaiInti(daftarPartai, { platform: plat, username: user, signal: operasi.signal });
     }, { signal: operasi.signal });
   } finally {
     operasi.selesai();
@@ -148,9 +160,10 @@ async function simpanBanyakPartaiInti(daftarPartai, { platform, username, signal
     return { tersimpan: 0, total: 0, sementara: 0, media: "tidak-ada" };
   }
 
-  const plat = platform.trim();
-  const user = username.trim();
-  const koleksiId = `${plat}:${user.toLowerCase()}`;
+  const hanyaVarian = daftarPartai.every((p) => p?.variant);
+  const plat = hanyaVarian ? "variants" : platform.trim();
+  const user = hanyaVarian ? "local" : username.trim();
+  const koleksiId = hanyaVarian ? KOLEKSI_VARIAN : `${plat}:${user.toLowerCase()}`;
   // Beberapa input dapat menunjuk baris yang sama. Hitung yang benar-benar
   // ditulis, bukan jumlah permintaan `put` yang menimpa satu sama lain.
   const daftarNormal = [...new Map(daftarPartai
@@ -172,7 +185,7 @@ async function simpanBanyakPartaiInti(daftarPartai, { platform, username, signal
       id: koleksiId,
       platform: plat,
       username: user,
-      label: user ? `${user} ${plat === "chessCom" ? "Chess.com" : plat === "lichessOrg" ? "Lichess.org" : plat}` : plat,
+      label: hanyaVarian ? "Variants" : user ? `${user} ${plat === "chessCom" ? "Chess.com" : plat === "lichessOrg" ? "Lichess.org" : plat}` : plat,
       jumlahPartai: hitung,
       terakhirDisinkronkan: Date.now(),
       dibuatPada: memoriKoleksi.get(koleksiId)?.dibuatPada || Date.now(),
@@ -239,7 +252,7 @@ async function simpanBanyakPartaiInti(daftarPartai, { platform, username, signal
                 id: koleksiId,
                 platform: plat,
                 username: user,
-                label: user ? `${user} ${plat === "chessCom" ? "Chess.com" : plat === "lichessOrg" ? "Lichess.org" : plat}` : plat,
+                label: hanyaVarian ? "Variants" : user ? `${user} ${plat === "chessCom" ? "Chess.com" : plat === "lichessOrg" ? "Lichess.org" : plat}` : plat,
                 jumlahPartai: total,
                 terakhirDisinkronkan: Date.now(),
                 dibuatPada: lama?.dibuatPada || Date.now(),
@@ -371,13 +384,14 @@ function buatPenyaring({ koleksiId, cari, hasil, timeClass, username, sejak }) {
     if (!p) return false;
     if (koleksiId && p.koleksiId !== koleksiId) return false;
     if (kata) {
-      const cocok = [p.whiteName, p.blackName, p.event, p.site, p.url, p.pgn]
+      const cocok = [p.id, p.legacyId, p.whiteName, p.blackName, p.event, p.site, p.url, p.pgn,
+        typeof p.variant === "string" ? p.variant : p.variant?.id, p.variant?.engine, p.variant?.name]
         .some((nilai) => typeof nilai === "string" && nilai.toLowerCase().includes(kata));
       if (!cocok) return false;
     }
     if (batas && (!Number.isFinite(Number(p.timestamp)) || !Number(p.timestamp) || Number(p.timestamp) < batas)) return false;
     if (hasil) {
-      if (hasil === "white" || hasil === "black" || hasil === "draw") {
+      if (hasil === "white" || hasil === "black" || hasil === "draw" || hasil === "unknown") {
         if (p.result !== hasil) return false;
       } else if ((hasil === "win" || hasil === "loss") && !nama) {
         // Menang/kalah TANPA nama pembanding tidak bisa diartikan — tidak
@@ -629,15 +643,23 @@ export async function ambilDaftarPartai(opsi = {}) {
 export async function ambilPartai(id) {
   if (!id) return null;
   const db = await bukaDB();
-  if (!db) return memoriPartai.get(id) || null;
+  if (!db) return memoriPartai.get(id) || memoriPartai.get(idPartaiVarianLama(id)) || null;
 
   return new Promise((resolve, reject) => {
     try {
       const tx = db.transaction([STORE_PARTAI], "readonly");
-      const req = tx.objectStore(STORE_PARTAI).get(id);
+      const store = tx.objectStore(STORE_PARTAI);
+      const req = store.get(id);
       let hasil = null;
       let gagal = false;
-      req.onsuccess = () => { hasil = req.result ?? null; };
+      req.onsuccess = () => {
+        if (req.result) { hasil = req.result; return; }
+        const target = idPartaiVarianLama(id);
+        if (target === id) return;
+        const alias = store.get(target);
+        alias.onsuccess = () => { if (alias.result?.variant) hasil = alias.result; };
+        alias.onerror = () => { gagal = true; };
+      };
       req.onerror = () => { gagal = true; };
       tx.onerror = () => { gagal = true; };
       tx.onabort = () => reject(new Error("Gagal membaca partai"));
@@ -662,9 +684,25 @@ async function hapusPartaiTerkunci(id) {
   const { db, siap } = await bukaDBMutasi();
   if (!siap) return false;
   if (!db) {
-    const partai = memoriPartai.get(id);
+    const idAsli = memoriPartai.has(id) ? id : idPartaiVarianLama(id);
+    const partai = memoriPartai.get(idAsli);
     if (partai) {
-      memoriPartai.delete(id);
+      if (partai.variant) {
+        const kol = partai.koleksiId ? memoriKoleksi.get(partai.koleksiId) : null;
+        const ok = simpanFallbackKeStorage({ ubahAtomik: () => {
+          memoriPartai.delete(idAsli);
+          const rollbackJurnal = tandaiTombstoneVarianFallback(partai);
+          if (kol) memoriKoleksi.set(partai.koleksiId, { ...kol, jumlahPartai: Math.max(0, (Number(kol.jumlahPartai) || 1) - 1), terakhirDisinkronkan: Date.now() });
+          return () => {
+            memoriPartai.set(idAsli, partai);
+            if (kol) memoriKoleksi.set(partai.koleksiId, kol);
+            rollbackJurnal();
+          };
+        } });
+        if (ok) naikkanRevisi();
+        return ok;
+      }
+      memoriPartai.delete(idAsli);
       const kol = partai.koleksiId ? memoriKoleksi.get(partai.koleksiId) : null;
       if (kol) {
         memoriKoleksi.set(partai.koleksiId, {
@@ -684,18 +722,20 @@ async function hapusPartaiTerkunci(id) {
     let tx;
     let gagal = false;
     try {
-      tx = db.transaction([STORE_PARTAI, STORE_KOLEKSI], "readwrite");
+      const stores = [STORE_PARTAI, STORE_KOLEKSI];
+      if (db.objectStoreNames.contains(STORE_MIGRASI_VARIAN)) stores.push(STORE_MIGRASI_VARIAN);
+      tx = db.transaction(stores, "readwrite");
       tx.onabort = () => resolve(false);
       tx.onerror = () => { gagal = true; };
       const store = tx.objectStore(STORE_PARTAI);
       const storeKoleksi = tx.objectStore(STORE_KOLEKSI);
+      const jurnal = stores.includes(STORE_MIGRASI_VARIAN) ? tx.objectStore(STORE_MIGRASI_VARIAN) : null;
       let ketemu = false;
-      const reqGet = store.get(id);
-      reqGet.onsuccess = () => {
-        const partai = reqGet.result;
+      const hapus = (partai, idAsli) => {
         if (!partai) return;
         ketemu = true;
-        store.delete(id);
+        store.delete(idAsli);
+        tandaiTombstoneVarian(jurnal, partai);
         if (partai.koleksiId) {
           const reqKol = storeKoleksi.get(partai.koleksiId);
           reqKol.onsuccess = () => {
@@ -709,6 +749,15 @@ async function hapusPartaiTerkunci(id) {
             }
           };
         }
+      };
+      const reqGet = store.get(id);
+      reqGet.onsuccess = () => {
+        if (reqGet.result) { hapus(reqGet.result, id); return; }
+        const target = idPartaiVarianLama(id);
+        if (target === id) return;
+        const alias = store.get(target);
+        alias.onsuccess = () => { if (alias.result?.variant) hapus(alias.result, target); };
+        alias.onerror = () => { gagal = true; };
       };
       reqGet.onerror = () => { gagal = true; };
       tx.oncomplete = () => {

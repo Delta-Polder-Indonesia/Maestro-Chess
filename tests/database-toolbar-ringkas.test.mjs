@@ -58,6 +58,17 @@ test("tiga filter Database memakai PilihRingkas dengan daftar dan label ID/EN ya
   }
 });
 
+test("hasil tidak diketahui hanya tersedia untuk koleksi Variants", async () => {
+  const h = await siapkan(id, [{ id: "variants:local", label: "Variants", jumlahPartai: 1 }]);
+  assert.deepEqual(h.kontrol(1).props.pilihan.map((p) => p.id), ["", "white", "black", "draw"]);
+  await act(async () => h.panah(0, 1).props.onClick());
+  assert.deepEqual(h.kontrol(1).props.pilihan.map((p) => p.id), ["", "white", "black", "draw", "unknown"]);
+  assert.equal(h.kontrol(1).props.pilihan.at(-1).label, id.basisData.hasilTidakDiketahui);
+  await act(async () => h.panah(0, 1).props.onClick());
+  assert.deepEqual(h.kontrol(1).props.pilihan.map((p) => p.id), ["", "white", "black", "draw"]);
+  await act(async () => h.view.unmount());
+});
+
 test("panah berpindah dan membungkus pilihan tanpa membuka daftar, callback filter tetap sama", async () => {
   const h = await siapkan();
   for (const [i, jenis, berikut, terakhir] of [[0, "koleksi", "akun:a", "akun:a"], [1, "hasil", "white", "draw"], [2, "waktu", "blitz", "classical"]]) {

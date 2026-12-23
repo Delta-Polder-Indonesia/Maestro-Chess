@@ -58,6 +58,7 @@ export default function ToolbarTabel({
         { id: "white", label: t("analisa.basisData.menangPutih") },
         { id: "black", label: t("analisa.basisData.menangHitam") },
         { id: "draw", label: t("analisa.basisData.seri") },
+        ...(koleksiTerpilih === "variants:local" ? [{ id: "unknown", label: t("analisa.basisData.hasilTidakDiketahui") }] : []),
       ]}
     />
 
