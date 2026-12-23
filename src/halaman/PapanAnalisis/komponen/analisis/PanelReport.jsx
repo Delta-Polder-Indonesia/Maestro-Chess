@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { TooltipLabel } from "../../../../components/ui/tooltip.jsx";
 import { IkonMagnifierChecker, IkonKlasifikasiLangkah } from "../../../../components/svg/index.js";
 import { X } from "lucide-react";
@@ -9,6 +10,13 @@ export default function PanelReport({
   laporanJalan, laporan, engineSiap, riwayat, label, keadaanLaporan, akurasiLive, setGrafik, grafik, grafikLive, dataLaporan, indeks, navigasi, statistikReport, labelPenilaian, gaya
 }) {
   const { tombol, kartu } = gaya;
+  const deretLaporan = dataLaporan?.deret;
+  // Navigasi tidak boleh membuat Recharts menganggap deret sebagai data baru.
+  const deretGrafik = useMemo(() => grafikLive.map((titik, i) => {
+    const cadangan = deretLaporan?.[i];
+    const dasar = Number.isFinite(titik.cp) ? titik : cadangan ?? titik;
+    return { ...dasar, wdl: titik.wdl ?? cadangan?.wdl ?? null, nag: riwayat[i]?.nag ?? "" };
+  }), [grafikLive, deretLaporan, riwayat]);
   return (
     <>
       <div className="flex items-center gap-2">
@@ -82,11 +90,7 @@ export default function PanelReport({
           ))}
         </div>
         <GrafikLaporan
-          deret={grafikLive.map((titik, i) => {
-            const cadangan = dataLaporan?.deret?.[i];
-            const dasar = Number.isFinite(titik.cp) ? titik : cadangan ?? titik;
-            return { ...dasar, wdl: titik.wdl ?? cadangan?.wdl ?? null, nag: riwayat[i]?.nag ?? "" };
-          })}
+          deret={deretGrafik}
           mode={grafik}
           aktif={indeks}
           onPilih={navigasi}
