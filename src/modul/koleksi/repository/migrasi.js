@@ -116,14 +116,24 @@ function keadaanKoleksi(id) {
 function idLamaVarianFallback(row) {
   if (typeof row?.legacyId === "string" && row.legacyId.trim()) return row.legacyId;
   const awalan = "variant:open-chess:";
-  if (typeof row?.id !== "string" || !row.id.startsWith(awalan)) return "";
+  if (!row?.fingerprint || typeof row?.id !== "string" || !row.id.startsWith(awalan)) return "";
   try { return decodeURIComponent(row.id.slice(awalan.length)); } catch { return ""; }
+}
+
+function jurnalTerhapusFallback(jurnal) {
+  return Boolean(jurnal?.deleted || jurnal?.status === "terhapus");
+}
+
+function pemilikVarianFallback(row, id, jurnal) {
+  if (!row?.variant || !id) return false;
+  if (typeof row.legacyId === "string" && row.legacyId.trim()) return row.legacyId === id;
+  return Boolean(row.fingerprint && jurnal?.legacyId === id && jurnal.targetId === row.id && jurnal.fingerprint === row.fingerprint);
 }
 
 function tombstoneVarianFallback(row, lama) {
   const id = idLamaVarianFallback(row);
-  if (!row?.variant || !id) return null;
-  return { ...lama, id, legacyId: id, targetId: `variant:open-chess:${encodeURIComponent(id)}`, ...(row.fingerprint ? { fingerprint: row.fingerprint } : {}), status: "terhapus", deleted: true, updatedAt: Date.now() };
+  if (!row?.variant || !id || !pemilikVarianFallback(row, id, lama)) return null;
+  return { ...(lama && typeof lama === "object" && !Array.isArray(lama) ? lama : {}), id, legacyId: id, targetId: row.id, ...(row.fingerprint ? { fingerprint: row.fingerprint } : {}), status: "terhapus", deleted: true, updatedAt: Date.now() };
 }
 
 /** Mutasi jurnal fallback; pemanggil menyertakannya dalam rollback snapshot. */
@@ -180,7 +190,8 @@ function sinkronkanFallback() {
     }
     for (const [id, nilai] of diskJurnal) {
       const lokal = memoriMigrasiVarian.get(id);
-      if (!lokal || lokal === dasarMigrasiVarian.get(id) || (Number(nilai.updatedAt) || 0) > (Number(lokal.updatedAt) || 0)) memoriMigrasiVarian.set(id, nilai);
+      if (jurnalTerhapusFallback(lokal) && !jurnalTerhapusFallback(nilai)) continue;
+      if (jurnalTerhapusFallback(nilai) || !lokal || lokal === dasarMigrasiVarian.get(id) || (Number(nilai.updatedAt) || 0) > (Number(lokal.updatedAt) || 0)) memoriMigrasiVarian.set(id, nilai);
     }
     dasarPartai = diskPartai;
     dasarKoleksi = diskKoleksi;
@@ -275,7 +286,11 @@ function hapusFallbackKoleksi(koleksiId) {
       const data = bacaFallback(storage);
       const koleksi = data.koleksi.filter((k) => k?.id !== koleksiId);
       const partai = data.partai.filter((p) => p?.koleksiId !== koleksiId);
-      const jurnal = new Map(memoriMigrasiVarian);
+      const diskJurnal = new Map((data.migrasiVarian ?? []).map((j) => [j.id, j]));
+      const jurnal = new Map(diskJurnal);
+      for (const [id, row] of memoriMigrasiVarian) {
+        if (!jurnalTerhapusFallback(jurnal.get(id)) || jurnalTerhapusFallback(row)) jurnal.set(id, row);
+      }
       if (koleksiId === KOLEKSI_VARIAN) {
         for (const row of [...data.partai, ...memoriPartai.values()]) {
           if (row?.koleksiId !== KOLEKSI_VARIAN) continue;
@@ -283,7 +298,7 @@ function hapusFallbackKoleksi(koleksiId) {
           if (nilai) jurnal.set(nilai.id, nilai);
         }
       }
-      if (data.warisan || koleksi.length !== data.koleksi.length || partai.length !== data.partai.length || jurnal.size !== memoriMigrasiVarian.size) {
+      if (data.warisan || koleksi.length !== data.koleksi.length || partai.length !== data.partai.length || jurnal.size !== diskJurnal.size || [...jurnal].some(([id, row]) => JSON.stringify(row) !== JSON.stringify(diskJurnal.get(id)))) {
         storage.setItem(KUNCI_SNAPSHOT, JSON.stringify({ koleksi, partai, ...(jurnal.size ? { migrasiVarian: [...jurnal.values()] } : {}) }));
         storage.removeItem(KUNCI_KOLEKSI_LAMA);
         storage.removeItem(KUNCI_PARTAI_LAMA);
@@ -305,6 +320,14 @@ function hapusFallbackKoleksi(koleksiId) {
 function hapusSeluruhFallback() {
   try {
     const jurnal = new Map(memoriMigrasiVarian);
+    if (typeof localStorage !== "undefined") {
+      const data = bacaFallback(localStorage);
+      for (const row of data.migrasiVarian ?? []) if (!jurnal.has(row.id) || (jurnalTerhapusFallback(row) && !jurnalTerhapusFallback(jurnal.get(row.id)))) jurnal.set(row.id, row);
+      for (const row of data.partai) {
+        const nilai = tombstoneVarianFallback(row, jurnal.get(idLamaVarianFallback(row)));
+        if (nilai) jurnal.set(nilai.id, nilai);
+      }
+    }
     for (const row of memoriPartai.values()) {
       const nilai = tombstoneVarianFallback(row, jurnal.get(idLamaVarianFallback(row)));
       if (nilai) jurnal.set(nilai.id, nilai);
@@ -345,7 +368,7 @@ function pulihkanFallbackKeIndexedDB(db, { fallbackTerbaca, sebelumSinkron }) {
   const identitas = new Set([...memoriKoleksi.keys(), ...[...memoriPartai.values()].map((p) => p.koleksiId)]);
   if ([...identitas].some((id) => !keadaanKoleksi(id).tersedia)) return Promise.resolve(false);
   const tersedia = [...memoriPartai.values()].filter((p) => dapatDipulihkan(p.koleksiId));
-  const partai = tersedia.filter((p) => !memoriMigrasiVarian.get(idLamaVarianFallback(p))?.deleted);
+  const partai = tersedia.filter((p) => !jurnalTerhapusFallback(memoriMigrasiVarian.get(idLamaVarianFallback(p))));
   const koleksi = new Map([...memoriKoleksi].filter(([id]) => dapatDipulihkan(id)));
   const adaDitahan = tersedia.length !== memoriPartai.size || koleksi.size !== memoriKoleksi.size;
   let storage;
@@ -414,8 +437,15 @@ function pulihkanFallbackKeIndexedDB(db, { fallbackTerbaca, sebelumSinkron }) {
         const req = sJurnal.get(id);
         req.onsuccess = () => {
           const lama = req.result;
-          if (lama?.deleted || lama?.status === "terhapus") return;
-          if (cadangan.deleted && cadangan.targetId) sPartai.delete(cadangan.targetId);
+          if (jurnalTerhapusFallback(lama)) return;
+          if (jurnalTerhapusFallback(cadangan) && cadangan.targetId) {
+            const target = sPartai.get(cadangan.targetId);
+            target.onsuccess = () => {
+              const row = target.result;
+              if ((!cadangan.legacyId || cadangan.legacyId === id) && pemilikVarianFallback(row, id, cadangan)) sPartai.delete(cadangan.targetId);
+            };
+            target.onerror = gagal;
+          }
           sJurnal.put({ ...lama, ...cadangan });
         };
         req.onerror = gagal;

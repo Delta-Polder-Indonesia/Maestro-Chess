@@ -156,9 +156,9 @@ export async function put<T extends SyncRow>(table: SyncTable, row: Omit<T, 'upd
 }
 
 /** Replaces the row with a bare tombstone: the deletion still syncs, the content (a game's PGN, its review) goes. */
-export async function softDelete(table: SyncTable, id: string) {
+export async function softDelete(table: SyncTable, id: string, { mentah = false } = {}) {
   if (table === 'games') {
-    const native = await ambilPartaiVarianNative(id)
+    const native = mentah ? await ambilPartaiVarianNative(id, { mentah: true }) : await ambilPartaiVarianNative(id)
     if (native) {
       if (!await hapusPartai(native.id)) throw new Error('Gagal menghapus partai Variants')
       return

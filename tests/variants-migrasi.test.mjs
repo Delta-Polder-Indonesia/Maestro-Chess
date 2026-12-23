@@ -65,6 +65,35 @@ async function putNative(row) {
     tx.onabort = () => reject(tx.error)
   })
 }
+async function hapusNative(id) {
+  const db = await bukaDB()
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(['partai'], 'readwrite')
+    tx.objectStore('partai').delete(id)
+    tx.oncomplete = resolve
+    tx.onabort = () => reject(tx.error)
+  })
+}
+async function putJurnal(row) {
+  const db = await bukaDB()
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(['migrasiVarian'], 'readwrite')
+    tx.objectStore('migrasiVarian').put(row)
+    tx.oncomplete = resolve
+    tx.onabort = () => reject(tx.error)
+  })
+}
+async function bacaNative(id) {
+  const db = await bukaDB()
+  return new Promise((resolve, reject) => {
+    const req = db.transaction(['partai'], 'readonly').objectStore('partai').get(id)
+    req.onsuccess = () => resolve(req.result ?? null)
+    req.onerror = () => reject(req.error)
+  })
+}
+async function koleksiVariants() {
+  return (await facade.ambilSemuaKoleksi()).find((k) => k.id === 'variants:local')
+}
 
 // The first test deliberately runs before any legacy DB is created.
 test('v4 adds only the journal and does not create or scan open-chess at startup', async () => {
@@ -264,4 +293,215 @@ test('collection deletion and clearing preserve migration tombstones', async () 
   assert.equal((await repo.bacaJurnalMigrasiVarian(clearId)).deleted, true)
   assert.equal(await repo.ambilPartaiVarian(clearId), undefined)
   assert.ok(await bacaLegacy(clearId))
+})
+
+test('raw prefixed IDs stay distinct in both import orders and explicit lookup/deletion', async () => {
+  const foo = legacy('foo', { result: '1-0' })
+  const prefiksFoo = legacy('variant:open-chess:foo', { result: '0-1' })
+  const bar = legacy('bar', { result: '1-0' })
+  const prefiksBar = legacy('variant:open-chess:bar', { result: '0-1' })
+  await tulisLegacy([foo, prefiksFoo, bar, prefiksBar])
+  const targetFoo = repo.idTargetMigrasiVarian(foo.id)
+  const targetPrefiksFoo = repo.idTargetMigrasiVarian(prefiksFoo.id)
+  assert.equal(targetFoo, 'variant:open-chess:foo')
+  assert.equal(targetPrefiksFoo, 'variant:open-chess:variant%3Aopen-chess%3Afoo')
+  assert.notEqual(targetFoo, targetPrefiksFoo)
+  assert.equal(repo.idPartaiVarianLama(prefiksFoo.id), prefiksFoo.id)
+  assert.equal(repo.idPartaiVarianLama(prefiksFoo.id, { mentah: true }), targetPrefiksFoo)
+  const preview = (await repo.pratinjauMigrasiVarian()).filter((p) => [foo.id, prefiksFoo.id, bar.id, prefiksBar.id].includes(p.id))
+  assert.deepEqual(preview.map((p) => [p.id, p.targetId, p.status]).sort(), [
+    [foo.id, targetFoo, 'siap'], [prefiksFoo.id, targetPrefiksFoo, 'siap'],
+    [bar.id, repo.idTargetMigrasiVarian(bar.id), 'siap'], [prefiksBar.id, repo.idTargetMigrasiVarian(prefiksBar.id), 'siap'],
+  ].sort())
+  assert.equal(await repo.bacaPartaiVarianLama(prefiksFoo.id), undefined)
+  assert.deepEqual(await repo.bacaPartaiVarianLama(prefiksFoo.id, { mentah: true }), prefiksFoo)
+  assert.deepEqual(await repo.bacaPartaiVarianLama(`variant:open-chess:__maestro-legacy__:0:${encodeURIComponent(prefiksFoo.id)}`), prefiksFoo)
+  assert.deepEqual(await repo.bacaPartaiVarianLama(foo.id), foo)
+  assert.equal(await repo.ambilPartaiVarian(prefiksFoo.id), undefined)
+  assert.equal((await repo.ambilPartaiVarian(prefiksFoo.id, { mentah: true })).id, prefiksFoo.id)
+  assert.equal((await repo.ambilPartaiVarian(foo.id)).id, foo.id)
+  const maju = await repo.imporPartaiVarianLama({ ids: [foo.id, prefiksFoo.id] })
+  const mundur = await repo.imporPartaiVarianLama({ ids: [prefiksBar.id, bar.id] })
+  assert.deepEqual(maju.hasil.map((h) => [h.id, h.targetId, h.status]), [[foo.id, targetFoo, 'tersimpan'], [prefiksFoo.id, targetPrefiksFoo, 'tersimpan']])
+  assert.deepEqual(mundur.hasil.map((h) => [h.id, h.targetId, h.status]), [[prefiksBar.id, repo.idTargetMigrasiVarian(prefiksBar.id), 'tersimpan'], [bar.id, repo.idTargetMigrasiVarian(bar.id), 'tersimpan']])
+  assert.equal((await facade.ambilPartai(foo.id)).legacyId, foo.id)
+  assert.equal((await facade.ambilPartai(prefiksFoo.id)).legacyId, foo.id)
+  assert.equal((await facade.ambilPartai(prefiksFoo.id, { mentah: true })).legacyId, prefiksFoo.id)
+  assert.equal((await repo.ambilPartaiVarian(prefiksFoo.id)).id, targetFoo)
+  assert.equal((await repo.ambilPartaiVarian(prefiksFoo.id, { mentah: true })).id, targetPrefiksFoo)
+  assert.equal((await repo.bacaJurnalMigrasiVarian(foo.id)).targetId, targetFoo)
+  assert.equal((await repo.bacaJurnalMigrasiVarian(prefiksFoo.id)).targetId, targetPrefiksFoo)
+  assert.equal((await koleksiVariants()).jumlahPartai, 4)
+  assert.equal(await facade.hapusPartai(prefiksFoo.id, { mentah: true }), true)
+  assert.equal(await bacaNative(targetPrefiksFoo), null)
+  assert.equal((await bacaNative(targetFoo)).legacyId, foo.id)
+  assert.equal((await repo.bacaJurnalMigrasiVarian(prefiksFoo.id)).deleted, true)
+  assert.equal((await repo.bacaJurnalMigrasiVarian(foo.id)).status, 'selesai')
+  assert.equal(await repo.ambilPartaiVarian(prefiksFoo.id, { mentah: true }), undefined)
+  assert.equal((await repo.ambilPartaiVarian(foo.id)).id, targetFoo)
+  assert.equal((await repo.imporPartaiVarianLama({ ids: [prefiksFoo.id] })).hasil[0].status, 'terhapus')
+  assert.deepEqual(await bacaLegacy(foo.id), foo)
+  assert.deepEqual(await bacaLegacy(prefiksFoo.id), prefiksFoo)
+  assert.deepEqual(await bacaLegacy(bar.id), bar)
+  assert.deepEqual(await bacaLegacy(prefiksBar.id), prefiksBar)
+  assert.equal(await facade.hapusPartai(foo.id), true)
+  assert.equal((await repo.bacaJurnalMigrasiVarian(foo.id)).deleted, true)
+  assert.equal((await koleksiVariants()).jumlahPartai, 2)
+})
+
+test('compatible old native rows are not renamed and aliases never delete another owner', async () => {
+  const raw = legacy('legacy-old', { result: '1-0' })
+  const prefiks = legacy('variant:open-chess:legacy-old', { result: '0-1' })
+  await tulisLegacy([raw, prefiks])
+  const target = prefiks.id
+  const fingerprint = repo.sidikPartaiVarian(prefiks)
+  const normal = repo.normalisasiPartaiVarian(prefiks, { id: target, legacyId: prefiks.id }).partai
+  await putNative({ ...normal, fingerprint, legacyId: prefiks.id })
+  await putJurnal({ id: prefiks.id, legacyId: prefiks.id, targetId: target, fingerprint, status: 'selesai', updatedAt: 1 })
+  const preview = (await repo.pratinjauMigrasiVarian()).filter((p) => [raw.id, prefiks.id].includes(p.id))
+  assert.deepEqual(preview.map((p) => [p.id, p.targetId, p.status, p.alasan]).sort(), [[raw.id, target, 'konflik', 'idAmbigu'], [prefiks.id, target, 'sudah', undefined]].sort())
+  assert.equal(await facade.ambilPartai(raw.id), null)
+  assert.equal(await facade.hapusPartai(raw.id), false)
+  assert.equal((await facade.ambilPartai(prefiks.id, { mentah: true })).legacyId, prefiks.id)
+  assert.equal((await repo.imporPartaiVarianLama({ ids: [raw.id] })).hasil[0].status, 'konflik')
+  assert.equal((await repo.imporPartaiVarianLama({ ids: [prefiks.id] })).hasil[0].status, 'sudah')
+  assert.equal((await bacaNative(target)).legacyId, prefiks.id)
+  assert.equal(await bacaNative(repo.idTargetMigrasiVarian(prefiks.id)), null)
+  assert.deepEqual(await bacaLegacy(raw.id), raw)
+  assert.deepEqual(await bacaLegacy(prefiks.id), prefiks)
+})
+
+test('successful journal is reconciled after native deletion and concurrent retry writes once', async () => {
+  const id = 'retry-native'
+  const raw = legacy(id)
+  await tulisLegacy([raw])
+  assert.equal((await repo.imporPartaiVarianLama({ ids: [id] })).tersimpan, 1)
+  const target = repo.idTargetMigrasiVarian(id)
+  const jumlah = (await koleksiVariants()).jumlahPartai
+  await hapusNative(target)
+  assert.equal((await repo.bacaJurnalMigrasiVarian(id)).status, 'selesai')
+  assert.equal((await repo.pratinjauMigrasiVarian()).find((p) => p.id === id).status, 'siap')
+  assert.equal((await repo.bacaJurnalMigrasiVarian(id)).status, 'selesai')
+  assert.equal((await repo.ambilPartaiVarian(id)).id, id)
+  const ulang = await Promise.all([repo.imporPartaiVarianLama({ ids: [id] }), repo.imporPartaiVarianLama({ ids: [id] })])
+  assert.equal(ulang.reduce((n, h) => n + h.tersimpan, 0), 1)
+  assert.equal(ulang.reduce((n, h) => n + h.sudah, 0), 1)
+  assert.equal((await bacaNative(target)).legacyId, id)
+  assert.equal((await koleksiVariants()).jumlahPartai, jumlah)
+  assert.deepEqual(await bacaLegacy(id), raw)
+})
+
+test('native mismatch is explicit, never overwritten, and valid review updates are not conflicts', async () => {
+  const owner = 'wrong-owner'
+  const fingerprint = 'wrong-fingerprint'
+  const reviewId = 'review-journal'
+  await tulisLegacy([legacy(owner), legacy(fingerprint), legacy(reviewId)])
+  await repo.imporPartaiVarianLama({ ids: [owner, fingerprint, reviewId] })
+  const ownerRow = { ...(await bacaNative(repo.idTargetMigrasiVarian(owner))), legacyId: 'other-owner' }
+  const fingerprintRow = { ...(await bacaNative(repo.idTargetMigrasiVarian(fingerprint))), fingerprint: 'wrong' }
+  await putNative(ownerRow)
+  await putNative(fingerprintRow)
+  for (const [id, row, alasan] of [[owner, ownerRow, 'idAmbigu'], [fingerprint, fingerprintRow, 'nativeBerbeda']]) {
+    const preview = (await repo.pratinjauMigrasiVarian()).find((p) => p.id === id)
+    assert.equal(preview.status, 'konflik')
+    assert.equal(preview.alasan, alasan)
+    const hasil = await repo.imporPartaiVarianLama({ ids: [id] })
+    assert.equal(hasil.hasil[0].status, 'konflik')
+    assert.equal(hasil.hasil[0].alasan, alasan)
+    assert.deepEqual(await bacaNative(repo.idTargetMigrasiVarian(id)), row)
+  }
+  const target = repo.idTargetMigrasiVarian(reviewId)
+  const review = { depth: 7, accuracy: { white: 80, black: 70 }, moves: [], curve: [50], lines: [[]] }
+  const row = { ...(await bacaNative(target)), review, updatedAt: 987654321 }
+  await putNative(row)
+  const checkpoint = await repo.bacaJurnalMigrasiVarian(reviewId)
+  assert.equal((await repo.pratinjauMigrasiVarian()).find((p) => p.id === reviewId).status, 'sudah')
+  assert.equal((await repo.imporPartaiVarianLama({ ids: [reviewId] })).hasil[0].status, 'sudah')
+  assert.deepEqual(await bacaNative(target), row)
+  assert.deepEqual(await repo.bacaJurnalMigrasiVarian(reviewId), checkpoint)
+  const rawReviewId = 'legacy-review-journal'
+  const awal = legacy(rawReviewId)
+  await tulisLegacy([awal])
+  await repo.imporPartaiVarianLama({ ids: [rawReviewId] })
+  const rawReviewTarget = repo.idTargetMigrasiVarian(rawReviewId)
+  const nativeAwal = await bacaNative(rawReviewTarget)
+  const berubah = { ...awal, updatedAt: 999, review }
+  await tulisLegacy([berubah])
+  assert.notEqual(repo.sidikPartaiVarian(awal), repo.sidikPartaiVarian(berubah))
+  assert.equal((await repo.pratinjauMigrasiVarian()).find((p) => p.id === rawReviewId).status, 'sudah')
+  assert.equal((await repo.imporPartaiVarianLama({ ids: [rawReviewId] })).hasil[0].status, 'sudah')
+  assert.deepEqual(await bacaNative(rawReviewTarget), { ...nativeAwal, fingerprint: repo.sidikPartaiVarian(berubah) })
+  assert.equal((await repo.bacaJurnalMigrasiVarian(rawReviewId)).fingerprint, repo.sidikPartaiVarian(berubah))
+})
+
+test('stale and corrupt journals are reconciled without trusting wrong targets, and tombstones win', async () => {
+  const stale = 'stale-journal'
+  const corrupt = 'corrupt-journal'
+  const wrong = 'wrong-target'
+  const tomb = 'journal-tombstone'
+  const statusTomb = 'journal-status-tombstone'
+  const sudah = 'sudah-journal'
+  await tulisLegacy([legacy(stale), legacy(corrupt), legacy(wrong), legacy(tomb), legacy(statusTomb), legacy(sudah)])
+  await putJurnal({ id: stale, legacyId: stale, targetId: 'variant:open-chess:missing-target', fingerprint: 'stale', status: 'selesai', updatedAt: 1 })
+  const corruptRaw = legacy(corrupt)
+  const corruptTarget = repo.idTargetMigrasiVarian(corrupt)
+  await putNative({ ...repo.normalisasiPartaiVarian(corruptRaw, { id: corruptTarget, legacyId: corrupt }).partai, fingerprint: repo.sidikPartaiVarian(corruptRaw) })
+  await putJurnal({ id: corrupt, legacyId: 'not-corrupt', targetId: 'variant:open-chess:wrong', fingerprint: 'bad', status: 'konflik', updatedAt: 1 })
+  const wrongTarget = 'variant:open-chess:occupied-target'
+  await putNative({ ...repo.normalisasiPartaiVarian(legacy('other'), { id: wrongTarget, legacyId: 'other' }).partai, fingerprint: 'other-fingerprint' })
+  await putJurnal({ id: wrong, legacyId: wrong, targetId: wrongTarget, fingerprint: repo.sidikPartaiVarian(legacy(wrong)), status: 'selesai', updatedAt: 1 })
+  await putJurnal({ id: tomb, legacyId: tomb, targetId: repo.idTargetMigrasiVarian(tomb), fingerprint: 'wrong', status: 'selesai', deleted: true, updatedAt: 1 })
+  await putJurnal({ id: statusTomb, legacyId: statusTomb, targetId: repo.idTargetMigrasiVarian(statusTomb), fingerprint: 'wrong', status: 'terhapus', updatedAt: 1 })
+  await putJurnal({ id: sudah, legacyId: sudah, targetId: repo.idTargetMigrasiVarian(sudah), fingerprint: repo.sidikPartaiVarian(legacy(sudah)), status: 'sudah', updatedAt: 1 })
+  const preview = (await repo.pratinjauMigrasiVarian()).filter((p) => [stale, corrupt, wrong, tomb, statusTomb, sudah].includes(p.id))
+  assert.deepEqual(preview.map((p) => [p.id, p.status]).sort(), [[stale, 'siap'], [corrupt, 'sudah'], [wrong, 'konflik'], [tomb, 'terhapus'], [statusTomb, 'terhapus'], [sudah, 'siap']].sort())
+  const hasil = await repo.imporPartaiVarianLama({ ids: [stale, corrupt, wrong, tomb, statusTomb, sudah] })
+  assert.deepEqual(hasil.hasil.map((h) => [h.id, h.status]), [[stale, 'tersimpan'], [corrupt, 'sudah'], [wrong, 'konflik'], [tomb, 'terhapus'], [statusTomb, 'terhapus'], [sudah, 'tersimpan']])
+  assert.equal((await bacaNative(repo.idTargetMigrasiVarian(stale))).legacyId, stale)
+  assert.equal((await repo.bacaJurnalMigrasiVarian(stale)).status, 'selesai')
+  assert.equal((await repo.bacaJurnalMigrasiVarian(corrupt)).legacyId, corrupt)
+  assert.equal((await repo.bacaJurnalMigrasiVarian(corrupt)).targetId, corruptTarget)
+  assert.equal((await bacaNative(wrongTarget)).legacyId, 'other')
+  assert.equal(await bacaNative(repo.idTargetMigrasiVarian(wrong)), null)
+  assert.equal(await bacaNative(repo.idTargetMigrasiVarian(tomb)), null)
+  assert.equal(await bacaNative(repo.idTargetMigrasiVarian(statusTomb)), null)
+})
+
+test('fallback aliases and tombstones preserve distinct prefixed owners through recovery', async () => {
+  const foo = 'fallback-collision'
+  const raw = `variant:open-chess:${foo}`
+  const targetFoo = repo.idTargetMigrasiVarian(foo)
+  const targetRaw = repo.idTargetMigrasiVarian(raw)
+  await tulisLegacy([legacy(foo), legacy(raw)])
+  window.indexedDB = undefined
+  try {
+    await repo.simpanPartaiVarian({ ...legacy(foo), id: targetFoo, legacyId: foo })
+    await repo.simpanPartaiVarian({ ...legacy(raw), id: targetRaw, legacyId: raw })
+    assert.equal((await facade.ambilPartai(foo)).legacyId, foo)
+    assert.equal((await facade.ambilPartai(raw, { mentah: true })).legacyId, raw)
+    assert.equal(await facade.hapusPartai(raw, { mentah: true }), true)
+    assert.equal((await repo.bacaJurnalMigrasiVarian(raw)).targetId, targetRaw)
+    assert.equal((await repo.bacaJurnalMigrasiVarian(raw)).deleted, true)
+    assert.equal((await facade.ambilPartai(foo)).legacyId, foo)
+  } finally { window.indexedDB = indexedDB }
+  assert.equal((await facade.ambilPartai(targetFoo)).legacyId, foo)
+  assert.equal((await repo.bacaJurnalMigrasiVarian(raw)).deleted, true)
+  assert.equal(await repo.ambilPartaiVarian(raw, { mentah: true }), undefined)
+  assert.deepEqual(await bacaLegacy(foo), legacy(foo))
+  assert.deepEqual(await bacaLegacy(raw), legacy(raw))
+})
+
+test('fallback recovery never deletes a colliding native owner from a stale tombstone target', async () => {
+  const foo = 'recovery-guard'
+  const raw = `variant:open-chess:${foo}`
+  const target = repo.idTargetMigrasiVarian(foo)
+  const row = { ...repo.normalisasiPartaiVarian(legacy(foo), { id: target, legacyId: foo }).partai, fingerprint: repo.sidikPartaiVarian(legacy(foo)) }
+  await putNative(row)
+  window.indexedDB = undefined
+  try {
+    storage.setItem('maestro-analisa-db-snapshot-v2', JSON.stringify({ koleksi: [], partai: [], migrasiVarian: [{ id: raw, legacyId: raw, targetId: target, fingerprint: 'stale', status: 'terhapus', deleted: true, updatedAt: 1 }] }))
+  } finally { window.indexedDB = indexedDB }
+  await bukaDB()
+  assert.deepEqual(await bacaNative(target), row)
+  assert.equal((await repo.bacaJurnalMigrasiVarian(raw)).deleted, true)
 })

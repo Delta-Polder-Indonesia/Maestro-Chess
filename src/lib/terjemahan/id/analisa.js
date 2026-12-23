@@ -359,7 +359,7 @@ export const analisa = {
       imporVarianSelesai: "{jumlah} partai tersimpan; {sudah} sudah ada; {gagal} gagal.",
       imporVarianTertunda: "Impor ditunda: IndexedDB native belum tersedia.",
       imporVarianStatus: { siap: "Siap", sudah: "Sudah tersimpan", terhapus: "Dihapus", konflik: "Konflik native", invalid: "Tidak valid", gagal: "Gagal", tersimpan: "Tersimpan" },
-      imporVarianAlasan: { id: "ID tidak valid", varian: "Varian tidak dikenal", sumber: "Sumber tidak valid", pgn: "PGN tidak tersedia", fen: "FEN awal tidak valid", fenPgn: "FEN PGN berbeda", varianPgn: "Varian PGN berbeda", langkah: "Langkah UCI tidak tersedia", uci: "Langkah UCI tidak valid", san: "SAN tidak valid", penyimpanan: "Penyimpanan gagal" },
+      imporVarianAlasan: { id: "ID tidak valid", varian: "Varian tidak dikenal", sumber: "Sumber tidak valid", pgn: "PGN tidak tersedia", fen: "FEN awal tidak valid", fenPgn: "FEN PGN berbeda", varianPgn: "Varian PGN berbeda", langkah: "Langkah UCI tidak tersedia", uci: "Langkah UCI tidak valid", san: "SAN tidak valid", penyimpanan: "Penyimpanan gagal", idAmbigu: "ID berbenturan dengan partai lain", nativeBerbeda: "Baris native tidak cocok dengan partai lama" },
       hasilTidakDiketahui: "Tidak diketahui",
       filterHasil: "Hasil",
       filterWaktu: "Waktu",

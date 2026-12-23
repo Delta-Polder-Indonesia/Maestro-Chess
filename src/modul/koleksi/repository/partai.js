@@ -21,6 +21,7 @@ import {
   KOLEKSI_VARIAN,
   memoriPartai,
   memoriKoleksi,
+  memoriMigrasiVarian,
   bukaDB,
   bukaDBMutasi,
   simpanFallbackKeStorage,
@@ -28,7 +29,7 @@ import {
 } from "./migrasi.js";
 import { naikkanRevisi } from "./revisiBasis.js";
 import { tanggalDariHeaderPgn } from "../tanggal.js";
-import { idPartaiVarianLama, normalisasiPartaiVarian, tandaiTombstoneVarian } from "./partaiVarian.js";
+import { aliasPartaiVarianCocok, idLamaPartaiVarian, idPartaiVarianLama, normalisasiPartaiVarian, tandaiTombstoneVarian } from "./partaiVarian.js";
 
 export function buatIdPartai(p, platform = "chessCom", username = "") {
   if (p.id) return String(p.id);
@@ -639,33 +640,75 @@ export async function ambilDaftarPartai(opsi = {}) {
   }
 }
 
+function terhapusVarian(row, jurnal) {
+  if (!row?.variant || !jurnal || !(jurnal.deleted || jurnal.status === "terhapus")) return false;
+  if (row.legacyId) return jurnal.id === row.legacyId || jurnal.legacyId === row.legacyId;
+  return aliasPartaiVarianCocok(row, jurnal.legacyId, jurnal);
+}
+
+function kunciJurnalBaris(row) {
+  return row?.legacyId || idLamaPartaiVarian(row?.id) || "";
+}
+
 /** Ambil satu partai; null berarti tidak ditemukan, galat baca menolak promise. */
-export async function ambilPartai(id) {
+export async function ambilPartai(id, { mentah = false } = {}) {
   if (!id) return null;
   const db = await bukaDB();
-  if (!db) return memoriPartai.get(id) || memoriPartai.get(idPartaiVarianLama(id)) || null;
+  const target = idPartaiVarianLama(id, { mentah });
+  if (!db) {
+    const row = memoriPartai.get(id);
+    const alias = target !== id ? memoriPartai.get(target) : undefined;
+    const cocok = (item) => aliasPartaiVarianCocok(item, id, memoriMigrasiVarian.get(id)) && !terhapusVarian(item, memoriMigrasiVarian.get(id));
+    if (mentah) {
+      if (cocok(row) && cocok(alias)) return null;
+      return cocok(row) ? row : cocok(alias) ? alias : null;
+    }
+    if (row) return terhapusVarian(row, memoriMigrasiVarian.get(kunciJurnalBaris(row))) ? null : row;
+    return cocok(alias) ? alias : null;
+  }
 
   return new Promise((resolve, reject) => {
     try {
-      const tx = db.transaction([STORE_PARTAI], "readonly");
+      const stores = [STORE_PARTAI];
+      if (db.objectStoreNames.contains(STORE_MIGRASI_VARIAN)) stores.push(STORE_MIGRASI_VARIAN);
+      const tx = db.transaction(stores, "readonly");
       const store = tx.objectStore(STORE_PARTAI);
+      const jurnal = stores.includes(STORE_MIGRASI_VARIAN) ? tx.objectStore(STORE_MIGRASI_VARIAN) : null;
       const req = store.get(id);
-      let hasil = null;
+      let alias = null;
+      let checkpointId = null;
+      let checkpointRow = null;
       let gagal = false;
       req.onsuccess = () => {
-        if (req.result) { hasil = req.result; return; }
-        const target = idPartaiVarianLama(id);
-        if (target === id) return;
-        const alias = store.get(target);
-        alias.onsuccess = () => { if (alias.result?.variant) hasil = alias.result; };
-        alias.onerror = () => { gagal = true; };
+        const row = req.result;
+        if (target !== id && (mentah || !row)) {
+          alias = store.get(target);
+          alias.onerror = () => { gagal = true; };
+          if (jurnal) checkpointId = jurnal.get(id);
+        }
+        const kunci = row?.variant ? kunciJurnalBaris(row) : "";
+        if (kunci && jurnal && (kunci !== id || !checkpointId)) checkpointRow = jurnal.get(kunci);
       };
       req.onerror = () => { gagal = true; };
       tx.onerror = () => { gagal = true; };
       tx.onabort = () => reject(new Error("Gagal membaca partai"));
       tx.oncomplete = () => {
-        if (gagal) reject(new Error("Gagal membaca partai"));
-        else resolve(hasil);
+        if (gagal) { reject(new Error("Gagal membaca partai")); return; }
+        const row = req.result;
+        const cadangan = alias?.result;
+        const checkpoint = checkpointId?.result;
+        const cocok = (item) => aliasPartaiVarianCocok(item, id, checkpoint) && !terhapusVarian(item, checkpoint);
+        if (mentah) {
+          if (cocok(row) && cocok(cadangan)) { resolve(null); return; }
+          resolve(cocok(row) ? row : cocok(cadangan) ? cadangan : null);
+          return;
+        }
+        if (row) {
+          const jurnalRow = checkpointRow?.result ?? (kunciJurnalBaris(row) === id ? checkpoint : null);
+          resolve(terhapusVarian(row, jurnalRow) ? null : row);
+          return;
+        }
+        resolve(cocok(cadangan) ? cadangan : null);
       };
     } catch {
       reject(new Error("Gagal membaca partai"));
@@ -676,15 +719,20 @@ export async function ambilPartai(id) {
 /**
  * Hapus 1 partai dari basis data.
  */
-export async function hapusPartai(id) {
+export async function hapusPartai(id, { mentah = false } = {}) {
   if (!id) return false;
-  return denganKunciAkun(() => hapusPartaiTerkunci(id));
+  return denganKunciAkun(() => hapusPartaiTerkunci(id, mentah));
 }
-async function hapusPartaiTerkunci(id) {
+async function hapusPartaiTerkunci(id, mentah) {
   const { db, siap } = await bukaDBMutasi();
   if (!siap) return false;
+  const target = idPartaiVarianLama(id, { mentah });
   if (!db) {
-    const idAsli = memoriPartai.has(id) ? id : idPartaiVarianLama(id);
+    const langsung = memoriPartai.get(id);
+    const alias = target !== id ? memoriPartai.get(target) : undefined;
+    const cocok = (row) => aliasPartaiVarianCocok(row, id, memoriMigrasiVarian.get(id));
+    if (mentah && cocok(langsung) && cocok(alias)) return false;
+    const idAsli = mentah ? (cocok(langsung) ? id : cocok(alias) ? target : "") : langsung ? id : cocok(alias) ? target : "";
     const partai = memoriPartai.get(idAsli);
     if (partai) {
       if (partai.variant) {
@@ -751,13 +799,40 @@ async function hapusPartaiTerkunci(id) {
         }
       };
       const reqGet = store.get(id);
+      let alias = null;
+      let checkpoint = null;
+      let siapLangsung = false;
+      let siapAlias = true;
+      let siapCheckpoint = true;
+      let diputuskan = false;
+      const selesaikan = () => {
+        if (diputuskan || !siapLangsung || !siapAlias || !siapCheckpoint) return;
+        diputuskan = true;
+        const row = reqGet.result;
+        const cadangan = alias?.result;
+        const cocok = (item) => aliasPartaiVarianCocok(item, id, checkpoint?.result);
+        if (mentah) {
+          if (cocok(row) && cocok(cadangan)) return;
+          if (cocok(row)) hapus(row, id);
+          else if (cocok(cadangan)) hapus(cadangan, target);
+        } else if (row) hapus(row, id);
+        else if (cocok(cadangan)) hapus(cadangan, target);
+      };
       reqGet.onsuccess = () => {
-        if (reqGet.result) { hapus(reqGet.result, id); return; }
-        const target = idPartaiVarianLama(id);
-        if (target === id) return;
-        const alias = store.get(target);
-        alias.onsuccess = () => { if (alias.result?.variant) hapus(alias.result, target); };
-        alias.onerror = () => { gagal = true; };
+        siapLangsung = true;
+        if (target !== id && (mentah || !reqGet.result)) {
+          siapAlias = false;
+          alias = store.get(target);
+          alias.onsuccess = () => { siapAlias = true; selesaikan(); };
+          alias.onerror = () => { gagal = true; };
+          if (jurnal) {
+            siapCheckpoint = false;
+            checkpoint = jurnal.get(id);
+            checkpoint.onsuccess = () => { siapCheckpoint = true; selesaikan(); };
+            checkpoint.onerror = () => { gagal = true; };
+          }
+        }
+        selesaikan();
       };
       reqGet.onerror = () => { gagal = true; };
       tx.oncomplete = () => {
