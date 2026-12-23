@@ -61,10 +61,12 @@ test("policy worker hanya menerima aset engine same-origin yang dikenal, termasu
       const url = `${basis}/engine/${nama}`;
       assert.equal(urlWorkerTepercaya(url).trusted, `https://contoh.test${url}`);
     }
+    const fairy = `${basis}/fairy/fairy-stockfish.js`;
+    assert.equal(urlWorkerTepercaya(fairy).trusted, `https://contoh.test${fairy}`);
     const loader = `${basis}/engine/stockfish-18.0.8-lite-single.js`;
     const wasm = `${basis}/engine/stockfish-18-lite-single.wasm`;
     assert.equal(urlWorkerTepercaya(`${loader}#${encodeURIComponent(wasm)}`).trusted, `https://contoh.test${loader}#${encodeURIComponent(wasm)}`);
-    for (const buruk of ["https://asing.test/engine/stockfish-18-lite-single.js", "javascript:alert(1)", "data:text/javascript,alert(1)", "blob:https://contoh.test/id", `${basis}/engine/tidak-dikenal.js`, `${loader}?kode=1`, `${loader}#https%3A%2F%2Fasing.test%2Fx.wasm`, `${basis}/engine/../stockfish-18-lite-single.js`]) {
+    for (const buruk of ["https://asing.test/engine/stockfish-18-lite-single.js", "javascript:alert(1)", "data:text/javascript,alert(1)", "blob:https://contoh.test/id", `${basis}/engine/tidak-dikenal.js`, `${basis}/fairy/tidak-dikenal.js`, `${basis}/fairy/../engine/tidak-dikenal.js`, `${loader}?kode=1`, `${loader}#https%3A%2F%2Fasing.test%2Fx.wasm`, `${basis}/engine/../stockfish-18-lite-single.js`]) {
       assert.throws(() => urlWorkerTepercaya(buruk), TypeError, buruk);
     }
     assert.equal(dibuat, 1);

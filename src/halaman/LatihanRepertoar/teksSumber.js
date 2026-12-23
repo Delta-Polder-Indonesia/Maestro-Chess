@@ -7,6 +7,15 @@ export const kamusSumber = {
     "papan.pvePutih": "Putih",
     "papan.pveHitam": "Hitam",
     "papan.repertoarTutup": "Tutup",
+    "papan.repertoarBuka": "Buka repertoar",
+    "papan.repertoarKeluar": "Keluar",
+    "papan.repertoarKoleksiJudul": "Repertoar milik Anda",
+    "papan.repertoarJalurTersimpan": "Jalur pembukaan",
+    "papan.repertoarAlurTigaLangkah": "Alurnya: tambah jalur dari buku pembukaan, latih posisi yang siap, lalu nilai jawaban untuk mengatur jadwal ulang berikutnya.",
+    "papan.repertoarDetailAlur": "Latihan memakai jadwal ulang: nilai tiap jawaban agar posisi muncul lagi saat waktunya. Tantangan memainkan seluruh jalur, satu kesempatan, tanpa mengubah jadwal.",
+    "papan.repertoarGiliran": "Giliran {sisi}",
+    "papan.repertoarNilaiBantuan": "Lagi: 10 menit · Sulit: 1 hari · Baik: 3 hari · Mudah: 7 hari.",
+    "papan.repertoarStatistikRingkas": "Ringkasan semua jalur yang tersimpan di perangkat ini.",
     "papan.repertoarTabLabel": "Informasi latihan",
     "papan.repertoarTab.latihan": "Latihan",
     "papan.repertoarTab.langkah": "Langkah",
@@ -244,7 +253,16 @@ export const kamusSumber = {
     "papan.repertoarBatal": "Cancel",
     "papan.repertoarMuatLagi": "Load more ({ditampilkan} of {jumlah})",
     "common.cobaLagi": "Retry",
-    "papan.repertoarTutup": "Close"
+    "papan.repertoarTutup": "Close",
+    "papan.repertoarBuka": "Open repertoire",
+    "papan.repertoarKeluar": "Exit",
+    "papan.repertoarKoleksiJudul": "Your repertoires",
+    "papan.repertoarJalurTersimpan": "Opening lines",
+    "papan.repertoarAlurTigaLangkah": "How it works: add a line from the opening book, practise the positions that are ready, then grade each answer to set the next review date.",
+    "papan.repertoarDetailAlur": "Practice uses a review schedule: grade each answer so the position returns when due. Challenge plays the whole line once, without changing the schedule.",
+    "papan.repertoarGiliran": "{sisi} to move",
+    "papan.repertoarNilaiBantuan": "Again: 10 minutes · Hard: 1 day · Good: 3 days · Easy: 7 days.",
+    "papan.repertoarStatistikRingkas": "A summary of every line saved on this device.",
   }
 };
 export function useTeksSumber() { const { bahasa } = useI18n(); const kamus = kamusSumber[bahasa === "en" ? "en" : "id"]; const t = useCallback((key, params = {}) => (kamus[key] ?? key).replace(/\{(\w+)\}/g, (match, name) => params[name] ?? match), [kamus]); return { t }; }

@@ -68,7 +68,7 @@ function amatiSusunan(wadah) {
  * Semua pemakai berbagi satu tumpukan agar pesan tidak saling menutupi.
  * Detail portal internal untuk Notifikasi; halaman tidak memakainya langsung.
  */
-export default function NotifikasiSudut({ children, status = "open", kunciAnimasi = 0, onKeluarSelesai }) {
+export default function NotifikasiSudut({ children, status = "open", kunciAnimasi = 0, onKeluarSelesai, wadah: target }) {
   const kartu = useRef(null);
   const selesaiRef = useRef(onKeluarSelesai);
   selesaiRef.current = onKeluarSelesai;
@@ -77,7 +77,7 @@ export default function NotifikasiSudut({ children, status = "open", kunciAnimas
   const jangkar = useRef(null);
   const [wadah, setWadah] = useState(null);
   useEffect(() => {
-    const akar = jangkar.current?.closest(".analisa-root") ?? document.body;
+    const akar = target ?? jangkar.current?.closest(".analisa-root") ?? document.body;
     let catatan = wadahAktif.get(akar);
     if (!catatan) {
       const elemen = document.createElement("div");
@@ -98,7 +98,7 @@ export default function NotifikasiSudut({ children, status = "open", kunciAnimas
         wadahAktif.delete(akar);
       }
     };
-  }, []);
+  }, [target]);
   useLayoutEffect(() => {
     if (!wadah) return undefined;
     if (typeof requestAnimationFrame === "undefined") {

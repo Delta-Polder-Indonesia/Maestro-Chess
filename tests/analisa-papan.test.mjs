@@ -662,9 +662,9 @@ test("kelompok latihan disembunyikan bila belum ada mode yang bisa dibuka", () =
 });
 
 for (const dictionary of [indonesia, english]) {
-  test(`kartu Variants, Learn, Openings tampil sebagai segera hadir (${dictionary === english ? "en" : "id"})`, () => {
+  test(`kartu Learn, Openings tampil sebagai segera hadir (${dictionary === english ? "en" : "id"})`, () => {
     const renderer = renderPapan(dictionary);
-    for (const [key, judul] of [["variants", "Variants"], ["learn", "Learn"], ["openings", "Openings"]]) {
+    for (const [key, judul] of [["learn", "Learn"], ["openings", "Openings"]]) {
       const card = byTestId(renderer, `papan-kartu-${key}`);
       assert.equal(card.findByType("h2").children.join(""), judul);
       assert.match(text(card), new RegExp(dictionary.papan.segera));
@@ -673,6 +673,25 @@ for (const dictionary of [indonesia, english]) {
       assert.match(card.findByType("svg").props.className, /h-\[60px\] w-\[60px\]/);
     }
     renderer.unmount();
+  });
+}
+
+for (const dictionary of [indonesia, english]) {
+  test(`kartu Variants terbuka bila layar diberikan, dan tetap segera hadir tanpa handler (${dictionary === english ? "en" : "id"})`, () => {
+    const dibuka = [];
+    const renderer = renderPapan(dictionary, { onVariants: () => dibuka.push("variants") });
+    const card = byTestId(renderer, "papan-kartu-variants");
+    assert.equal(card.findByType("h2").children.join(""), "Variants");
+    assert.equal(byTestId(renderer, "papan-tombol-variants").props.disabled, false);
+    assert.doesNotMatch(text(card), new RegExp(dictionary.papan.segera), "lencana segera hilang saat layar tersedia");
+    byTestId(renderer, "papan-tombol-variants").props.onClick();
+    assert.deepEqual(dibuka, ["variants"]);
+    renderer.unmount();
+
+    const tanpaHandler = renderPapan(dictionary);
+    assert.equal(byTestId(tanpaHandler, "papan-tombol-variants").props.disabled, true, "tanpa onVariants kartu tetap mati");
+    assert.match(text(byTestId(tanpaHandler, "papan-kartu-variants")), new RegExp(dictionary.papan.segera));
+    tanpaHandler.unmount();
   });
 }
 

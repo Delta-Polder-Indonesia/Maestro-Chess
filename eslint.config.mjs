@@ -6,7 +6,7 @@ const compat = new FlatCompat({ baseDirectory: dirname(fileURLToPath(import.meta
 
 const eslintConfig = [
   {
-    ignores: ["**/.*", "**/dist/**", "**/out/**", "**/next-env.d.ts", "public/engine/**"],
+    ignores: ["**/.*", "**/dist/**", "**/out/**", "**/next-env.d.ts", "public/engine/**", "public/fairy/**"],
   },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
@@ -34,7 +34,7 @@ const eslintConfig = [
     },
   },
   {
-    files: ["src/halaman/Analisa/**/*.{js,jsx}", "src/halaman/TekaTeki/**/*.{js,jsx}", "src/halaman/Wawasan/**/*.{js,jsx}", "src/halaman/Database/**/*.{js,jsx}", "src/halaman/Akun/**/*.{js,jsx}", "src/halaman/Pengaturan/**/*.{js,jsx}"],
+    files: ["src/halaman/Analisa/**/*.{js,jsx}", "src/halaman/TekaTeki/**/*.{js,jsx}", "src/halaman/Wawasan/**/*.{js,jsx}", "src/halaman/Database/**/*.{js,jsx}", "src/halaman/Akun/**/*.{js,jsx}", "src/halaman/Pengaturan/**/*.{js,jsx}", "src/halaman/Variants/**/*.{js,jsx}"],
     rules: {
       // Static export has no Next image optimizer; player avatars and local
       // flags deliberately use native images, as in the source workspace.

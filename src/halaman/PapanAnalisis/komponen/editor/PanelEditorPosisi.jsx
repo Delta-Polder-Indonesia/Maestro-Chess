@@ -10,6 +10,7 @@ export default function PanelEditorPosisi({
   onTeksEditor,
   salinDenganPesan,
   onResetEditor,
+  onMulaiDariEditor,
   onDraftEditor,
   onTutupEditor,
   rokade,
@@ -44,7 +45,7 @@ export default function PanelEditorPosisi({
             </button></TooltipLabel>
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" className={`${tombol} h-[30px]`} onClick={() => onResetEditor(false)}>{label("mulai")}</button>
+            <button type="button" className={`${tombol} h-[30px]`} onClick={() => onMulaiDariEditor()}>{label("mulai")}</button>
             <button type="button" className={`${tombol} h-[30px]`} onClick={() => onResetEditor(true)}>{label("kosong")}</button>
             <PilihRingkas
               ariaLabel={label("giliran")}

@@ -32,7 +32,7 @@ function referensiKode(teks, nama) {
       if (impor || require) {
         const argumen = node.arguments[0];
         if (argumen && ts.isStringLiteralLike(argumen)) literal.push(argumen.text);
-        else nonliteral.push(ast.getLineAndCharacterOfPosition(node.getStart(ast)).line + 1);
+        else if (!/webpackIgnore:\s*true/.test(node.getText(ast))) nonliteral.push(ast.getLineAndCharacterOfPosition(node.getStart(ast)).line + 1);
       }
     }
     ts.forEachChild(node, kunjungi);
@@ -113,7 +113,7 @@ test("source imports and re-exports have no circular dependencies", () => {
       const kandidat = [dasar, ...ekstensiKode.map((ext) => dasar + ext), ...ekstensiKode.map((ext) => join(dasar, "index" + ext))];
       const tujuan = kandidat.find((item) => himpunan.has(item));
       if (tujuan) graf.get(path).add(tujuan);
-      else if (!existsSync(dasar) || extname(dasar) !== ".css") belumTerpecahkan.push(`${relative(akar, path)}: ${ref}`);
+      else if (!existsSync(dasar) || ![".css", ".json"].includes(extname(dasar))) belumTerpecahkan.push(`${relative(akar, path)}: ${ref}`);
     }
   }
 

@@ -45,8 +45,9 @@ function referensi(path) {
     if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword
         || (ts.isIdentifier(node.expression) && node.expression.text === "require"))) argumen = node.arguments[0];
     if (argumen) {
+      if (!ts.isStringLiteralLike(argumen) && /webpackIgnore:\s*true/.test(node.getText())) return;
       assert.ok(ts.isStringLiteralLike(argumen), `Referensi nonliteral: ${relative(akar, path)}`);
-      hasil.push(argumen.text);
+      if (!/\.(?:css|json)$/.test(argumen.text)) hasil.push(argumen.text);
     }
     ts.forEachChild(node, kunjungi);
   }

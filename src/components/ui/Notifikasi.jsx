@@ -6,9 +6,10 @@ const DURASI = 4000;
 /** Satu kebijakan untuk seluruh kabar interaksi: hasil hilang setelah 4 detik,
  * progres bertahan sampai selesai. Object pesan baru mengulang durasi meski
  * teks sama. Timer dibersihkan saat berganti pesan, disembunyikan, atau unmount.
- * `pesan`: { teks, jenis: sukses|gagal|info }; `progres`: teks proses aktif.
+ * `pesan`: { teks, jenis, judul? }; `progres`: teks proses aktif.
+ * @param {{pesan?: {teks: string, jenis?: 'sukses'|'gagal'|'info'|'peringatan', judul?: string}|null, progres?: string|null, aktif?: boolean, onTutup?: () => void, dataUji?: string, persisten?: boolean, labelTutup?: string, wadah?: HTMLElement, tampilkanTutup?: boolean, aksi?: {label: string, onClick: () => void}, durasi?: number}} props
  */
-export default function Notifikasi({ pesan, progres, aktif = true, onTutup, dataUji, persisten = false, labelTutup }) {
+export default function Notifikasi({ pesan, progres, aktif = true, onTutup, dataUji, persisten = false, labelTutup, wadah, tampilkanTutup = false, aksi, durasi = DURASI }) {
   const [tampilan, setTampilan] = useState(null);
   const siklus = useRef(null);
   const nomor = useRef(0);
@@ -59,9 +60,9 @@ export default function Notifikasi({ pesan, progres, aktif = true, onTutup, data
     siklus.current = berikut;
     setTampilan(berikut);
     if (progres || persisten) return undefined;
-    const timer = setTimeout(() => mulaiTutup(id), DURASI);
+    const timer = setTimeout(() => mulaiTutup(id), durasi);
     return () => clearTimeout(timer);
-  }, [aktif, pesan, progres, persisten, mulaiTutup]);
+  }, [aktif, pesan, progres, persisten, durasi, mulaiTutup]);
 
   useEffect(() => {
     if (tampilan?.status !== "closing") return undefined;
@@ -76,13 +77,14 @@ export default function Notifikasi({ pesan, progres, aktif = true, onTutup, data
   if (!aktif || !tampilan) return null;
   const jenis = tampilan.progres ? "info" : tampilan.pesan.jenis ?? "info";
   return (
-    <NotifikasiSudut status={tampilan.status} kunciAnimasi={tampilan.animasi} onKeluarSelesai={() => selesaiTutup(tampilan.id)}>
+    <NotifikasiSudut wadah={wadah} status={tampilan.status} kunciAnimasi={tampilan.animasi} onKeluarSelesai={() => selesaiTutup(tampilan.id)}>
       <div data-uji={dataUji} role={jenis === "gagal" || jenis === "peringatan" ? "alert" : "status"} className="flex items-start gap-2 text-sm leading-5">
         <div className="min-w-0 flex-1 break-words">
           {tampilan.pesan?.judul && !tampilan.progres ? <p className="font-semibold">{tampilan.pesan.judul}</p> : null}
           <span>{tampilan.progres || tampilan.pesan.teks}</span>
         </div>
-        {tampilan.persisten ? <button type="button" aria-label={labelTutup} disabled={tampilan.status === "closing"} onClick={() => mulaiTutup(tampilan.id)} className="shrink-0 rounded px-1 hover:opacity-75 focus-visible:outline focus-visible:outline-2">{labelTutup}</button> : null}
+        {aksi && !tampilan.progres ? <button type="button" disabled={tampilan.status === "closing"} onClick={aksi.onClick} className="shrink-0 rounded px-1 font-semibold hover:opacity-75 focus-visible:outline focus-visible:outline-2">{aksi.label}</button> : null}
+        {tampilan.persisten || tampilkanTutup ? <button type="button" aria-label={labelTutup} disabled={tampilan.status === "closing"} onClick={() => mulaiTutup(tampilan.id)} className="shrink-0 rounded px-1 hover:opacity-75 focus-visible:outline focus-visible:outline-2">{labelTutup}</button> : null}
       </div>
     </NotifikasiSudut>
   );

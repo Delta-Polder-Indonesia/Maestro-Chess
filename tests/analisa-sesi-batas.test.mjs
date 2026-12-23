@@ -32,6 +32,7 @@ const papanProvider = resolve(modul, "papanProvider.js");
 const analisa = resolve(modul, "analisa.js");
 const analisaProvider = resolve(modul, "analisaProvider.js");
 const mesin = resolve(modul, "mesin.js");
+const permainan = resolve(modul, "permainan.ts");
 const lamaModel = resolve(src, "halaman/Analisa/tabKerja.js");
 const lamaProvider = resolve(src, "halaman/Analisa/konteks/tabKerja.jsx");
 const legacyTargets = new Map([
@@ -90,15 +91,16 @@ function referensi(path) {
   const hasil = [];
   function kunjungi(node) {
     if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) {
-      if (ts.isStringLiteralLike(node.moduleSpecifier)) hasil.push(node.moduleSpecifier.text);
+      if (ts.isStringLiteralLike(node.moduleSpecifier) && !/\.(?:css|json)$/.test(node.moduleSpecifier.text)) hasil.push(node.moduleSpecifier.text);
     }
     if (ts.isCallExpression(node)) {
       const impor = node.expression.kind === ts.SyntaxKind.ImportKeyword;
       const require = ts.isIdentifier(node.expression) && node.expression.text === "require";
       if (impor || require) {
         const argumen = node.arguments[0];
+        if (argumen && !ts.isStringLiteralLike(argumen) && /webpackIgnore:\s*true/.test(node.getText())) return;
         assert.ok(argumen && ts.isStringLiteralLike(argumen), `Import nonliteral: ${relative(akar, path)}`);
-        hasil.push(argumen.text);
+        if (!/\.(?:css|json)$/.test(argumen.text)) hasil.push(argumen.text);
       }
     }
     ts.forEachChild(node, kunjungi);
@@ -241,7 +243,7 @@ test("session module has no new external dependencies and keeps the one tab-sess
       else if (!diDalam(target, modul)) keluar.add(`${relative(akar, source)} -> ${relative(akar, target)}`);
     }
   }
-  assert.deepEqual([...paket].sort(), ["react"]);
+  assert.deepEqual([...paket].sort(), ["react", "zustand", "zustand/middleware"]);
   assert.deepEqual([...keluar].sort(), [
     "src/modul/sesi/BoardProvider.jsx -> src/lib/i18n.jsx",
     "src/modul/sesi/ImportProvider.jsx -> src/modul/pekerjaan/index.js",
@@ -254,6 +256,7 @@ test("session module has no new external dependencies and keeps the one tab-sess
 
 test("application consumers use the public facade, never legacy or private session files", () => {
   const konsumen = new Set();
+  const konsumenPermainan = new Set();
   for (const source of berkasKode(src)) {
     if (diDalam(source, modul)) continue;
     for (const ref of referensi(source)) {
@@ -262,17 +265,29 @@ test("application consumers use the public facade, never legacy or private sessi
       assert.equal(legacy.has(target), false, `Import Sesi lama di source: ${relative(akar, source)} -> ${ref}`);
       if (diDalam(target, modul)) {
         if (legacyTargets.has(source)) assert.equal(target, legacyTargets.get(source), `Shim salah: ${relative(akar, source)}`);
-        else assert.ok([api, preferensi, galat, titipan, impor, imporProvider, panel, papan, papanProvider, analisa, analisaProvider, mesin].includes(target), `Import internal Sesi dari luar modul: ${relative(akar, source)} -> ${ref}`);
-        if (!legacy.has(source)) konsumen.add(`${relative(akar, source)} -> ${relative(akar, target)}`);
+        else assert.ok([api, preferensi, galat, titipan, impor, imporProvider, panel, papan, papanProvider, analisa, analisaProvider, mesin, permainan].includes(target), `Import internal Sesi dari luar modul: ${relative(akar, source)} -> ${ref}`);
+        if (!legacy.has(source)) {
+          if (target === permainan) konsumenPermainan.add(relative(akar, source));
+          else konsumen.add(`${relative(akar, source)} -> ${relative(akar, target)}`);
+        }
       }
     }
   }
+  assert.deepEqual([...konsumenPermainan].sort(), [
+    "src/components/chess/AssistToggles.tsx", "src/components/chess/BotGrid.tsx", "src/components/chess/MoveList.tsx",
+    "src/components/chess/ReplaceSaved.tsx", "src/components/chess/SetupLayout.tsx", "src/components/chess/useBoardPrefs.ts", "src/components/chess/useBotChat.ts",
+    "src/halaman/Variants/LayarMaestro.jsx", "src/halaman/Variants/ResumeCard.tsx", "src/halaman/Variants/VariantPlay.tsx",
+    "src/halaman/Variants/assist.ts", "src/halaman/Variants/useVariantAssist.ts", "src/lib/suaraPermainan.ts",
+    "src/lib/terjemahan/i18nPermainan.ts", "src/lib/terjemahan/kontenPermainan.ts", "src/modul/analisis/useAssist.ts",
+    "src/modul/permainan/botChat.ts", "src/modul/permainan/bots.ts",
+  ].sort());
   // Pemanggil hanya memakai fasad publik yang sesuai; shim galat, titipan,
   // impor, panel, dropdown, papan, Analyze, dan context Mesin meneruskan langsung ke implementasi masing-masing.
   assert.deepEqual([...konsumen].sort(), [
     "src/halaman/LatihanRepertoar/PapanStatis.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/LatihanRepertoar/useRepertoarSumber.js -> src/modul/sesi/preferensi.js",
     "src/halaman/TuringTest/PapanTuring.jsx -> src/modul/sesi/preferensi.js",
+    "src/halaman/Variants/LayarMaestro.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/HandBrain/HandBrain.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/HandBrain/PapanHandBrain.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/Analisa/Analisa.jsx -> src/modul/sesi/analisaProvider.js",

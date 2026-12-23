@@ -125,6 +125,7 @@ function siapkanAreaKerja(store, navigasi) {
     "../../../modul/sesi/titipan.js": { ambilPgnTitipan: () => "" },
     // areaKerja mengingat mode latihan terakhir lewat penyimpanan preferensi.
     "../../../modul/sesi/preferensi.js": { tulis: (k, v) => { navigasi.tersimpan = { ...navigasi.tersimpan, [k]: v }; } },
+    "../../Variants/links": { hashRoute: (hash) => hash.startsWith('#') && hash.length > 1 ? hash.slice(1) : null, isVariantRoute: (path) => !!path && /^\/(variants|review)(\/|$|[?#])/.test(path), writeVariantHash() {} },
     "./nav/layarPapan.jsx": { default: layarPapan },
     "../../ImporPermainan/ImporPermainan.jsx": { default: layarImpor },
     "../../TekaTeki/TekaTeki.jsx": { default: layarTekaTeki },

@@ -25,6 +25,19 @@ copyright (c) 2026 Chess Game Reviewer contributors, MIT:
 https://github.com/SheyBoiCarti/ChessGameReviewer
 Full notice: public/licenses/chess-game-reviewer-MIT.txt.
 
+Variants and shared game components
+-----------------------------------
+The Variants feature and reusable game components are adapted from open-chess
+by jupiutrera and contributors, GPL-3.0-or-later:
+https://github.com/jupiutrera/open-chess
+License: public/engine/source/maestro-fairy-build/LICENSE-open-chess.
+The feature-specific screens, rules and board adapter live in
+src/halaman/Variants; the shared code lives in src/components, src/modul and
+src/lib. The original storage keys and data formats are retained.
+Bot portraits from open-chess are in public/images/bots/. The Fairy-Stockfish
+engine and ffish rules library are in public/fairy/; their build recipe,
+patches and source references are in public/engine/source/maestro-fairy-build/.
+
 Chess pieces
 ------------
 Cburnett chess pieces, https://en.wikipedia.org/wiki/User:Cburnett,
@@ -41,7 +54,10 @@ Per-set authors and licenses vary: CC BY-SA 3.0/4.0, Apache 2.0 (Chessnut),
 GPLv2+ (Merida), and CC BY-NC-SA 4.0 for some sets (California, Cardinal,
 ICPieces). The per-set notices shipped with the assets are preserved
 (e.g. public/bidak/cburnett/license.txt, public/bidak/bidak/README.md);
-a consolidated summary is in public/bidak/CREDITS.md.
+a consolidated summary is in public/bidak/CREDITS.md. The open-chess sprite
+versions use `-sprite.svg` beside the existing Maestro pieces without replacing
+them; their per-set `LICENSE-sprite.md` notices are preserved. Fresca is a new
+set from open-chess, also with its own notice.
 
 Opening book
 ------------

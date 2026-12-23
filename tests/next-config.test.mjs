@@ -37,7 +37,9 @@ test("static export and asset paths use a consistent base path without cross-ori
         cwd: process.cwd(),
       });
       assert.equal(config.basePath, expected);
-      assert.equal(config.assetPrefix, `${expected}/`);
+      // no prefix at the root (`/` would emit `//_next/...` asset URLs);
+      // a subpath joins without a trailing slash: `/sub/_next/...`
+      assert.equal(config.assetPrefix, expected || undefined);
       assert.equal(config.env.NEXT_PUBLIC_BASE_PATH, expected);
 
       assert.equal(config.output, "export");

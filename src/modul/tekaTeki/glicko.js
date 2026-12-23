@@ -90,7 +90,7 @@ function waktuValid(sekarang) {
  * volatilitas baru σ' dari φ, σ, v, dan Δ. Dipakai bersama oleh pembaruan
  * satu partai maupun multi-partai agar perilakunya identik.
  */
-function hitungVolatilitasBaru(phi, vol, v, delta) {
+function hitungVolatilitasBaru(phi, vol, v, delta, batasi = true) {
   const a = Math.log(vol * vol);
   const deltaKuadrat = delta * delta;
   const phiKuadrat = phi * phi;
@@ -126,7 +126,38 @@ function hitungVolatilitasBaru(phi, vol, v, delta) {
     fB = fC;
   }
   const kandidat = Math.exp(A / 2);
-  return Number.isFinite(kandidat) ? jepit(kandidat, 0.01, 1) : vol;
+  if (!Number.isFinite(kandidat)) return vol;
+  return batasi ? jepit(kandidat, 0.01, 1) : kandidat;
+}
+
+/** RD mentah setelah jeda; pembungkus menentukan validasi/epoch dan pembulatan. */
+export function hitungRdJeda(rd, vol, hari) {
+  const phi = rd / SKALA_GLICKO;
+  return Math.min(RD_MAKS, Math.sqrt(phi * phi + vol * vol * hari) * SKALA_GLICKO);
+}
+
+/** Inti Glicko-2 bersama: satu lawan maupun periode multi-partai. */
+export function hitungHasilGlicko(pemain, lawan, { jepitHarapan = true, batasiVol = true, bulatkanRd = true } = {}) {
+  const mu = (pemain.rating - 1500) / SKALA_GLICKO;
+  const phi = pemain.rd / SKALA_GLICKO;
+  let jumlahInvV = 0;
+  let jumlahSelisih = 0;
+  for (const l of lawan) {
+    const muLawan = (l.rating - 1500) / SKALA_GLICKO;
+    const phiLawan = l.rd / SKALA_GLICKO;
+    const g = 1 / Math.sqrt(1 + (3 * phiLawan * phiLawan) / (Math.PI * Math.PI));
+    const harapan = 1 / (1 + Math.exp(-g * (mu - muLawan)));
+    const e = jepitHarapan ? jepit(harapan, 1e-6, 1 - 1e-6) : harapan;
+    jumlahInvV += g * g * e * (1 - e);
+    jumlahSelisih += g * (l.skor - e);
+  }
+  const v = 1 / jumlahInvV;
+  const vol = hitungVolatilitasBaru(phi, pemain.vol, v, v * jumlahSelisih, batasiVol);
+  const phiBintang = Math.sqrt(phi * phi + vol * vol);
+  const phiBaru = 1 / Math.sqrt(1 / (phiBintang * phiBintang) + 1 / v);
+  const rating = Math.round((mu + phiBaru * phiBaru * jumlahSelisih) * SKALA_GLICKO + 1500);
+  const rd = phiBaru * SKALA_GLICKO;
+  return { rating, rd: jepit(bulatkanRd ? Math.round(rd) : rd, RD_MIN, RD_MAKS), vol };
 }
 
 /**
@@ -171,9 +202,7 @@ export function rdSetelahJeda(rating, sekarang = Date.now()) {
   if (!Number.isFinite(capSekarang)) return dasar.rd;
   const hari = Math.max(0, (capSekarang - dasar.at) / SATU_HARI);
   if (!Number.isFinite(hari) || hari <= 0) return dasar.rd;
-  const phi = dasar.rd / SKALA_GLICKO;
-  const phiBaru = Math.sqrt(phi * phi + dasar.vol * dasar.vol * hari);
-  return jepit(phiBaru * SKALA_GLICKO, RD_MIN, RD_MAKS);
+  return jepit(hitungRdJeda(dasar.rd, dasar.vol, hari), RD_MIN, RD_MAKS);
 }
 
 /**
@@ -188,36 +217,16 @@ export function rdSetelahJeda(rating, sekarang = Date.now()) {
 export function perbaruiRatingGlicko(pemain, lawan, skor, sekarang = Date.now()) {
   const capWaktu = waktuValid(sekarang);
   const aku = normalkanRating(pemain);
-  const dasarPhi = rdSetelahJeda(aku, capWaktu) / SKALA_GLICKO;
-  const mu = (aku.rating - 1500) / SKALA_GLICKO;
-  const muLawan = (ratingLawanValid(lawan?.rating) - 1500) / SKALA_GLICKO;
-  // RD lawan hanya dijaga dari nilai tak masuk akal; RD_MIN berlaku untuk pemain.
-  const phiLawan = rdLawanValid(lawan?.rd) / SKALA_GLICKO;
-  const hasil = normalkanSkor(skor);
-
-  const g = 1 / Math.sqrt(1 + (3 * phiLawan * phiLawan) / (Math.PI * Math.PI));
-  const harapan = 1 / (1 + Math.exp(-g * (mu - muLawan)));
-  // Kasus ekstrem (harapan 0 atau 1) membuat v tak hingga; jepit supaya angka tetap wajar.
-  const e = jepit(harapan, 1e-6, 1 - 1e-6);
-  const v = 1 / (g * g * e * (1 - e));
-  const selisih = g * (hasil - e);
-  const delta = v * selisih;
-
-  const vol = hitungVolatilitasBaru(dasarPhi, aku.vol, v, delta);
-
-  const phiBintang = Math.sqrt(dasarPhi * dasarPhi + vol * vol);
-  const phiBaru = 1 / Math.sqrt(1 / (phiBintang * phiBintang) + 1 / v);
-  const muBaru = mu + phiBaru * phiBaru * selisih;
-
-  const ratingBaru = Math.round(muBaru * SKALA_GLICKO + 1500);
+  const hasil = hitungHasilGlicko(
+    { ...aku, rd: rdSetelahJeda(aku, capWaktu) },
+    [{ rating: ratingLawanValid(lawan?.rating), rd: rdLawanValid(lawan?.rd), skor: normalkanSkor(skor) }],
+  );
   return {
-    rating: ratingBaru,
-    rd: jepit(Math.round(phiBaru * SKALA_GLICKO), RD_MIN, RD_MAKS),
-    vol,
+    ...hasil,
     at: capWaktu,
     main: aku.main + 1,
     // Selisih untuk ditampilkan ke pemain (mis. "+12" / "−7").
-    delta: ratingBaru - aku.rating,
+    delta: hasil.rating - aku.rating,
   };
 }
 
@@ -243,39 +252,15 @@ export function perbaruiPeriodeGlicko(pemain, lawan, sekarang = Date.now()) {
     return { ...aku, rd: jepit(rd, RD_MIN, RD_MAKS), at: capWaktu, delta: 0 };
   }
 
-  const phi = rdSetelahJeda(aku, capWaktu) / SKALA_GLICKO;
-  const mu = (aku.rating - 1500) / SKALA_GLICKO;
-
-  // Langkah 3 & 4 Glickman (2012): kumpulkan g(φj), E(μ, μj, φj), varians v,
-  // dan jumlah selisih berbobot Σ g(φj)(sj − Ej) untuk Δ = v × Σ g(φj)(sj − Ej).
-  let jumlahInvV = 0;
-  let jumlahSelisih = 0;
-  for (const l of daftar) {
-    const muLawan = (ratingLawanValid(l.rating) - 1500) / SKALA_GLICKO;
-    const phiLawan = rdLawanValid(l.rd) / SKALA_GLICKO;
-    const g = 1 / Math.sqrt(1 + (3 * phiLawan * phiLawan) / (Math.PI * Math.PI));
-    const e = jepit(1 / (1 + Math.exp(-g * (mu - muLawan))), 1e-6, 1 - 1e-6);
-    const hasil = normalkanSkor(l.skor);
-    jumlahInvV += g * g * e * (1 - e);
-    jumlahSelisih += g * (hasil - e);
-  }
-  const v = 1 / jumlahInvV;
-  const delta = v * jumlahSelisih;
-
-  const vol = hitungVolatilitasBaru(phi, aku.vol, v, delta);
-
-  const phiBintang = Math.sqrt(phi * phi + vol * vol);
-  const phiBaru = 1 / Math.sqrt(1 / (phiBintang * phiBintang) + 1 / v);
-  const muBaru = mu + phiBaru * phiBaru * jumlahSelisih;
-
-  const ratingBaru = Math.round(muBaru * SKALA_GLICKO + 1500);
+  const hasil = hitungHasilGlicko(
+    { ...aku, rd: rdSetelahJeda(aku, capWaktu) },
+    daftar.map((l) => ({ rating: ratingLawanValid(l.rating), rd: rdLawanValid(l.rd), skor: normalkanSkor(l.skor) })),
+  );
   return {
-    rating: ratingBaru,
-    rd: jepit(Math.round(phiBaru * SKALA_GLICKO), RD_MIN, RD_MAKS),
-    vol,
+    ...hasil,
     at: capWaktu,
     main: aku.main + daftar.length,
-    delta: ratingBaru - aku.rating,
+    delta: hasil.rating - aku.rating,
   };
 }
 

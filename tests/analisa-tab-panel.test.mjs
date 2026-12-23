@@ -29,6 +29,7 @@ function kompilasi(path, dependencies, namaExport = "default") {
   runInThisContext(`(function (require, module, exports) {\n${compiled}\n})`)((id) => {
     if (["react", "react/jsx-runtime", "lucide-react"].includes(id)) return require(id);
     if (id === "../../components/koleksi/index.js") return { StatusPemulihan: () => null };
+    if (id === "../../lib/clipboard.js") return { salinTeks: async () => false };
     if (id in dependencies) return dependencies[id];
     throw new Error(`Unexpected panel dependency: ${id}`);
   }, result, result.exports);

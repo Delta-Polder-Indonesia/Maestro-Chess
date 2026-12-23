@@ -15,7 +15,11 @@ const nextConfig: NextConfig = {
   // reloads and static hosts do not need extensionless-URL rewrites.
   trailingSlash: true,
   basePath,
-  assetPrefix: `${basePath}/`,
+  // No assetPrefix at the root: `assetPrefix: "/"` made the bundler emit
+  // protocol-relative `//_next/...` URLs for runtime assets (bot portraits
+  // resolved against the host `_next` and404'd). A subpath keeps its prefix
+  // WITHOUT a trailing slash so URLs join as `/sub/_next/...`, never `//`.
+  assetPrefix: basePath || undefined,
   env: {
     NEXT_PUBLIC_BASE_PATH: basePath,
   },

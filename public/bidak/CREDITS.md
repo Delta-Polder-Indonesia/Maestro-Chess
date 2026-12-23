@@ -12,6 +12,11 @@ pion). Set berbasis SVG memakai kode `wK/bK/...`; set PNG memakai huruf kecil
 `wk/bk/...`; set Chessnut (`bidak/`) memakai nama Indonesia; set Chess.com
 (`ChessCom/`) memakai PNG.
 
+Varian memakai sprite `wK-sprite.svg`/`bK-sprite.svg` (dan seterusnya) dari
+open-chess: berkas ini disimpan berdampingan dengan aset Maestro tanpa
+menimpa aset lama. `fresca` disalin dari open-chess; notisnya dan delapan
+notis sprite lainnya disimpan sebagai `LICENSE-sprite.md` di folder masing-masing.
+
 ## Lisensi per set (ringkasan)
 
 Lisensi **berbeda-beda** per set. Notices yang ikut dikirim bersama aset
@@ -25,6 +30,7 @@ dipertahankan apa adanya (mis. `cburnett/license.txt`, `bidak/README.md`).
 | alpha | Eric Bentzen | lihat sumber lichess |
 | california | Jerry S. | **CC BY-NC-SA 4.0** (non-komersial) |
 | cardinal | sadsnake1 | **CC BY-NC-SA 4.0** (non-komersial) |
+| fresca (sprite) | sadsnake1 | **CC BY-NC-SA 4.0** (non-komersial) |
 | icpieces | sadsnake1 | **CC BY-NC-SA 4.0** (non-komersial) |
 | dubrovny, gioco, governor, maestro, staunty, tatiana, chess7, dll. | kontributor lichess | CC BY-SA 3.0/4.0 atau kompatibel |
 | Chess.com, 3D_*, dan set PNG lain | berbagai | lihat sumber; sebagian hak milik |
@@ -39,6 +45,7 @@ dipertahankan apa adanya (mis. `cburnett/license.txt`, `bidak/README.md`).
 ## Sumber
 
 - ChessClub: https://github.com/Delta-Polder-Indonesia/ChessClub
+- open-chess (sprite varian): https://github.com/jupiutrera/open-chess
 - lichess-org/lila (koleksi bidak): https://github.com/lichess-org/lila/tree/master/public/piece
 - Chessnut: https://github.com/LexLuengas/chessnut-pieces
 - Cburnett: https://commons.wikimedia.org/wiki/Template:SVG_chess_pieces

@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, resolve } from "node:path";
+import { dirname, extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInThisContext } from "node:vm";
 import ts from "typescript";
@@ -15,9 +15,16 @@ export function buatPemuatJsx(tiruan = {}, paket = {}) {
   const mocks = new Map(Object.entries(tiruan).map(([path, nilai]) => [resolve(akar, path), nilai]));
 
   function muat(path) {
-    const nama = resolve(akar, path);
+    const awal = resolve(akar, path);
+    let nama = awal;
+    if (mocks.has(nama)) return mocks.get(nama);
+    if (!existsSync(nama) || statSync(nama).isDirectory()) {
+      const kandidat = [...[".js", ".jsx", ".ts", ".tsx", ".json"].map((ext) => awal + ext), ...[".js", ".jsx", ".ts", ".tsx"].map((ext) => resolve(awal, `index${ext}`))];
+      nama = kandidat.find((item) => mocks.has(item) || existsSync(item)) ?? awal;
+    }
     if (mocks.has(nama)) return mocks.get(nama);
     if (cache.has(nama)) return cache.get(nama).exports;
+    if (extname(nama) === ".json") return JSON.parse(readFileSync(nama, "utf8"));
     const kode = ts.transpileModule(readFileSync(nama, "utf8").replace(/\r\n/g, "\n"), {
       fileName: nama,
       compilerOptions: {
