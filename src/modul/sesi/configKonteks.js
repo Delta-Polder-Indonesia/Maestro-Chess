@@ -1,5 +1,21 @@
 import { createContext } from "react";
 
+/** Preferensi permainan yang tidak memiliki kontrol di layar Pengaturan native. */
+export const BANTUAN_BAWAAN = { eval: false, threats: false, suggest: false, feedback: true, engine: false };
+export const KEDALAMAN_BANTUAN_BAWAAN = 14;
+export const HAPTIK_BAWAAN = true;
+
+/** Nilai lama/tidak dikenal tidak boleh menimpa bawaan atau memasukkan kunci baru. */
+export function bantuanTersimpan(mentah) {
+  try {
+    const nilai = JSON.parse(mentah);
+    if (!nilai || typeof nilai !== "object" || Array.isArray(nilai)) return BANTUAN_BAWAAN;
+    return Object.fromEntries(Object.entries(BANTUAN_BAWAAN).map(([kunci, bawaan]) => [kunci, typeof nilai[kunci] === "boolean" ? nilai[kunci] : bawaan]));
+  } catch {
+    return BANTUAN_BAWAAN;
+  }
+}
+
 // Palet warna aksen (adopsi En Croissant ColorControl: kisi swatch). "hijau"
 // adalah aksen Maestro semula — nilai hex-nya persis variabel CSS lama sehingga
 // bawaan tidak mengubah tampilan. Provider menulis pasangan ini ke
@@ -65,6 +81,10 @@ export const ConfigContext = createContext({
   }],
   boardSounds: [true, () => {
   }],
+  // Bantuan dan kedalaman permainan Variants; kontrol bantuan tetap di layar permainan.
+  assist: [BANTUAN_BAWAAN, () => {}],
+  reviewDepth: [KEDALAMAN_BANTUAN_BAWAAN, () => {}],
+  haptics: [HAPTIK_BAWAAN, () => {}],
   // Preferensi papan adopsi En Croissant (Tier 1). Bawaan mempertahankan
   // tampilan/perilaku Maestro saat ini: koordinat tepi, sorot langkah aktif,
   // promosi manual, dan klik kiri menghapus panah.

@@ -1,6 +1,8 @@
+import { createContext, createElement, useCallback, useContext, useMemo, useRef, type ReactNode } from 'react'
 import { Haptics, ImpactStyle } from '@capacitor/haptics'
 import { Capacitor } from '@capacitor/core'
-import { useSettings, type SoundSet } from '../modul/sesi/permainan'
+import type { SoundSet } from '../modul/sesi/permainan'
+import { aturKoleksiPengguna, aturSuaraAktif, aturVolumePengguna, bacaKoleksiPengguna, mainkanSuara, SUARA } from './suara.js'
 import { berkasPublik } from './asets.js'
 
 /**
@@ -25,6 +27,37 @@ export type SoundKind =
   | 'lowtime'
 
 const KINDS: SoundKind[] = ['move', 'capture', 'check', 'castle', 'promote', 'end', 'win', 'lose', 'draw', 'correct', 'wrong', 'start', 'lowtime']
+const NAMA_MAESTRO: Record<SoundKind, string> = {
+  move: SUARA.langkahSendiri, capture: SUARA.makan, check: SUARA.skak, castle: SUARA.rokade, promote: SUARA.promosi,
+  end: SUARA.selesai, win: SUARA.menang, lose: SUARA.kalah, draw: SUARA.remis, correct: SUARA.tekaTekiBenar,
+  wrong: SUARA.tekaTekiSalah, start: SUARA.mulai, lowtime: SUARA.waktuSedikit,
+}
+
+/** Satu sinkronisasi idempoten dari ConfigContext ke mesin suara Maestro. */
+export function sinkronSuara({ sound, volume, collection }: { sound: boolean; volume: number; collection: SoundSet }) {
+  aturSuaraAktif(sound)
+  aturVolumePengguna(volume / 100)
+  aturKoleksiPengguna(collection)
+}
+
+interface SoundScope { boleh: () => boolean; haptics: () => boolean }
+const LingkupSuara = createContext<SoundScope | null>(null)
+
+/** Tab tersembunyi tetap hidup, tetapi tidak memutar suara baru atau yang masih menunggu decode. */
+export function GameSoundProvider({ aktif, haptics = true, children }: { aktif: boolean; haptics?: boolean; children: ReactNode }) {
+  const current = useRef({ aktif, haptics })
+  current.current = { aktif, haptics }
+  const scope = useMemo(() => ({ boleh: () => current.current.aktif, haptics: () => current.current.haptics }), [])
+  return createElement(LingkupSuara.Provider, { value: scope }, children)
+}
+
+export function useGameSound() {
+  const scope = useContext(LingkupSuara)
+  return useCallback((kind: SoundKind) => {
+    if (scope && !scope.boleh()) return
+    play(kind, { boleh: scope?.boleh, haptics: scope?.haptics() ?? true })
+  }, [scope])
+}
 
 let ctx: AudioContext | null = null
 const buffers = new Map<string, Promise<AudioBuffer | null>>()
@@ -106,7 +139,7 @@ function load(set: SoundSet, kind: SoundKind): Promise<AudioBuffer | null> {
 export function soundContext(): AudioContext | null {
   return audio()
 }
-export function soundBuffer(kind: SoundKind, set: SoundSet = useSettings.getState().soundSet): Promise<AudioBuffer | null> {
+export function soundBuffer(kind: SoundKind, set: SoundSet = bacaKoleksiPengguna()): Promise<AudioBuffer | null> {
   return load(set, kind)
 }
 
@@ -120,30 +153,19 @@ export function sanSound(san: string): SoundKind {
 }
 
 /** Fetches and decodes a whole set ahead of time. */
-export function preloadSounds(set: SoundSet = useSettings.getState().soundSet) {
+export function preloadSounds(set: SoundSet = bacaKoleksiPengguna()) {
   for (const k of KINDS) void load(set, k)
 }
 
-export function play(kind: SoundKind) {
-  const s = useSettings.getState()
-  if (s.haptics && Capacitor.isNativePlatform() && (kind === 'move' || kind === 'capture' || kind === 'check' || kind === 'castle')) {
+export function play(kind: SoundKind, { boleh, haptics = true }: { boleh?: () => boolean; haptics?: boolean } = {}) {
+  if (boleh && !boleh()) return
+  if (haptics && Capacitor.isNativePlatform() && (kind === 'move' || kind === 'capture' || kind === 'check' || kind === 'castle')) {
     void Haptics.impact({ style: kind === 'move' ? ImpactStyle.Light : ImpactStyle.Medium })
   }
-  if (!s.sound) return
-  const a = audio()
-  if (!a) return
-  void load(s.soundSet, kind).then((buf) => {
-    if (!buf) return
-    const src = a.createBufferSource()
-    src.buffer = buf
-    const g = a.createGain()
-    g.gain.value = 0.9
-    src.connect(g).connect(a.destination)
-    src.start()
-  })
+  mainkanSuara(NAMA_MAESTRO[kind], { boleh })
 }
 
 /** Picks the right sound for a chess.js move: its SAN marks checks, promotions, castling and captures. */
-export function playMoveSound(m: { san: string }) {
-  play(sanSound(m.san))
+export function playMoveSound(m: { san: string }, options?: { boleh?: () => boolean; haptics?: boolean }) {
+  play(sanSound(m.san), options)
 }

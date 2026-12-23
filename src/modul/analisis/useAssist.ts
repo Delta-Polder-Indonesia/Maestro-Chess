@@ -5,7 +5,7 @@ import { useOwnEngine } from './uci/useOwnEngine'
 import { uciOf } from '../papan/util'
 import { classifyMoves, terminalScore, type PositionEval, type Quality } from './review/classify'
 import { bookChecker } from './openings'
-import { useSettings, type AssistSettings } from '../sesi/permainan'
+import { useReviewDepth, type AssistSettings } from '../sesi/permainan'
 import { getCachedEval, isCut, putCachedEval, reviewSearchOptions, toPositionEval } from './review/positionEval'
 
 
@@ -108,7 +108,7 @@ export function useAssist({
 }) {
   const enabled = assist.eval || assist.engine || assist.suggest || assist.threats || assist.feedback
   // the review's depth: feedback during the game is the same search as the review
-  const depth = useSettings((s) => s.reviewDepth)
+  const depth = useReviewDepth()
   const getEngine = useOwnEngine(enabled)
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   // the review's search (two lines), per FEN; what move qualities are computed from

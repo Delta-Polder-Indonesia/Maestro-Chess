@@ -1,4 +1,5 @@
 import type { Lang } from '../../modul/sesi/permainan'
+import id from './id/kontenPermainan.json'
 import fr from './fr/kontenPermainan.json'
 import it from './it/kontenPermainan.json'
 import zh from './zh/kontenPermainan.json'
@@ -8,11 +9,11 @@ import pt from './pt/kontenPermainan.json'
 
 /**
  * Lesson and bot texts live next to their data in Spanish and English; the
- * other languages come from overlay files in ./content, keyed by a dotted path
- * (e.g. "lessons.forks.title"). Anything missing falls back to English, and so
- * does a language with no overlay yet (Turkish).
+ * other languages come from overlay files, keyed by a dotted path. Indonesian
+ * includes the standard bots and chat used by Variants. Anything missing falls
+ * back to English, including a language with no overlay yet (Turkish).
  */
-const OVERLAYS: Partial<Record<Lang, unknown>> = { fr, it, zh, ja, pl, pt }
+const OVERLAYS: Partial<Record<Lang, unknown>> = { id, fr, it, zh, ja, pl, pt }
 
 function lookup(lang: Lang, path: string): unknown {
   let node = OVERLAYS[lang]

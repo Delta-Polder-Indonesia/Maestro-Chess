@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { play, type SoundKind } from '../../lib/suaraPermainan'
+import { useGameSound, type SoundKind } from '../../lib/suaraPermainan'
 import type { GameResult } from '../../modul/permainan/types'
 import { focusPageHeading, toast } from '../ui/kit'
 import { clearLiveGame, type LiveGame } from '../../modul/koleksi/liveGame'
@@ -41,6 +41,7 @@ export interface GameEndOptions<E extends { result: GameResult }> {
  */
 export function useGameEnd<E extends { result: GameResult }>(options: GameEndOptions<E>) {
   const { t } = useTranslation()
+  const play = useGameSound()
   const [end, setEnd] = useState<E | null>(null)
   const [dialog, setDialog] = useState(false)
   const [savedId, setSavedId] = useState<string | null>(null)
@@ -79,7 +80,7 @@ export function useGameEnd<E extends { result: GameResult }>(options: GameEndOpt
       }
       timer.current = setTimeout(() => setDialog(true), o.dialogDelay)
     },
-    [t],
+    [t, play],
   )
 
   const reset = useCallback(() => {

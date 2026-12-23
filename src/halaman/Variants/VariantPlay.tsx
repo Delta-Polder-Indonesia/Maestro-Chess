@@ -5,12 +5,12 @@ import { Flag, Handshake } from '@phosphor-icons/react'
 import Refresh from '../../components/svg/ikon/refresh.jsx'
 import { IkonPengaturan, IkonSilangKecil } from '../../components/svg/ikon/IkonKontrolPanel.jsx'
 import { ActionButton, ActionRow, AssistToggles, BoardLayout, BotAvatar, BotCard, BotFailedAlert, BotTitle, EndActions, EvalBar, EvalStrip, GameAnnouncer, GameHeading, GameMoves, GameNav, GameOverDialog, GameSidePanel, HintButton, PlayerBar, ResignSidesSheet, SideAvatar, endAnnouncement, sideBar, useBoardKeys, useBotChat, useBotTurn, useFreshMoves, useGameEnd, useLiveGameAutosave } from '../../components/chess/permainan.js'
-import { play } from '../../lib/suaraPermainan'
+import { useGameSound } from '../../lib/suaraPermainan'
 import { PLAYER, botAcceptsDraw, botMood, botName, takebackPlies, timeControl, useClock, userOutcome, type GameEnd, type Mood, type Side } from '../../modul/permainan/index.js'
 import { isUciMove, moveNumbering, parseUci } from '../../modul/papan/permainan.js'
 import { clearLiveGame, loadLiveGame, saveGame } from '../../modul/koleksi/permainan.js'
 import { BoardScreenSkeleton, ConfirmSheet, NotFound, Sheet, toast } from '../../components/ui/permainan.js'
-import { useSettings } from '../../modul/sesi/permainan'
+import { useGameAssist, useGameLanguage } from '../../modul/sesi/permainan'
 import { gradeBadge, winPercent } from '../../modul/analisis/permainan.js'
 import { strengthFor, variantById, type Variant } from './catalog'
 import { FairyEngine } from './fairyEngine'
@@ -104,8 +104,9 @@ function Game({ variant, rules, scope, aktif }: { variant: Variant; rules: Rules
   const [params, setParams] = useSearchParams()
   const twoPlayers = params.get('vs') === 'human'
   const autoFlip = twoPlayers && params.get('flip') === '1'
-  const lang = useSettings((s) => s.lang)
-  const assist = useSettings((s) => s.assist)
+  const lang = useGameLanguage()
+  const [assist] = useGameAssist()
+  const play = useGameSound()
   const [assistOpen, setAssistOpen] = useState(false)
   const bot = rivalById(params.get('bot'))
   const tc = timeControl(params.get('tc'))
@@ -190,8 +191,13 @@ function Game({ variant, rules, scope, aktif }: { variant: Variant; rules: Rules
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game.ready])
 
+  const started = useRef(false)
   useEffect(() => {
+    if (!aktif || started.current) return
+    started.current = true
     play('start')
+  }, [aktif, play])
+  useEffect(() => {
     const greet = twoPlayers ? undefined : setTimeout(() => say('greet'), 500)
     return () => clearTimeout(greet)
     // eslint-disable-next-line react-hooks/exhaustive-deps

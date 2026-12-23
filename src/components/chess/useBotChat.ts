@@ -1,6 +1,6 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import type { Lang } from '../../modul/sesi/permainan'
-import { botLine, type ChatEvent } from '../../modul/permainan/botChat'
+import { botLine, botLines, type ChatEvent } from '../../modul/permainan/botChat'
 import type { Bot } from '../../modul/permainan/bots'
 
 /** What the bot last said; `key` changes with every line so the bubble replays. */
@@ -21,11 +21,12 @@ const QUIET_PLIES = 3
 
 /** The bot's lines during a game: greetings and results on demand, and reactions to moves. */
 export function useBotChat(bot: Bot, lang: Lang) {
-  const [chat, setChat] = useState<BotChat | null>(null)
+  const [spoken, setSpoken] = useState<{ event: ChatEvent; index: number; key: number } | null>(null)
   const lastPly = useRef(-10)
+  const chat = useMemo<BotChat | null>(() => spoken ? { text: botLine(bot, spoken.event, lang, spoken.index), key: spoken.key } : null, [bot, lang, spoken])
 
-  /** Says a line for `event`. */
-  const speak = useCallback((event: ChatEvent) => setChat({ text: botLine(bot, event, lang), key: Date.now() }), [bot, lang])
+  /** Says a line for `event`; retaining the index translates a visible bubble without restarting it. */
+  const speak = useCallback((event: ChatEvent) => setSpoken({ event, index: Math.floor(Math.random() * botLines(bot, event, lang).length), key: Date.now() }), [bot, lang])
 
   /** Says a line for `event` with probability `chance` (the dice are rolled even at 1). */
   const say = useCallback(

@@ -89,6 +89,22 @@ test("koleksi lama tidak masuk cache baru, mute membatalkan audio tertunda dan v
   const jumlah = requests.length;
   bunyikanLangkahOtomatis(new Chess().fen(), { from: "e2", to: "e4" });
   assert.equal(requests.length, jumlah, "langkah otomatis menghormati mute");
+
+  aturVolumePengguna(0.6);
+  aturSuaraAktif(true);
+  let terlihat = true;
+  const sebelumTab = dimainkan.length;
+  mainkanSuara(SUARA.klik, { boleh: () => terlihat });
+  const permintaanTab = requests.at(-1);
+  terlihat = false;
+  permintaanTab.resolve({ ok: true, arrayBuffer: async () => "tab-tersembunyi" });
+  await tick();
+  assert.equal(dimainkan.length, sebelumTab, "audio tertunda tidak berbunyi saat tab disembunyikan");
+  mainkanSuara(SUARA.klik, { boleh: () => terlihat });
+  assert.equal(dimainkan.length, sebelumTab, "tab tersembunyi tidak memutar cache");
+  terlihat = true;
+  mainkanSuara(SUARA.klik, { boleh: () => terlihat });
+  assert.deepEqual(dimainkan.at(-1), ["tab-tersembunyi", 0.7 * 0.6 * 0.6], "tab kembali memutar tepat sekali dengan volume relatif");
 });
 
 test("semua koleksi dan semua peristiwa yang terdaftar memiliki aset nyata", () => {

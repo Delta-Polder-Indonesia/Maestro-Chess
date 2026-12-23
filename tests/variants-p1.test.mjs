@@ -61,7 +61,8 @@ function shellModule() {
     'src/halaman/Variants/VariantPlay.tsx': { default: screen('play') },
     'src/halaman/Variants/VariantReview.tsx': { default: screen('review') },
     'src/lib/terjemahan/i18nPermainan.ts': { i18nReady: Promise.resolve(), applyLanguage() {} },
-    'src/modul/sesi/permainan.ts': { patchVariants: () => ({}), setBidakVarian: () => 'staunty', useSettings: { getState: () => ({}), setState() {} }, warnaPapan: () => ({}) },
+    'src/modul/sesi/permainan.ts': { warnaPapan: () => ({}) },
+    'src/lib/suaraPermainan.ts': { GameSoundProvider: ({ children }) => children, sinkronSuara() {} },
     'src/modul/sesi/preferensi.js': { ConfigContext, boardThemes: { green: { kunci: 'green' } } },
     'src/lib/i18n.jsx': { useI18n: () => ({ bahasa: 'id' }) },
     'src/components/ui/permainan.js': { NotFound: () => React.createElement('div', { 'data-screen': 'notfound' }), Toaster: () => null },
@@ -132,17 +133,32 @@ test('live slots isolate browser tabs and workspace tabs without changing the le
   saveLiveGame(game('b2b3', 'b3'), 'tab:a')
   saveLiveGame(game('c2c3', 'c3'), 'tab:b')
   saveLiveGame(game('d2d3', 'd3'))
+  saveLiveGame({ kind: 'bot', tc: 'none', sans: ['e4'] }, 'tab:a')
+  saveLiveGame({ kind: 'local', tc: 'none', sans: ['d4'] }, 'tab:a')
+  assert.ok(first.getItem('oc-live-variant-tab:a'))
+  assert.ok(first.getItem('oc-live-variant-tab:b'))
+  assert.ok(first.getItem('oc-live-bot-tab:a'))
+  assert.ok(first.getItem('oc-live-local-tab:a'))
+  assert.equal(first.getItem('oc-live-variant'), null)
+  assert.ok(local.getItem('oc-live-variant'))
+  assert.equal(local.getItem('oc-live-variant-tab:a'), null)
   assert.deepEqual(loadLiveGame('variant', 'tab:a').moves, ['b2b3'])
   assert.deepEqual(loadLiveGame('variant', 'tab:b').moves, ['c2c3'])
   assert.deepEqual(loadLiveGame('variant').moves, ['d2d3'])
+  assert.deepEqual(loadLiveGame('bot', 'tab:a').sans, ['e4'])
+  assert.deepEqual(loadLiveGame('local', 'tab:a').sans, ['d4'])
   globalValue(t, 'sessionStorage', second)
   assert.equal(loadLiveGame('variant', 'tab:a'), null)
+  assert.equal(loadLiveGame('bot', 'tab:a'), null)
+  assert.equal(loadLiveGame('local', 'tab:a'), null)
   saveLiveGame(game('c2c3', 'c3'), 'tab:a')
   globalValue(t, 'sessionStorage', first)
   assert.deepEqual(loadLiveGame('variant', 'tab:a').moves, ['b2b3'])
   clearLiveGame('variant', 'tab:a')
   assert.equal(loadLiveGame('variant', 'tab:a'), null)
   assert.deepEqual(loadLiveGame('variant', 'tab:b').moves, ['c2c3'])
+  assert.deepEqual(loadLiveGame('bot', 'tab:a').sans, ['e4'])
+  assert.deepEqual(loadLiveGame('local', 'tab:a').sans, ['d4'])
   globalValue(t, 'sessionStorage', second)
   assert.deepEqual(loadLiveGame('variant', 'tab:a').moves, ['c2c3'])
   assert.deepEqual(loadLiveGame('variant').moves, ['d2d3'])

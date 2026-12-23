@@ -205,13 +205,13 @@ test("blocked reads log failures and the provider keeps its default state", asyn
   assert.equal(config.amatan.nilai.boardTheme[0], 0);
   assert.strictEqual(config.amatan.nilai.usedRatings[0], config.konteks.defaultUsedRatings);
   assert.equal(config.amatan.nilai.boardSounds[0], true);
-  // 31 preferensi UMUM dibaca (pieceSet + Tier 1 koordinat/sorotLangkah/
+  // 34 preferensi UMUM dibaca (pieceSet + Tier 1 koordinat/sorotLangkah/
   // autoPromosi/hapusPanah + Tier 2 volume/kecepatanAnimasi/material/notasi/
   // panahBerantai/tujuanBidak/panahBalasan/bilahEvaluasi/garisEngine/lencanaLangkah + Tier 3 pratinjauHover/gulirLangkah/koleksiSuara/
-  // ukuranFont/warnaAksen + tema terang/gelap + format skor WDL + tablebase);
+  // ukuranFont/warnaAksen + tema terang/gelap + format skor WDL + tablebase + bantuan/kedalaman/haptik);
   // semuanya gagal saat storage diblokir. Preferensi latihan teka-teki tidak
   // lagi di sini — ia milik fitur.
-  assert.equal(galat.length, 31);
+  assert.equal(galat.length, 34);
   assert.ok(galat.every(([, error]) => /read blocked/.test(String(error))));
 });
 

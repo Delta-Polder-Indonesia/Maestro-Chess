@@ -16,7 +16,7 @@ function boardModule() {
     'src/components/chess/PromotionPicker.tsx': { PromotionPicker: () => null },
     'src/components/chess/OutcomeMarks.tsx': { OutcomeMarks: () => null },
     'src/components/chess/QualityIcon.tsx': { QualityBadge: () => null },
-    'src/components/chess/useBoardPrefs.ts': { useBoardPrefs: () => ({ coords: true, showDests: true, animation: false, autoQueen: false }) },
+    'src/components/chess/useBoardPrefs.ts': { useBoardPrefs: () => ({ coords: 'edge', showDests: true, animation: false, autoQueen: false }) },
   }, {
     'react-i18next': { useTranslation: () => ({ t: (key) => key }) },
     '@lichess-org/chessground/state': { defaults: () => ({ drawable: { brushes: {} } }) },

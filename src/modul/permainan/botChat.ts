@@ -109,8 +109,12 @@ export const POOLS: Record<ChatStyle, Pool> = {
   },
 }
 
-export function botLine(bot: Bot, event: ChatEvent, lang: Lang): string {
+export function botLines(bot: Bot, event: ChatEvent, lang: Lang): string[] {
   const own = bot.says?.[event]
-  const list = own ? localizeList(own, lang, `bots.${bot.id}.says.${event}`) : localizeList(POOLS[bot.style][event], lang, `chat.${bot.style}.${event}`)
-  return list[Math.floor(Math.random() * list.length)]
+  return own ? localizeList(own, lang, `bots.${bot.id}.says.${event}`) : localizeList(POOLS[bot.style][event], lang, `chat.${bot.style}.${event}`)
+}
+
+export function botLine(bot: Bot, event: ChatEvent, lang: Lang, index?: number): string {
+  const list = botLines(bot, event, lang)
+  return list[(index ?? Math.floor(Math.random() * list.length)) % list.length]
 }
