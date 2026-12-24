@@ -172,8 +172,8 @@ test("the header uses the local Garuda emblem and the editorial image appears on
     assert.equal(header.parent, kop);
     assert.equal(header.findByType("img"), images[0]);
     assert.equal(images[0].props.alt, "Lambang Garuda Pancasila");
-    assert.equal(images[0].props.width, 56);
-    assert.equal(images[0].props.height, 56);
+    assert.equal(images[0].props.width, 100);
+    assert.equal(images[0].props.height, 100);
     assert.deepEqual(header.children.map((node) => node.type), ["img", "p", "h1", "p"]);
     assert.equal(text(header.findByProps({ className: "atribusi-hero-proyek" })), "Maestro Chess");
     assert.equal(text(header.findByType("h1")), "Atribusi dan Lisensi");
@@ -198,7 +198,7 @@ test("the header uses the local Garuda emblem and the editorial image appears on
   }
 });
 
-test("the paper letterhead is scoped to the top and the three shortcut buttons are removed", () => {
+test("the letterhead blends into the page without a card and the three shortcut buttons are removed", () => {
   const css = readFileSync(new URL("../src/styles/attributions.css", import.meta.url), "utf8");
   const rule = (selector) => {
     const match = css.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]+)\\}`));
@@ -207,9 +207,8 @@ test("the paper letterhead is scoped to the top and the three shortcut buttons a
   };
   const kop = rule(".atribusi-kop");
   const hero = rule(".atribusi-kop .atribusi-hero");
-  assert.match(kop, /--kop-kertas:\s*#f7f4ec/);
+  const lambang = rule(".atribusi-kop .atribusi-hero-lambang");
   assert.match(kop, /--kop-tinta:\s*#1c1b18/);
-  assert.match(kop, /--kop-garis:\s*#c9c3b4/);
   assert.match(kop, /--kop-aksen:\s*#8b2626/);
   assert.match(kop, /--kop-serif:\s*Georgia,\s*"Times New Roman",\s*Times,\s*serif/);
   assert.match(kop, /--kop-mono:\s*"IBM Plex Mono"/);
@@ -217,12 +216,17 @@ test("the paper letterhead is scoped to the top and the three shortcut buttons a
   assert.match(kop, /max-width:\s*800px/);
   assert.match(kop, /margin:\s*32px auto/);
   assert.match(kop, /padding:\s*48px 56px 32px/);
-  assert.match(kop, /background:\s*var\(--kop-kertas\)/);
+  assert.match(kop, /background:\s*transparent/);
+  assert.match(kop, /border:\s*0\s*;/);
+  assert.doesNotMatch(kop, /box-shadow|border-radius/);
   assert.match(hero, /text-align:\s*center/);
   assert.match(hero, /border-bottom:\s*3px solid var\(--kop-tegas\)/);
   assert.match(rule(".atribusi-kop .atribusi-hero::after"), /bottom:\s*-6px/);
-  assert.match(rule(".atribusi-kop .atribusi-hero-lambang"), /width:\s*56px/);
-  assert.match(rule(".atribusi-kop .atribusi-hero-lambang"), /height:\s*56px/);
+  assert.match(lambang, /width:\s*100px/);
+  assert.match(lambang, /height:\s*100px/);
+  assert.match(lambang, /padding:\s*0\s*;/);
+  assert.match(lambang, /border:\s*0\s*;/);
+  assert.match(lambang, /object-fit:\s*contain/);
   assert.match(rule(".atribusi-kop .atribusi-hero-proyek"), /font-weight:\s*700/);
   assert.match(rule(".atribusi-kop .atribusi-hero-proyek"), /text-transform:\s*uppercase/);
   assert.match(rule(".atribusi-kop .judul-halaman-atas"), /font-size:\s*28px/);

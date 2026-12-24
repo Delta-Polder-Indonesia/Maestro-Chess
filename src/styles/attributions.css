@@ -40,18 +40,18 @@
   max-width: 800px;
   margin: 32px auto;
   padding: 48px 56px 32px;
-  border: 1px solid var(--kop-garis);
+  border: 0;
   color: var(--kop-tinta);
   font-family: var(--kop-serif);
   font-size: 15px;
   font-variant-numeric: lining-nums;
   line-height: 1.65;
-  background: var(--kop-kertas);
+  background: transparent;
 }
 .atribusi-kop ::selection { background: var(--kop-aksen); color: var(--kop-kertas); }
 .atribusi-kop .atribusi-hero { position: relative; padding-bottom: 18px; border-bottom: 3px solid var(--kop-tegas); text-align: center; }
 .atribusi-kop .atribusi-hero::after { content: ""; display: block; position: absolute; left: 0; right: 0; bottom: -6px; border-bottom: 1px solid var(--kop-tegas); }
-.atribusi-kop .atribusi-hero-lambang { display: block; width: 56px; height: 56px; margin: 0 auto 10px; padding: 3px; border: 1px solid var(--kop-garis); object-fit: contain; }
+.atribusi-kop .atribusi-hero-lambang { display: block; width: 100px; height: 100px; margin: 0 auto 10px; padding: 0; border: 0; object-fit: contain; }
 .atribusi-kop .atribusi-hero-proyek { margin: 0; color: inherit; font-size: 14px; font-weight: 700; line-height: 1.65; letter-spacing: .16em; text-transform: uppercase; }
 .atribusi-kop .judul-halaman-atas { margin: 4px 0 6px; color: inherit; font-family: inherit; font-size: 28px; font-weight: 400; line-height: 1.65; letter-spacing: .08em; text-transform: uppercase; text-wrap: balance; overflow-wrap: break-word; }
 .atribusi-kop .atribusi-hero-meta { margin: 0; color: var(--kop-sekunder); font: 12px/1.65 var(--kop-mono); letter-spacing: .03em; }
