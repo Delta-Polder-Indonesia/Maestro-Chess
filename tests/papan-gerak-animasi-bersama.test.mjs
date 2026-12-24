@@ -35,14 +35,14 @@ test("intent dinilai chess.js tanpa mengubah posisi, termasuk langkah khusus", (
 });
 
 test("controller membersihkan ghost, gaya dan callback lama saat animasi diganti atau dibatalkan", async () => {
-  const daftar = [], dibersihkan = [], kosong = [];
+  const daftar = [], dibersihkan = [], kosong = [], selesaiAlami = [];
   const el = { style: {}, animate() {
     let resolve, reject;
     const finished = new Promise((a, b) => { resolve = a; reject = b; });
     const gerak = { finished, resolve, cancel() { this.oncancel?.(); reject(Object.assign(new Error("cancel"), { name: "AbortError" })); } };
     daftar.push(gerak); return gerak;
   } };
-  const c = buatControllerAnimasi({ saatKosong: () => kosong.push(true) });
+  const c = buatControllerAnimasi({ saatKosong: () => kosong.push(true), saatSelesai: () => selesaiAlami.push(true) });
   assert.equal(c.mulai(el, [], {}, { zIndex: 20, bersihTambahan: () => dibersihkan.push("lama") }), true);
   c.mulai(el, [], {}, { zIndex: 60, bersihTambahan: () => dibersihkan.push("baru") });
   await Promise.resolve(); await Promise.resolve();
@@ -53,6 +53,11 @@ test("controller membersihkan ghost, gaya dan callback lama saat animasi diganti
   assert.equal(c.jumlah, 0); assert.equal(el.style.zIndex, "");
   assert.deepEqual(dibersihkan, ["lama", "baru"]);
   assert.ok(kosong.length > 0);
+  assert.deepEqual(selesaiAlami, [], "pembatalan tidak memberi sinyal selesai alami");
   assert.equal(c.mulai({}, [], {}, { bersihTambahan: () => dibersihkan.push("tanpa WAAPI") }), false);
   assert.equal(dibersihkan.at(-1), "tanpa WAAPI");
+  c.mulai(el, [], {}, { zIndex: 60 });
+  daftar.at(-1).resolve(); await Promise.resolve(); await Promise.resolve();
+  assert.deepEqual(selesaiAlami, [true]);
+  assert.equal(el.style.zIndex, "");
 });

@@ -8,6 +8,7 @@ import { muatGarisPembukaan } from "../../modul/analisis/garisPembukaan.js";
 import { latestOpening } from "../../modul/analisis/openings.ts";
 import { ambilMesinMaia } from "../../modul/maia/index.js";
 import { useClock, useGame } from "../../modul/permainan/index.js";
+import { durasiAnimasiPapan } from "../../modul/papan/index.js";
 import { timeoutResult } from "../../modul/papan/util.ts";
 import { saveGame } from "../../modul/koleksi/games.ts";
 import { simpanBanyakPartai } from "../../modul/koleksi/database.js";
@@ -53,6 +54,7 @@ function IsiMain({ aktif, tabId, onAnalisa }) {
   const [hidden, setHidden] = useState(false);
   const [editor, setEditor] = useState(null);
   const [resetTanda, setResetTanda] = useState(0);
+  const [plySeret, setPlySeret] = useState(null);
   const [opening, setOpening] = useState("");
   const [berpikir, setBerpikir] = useState(false);
   const [galat, setGalat] = useState(false);
@@ -69,6 +71,8 @@ function IsiMain({ aktif, tabId, onAnalisa }) {
   const generasi = useRef(0);
   const pulih = useRef(false);
   const jamPulih = useRef(null);
+  const flipTimer = useRef(null);
+  const flipFen = useRef(null);
   const mounted = useRef(true);
   const akar = useRef(null);
   const papanRef = useRef(null);
@@ -76,6 +80,21 @@ function IsiMain({ aktif, tabId, onAnalisa }) {
   gameRef.current = game;
   phaseRef.current = phase;
   matchRef.current = match;
+  const animasiLangkah = game.slide && plySeret !== game.ply;
+  const luncuranRef = useRef({ aktif: false, durasi: 0 });
+  luncuranRef.current = { aktif: animasiLangkah && game.atLive, durasi: config?.animateMoves?.[0] === false ? 0 : durasiAnimasiPapan(config?.animationSpeed?.[0]) };
+  const batalFlip = useCallback(() => {
+    if (flipTimer.current !== null) clearTimeout(flipTimer.current);
+    flipTimer.current = null;
+    flipFen.current = null;
+  }, []);
+  const animasiSelesai = useCallback((fen) => {
+    if (flipTimer.current !== null && flipFen.current === fen) { batalFlip(); setOrientasi(gameRef.current.turn); }
+  }, [batalFlip]);
+  useLayoutEffect(() => {
+    if (plySeret !== null && game.ply !== plySeret) setPlySeret(null);
+    if (!game.atLive && flipTimer.current !== null) { batalFlip(); setOrientasi(game.turn); }
+  }, [game.ply, game.atLive, game.turn, plySeret, batalFlip]);
 
   const simpan = useCallback((hasil) => {
     const m = matchRef.current;
@@ -103,13 +122,14 @@ function IsiMain({ aktif, tabId, onAnalisa }) {
     endRef.current = hasil;
     phaseRef.current = "finished";
     generasi.current++;
+    batalFlip();
     setEnd(hasil); setPhase("finished"); setBerpikir(false); setGalat(false);
     jamRef.current.w?.stop(); jamRef.current.b?.stop();
     for (const e of Object.values(mesinRef.current)) e?.setop?.();
     play("end");
     hapusSesiMain(tabId);
     simpan(hasil);
-  }, [play, simpan, tabId]);
+  }, [play, simpan, tabId, batalFlip]);
 
   const w = kontrolWaktu(match?.w ?? setup.w), b = kontrolWaktu(match?.b ?? setup.b);
   const jamW = useClock(w.base, w.inc, (side) => { if (phaseRef.current === "playing") selesai(timeoutResult(gameRef.current.chess, side)); });
@@ -137,8 +157,15 @@ function IsiMain({ aktif, tabId, onAnalisa }) {
 
   useEffect(() => {
     if (phase !== "playing" || !match || match.autoFlip === false || match.w.type !== "human" || match.b.type !== "human") return;
+    const { aktif: luncur, durasi } = luncuranRef.current;
+    if (luncur && durasi) {
+      flipFen.current = game.liveFen;
+      // WAAPI melaporkan selesai setelah frame terakhir; fallback untuk papan tanpa animasi.
+      flipTimer.current = setTimeout(() => { flipTimer.current = null; flipFen.current = null; setOrientasi(game.turn); }, durasi + 50);
+      return batalFlip;
+    }
     setOrientasi(game.turn);
-  }, [phase, match, game.liveFen, game.turn]);
+  }, [phase, match, game.liveFen, game.turn, batalFlip]);
 
   useEffect(() => { if (game.over && phase === "playing") selesai(game.over); }, [game.over, phase, selesai]);
   useLayoutEffect(() => {
@@ -223,23 +250,24 @@ function IsiMain({ aktif, tabId, onAnalisa }) {
       if (e.key === "ArrowRight") { e.preventDefault(); goto(ply + 1); }
       if (e.shiftKey && e.key === "ArrowUp") { e.preventDefault(); goto(0); }
       if (e.shiftKey && e.key === "ArrowDown") { e.preventDefault(); goto(gameRef.current.sans.length); }
-      if (e.key.toLowerCase() === "f") { e.preventDefault(); setOrientasi((v) => v === "w" ? "b" : "w"); }
+      if (e.key.toLowerCase() === "f") { e.preventDefault(); batalFlip(); setOrientasi((v) => v === "w" ? "b" : "w"); }
     };
     document.addEventListener("keydown", tekan);
     return () => document.removeEventListener("keydown", tekan);
-  }, [aktif, goto, ply]);
+  }, [aktif, goto, ply, batalFlip]);
 
   function mulai() {
     if (editor && !terapkanEditor()) return;
     const m = { id: idPartai(), date: Date.now(), ...pemainPartai(setup), openingBook: setup.openingBook, autoFlip: setup.autoFlip };
     generasi.current++; endRef.current = null; matchRef.current = m; phaseRef.current = "playing";
-    riwayatJam.current = [jamAwal(m)]; jamPulih.current = null;
+    riwayatJam.current = [jamAwal(m)]; jamPulih.current = null; batalFlip(); setPlySeret(null);
     setEnd(null); setMatch(m); setPhase("playing"); setGalat(false); setSimpanGalat(false); setOrientasi(orientasiAwal(m, game.startFen));
     jamW.reset(); jamB.reset();
     play("start");
   }
   function baru() {
     generasi.current++; endRef.current = null; matchRef.current = null; phaseRef.current = "setup";
+    batalFlip(); setPlySeret(null);
     setMatch(null); setEnd(null); setPhase("setup"); setGalat(false); setSimpanGalat(false); setBerpikir(false); setOpening(""); setOrientasi("w"); setEditor(null); setResetTanda((v) => v + 1);
     for (const e of Object.values(mesinRef.current)) e?.tamat?.();
     mesinRef.current = { w: null, b: null }; riwayatJam.current = []; jamPulih.current = null;
@@ -250,11 +278,16 @@ function IsiMain({ aktif, tabId, onAnalisa }) {
     riwayatJam.current[ply] = { w: jamRef.current.w?.left("w") ?? 0, b: jamRef.current.b?.left("b") ?? 0 };
     riwayatJam.current.length = ply + 1;
   }
-  function jalan(intent) {
-    if (!aktif || phase !== "playing" || !match || endRef.current || !game.atLive || match[game.turn].type !== "human") return;
-    const side = game.turn;
-    if (!game.move(intent.from, intent.to, intent.promotion)) return;
+  function jalan(intent, animasi, fen) {
+    const g = gameRef.current, m = matchRef.current;
+    if (!aktif || phaseRef.current !== "playing" || !m || endRef.current || !g.atLive) return false;
+    const side = g.chess.turn();
+    if (m[side].type !== "human" || (fen && g.chess.fen() !== fen)) return false;
+    const ply = g.chess.history().length + 1;
+    if (!g.move(intent.from, intent.to, intent.promotion)) return false;
+    setPlySeret(animasi === false ? ply : null);
     jamRef.current[side]?.press(side); jamRef.current[side]?.start(null); catatJam();
+    return true;
   }
   function takeback() {
     const jumlah = jumlahTakeback(match, game.turn, game.sans.length);
@@ -297,7 +330,7 @@ function IsiMain({ aktif, tabId, onAnalisa }) {
   function pgn() { return partaiPgn(game.startFen, game.sans, match ?? setup, end, MESIN); }
   const tema = config?.boardTheme?.[0] ?? 0;
   async function screenshot() { try { const gambar = await gambarPapan({ fen: game.fen, orientasi, tema, setBidak: config?.pieceSet?.[0] ?? "cburnett" }); await unduhKanvas(gambar, "main-catur.png"); } catch { /* optional download */ } }
-  const flip = () => setOrientasi((v) => v === "w" ? "b" : "w");
+  const flip = () => { batalFlip(); setOrientasi((v) => v === "w" ? "b" : "w"); };
   const clear = () => setResetTanda((v) => v + 1);
   const analisa = () => onAnalisa?.(pgn());
   const board = editor ? fenDraft(editor.draft) : game.fen || FEN_AWAL;
@@ -307,7 +340,7 @@ function IsiMain({ aktif, tabId, onAnalisa }) {
   return <div ref={akar} className="main-catur" data-uji="main-catur" data-phase={phase}>
     <h1 className="main-catur__sr">{terjemah("analisa.papan.kartu.main.judul")}</h1>
     <div className="main-catur__layout">
-      <PapanMain aktif={aktif} papanRef={papanRef} fen={board} game={game} setup={setup} match={match} phase={phase} orientasi={orientasi} editor={editor} editorLetak={editorLetak} editorPindah={editorPindah} terkunci={!aktif || (!active && !editor)} onLangkah={jalan} waktu={waktu} berpikir={berpikir} end={end} resetTanda={resetTanda} engines={MESIN} t={t} terjemah={terjemah} />
+      <PapanMain aktif={aktif} papanRef={papanRef} fen={board} game={game} setup={setup} match={match} phase={phase} orientasi={orientasi} editor={editor} editorLetak={editorLetak} editorPindah={editorPindah} terkunci={!aktif || (!active && !editor)} onLangkah={jalan} animasiLangkah={animasiLangkah} onAnimasiSelesai={animasiSelesai} waktu={waktu} berpikir={berpikir} end={end} resetTanda={resetTanda} engines={MESIN} t={t} terjemah={terjemah} />
       <div className="main-catur__samping">
         {phase === "setup" ? <SetupPanel setup={setup} engines={MESIN} ubah={(warna, perubahan) => setSetup((s) => ubahPemain(s, warna, perubahan))} tukar={() => setSetup(tukarWarna)} samaWaktu={(aktif) => setSetup((s) => samakanWaktu(s, aktif))} buku={(aktif) => setSetup((s) => ({ ...s, openingBook: aktif }))} autoFlip={(aktif) => setSetup((s) => ({ ...s, autoFlip: aktif }))} mulai={mulai} t={t} /> : <MatchPanel match={match} end={end} berpikir={berpikir} galat={galat} cobaLagi={() => setRetry((n) => n + 1)} menyerah={() => selesai(hasilAkhir(match, game.turn))} baru={baru} analisa={analisa} t={t} />}
         {simpanGalat ? <span className="main-catur__galat" role="alert">{t("saveFailed")}</span> : null}

@@ -7,15 +7,14 @@ import { memo, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, u
 import { Chess, KING, PAWN, QUEEN, WHITE } from "chess.js";
 import { ConfigContext, boardThemes } from "../../../../modul/sesi/preferensi.js";
 import { Arrow, PapanVisual } from "../../../../components/chess/index.js";
-import { daftarGridPapan, petakTerang, titikKePetak, petakKeyboard, buatControllerInteraksi, buatControllerAnimasi, periksaIntentLangkah, aksiPilihan, buatIntentLangkah, GESER_ISEPIC } from "../../../../modul/papan/index.js";
+import { daftarGridPapan, petakTerang, titikKePetak, petakKeyboard, buatControllerInteraksi, buatControllerAnimasi, periksaIntentLangkah, aksiPilihan, buatIntentLangkah, GESER_ISEPIC, durasiAnimasiPapan } from "../../../../modul/papan/index.js";
 import { RatingSVG, ResultSVG, PieceSVG } from "../../../../components/svg/index.js";
-// Kecepatan luncuran bidak: SATU sumber untuk semua papan (lihat penjelasan
-// panjang di animasiBidak.js). Nilai isepic-chess-ui: 300 ms, kurva `ease`.
+// Kecepatan luncuran bidak: sumber bersama di modul/papan/gerak.js.
+// Nilai isepic-chess-ui: 300 ms, kurva `ease`.
 import { aturVolumePengguna, aturKoleksiPengguna, aturSuaraAktif, mainkanSuara, suaraLangkah } from "../../../../lib/suara.js";
 // Kecepatan animasi bidak (adopsi En Croissant: fast/normal/slow). "normal"
 // memakai durasi isepic-chess-ui semula; sakelar animateMoves tetap menjadi
 // sakelar nyala/mati terpisah sehingga perilaku bawaan tidak berubah.
-const DURASI_KECEPATAN = { fast: 150, normal: GESER_ISEPIC.durasi, slow: 600 };
 /* Array kosong STABIL untuk `castleRookMove` ketika langkah bukan rokade —
    dependensi efek animasi harus identik antar-render agar luncuran tidak
    di-restart oleh render yang tidak berkaitan. */
@@ -239,7 +238,7 @@ function Piece(props) {
     onPointerDown={handlePointerStart}
     ref={moved ? pieceRef : isCastleRook ? castleRookRef : null}
     className="w-full relative h-full z-[20] cursor-grab"
-    style={{ top: movement.y || "", left: movement.x || "", zIndex: drag.is && drag.id === id ? 100 : "", touchAction: bolehSeret ? "none" : "auto" }}
+    style={{ top: movement.y || "", left: movement.x || "", zIndex: drag.is && drag.id === id ? 100 : "", transition: "none", touchAction: bolehSeret ? "none" : "auto" }}
   >
             {PapanVisual.bidak({ className: "*:pointer-events-none", dataset: { "dontcleandrag": true }, piece: pieceSymbol, color: pieceColor, size: squareSize, set: pieceSet, adaptif: false, komponen: PieceSVG })}
         </div>;
@@ -264,7 +263,9 @@ function Board(props) {
   if (!controllerRef.current) controllerRef.current = buatControllerInteraksi();
   const controllerInteraksi = controllerRef.current;
   const animasiLangkahRef = useRef(null);
-  if (!animasiLangkahRef.current) animasiLangkahRef.current = buatControllerAnimasi({ saatGagal: (error) => console.error("Gagal menganimasikan langkah:", error) });
+  const selesaiAnimasiRef = useRef(null);
+  selesaiAnimasiRef.current = { fen: props.fen, callback: props.onAnimasiSelesai };
+  if (!animasiLangkahRef.current) animasiLangkahRef.current = buatControllerAnimasi({ saatSelesai: () => { const { fen, callback } = selesaiAnimasiRef.current; callback?.(fen); }, saatGagal: (error) => console.error("Gagal menganimasikan langkah:", error) });
   useEffect(() => () => animasiLangkahRef.current.batalSemua(), []);
   // Kunci transisi yang SUDAH dianimasikan (lihat efek animasi) — menjaga
   // satu langkah tidak meluncur dua kali walau efek berjalan ulang.
@@ -397,8 +398,8 @@ function Board(props) {
     }));
     // Kunci FEN memastikan paling banyak satu bunyi per perubahan posisi.
   }, [fen, boardSoundsRef, gameEnded, props.fen, props.pratinjau, modeEditor, suaraAktif, selfTurn, soundCaptureInstance, soundCastleInstance, soundChessInstance, forward, result2, props.sanLangkah, props.sanLangkahBerikut]);
-  useEffect(() => {
-    if (!animation || !animateMoves) {
+  useLayoutEffect(() => {
+    if (!animation || !animateMoves || !durasiAnimasiPapan(animationSpeed)) {
       // Animasi tidak aktif — transisi berikutnya (mis. kembali ke langkah ini
       // lewat navigasi) harus beranimasi lagi, jadi penanda dibersihkan.
       kunciAnimasiRef.current = null;
@@ -438,7 +439,7 @@ function Board(props) {
           { transform: `translate(${forward2 ? -distance.x : 0}px, ${forward2 ? distance.y : 0}px)` },
           { transform: `translate(${!forward2 ? distance.x : 0}px, ${!forward2 ? -distance.y : 0}px)` }
         ],
-        { duration: DURASI_KECEPATAN[animationSpeed] ?? GESER_ISEPIC.durasi, easing: GESER_ISEPIC.kurva, direction: forward2 ? "normal" : "reverse" },
+        { duration: durasiAnimasiPapan(animationSpeed), easing: GESER_ISEPIC.kurva, direction: forward2 ? "normal" : "reverse" },
         { zIndex }
       );
     }
@@ -510,7 +511,7 @@ function Board(props) {
         analyzeMove(fen, buatIntentLangkah(from, to, QUEEN), sacrifice ?? false, previousStaticEvals ?? [], animasi, bestMoveSan, kandidat ?? []);
       } else {
         setCoronationKeluar(null);
-        setCoronation({ choosing: true, movement: [formattedFrom, formattedTo], fen, warna: chess.get(from)?.color });
+        setCoronation({ choosing: true, movement: [formattedFrom, formattedTo], fen, warna: chess.get(from)?.color, animasi });
       }
     } else {
       analyzeMove(fen, buatIntentLangkah(from, to), sacrifice ?? false, previousStaticEvals ?? [], animasi, bestMoveSan, kandidat ?? []);
@@ -775,7 +776,7 @@ function Board(props) {
     }
     function coronate(piece) {
       tutup();
-      analyzeMove(fen, buatIntentLangkah(from, to, piece), sacrifice ?? false, previousStaticEvals ?? [], false, bestMoveSan, kandidat ?? []);
+      analyzeMove(fen, buatIntentLangkah(from, to, piece), sacrifice ?? false, previousStaticEvals ?? [], pilihan.animasi ?? false, bestMoveSan, kandidat ?? []);
     }
     return <Coronation white={white} tujuan={to} coroningWhite={pilihan.warna === WHITE} t={t} aktif={promosiAktif} clearCoronation={tutup} coronate={coronate} pieceSet={pieceSet} />;
   })()}

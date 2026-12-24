@@ -101,7 +101,7 @@ function Pemain({ side, pemain, engines, kartu, captured, material, waktu, activ
   </div>;
 }
 
-export default function PapanMain({ aktif, papanRef, fen, game, setup, match, phase, orientasi, editor, editorLetak, editorPindah, terkunci, onLangkah, waktu, berpikir, end, resetTanda, engines, t, terjemah }) {
+export default function PapanMain({ aktif, papanRef, fen, game, setup, match, phase, orientasi, editor, editorLetak, editorPindah, terkunci, onLangkah, animasiLangkah, onAnimasiSelesai, waktu, berpikir, end, resetTanda, engines, t, terjemah }) {
   const areaRef = useRef(null);
   const ukuran = useUkuranPapanMain(areaRef, aktif);
   const [drag, setDrag] = useState({ is: false, id: "" });
@@ -109,7 +109,7 @@ export default function PapanMain({ aktif, papanRef, fen, game, setup, match, ph
   const [material, setMaterial] = useState(0);
   const onLangkahRef = useRef(onLangkah);
   onLangkahRef.current = onLangkah;
-  const analyzeMove = useCallback((_fen, intent) => onLangkahRef.current?.(intent), []);
+  const analyzeMove = useCallback((fen, intent, _sacrifice, _evaluasi, animasi) => onLangkahRef.current?.(intent, animasi, fen), []);
   const cleanArrows = useCallback(() => setArrows((lama) => lama.length ? KOSONG : lama), []);
   const pushArrow = useCallback((panah) => {
     setArrows((lama) => {
@@ -145,7 +145,7 @@ export default function PapanMain({ aktif, papanRef, fen, game, setup, match, ph
       <div className="main-catur__kolom-papan flex h-full flex-col justify-start" style={{ gap: ukuran.gap }}>
         {baris(top)}
         <div ref={papanRef} className="main-catur__board" data-orientation={orientasi} style={{ width: ukuran.boardSize, height: ukuran.boardSize }}>
-          <Board t={terjemah} fen={fen} nextFen={berikut?.after} boardSize={ukuran.boardSize} white={orientasi === "w"} move={move} nextMove={nextMove} forward animation={!editor && game.slide} gameEnded={!!end && game.atLive} result={end?.result} capture={langkah?.captured} nextCapture={berikut?.captured} castle={rokade(langkah)} nextCastle={rokade(berikut)} sanLangkah={langkah?.san} sanLangkahBerikut={berikut?.san} setAnimation={NOOP} setPlaying={NOOP} setMaterialAdvantage={setMaterial} drag={drag} setDrag={setDrag} arrows={arrows} pushArrow={pushArrow} cleanArrows={cleanArrows} analyzeMove={analyzeMove} analyzingMove={false} terkunci={terkunci} editor={editorPapan} dataPetak warnaTanda={gayaTanda} onLangkahIlegal={langkahIlegal} suaraAktif={false} />
+          <Board t={terjemah} fen={fen} nextFen={berikut?.after} boardSize={ukuran.boardSize} white={orientasi === "w"} move={move} nextMove={nextMove} forward animation={!editor && (animasiLangkah ?? game.slide)} onAnimasiSelesai={onAnimasiSelesai} gameEnded={!!end && game.atLive} result={end?.result} capture={langkah?.captured} nextCapture={berikut?.captured} castle={rokade(langkah)} nextCastle={rokade(berikut)} sanLangkah={langkah?.san} sanLangkahBerikut={berikut?.san} setAnimation={NOOP} setPlaying={NOOP} setMaterialAdvantage={setMaterial} drag={drag} setDrag={setDrag} arrows={arrows} pushArrow={pushArrow} cleanArrows={cleanArrows} analyzeMove={analyzeMove} analyzingMove={false} terkunci={terkunci} editor={editorPapan} dataPetak warnaTanda={gayaTanda} onLangkahIlegal={langkahIlegal} suaraAktif={false} />
         </div>
         {baris(orientasi)}
       </div>
