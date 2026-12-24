@@ -55,7 +55,6 @@
 .atribusi-kop .atribusi-hero-proyek { margin: 0; color: inherit; font-size: 14px; font-weight: 700; line-height: 1.65; letter-spacing: .16em; text-transform: uppercase; }
 .atribusi-kop .judul-halaman-atas { margin: 4px 0 6px; color: inherit; font-family: inherit; font-size: 28px; font-weight: 400; line-height: 1.65; letter-spacing: .08em; text-transform: uppercase; text-wrap: balance; overflow-wrap: break-word; }
 .atribusi-kop .atribusi-hero-meta { margin: 0; color: var(--kop-sekunder); font: 12px/1.65 var(--kop-mono); letter-spacing: .03em; }
-.atribusi-kop .atribusi-pembuka { margin: 32px 0 0; padding-left: 14px; border-left: 2px solid var(--kop-aksen); color: var(--kop-tinta); }
 .atribusi-label { font: 600 10px/1.5 "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .16em; color: var(--color-akselen); }
 .atribusi-section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; padding: 27px 24px 20px; border-block: 1px solid var(--garis); background: rgba(230,224,211,.5); position: relative; }
 .atribusi-section-head::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 7px; background: repeating-linear-gradient(90deg, var(--garis) 0 1px, transparent 1px 14px); }

@@ -180,10 +180,9 @@ test("the header uses the local Garuda emblem and the editorial image appears on
     assert.equal(text(header.findByProps({ className: "atribusi-hero-meta" })), "Dokumen: MC/ATR/2026/01 · Pembaruan: 2026");
     assert.equal(header.findAllByType("nav").length, 0);
     assert.equal(renderer.root.findAllByProps({ "aria-label": "Bagian halaman" }).length, 0);
-    const pembuka = renderer.root.findByProps({ className: "atribusi-pembuka" });
-    assert.equal(pembuka.parent, kop);
-    assert.deepEqual(kop.children, [header, pembuka]);
-    assert.equal(text(pembuka), "Tautan ke kode sumber dan daftar atribusi proyek. Terima kasih kepada pembuat perangkat lunak dan aset yang digunakan dalam aplikasi analisa mandiri ini. Setiap komponen tetap mengikuti lisensinya masing-masing.");
+    assert.deepEqual(kop.children, [header]);
+    assert.equal(renderer.root.findAllByProps({ className: "atribusi-pembuka" }).length, 0);
+    assert.ok(!text(renderer.root).includes("Terima kasih kepada pembuat perangkat lunak dan aset yang digunakan dalam aplikasi analisa mandiri ini."));
     assert.equal(renderer.root.findAllByProps({ className: "atribusi-strip" }).length, 0);
     assert.equal(kop.parent.children[1], renderer.root.findByType(RingkasanMIT));
     const banner = renderer.root.findByProps({ "aria-labelledby": "judul-pembaruan" });
@@ -234,8 +233,7 @@ test("the letterhead blends into the page without a card and the three shortcut 
   assert.match(rule(".atribusi-kop .judul-halaman-atas"), /font-weight:\s*400/);
   assert.match(rule(".atribusi-kop .judul-halaman-atas"), /text-transform:\s*uppercase/);
   assert.match(rule(".atribusi-kop .atribusi-hero-meta"), /font:\s*12px\/1\.65 var\(--kop-mono\)/);
-  assert.match(rule(".atribusi-kop .atribusi-pembuka"), /margin:\s*32px 0 0/);
-  assert.match(rule(".atribusi-kop .atribusi-pembuka"), /border-left:\s*2px solid var\(--kop-aksen\)/);
+  assert.doesNotMatch(css, /\.atribusi-pembuka/);
   assert.match(css, /@media \(max-width: 640px\)\s*\{\s*\.atribusi-kop \{[^}]*padding:\s*28px 20px 24px/);
   assert.match(css, /@media \(max-width: 360px\)\s*\{\s*\.atribusi-kop \.atribusi-hero-meta/);
   assert.doesNotMatch(css, /\.atribusi-nav|\.atribusi-hero-akses|\.atribusi-hero-label|\.atribusi-hero-image|\.atribusi-kicker|\.atribusi-hero-copy/);

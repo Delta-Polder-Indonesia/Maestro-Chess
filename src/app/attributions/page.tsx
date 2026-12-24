@@ -37,7 +37,6 @@ export default function Attributions() {
               <h1 className="judul-halaman-atas">Atribusi dan Lisensi</h1>
               <p className="atribusi-hero-meta">Dokumen: MC/ATR/2026/01 · Pembaruan: 2026</p>
             </header>
-            <p className="atribusi-pembuka">Tautan ke kode sumber dan daftar atribusi proyek. Terima kasih kepada pembuat perangkat lunak dan aset yang digunakan dalam aplikasi analisa mandiri ini. Setiap komponen tetap mengikuti lisensinya masing-masing.</p>
           </div>
 
           <RingkasanLisensiMIT hrefLisensi={file("licenses/maestro-chess-MIT.txt")} />
