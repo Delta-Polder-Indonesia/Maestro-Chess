@@ -312,6 +312,7 @@ test("attributions follow the shared English preference, update metadata and swi
     assert.deepEqual(renderer.root.findAllByProps({ className: "atribusi-section-head" }).map((header) => teksMentah(header.findAllByType("span")[0])), ["01 / INDEX", "02 / CONTINUED", "03 / SOURCES", "04 / TRADEMARKS"]);
     assert.equal(text(renderer.root.findByProps({ id: "judul-catatan-merek" })), "Trademark notices");
     assert.equal(text(renderer.root.findByProps({ id: "judul-pembaruan" })), "Project updates");
+    assert.equal(text(renderer.root.findByProps({ className: "atribusi-pembaruan-pesan mt-3" })), "Open license; credit to the original creators must be included when copying or modifying this code.");
     assert.ok(text(renderer.root).includes("Each component remains subject to its own license."));
     for (const indonesia of ["Komponen utama", "Bendera & huruf", "Dikembangkan oleh", "Catatan merek", "Pembaruan proyek"]) assert.ok(!text(renderer.root).includes(indonesia), indonesia);
     assert.ok(renderer.root.findAllByType("a").filter((link) => link.props.target === "_blank").every((link) => text(link.findByProps({ className: "sr-only" }).children[0]) === " (opens in a new tab)"));
@@ -573,7 +574,7 @@ test("panel pembaruan menampilkan pesan kredit tanpa tautan berulang", () => {
   const panel = renderer.root.findByProps({ "aria-labelledby": "judul-pembaruan" });
   assert.equal(text(panel.findByType("h2")), "Pembaruan proyek");
   const pesan = panel.findByProps({ className: "atribusi-pembaruan-pesan mt-3" });
-  assert.equal(text(pesan), "Dirilis dengan lisensi terbuka. Jangan lupa sertakan kredit pembuat asli saat menyalin atau memodifikasi kode ini.");
+  assert.equal(text(pesan), "Lisensi terbuka dengan kredit pembuat asli wajib dicantumkan saat menyalin atau mengubah kode ini.");
   assert.equal(panel.findAllByType("a").length, 0);
   assert.ok(!text(panel).includes("Tanpa langganan email"));
   renderer.unmount();

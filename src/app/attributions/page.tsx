@@ -178,7 +178,7 @@ export default function Attributions() {
               <div className="relative w-full max-w-[422px]">
                 <h2 id="judul-pembaruan" className="atribusi-pembaruan-label text-xs font-semibold uppercase tracking-wide"><TeksAtribusi en="Project updates">Pembaruan proyek</TeksAtribusi></h2>
                 <p className="atribusi-pembaruan-pesan mt-3">
-                  <TeksAtribusi en="Released under an open license. Remember to credit the original creators when copying or modifying this code.">Dirilis dengan lisensi terbuka. Jangan lupa sertakan kredit pembuat asli saat menyalin atau memodifikasi kode ini.</TeksAtribusi>
+                  <TeksAtribusi en="Open license; credit to the original creators must be included when copying or modifying this code.">Lisensi terbuka dengan kredit pembuat asli wajib dicantumkan saat menyalin atau mengubah kode ini.</TeksAtribusi>
                 </p>
               </div>
             </div>
