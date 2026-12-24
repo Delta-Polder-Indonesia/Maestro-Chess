@@ -16,12 +16,6 @@ const file = (path: string) => `${basePath}/${path}`;
 const linkStyle = "landing-tautan";
 const focusStyle = "landing-fokus";
 
-const pageLinks = [
-  ["#daftar-atribusi", "Komponen"],
-  ["#sumber-stockfish", "Sumber & NNUE"],
-  ["#catatan-merek", "Merek"],
-];
-
 export default function Attributions() {
   // The root layout locks the body; anchoring this scroll area prevents fragment
   // navigation from scrolling the hidden body as well as the page content.
@@ -37,24 +31,12 @@ export default function Attributions() {
           <header className="atribusi-hero">
             {/* Static export needs the configured base path. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={file("images/garuda-pancasila.svg")} alt="Lambang Garuda Pancasila" width={72} height={78} className="atribusi-hero-lambang" />
-            <p className="atribusi-hero-label">Atribusi dan Lisensi</p>
-            <p className="atribusi-hero-proyek"><strong>Maestro Chess</strong></p>
-            <h1 className="judul-halaman-atas">Tautan ke kode sumber dan daftar atribusi proyek.</h1>
+            <img src={file("images/garuda-pancasila.svg")} alt="Lambang Garuda Pancasila" width={56} height={56} className="atribusi-hero-lambang" />
+            <p className="atribusi-hero-proyek">Maestro Chess</p>
+            <h1 className="judul-halaman-atas">Atribusi dan Lisensi</h1>
+            <p className="atribusi-hero-meta">Dokumen: MC/ATR/2026/01 · Pembaruan: 2026</p>
           </header>
-          <div className="atribusi-hero-akses">
-            <p className="teks-artikel">
-              Terima kasih kepada pembuat perangkat lunak dan aset yang digunakan dalam aplikasi analisa mandiri ini.
-              Setiap komponen tetap mengikuti lisensinya masing-masing.
-            </p>
-            <nav aria-label="Bagian halaman" className="atribusi-nav">
-              <ul>
-                {pageLinks.map(([href, label], index) => (
-                  <li key={href}><a href={href} className={linkStyle}><span aria-hidden="true">0{index + 1} / </span>{label} <span aria-hidden="true">↗</span></a></li>
-                ))}
-              </ul>
-            </nav>
-          </div>
+          <p className="atribusi-pembuka">Tautan ke kode sumber dan daftar atribusi proyek. Terima kasih kepada pembuat perangkat lunak dan aset yang digunakan dalam aplikasi analisa mandiri ini. Setiap komponen tetap mengikuti lisensinya masing-masing.</p>
           <div className="atribusi-strip" aria-hidden="true"><span>● &nbsp; KODE TERBUKA</span><span>● &nbsp; PERANGKAT LUNAK</span><span>● &nbsp; ASET & DATA</span><span>● &nbsp; LISENSI</span></div>
 
           <RingkasanLisensiMIT hrefLisensi={file("licenses/maestro-chess-MIT.txt")} />

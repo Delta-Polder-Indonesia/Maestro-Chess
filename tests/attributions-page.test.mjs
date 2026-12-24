@@ -117,7 +117,7 @@ const externalUrls = [
 test("attributions are an article with a clear heading hierarchy and nine labelled cards", () => {
   const { renderer, metadata } = renderPage();
   assert.equal(metadata.title, "Atribusi dan Lisensi — Maestro Chess");
-  assert.equal(text(renderer.root.findByType("h1")), "Tautan ke kode sumber dan daftar atribusi proyek.");
+  assert.equal(text(renderer.root.findByType("h1")), "Atribusi dan Lisensi");
   // The root body is overflow-hidden. Keep this route as the viewport's own
   // scrolling area so in-page links cannot scroll the hidden body too.
   const main = renderer.root.findByType("main");
@@ -141,7 +141,8 @@ test("attributions are an article with a clear heading hierarchy and nine labell
   assert.ok(links.some((link) => link.props.href === "#konten-atribusi"));
   assert.ok(links.some((link) => link.props.href === "#daftar-atribusi"));
   assert.ok(links.some((link) => link.props.href === "/"));
-  assert.deepEqual(renderer.root.findAllByType("nav").map((nav) => nav.props["aria-label"]), ["Indeks lembar", "Bagian halaman", "Tautan footer"]);
+  assert.deepEqual(renderer.root.findAllByType("nav").map((nav) => nav.props["aria-label"]), ["Indeks lembar", "Tautan footer"]);
+  assert.equal(renderer.root.findAllByProps({ className: "atribusi-nav" }).length, 0);
   for (const link of links.filter((item) => item.props.href?.startsWith("#"))) {
     assert.equal(renderer.root.findAll((node) => typeof node.type === "string" && node.props.id === link.props.href.slice(1)).length, 1, link.props.href);
   }
@@ -169,14 +170,15 @@ test("the header uses the local Garuda emblem and the editorial image appears on
     assert.deepEqual(images.map((image) => image.props.src), [`${basePath}/images/garuda-pancasila.svg`, `${basePath}/images/atribusi-editorial.jpg`]);
     assert.equal(header.findByType("img"), images[0]);
     assert.equal(images[0].props.alt, "Lambang Garuda Pancasila");
-    assert.equal(images[0].props.width, 72);
-    assert.equal(images[0].props.height, 78);
-    assert.deepEqual(header.children.map((node) => node.type), ["img", "p", "p", "h1"]);
-    assert.equal(text(header.findByProps({ className: "atribusi-hero-label" })), "Atribusi dan Lisensi");
-    assert.equal(text(header.findByProps({ className: "atribusi-hero-proyek" }).findByType("strong")), "Maestro Chess");
+    assert.equal(images[0].props.width, 56);
+    assert.equal(images[0].props.height, 56);
+    assert.deepEqual(header.children.map((node) => node.type), ["img", "p", "h1", "p"]);
+    assert.equal(text(header.findByProps({ className: "atribusi-hero-proyek" })), "Maestro Chess");
+    assert.equal(text(header.findByType("h1")), "Atribusi dan Lisensi");
+    assert.equal(text(header.findByProps({ className: "atribusi-hero-meta" })), "Dokumen: MC/ATR/2026/01 · Pembaruan: 2026");
     assert.equal(header.findAllByType("nav").length, 0);
-    assert.equal(renderer.root.findByProps({ "aria-label": "Bagian halaman" }).findAllByType("a").length, 3);
-    assert.match(text(renderer.root.findByProps({ className: "atribusi-hero-akses" })), /Terima kasih kepada pembuat perangkat lunak dan aset/);
+    assert.equal(renderer.root.findAllByProps({ "aria-label": "Bagian halaman" }).length, 0);
+    assert.equal(text(renderer.root.findByProps({ className: "atribusi-pembuka" })), "Tautan ke kode sumber dan daftar atribusi proyek. Terima kasih kepada pembuat perangkat lunak dan aset yang digunakan dalam aplikasi analisa mandiri ini. Setiap komponen tetap mengikuti lisensinya masing-masing.");
     const banner = renderer.root.findByProps({ "aria-labelledby": "judul-pembaruan" });
     assert.equal(banner.findByType("img"), images[1]);
     assert.equal(images[1].props.alt, "");
@@ -190,31 +192,41 @@ test("the header uses the local Garuda emblem and the editorial image appears on
   }
 });
 
-test("the centered header follows the page background and uses serif typography and uppercase display text", () => {
+test("the letterhead follows the paper design and the three shortcut buttons are removed", () => {
   const css = readFileSync(new URL("../src/styles/attributions.css", import.meta.url), "utf8");
   const rule = (selector) => {
     const match = css.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]+)\\}`));
     assert.ok(match, selector);
     return match[1];
   };
-  const hero = rule(".atribusi-hero");
   const page = rule(".atribusi");
-  assert.match(hero, /min-height:\s*250px/);
-  assert.match(hero, /background:\s*transparent/);
-  assert.doesNotMatch(hero, /radial-gradient\(|linear-gradient\(/);
-  assert.match(page, /background-color:\s*#efeae0/);
-  assert.match(page, /background-image:\s*linear-gradient\(90deg/);
-  assert.match(page, /background-size:\s*28px 28px/);
-  assert.match(hero, /align-items:\s*center/);
-  assert.match(hero, /justify-content:\s*center/);
+  const paper = rule(".atribusi-lembar");
+  const hero = rule(".atribusi-hero");
+  assert.match(page, /--kertas:\s*#f7f4ec/);
+  assert.match(page, /--latar-luar:\s*#e6e2d8/);
+  assert.match(page, /--aksen:\s*#8b2626/);
+  assert.match(page, /--serif:\s*Georgia,\s*"Times New Roman",\s*Times,\s*serif/);
+  assert.match(page, /font-family:\s*var\(--serif\)/);
+  assert.match(page, /background:\s*var\(--latar-luar\)/);
+  assert.match(paper, /max-width:\s*800px/);
+  assert.match(paper, /margin:\s*0 auto/);
+  assert.match(paper, /padding:\s*48px 56px 40px/);
+  assert.match(paper, /background:\s*var\(--kertas\)/);
   assert.match(hero, /text-align:\s*center/);
-  assert.match(hero, /font-family:\s*"Times New Roman",\s*Times,\s*Georgia,\s*serif/);
-  assert.match(rule(".atribusi-hero-label"), /text-transform:\s*uppercase/);
+  assert.match(hero, /border-bottom:\s*3px solid var\(--garis-tegas\)/);
+  assert.match(rule(".atribusi-hero::after"), /bottom:\s*-6px/);
+  assert.match(rule(".atribusi-hero-lambang"), /width:\s*56px/);
+  assert.match(rule(".atribusi-hero-lambang"), /height:\s*56px/);
+  assert.match(rule(".atribusi-hero-proyek"), /font-weight:\s*700/);
   assert.match(rule(".atribusi-hero-proyek"), /text-transform:\s*uppercase/);
-  assert.match(rule(".atribusi-hero-proyek strong"), /font-weight:\s*700/);
+  assert.match(rule(".atribusi .judul-halaman-atas"), /font-size:\s*28px/);
+  assert.match(rule(".atribusi .judul-halaman-atas"), /font-weight:\s*400/);
   assert.match(rule(".atribusi .judul-halaman-atas"), /text-transform:\s*uppercase/);
-  assert.match(rule(".atribusi .judul-halaman-atas"), /font-family:\s*inherit/);
-  assert.doesNotMatch(css, /\.atribusi-hero-image|\.atribusi-kicker|\.atribusi-hero-copy/);
+  assert.match(rule(".atribusi-hero-meta"), /font:\s*12px\/1\.65 var\(--mono\)/);
+  assert.match(rule(".atribusi-pembuka"), /margin:\s*32px 0 0/);
+  assert.match(rule(".atribusi-pembuka"), /border-left:\s*2px solid var\(--aksen\)/);
+  assert.match(css, /@media \(max-width: 640px\)/);
+  assert.doesNotMatch(css, /\.atribusi-nav|\.atribusi-hero-akses|\.atribusi-hero-label|\.atribusi-hero-image|\.atribusi-kicker|\.atribusi-hero-copy/);
 });
 
 test("the bundled Garuda artwork is local, valid and credited without editor metadata", () => {
