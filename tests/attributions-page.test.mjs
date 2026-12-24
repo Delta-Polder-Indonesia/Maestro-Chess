@@ -219,8 +219,11 @@ test("teks lisensi MIT mandiri ditampilkan tepat di bawah kop tanpa mengubah sum
   ]);
   assert.equal(panel.findAllByType("a").length, 0);
   const css = readFileSync(new URL("../src/styles/attributions.css", import.meta.url), "utf8");
-  assert.match(css, /\.atribusi-teks-lisensi\s*\{[^}]*max-width:\s*800px/);
-  assert.match(css, /\.atribusi-teks-lisensi\s*\{[^}]*padding:\s*0 20px 24px/);
+  assert.match(css, /\.atribusi-teks-lisensi\s*\{[^}]*width:\s*100%/);
+  assert.match(css, /\.atribusi-teks-lisensi\s*\{[^}]*max-width:\s*1300px/);
+  assert.match(css, /\.atribusi-teks-lisensi\s*\{[^}]*height:\s*auto/);
+  assert.match(css, /\.atribusi-teks-lisensi\s*\{[^}]*padding:\s*0 24px 32px/);
+  assert.match(css, /\.atribusi-teks-lisensi\s*\{[^}]*padding:\s*0 24px 24px/);
   renderer.unmount();
 });
 
