@@ -147,9 +147,45 @@ test("the default Trusted Types policy only accepts same-origin HTTP(S) script U
       ["https://contoh.test:443/next.js", `${origin}/next.js`],
     ]) assert.equal(createScriptURL(value), expected, value);
     for (const value of ["https://asing.test/x.js", "//asing.test/x.js", "http://contoh.test/x.js", "javascript:alert(1)", "data:text/javascript,alert(1)", "blob:https://contoh.test/id", "https://user@contoh.test/x.js", "https://contoh.test@asing.test/x.js", "https://_next/static/chunks/webpack.js", "//_next.example/static/chunks/webpack.js", "//_next@asing.test/static/chunks/webpack.js", "//_next:443/static/chunks/webpack.js", "//_next/other.js", "//_next/static\\evil.js", "https://[invalid"]) {
-      assert.throws(() => createScriptURL(value), { name: "TypeError", message: "URL skrip tidak diizinkan" }, value);
+      assert.throws(() => createScriptURL(value), { name: "TypeError", message: /^URL skrip tidak diizinkan: / }, value);
     }
-    assert.throws(() => createScriptURL("https://asing.test/x.js?rahasia=ya#token"), (error) => error.cause === "https://asing.test", "diagnostics must not include credentials, query or fragment");
+    for (const [value, expected, cause, reason] of [
+      ["https://asing.test/x.js?rahasia=ya#token", "https://asing.test/x.js", "https://asing.test", "origin berbeda"],
+      ["//asing.test/x.js?token=rahasia", "//asing.test/x.js", "https://asing.test", "origin berbeda"],
+      ["https://user:rahasia@contoh.test/x.js?token=rahasia#token", "https://[kredensial]@contoh.test/x.js", "https://contoh.test", "kredensial URL"],
+      ["https://contoh.test@asing.test/x.js", "https://[kredensial]@asing.test/x.js", "https://asing.test", "origin berbeda"],
+      ["//_next@asing.test/static/chunks/webpack.js", "//[kredensial]@asing.test/static/chunks/webpack.js", "https://asing.test", "origin berbeda"],
+      ["https://_next/static/chunks/webpack.js", "https://_next/static/chunks/webpack.js", "https://_next", "origin berbeda"],
+      ["//_next/other.js", "//_next/other.js", "https://_next", "origin berbeda"],
+      ["//_next/static\\evil.js", "//_next/static\\evil.js", "https://_next", "origin berbeda"],
+      ["blob:https://contoh.test/id-rahasia", "blob:https://contoh.test/[disamarkan]", "blob:", "protokol tidak diizinkan"],
+      ["blob:not-a-url", "blob:[disamarkan]", "blob:", "protokol tidak diizinkan"],
+      ["data:text/javascript,rahasia", "data:[disamarkan]", "data:", "protokol tidak diizinkan"],
+      ["javascript:rahasia", "javascript:[disamarkan]", "javascript:", "protokol tidak diizinkan"],
+      ["https://[invalid", "https://[invalid", undefined, "URL tidak valid"],
+      ["https://user:rahasia\\@asing.test/x.js", "https://[disamarkan]\\@asing.test/x.js", undefined, "URL tidak valid"],
+      ["https://u\tser:rahasia@contoh.test/x.js", "https://[kredensial]@contoh.test/x.js", "https://contoh.test", "kredensial URL"],
+      ["https://user:rahasia@contoh.test:invalid/x.js", "https://[kredensial]@contoh.test:invalid/x.js", undefined, "URL tidak valid"],
+    ]) {
+      assert.throws(() => createScriptURL(value), (error) => {
+        assert.equal(error.name, "TypeError");
+        assert.equal(error.message, `URL skrip tidak diizinkan: ${expected} (${reason})`);
+        assert.equal(error.cause, cause);
+        assert.doesNotMatch(error.message, /rahasia|token/);
+        return true;
+      }, value);
+    }
+    assert.throws(() => createScriptURL({ toString() { throw new Error("private"); } }), {
+      name: "TypeError", message: "URL skrip tidak diizinkan: <input tidak tersedia> (URL tidak valid)",
+    });
+    assert.throws(() => createScriptURL(`https://${"rahasia".repeat(100)}@contoh.test/x.js`), (error) => {
+      assert.equal(error.message, "URL skrip tidak diizinkan: https://[kredensial]@contoh.test/x.js (kredensial URL)");
+      return true;
+    });
+    assert.throws(() => createScriptURL(`https://asing.test/${"x".repeat(500)}`), (error) => {
+      assert.ok(error.message.length <= "URL skrip tidak diizinkan: ".length + 256 + " (origin berbeda)".length);
+      return true;
+    });
   }
   assert.doesNotThrow(() => runInNewContext(code, {}), "browsers without Trusted Types keep ordinary CSP behavior");
 });
@@ -169,7 +205,7 @@ test("the default policy ignores a foreign document base and keeps script URLs o
     assert.equal(policy.createScriptURL("/_next/static/chunks/webpack.js"), `${origin}/_next/static/chunks/webpack.js`);
     assert.equal(policy.createScriptURL("chunk.js"), `${origin}/Maestro-Chess/attributions/chunk.js`);
     assert.equal(policy.createScriptURL("//_next/static/chunks/webpack.js"), `${origin}/Maestro-Chess/_next/static/chunks/webpack.js`);
-    assert.throws(() => policy.createScriptURL("https://asing.test/x.js"), { message: "URL skrip tidak diizinkan" });
+    assert.throws(() => policy.createScriptURL("https://asing.test/x.js"), { message: "URL skrip tidak diizinkan: https://asing.test/x.js (origin berbeda)" });
     context.document.baseURI = `${origin}/Maestro-Chess/baru/`;
     assert.equal(policy.createScriptURL("chunk.js"), `${origin}/Maestro-Chess/baru/chunk.js`);
     context.document.baseURI = baseURI;

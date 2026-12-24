@@ -23,23 +23,52 @@
     return lokasi();
   }
 
-  function tolak(url) {
+  function representasi(input) {
+    if (typeof input !== "string") return "<input tidak tersedia>";
+    const nilai = input.trim().replace(/[\t\n\r]/g, "");
+    const skema = nilai.match(/^([a-z][a-z\d+.-]*):/i);
+    if (skema && !/^https?:$/i.test(skema[0])) {
+      const nama = skema[1].toLowerCase();
+      if (nama === "blob") {
+        try {
+          const dalam = new URL(nilai.slice(skema[0].length));
+          if (dalam.origin !== "null") return `blob:${dalam.origin}/[disamarkan]`;
+        } catch { /* skema tetap berguna bila bagian blob tidak valid */ }
+      }
+      return `${nama}:[disamarkan]`;
+    }
+    let aman = nilai.split(/[?#]/, 1)[0];
+    const otoritas = aman.match(/^((?:https?:)?\/\/)([^/\\]*)(.*)$/i);
+    if (otoritas) {
+      const [, awal, host, sisa] = otoritas;
+      const at = host.lastIndexOf("@");
+      if (at !== -1) aman = `${awal}[kredensial]@${host.slice(at + 1)}${sisa}`;
+      else if (host.includes(":") && !host.startsWith("[") && !/:\d*$/.test(host)) {
+        aman = `${awal}[disamarkan]${sisa}`;
+      }
+    }
+    return aman.replace(/[\u0000-\u001f\u007f-\u009f]/g, (karakter) =>
+      `\\u${karakter.charCodeAt(0).toString(16).padStart(4, "0")}`).slice(0, 256) || "<kosong>";
+  }
+
+  function tolak(input, url, alasan) {
     const detail = url && (url.host ? `${url.protocol}//${url.host}` : url.protocol);
-    throw new TypeError("URL skrip tidak diizinkan", detail ? { cause: detail } : undefined);
+    throw new TypeError(`URL skrip tidak diizinkan: ${representasi(input)} (${alasan})`, detail ? { cause: detail } : undefined);
   }
 
   globalThis.trustedTypes.createPolicy("default", {
     createScriptURL(input) {
-      const nilai = String(input);
-      let url;
+      let nilai, url;
       try {
+        nilai = String(input);
         // Next pernah menggabungkan assetPrefix "/" menjadi "//_next/...".
         // Itu adalah path aset lokal yang salah, bukan host eksternal.
         const asetLokal = nilai.startsWith("//_next/static/") && !nilai.includes("\\");
         url = new URL(asetLokal ? `${prefiks}${nilai.slice(1)}` : nilai, basisDokumen());
-      } catch { tolak(); }
-      if ((url.protocol !== "http:" && url.protocol !== "https:") ||
-          url.origin !== origin || url.username || url.password) tolak(url);
+      } catch { tolak(nilai, undefined, "URL tidak valid"); }
+      if (url.protocol !== "http:" && url.protocol !== "https:") tolak(nilai, url, "protokol tidak diizinkan");
+      if (url.origin !== origin) tolak(nilai, url, "origin berbeda");
+      if (url.username || url.password) tolak(nilai, url, "kredensial URL");
       return url.href;
     },
   });
