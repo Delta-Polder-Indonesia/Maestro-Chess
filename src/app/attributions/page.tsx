@@ -7,7 +7,7 @@ import "../../styles/ringkasan-lisensi-mit.css";
 import "../../styles/attributions.css";
 
 export const metadata: Metadata = {
-  title: "Atribusi & lisensi — Maestro Chess",
+  title: "Atribusi dan Lisensi — Maestro Chess",
   description: "Atribusi, lisensi, dan kode sumber perangkat lunak serta aset yang digunakan Maestro Chess.",
 };
 
@@ -16,17 +16,11 @@ const file = (path: string) => `${basePath}/${path}`;
 const linkStyle = "landing-tautan";
 const focusStyle = "landing-fokus";
 
-const pageLinks = [
-  ["#daftar-atribusi", "Komponen"],
-  ["#sumber-stockfish", "Sumber & NNUE"],
-  ["#catatan-merek", "Merek"],
-];
-
 export default function Attributions() {
   // The root layout locks the body; anchoring this scroll area prevents fragment
   // navigation from scrolling the hidden body as well as the page content.
   return (
-    <main className="atribusi fixed inset-0 overflow-x-hidden overflow-y-auto">
+    <main className="atribusi fixed inset-0 overflow-x-hidden overflow-y-auto" data-base-path={basePath || undefined}>
       <a href="#konten-atribusi" className={`sr-only z-50 landing-skip rounded-[4px] bg-backgroundBoxDarker px-4 py-2 font-semibold text-foreground outline outline-2 focus:not-sr-only focus:absolute focus:left-4 focus:top-4 ${focusStyle}`}>
         Lewati ke isi
       </a>
@@ -34,30 +28,16 @@ export default function Attributions() {
       <RailAtribusi hrefBeranda={file("")} />
       <div className="atribusi-lembar">
         <article id="konten-atribusi" tabIndex={-1} className="outline-none">
-          <header className="atribusi-hero">
-            <div className="atribusi-hero-copy">
-              <p className="atribusi-kicker"><span aria-hidden="true">■</span> MAESTRO CHESS / LEMBAR KREDIT / 2026</p>
-              <h1 className="judul-halaman-atas"><span>Atribusi</span>{" "}<span className="judul-aksen">&</span>{" "}<span>lisensi<span className="judul-aksen" aria-hidden="true">.</span></span></h1>
-              <p className="teks-artikel">
-                Terima kasih kepada pembuat perangkat lunak dan aset yang digunakan dalam aplikasi analisa mandiri ini.
-                Setiap komponen tetap mengikuti lisensinya masing-masing.
-              </p>
-              <nav aria-label="Bagian halaman" className="atribusi-nav">
-                <ul>
-                  {pageLinks.map(([href, label], index) => (
-                    <li key={href}><a href={href} className={linkStyle}><span aria-hidden="true">0{index + 1} / </span>{label} <span aria-hidden="true">↗</span></a></li>
-                  ))}
-                </ul>
-              </nav>
-            </div>
-            <div className="atribusi-hero-image" aria-hidden="true">
-              {/* Static export needs the configured base path; the image is decorative. */}
+          <div className="atribusi-kop">
+            <header className="atribusi-hero">
+              {/* Static export needs the configured base path. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={file("images/atribusi-editorial.jpg")} alt="" />
-              <span>LEMBAR 01 / MAESTRO CHESS</span>
-            </div>
-          </header>
-          <div className="atribusi-strip" aria-hidden="true"><span>● &nbsp; KODE TERBUKA</span><span>● &nbsp; PERANGKAT LUNAK</span><span>● &nbsp; ASET & DATA</span><span>● &nbsp; LISENSI</span></div>
+              <img src={file("images/garuda-pancasila.svg")} alt="Lambang Garuda Pancasila" width={100} height={100} draggable={false} className="atribusi-hero-lambang" />
+              <p className="atribusi-hero-proyek">Maestro Chess</p>
+              <h1 className="judul-halaman-atas">Atribusi dan Lisensi</h1>
+              <p className="atribusi-hero-meta">Dokumen: MC/ATR/2026/01 · Pembaruan: 2026</p>
+            </header>
+          </div>
 
           <RingkasanLisensiMIT hrefLisensi={file("licenses/maestro-chess-MIT.txt")} />
 
@@ -152,24 +132,6 @@ export default function Attributions() {
             </div>
           </section>
 
-          <section
-            aria-labelledby="judul-pembaruan"
-            className="atribusi-pembaruan kartu-wrapper relative overflow-hidden"
-          >
-            {/* Decorative background; an element keeps style-src-attr 'none' intact. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={file("images/atribusi-editorial.jpg")} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(20,19,15,0.72)_0%,rgba(20,19,15,0.28)_46%,rgba(20,19,15,0)_82%)]" />
-            <div className="kartu-inner relative">
-              <div className="relative w-full max-w-[422px]">
-                <h2 id="judul-pembaruan" className="atribusi-pembaruan-label text-xs font-semibold uppercase tracking-wide">Pembaruan proyek</h2>
-                <p className="atribusi-pembaruan-pesan mt-3">
-                  Dirilis dengan lisensi terbuka. Jangan lupa sertakan kredit pembuat asli saat menyalin atau memodifikasi kode ini.
-                </p>
-              </div>
-            </div>
-          </section>
-
           <section id="sumber-stockfish" aria-labelledby="judul-sumber-stockfish" className="atribusi-sumber scroll-mt-8">
             <div className="atribusi-section-head"><span aria-hidden="true">02 / SUMBER</span><h2 id="judul-sumber-stockfish" className="judul-halaman-artikel">Kode sumber dan jaringan NNUE</h2></div>
             <div className="kartu-wrapper">
@@ -195,7 +157,28 @@ export default function Attributions() {
             <p className="landing-muted mt-4">
               Referensi tampilan sebelumnya: <External href="https://github.com/codebucks27/Next.js-Developer-Portfolio-Starter-Code">Next.js Developer Portfolio oleh CodeBucks</External>. Tampilan halaman ini terinspirasi oleh <External href="https://github.com/Delta-Polder-Indonesia/Ekstensi-CSS-Viewer---periksa-salin-CSS">Inspect Copy</External>.
             </p>
+            <p className="landing-muted mt-4">
+              Lambang Garuda Pancasila: <External href="https://upload.wikimedia.org/wikipedia/commons/9/90/National_emblem_of_Indonesia_Garuda_Pancasila.svg">Wikimedia Commons</External> (salinan dari <External href="https://github.com/Delta-Polder-Indonesia/developer-code">developer-code</External>).
+            </p>
           </footer>
+
+          <section
+            aria-labelledby="judul-pembaruan"
+            className="atribusi-pembaruan kartu-wrapper relative overflow-hidden"
+          >
+            {/* Decorative background; an element keeps style-src-attr 'none' intact. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={file("images/atribusi-editorial.jpg")} alt="" aria-hidden="true" loading="lazy" className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(20,19,15,0.72)_0%,rgba(20,19,15,0.28)_46%,rgba(20,19,15,0)_82%)]" />
+            <div className="kartu-inner relative">
+              <div className="relative w-full max-w-[422px]">
+                <h2 id="judul-pembaruan" className="atribusi-pembaruan-label text-xs font-semibold uppercase tracking-wide">Pembaruan proyek</h2>
+                <p className="atribusi-pembaruan-pesan mt-3">
+                  Dirilis dengan lisensi terbuka. Jangan lupa sertakan kredit pembuat asli saat menyalin atau memodifikasi kode ini.
+                </p>
+              </div>
+            </div>
+          </section>
         </article>
 
         <footer className="atribusi-footer landing-garis">

@@ -13,7 +13,7 @@ const { pathToRegexp } = require("next/dist/compiled/path-to-regexp");
 const { act } = TestRenderer;
 const baca = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("CSP dokumen menegakkan Trusted Types tanpa default policy dan mempertahankan CSP worker", () => {
+test("CSP dokumen menegakkan Trusted Types dengan default policy dan mempertahankan CSP worker", () => {
   const { headers } = JSON.parse(baca("vercel.json"));
   function kebijakan(path) {
     const cocok = headers.filter((rule) => pathToRegexp(rule.source).test(path));
@@ -24,8 +24,9 @@ test("CSP dokumen menegakkan Trusted Types tanpa default policy dan mempertahank
     const csp = kebijakan(path);
     assert.ok(csp.startsWith(dasar));
     assert.match(csp, /require-trusted-types-for 'script'/);
-    assert.match(csp, /trusted-types nextjs nextjs#bundler maestro-worker$/);
-    assert.doesNotMatch(csp, /trusted-types[^;]*\bdefault\b/);
+    assert.match(csp, /trusted-types nextjs nextjs#bundler maestro-worker default$/);
+    assert.doesNotMatch(csp, /(?:img-src|script-src)[^;]*\bdata:/);
+    assert.doesNotMatch(csp, /trusted-types[^;]*'allow-duplicates'/);
   }
   for (const path of ["/engine/maia3/maia-pekerja.js", "/engine/maia3/ort/ort.wasm.min.js", "/_next/static/chunks/worker.js"]) {
     assert.equal(kebijakan(path), dasar);

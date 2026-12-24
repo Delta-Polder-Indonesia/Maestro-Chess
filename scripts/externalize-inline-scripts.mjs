@@ -58,6 +58,25 @@ function resolveBasePath(projectDir, explicitBasePath) {
   return basePath.replace(/\/+$/, "");
 }
 
+function prependTrustedTypesBootstrap(html, basePath) {
+  const head = /<head\b[^>]*>/i.exec(html);
+  if (!head) return html;
+  const headStart = head.index + head[0].length;
+  const headEnd = /<\/head\s*>/i.exec(html.slice(headStart));
+  if (!headEnd) return html;
+
+  const src = `${basePath}/trusted-types.js`;
+  const script = `<script src="${src}"></script>`;
+  const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+  let headContent = html.slice(headStart, headStart + headEnd.index);
+  headContent = headContent.replace(scriptRe, (tag, attrs) => {
+    const match = attrs.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const value = match?.[1] ?? match?.[2] ?? match?.[3];
+    return value === src ? "" : tag;
+  });
+  return html.slice(0, headStart) + script + headContent + html.slice(headStart + headEnd.index);
+}
+
 function processHtmlTree({ htmlDirs, staticDir, basePath }) {
   const cspDir = join(staticDir, "csp");
   const referencedFiles = new Set();
@@ -89,7 +108,14 @@ function processHtmlTree({ htmlDirs, staticDir, basePath }) {
         });
       }
 
-      if (executableTokens.length === 0) continue;
+      if (executableTokens.length === 0) {
+        const updatedHtml = prependTrustedTypesBootstrap(originalHtml, basePath);
+        if (updatedHtml !== originalHtml) {
+          writeFileSync(htmlPath, updatedHtml, "utf8");
+          transformedHtmlCount += 1;
+        }
+        continue;
+      }
 
       const groups = [];
       for (const token of executableTokens) {
@@ -132,6 +158,7 @@ function processHtmlTree({ htmlDirs, staticDir, basePath }) {
         cursor = last.end;
       }
       updatedHtml += originalHtml.slice(cursor);
+      updatedHtml = prependTrustedTypesBootstrap(updatedHtml, basePath);
 
       writeFileSync(htmlPath, updatedHtml, "utf8");
       transformedHtmlCount += 1;

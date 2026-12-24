@@ -89,6 +89,8 @@ const externalUrls = [
   "https://github.com/Delta-Polder-Indonesia/ChessClub",
   "https://github.com/Delta-Polder-Indonesia/Ekstensi-CSS-Viewer---periksa-salin-CSS",
   "https://github.com/Delta-Polder-Indonesia/Maestro-Chess",
+  "https://github.com/Delta-Polder-Indonesia/developer-code",
+  "https://upload.wikimedia.org/wikipedia/commons/9/90/National_emblem_of_Indonesia_Garuda_Pancasila.svg",
   "https://github.com/wdeloo/Brilliant-Chess",
   "https://github.com/SheyBoiCarti/ChessGameReviewer",
   "https://github.com/nmrugg/stockfish.js",
@@ -114,17 +116,18 @@ const externalUrls = [
 
 test("attributions are an article with a clear heading hierarchy and nine labelled cards", () => {
   const { renderer, metadata } = renderPage();
-  assert.equal(metadata.title, "Atribusi & lisensi — Maestro Chess");
-  assert.equal(text(renderer.root.findByType("h1")), "Atribusi & lisensi");
+  assert.equal(metadata.title, "Atribusi dan Lisensi — Maestro Chess");
+  assert.equal(text(renderer.root.findByType("h1")), "Atribusi dan Lisensi");
   // The root body is overflow-hidden. Keep this route as the viewport's own
   // scrolling area so in-page links cannot scroll the hidden body too.
   const main = renderer.root.findByType("main");
+  assert.equal(main.props["data-base-path"], undefined);
   assert.match(main.props.className, /\bfixed\b/);
   assert.match(main.props.className, /\boverflow-y-auto\b/);
   assert.equal(main.props.style, undefined);
   const cards = renderer.root.findAllByType("article").filter((node) => node.props["aria-labelledby"]);
   const titles = ["Antarmuka & analisis", "Engine Stockfish", "Bendera & huruf", "Bidak catur", "Suara papan", "Buku pembukaan", "Teka-teki", "Maia 3", "Variants & Fairy-Stockfish"];
-  assert.deepEqual(renderer.root.findAllByType("h2").map(text), ["Lisensi MIT", titles[0], titles[1], "Komponen & aset lainnya", "Pembaruan proyek", "Kode sumber dan jaringan NNUE", "Catatan merek"]);
+  assert.deepEqual(renderer.root.findAllByType("h2").map(text), ["Lisensi MIT", titles[0], titles[1], "Komponen & aset lainnya", "Kode sumber dan jaringan NNUE", "Catatan merek", "Pembaruan proyek"]);
   assert.deepEqual(renderer.root.findAllByType("h3").map(text), ["Izin", "Keterbatasan", "Ketentuan", ...titles.slice(2), "Kode sumber Stockfish", "Jaringan NNUE"]);
   assert.equal(cards.length, titles.length);
   cards.forEach((card, index) => {
@@ -139,7 +142,8 @@ test("attributions are an article with a clear heading hierarchy and nine labell
   assert.ok(links.some((link) => link.props.href === "#konten-atribusi"));
   assert.ok(links.some((link) => link.props.href === "#daftar-atribusi"));
   assert.ok(links.some((link) => link.props.href === "/"));
-  assert.deepEqual(renderer.root.findAllByType("nav").map((nav) => nav.props["aria-label"]), ["Indeks lembar", "Bagian halaman", "Tautan footer"]);
+  assert.deepEqual(renderer.root.findAllByType("nav").map((nav) => nav.props["aria-label"]), ["Indeks lembar", "Tautan footer"]);
+  assert.equal(renderer.root.findAllByProps({ className: "atribusi-nav" }).length, 0);
   for (const link of links.filter((item) => item.props.href?.startsWith("#"))) {
     assert.equal(renderer.root.findAll((node) => typeof node.type === "string" && node.props.id === link.props.href.slice(1)).length, 1, link.props.href);
   }
@@ -149,9 +153,6 @@ test("attributions are an article with a clear heading hierarchy and nine labell
 test("the footer keeps a single link back to the application", () => {
   for (const basePath of ["", "/Maestro-Chess"]) {
     const { renderer } = renderPage(basePath);
-    const image = renderer.root.findByProps({ className: "atribusi-hero-image" }).findByType("img");
-    assert.equal(image.props.src, `${basePath}/images/atribusi-editorial.jpg`);
-    assert.equal(image.props.alt, "");
     const links = renderer.root.findAllByType("a");
     const homeLinks = links.filter((link) => link.props.href === "/");
     assert.deepEqual(homeLinks.filter((link) => link.props.className !== "atribusi-rail-logo").map(text), ["Beranda"]);
@@ -160,6 +161,155 @@ test("the footer keeps a single link back to the application", () => {
     assert.ok(!text(renderer.root).includes("Kembali ke aplikasi"));
     renderer.unmount();
   }
+});
+
+test("the header uses the local Garuda emblem and the editorial image appears only in the bottom banner", () => {
+  for (const basePath of ["", "/Maestro-Chess"]) {
+    const { renderer } = renderPage(basePath);
+    assert.equal(renderer.root.findByType("main").props["data-base-path"], basePath || undefined);
+    const header = renderer.root.findByType("header");
+    const kop = renderer.root.findByProps({ className: "atribusi-kop" });
+    const images = renderer.root.findAllByType("img");
+    assert.deepEqual(images.map((image) => image.props.src), [`${basePath}/images/garuda-pancasila.svg`, `${basePath}/images/atribusi-editorial.jpg`]);
+    assert.equal(header.parent, kop);
+    assert.equal(header.findByType("img"), images[0]);
+    assert.equal(images[0].props.alt, "Lambang Garuda Pancasila");
+    assert.equal(images[0].props.width, 100);
+    assert.equal(images[0].props.height, 100);
+    assert.equal(images[0].props.draggable, false);
+    assert.deepEqual(header.children.map((node) => node.type), ["img", "p", "h1", "p"]);
+    assert.equal(text(header.findByProps({ className: "atribusi-hero-proyek" })), "Maestro Chess");
+    assert.equal(text(header.findByType("h1")), "Atribusi dan Lisensi");
+    assert.equal(text(header.findByProps({ className: "atribusi-hero-meta" })), "Dokumen: MC/ATR/2026/01 · Pembaruan: 2026");
+    assert.equal(header.findAllByType("nav").length, 0);
+    assert.equal(renderer.root.findAllByProps({ "aria-label": "Bagian halaman" }).length, 0);
+    assert.deepEqual(kop.children, [header]);
+    assert.equal(renderer.root.findAllByProps({ className: "atribusi-pembuka" }).length, 0);
+    assert.ok(!text(renderer.root).includes("Terima kasih kepada pembuat perangkat lunak dan aset yang digunakan dalam aplikasi analisa mandiri ini."));
+    assert.equal(renderer.root.findAllByProps({ className: "atribusi-strip" }).length, 0);
+    assert.equal(kop.parent.children[1], renderer.root.findByType(RingkasanMIT));
+    const banner = renderer.root.findByProps({ "aria-labelledby": "judul-pembaruan" });
+    assert.equal(banner.findByType("img"), images[1]);
+    assert.equal(images[1].props.alt, "");
+    assert.equal(images[1].props["aria-hidden"], "true");
+    assert.equal(images[1].props.loading, "lazy");
+    const article = renderer.root.findByProps({ id: "konten-atribusi" });
+    assert.ok(article.children.indexOf(renderer.root.findByProps({ id: "catatan-merek" })) < article.children.indexOf(banner));
+    assert.equal(article.children.at(-1), banner);
+    assert.equal(article.parent.children.at(-1), renderer.root.findByProps({ className: "atribusi-footer landing-garis" }));
+    renderer.unmount();
+  }
+});
+
+test("the letterhead blends into the page without a card and the three shortcut buttons are removed", () => {
+  const css = readFileSync(new URL("../src/styles/attributions.css", import.meta.url), "utf8");
+  const rule = (selector) => {
+    const match = css.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]+)\\}`));
+    assert.ok(match, selector);
+    return match[1];
+  };
+  const kop = rule(".atribusi-kop");
+  const hero = rule(".atribusi-kop .atribusi-hero");
+  const lambang = rule(".atribusi-kop .atribusi-hero-lambang");
+  assert.match(kop, /--kop-tinta:\s*#1c1b18/);
+  assert.match(kop, /--kop-aksen:\s*#8b2626/);
+  assert.match(kop, /--kop-serif:\s*Georgia,\s*"Times New Roman",\s*Times,\s*serif/);
+  assert.match(kop, /--kop-mono:\s*"IBM Plex Mono"/);
+  assert.match(kop, /font-family:\s*var\(--kop-serif\)/);
+  assert.match(kop, /max-width:\s*800px/);
+  assert.match(kop, /margin:\s*32px auto/);
+  assert.match(kop, /padding:\s*48px 56px 32px/);
+  assert.match(kop, /background:\s*transparent/);
+  assert.match(kop, /border:\s*0\s*;/);
+  assert.doesNotMatch(kop, /box-shadow|border-radius/);
+  assert.match(hero, /text-align:\s*center/);
+  assert.match(hero, /border-bottom:\s*3px solid var\(--kop-tegas\)/);
+  assert.match(rule(".atribusi-kop .atribusi-hero::after"), /bottom:\s*-6px/);
+  assert.match(lambang, /width:\s*100px/);
+  assert.match(lambang, /height:\s*100px/);
+  assert.match(lambang, /padding:\s*0\s*;/);
+  assert.match(lambang, /border:\s*0\s*;/);
+  assert.match(lambang, /object-fit:\s*contain/);
+  assert.match(lambang, /user-select:\s*none/);
+  assert.match(lambang, /-webkit-user-select:\s*none/);
+  assert.match(lambang, /-webkit-user-drag:\s*none/);
+  assert.match(lambang, /-webkit-touch-callout:\s*none/);
+  assert.match(rule(".atribusi-kop .atribusi-hero-proyek"), /font-weight:\s*700/);
+  assert.match(rule(".atribusi-kop .atribusi-hero-proyek"), /text-transform:\s*uppercase/);
+  assert.match(rule(".atribusi-kop .judul-halaman-atas"), /font-size:\s*28px/);
+  assert.match(rule(".atribusi-kop .judul-halaman-atas"), /font-weight:\s*400/);
+  assert.match(rule(".atribusi-kop .judul-halaman-atas"), /text-transform:\s*uppercase/);
+  assert.match(rule(".atribusi-kop .atribusi-hero-meta"), /font:\s*12px\/1\.65 var\(--kop-mono\)/);
+  assert.doesNotMatch(css, /\.atribusi-pembuka/);
+  assert.match(css, /@media \(max-width: 640px\)\s*\{\s*\.atribusi-kop \{[^}]*padding:\s*28px 20px 24px/);
+  assert.match(css, /@media \(max-width: 360px\)\s*\{\s*\.atribusi-kop \.atribusi-hero-meta/);
+  assert.doesNotMatch(css, /\.atribusi-nav|\.atribusi-hero-akses|\.atribusi-hero-label|\.atribusi-hero-image|\.atribusi-kicker|\.atribusi-hero-copy/);
+});
+
+test("the original grid, MIT panel, cards, rail, footer and banner styles remain outside the letterhead", () => {
+  const css = readFileSync(new URL("../src/styles/attributions.css", import.meta.url), "utf8");
+  const mit = readFileSync(new URL("../src/styles/ringkasan-lisensi-mit.css", import.meta.url), "utf8");
+  const rule = (source, selector) => {
+    const match = source.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]+)\\}`));
+    assert.ok(match, selector);
+    return match[1];
+  };
+  const page = rule(css, ".atribusi");
+  assert.match(page, /--color-heading:\s*#14130f/);
+  assert.match(page, /--color-body:\s*#46433a/);
+  assert.match(page, /--color-akselen:\s*#d8380f/);
+  assert.match(page, /font-family:\s*Archivo/);
+  assert.match(page, /background-color:\s*#efeae0/);
+  assert.match(page, /background-image:\s*linear-gradient/);
+  assert.match(page, /background-size:\s*28px 28px/);
+  assert.doesNotMatch(page, /--kop-|Georgia|#f7f4ec|#8b2626/);
+  assert.doesNotMatch(rule(css, ".atribusi-lembar"), /max-width|padding|background/);
+  const noise = rule(css, ".atribusi::before");
+  assert.match(noise, /position:\s*fixed/);
+  assert.match(noise, /pointer-events:\s*none/);
+  assert.match(noise, /opacity:\s*\.075/);
+  assert.match(noise, /mix-blend-mode:\s*multiply/);
+  assert.match(noise, /background-image:\s*url\("\/images\/noise\.svg"\)/);
+  assert.match(rule(css, ".atribusi[data-base-path]::before"), /background-image:\s*url\("\.\.\/\.\.\/public\/images\/noise\.svg"\)/);
+  assert.doesNotMatch(css, /data:image\/svg\+xml/);
+  assert.doesNotMatch(css, /\.atribusi-strip/);
+  assert.match(rule(css, ".atribusi-item"), /display:\s*grid/);
+  assert.match(rule(css, ".atribusi-item-content"), /display:\s*grid/);
+  assert.match(css, /@media \(min-width: 768px\)\s*\{\s*\.atribusi-item \{[^}]*grid-template-columns:\s*92px minmax\(0, 1fr\)/);
+  assert.match(css, /@media \(min-width: 1024px\)\s*\{\s*\.atribusi-lembar \{ margin-left:\s*56px/);
+  assert.match(rule(css, ".atribusi-rail"), /display:\s*none/);
+  assert.match(css, /\.atribusi-rail \{[^}]*width:\s*56px/);
+  assert.match(rule(css, ".atribusi-merek"), /padding:\s*36px 24px/);
+  assert.match(rule(css, ".atribusi-footer"), /padding:\s*40px 24px 60px/);
+  assert.match(rule(css, ".atribusi-footer > section"), /background:\s*#e6e0d3/);
+  assert.match(rule(css, ".atribusi-pembaruan"), /background-color:\s*#14130f/);
+  assert.match(rule(mit, ".atribusi .ringkasan-mit"), /grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1fr\)/);
+  assert.match(rule(mit, ".atribusi .ringkasan-mit-rincian"), /grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(mit, /@media \(max-width: 1100px\)/);
+  assert.match(mit, /@media \(max-width: 600px\)/);
+});
+
+test("the attribution noise is a local SVG with the original monochrome fractal filter", () => {
+  const svg = readFileSync(new URL("../public/images/noise.svg", import.meta.url), "utf8");
+  assert.match(svg, /<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="160" height="160">/);
+  assert.match(svg, /<filter id="n">/);
+  assert.match(svg, /<feTurbulence type="fractalNoise" baseFrequency="0\.9" numOctaves="2" stitchTiles="stitch"\s*\/>/);
+  assert.match(svg, /<feColorMatrix type="saturate" values="0"\s*\/>/);
+  assert.match(svg, /<rect width="160" height="160" filter="url\(#n\)"\s*\/>/);
+  assert.doesNotMatch(svg, /<!DOCTYPE|foreignObject|<script|<image|data:/i);
+});
+
+test("the bundled Garuda artwork is local, valid and credited without editor metadata", () => {
+  const svg = readFileSync(new URL("../public/images/garuda-pancasila.svg", import.meta.url), "utf8");
+  assert.match(svg, /<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="288 0 553\.9 595\.3"/);
+  assert.match(svg, /<path /);
+  assert.doesNotMatch(svg, /<!DOCTYPE|foreignObject|adobe|<script|<image/i);
+  const notices = readFileSync(new URL("../ATTRIBUTIONS", import.meta.url), "utf8");
+  assert.ok(notices.includes("public/images/garuda-pancasila.svg"));
+  assert.ok(notices.includes("https://github.com/Delta-Polder-Indonesia/developer-code"));
+  assert.ok(notices.includes("20c3b0e372bab11328072c0e5df727ceab7a9ab7"));
+  assert.ok(notices.includes("https://upload.wikimedia.org/wikipedia/commons/9/90/National_emblem_of_Indonesia_Garuda_Pancasila.svg"));
+  assert.ok(existsSync(new URL("../public/images/atribusi-editorial.jpg", import.meta.url)));
 });
 
 test("all attribution, license, source and NNUE links survive both static-export base paths", () => {

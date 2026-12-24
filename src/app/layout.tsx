@@ -14,6 +14,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="id">
+      <head>
+        {/* Next's webpack and route loader can assign script URLs before hydration. */}
+        {/* The static export postprocessor moves this before Next's async scripts. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts -- The default policy must run before Next's async chunks. */}
+        <script src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/trusted-types.js`} />
+      </head>
       <body className="flex h-screen w-full flex-col overflow-hidden font-sans">{children}</body>
     </html>
   );

@@ -145,6 +145,15 @@ No source code or image assets from that repository are included. The current
 page is inspired by Inspect Copy:
 https://github.com/Delta-Polder-Indonesia/Ekstensi-CSS-Viewer---periksa-salin-CSS
 
+The Garuda Pancasila emblem in public/images/garuda-pancasila.svg is from the
+Wikimedia Commons file supplied for the attribution header:
+https://upload.wikimedia.org/wikipedia/commons/9/90/National_emblem_of_Indonesia_Garuda_Pancasila.svg
+The copy was obtained from Delta-Polder-Indonesia/developer-code, revision
+20c3b0e372bab11328072c0e5df727ceab7a9ab7:
+https://github.com/Delta-Polder-Indonesia/developer-code
+Only Adobe editor metadata and its unused SVG wrapper/DTD were removed; the
+original artwork and viewBox are unchanged.
+
 Stockfish engines
 -----------------
 Stockfish and stockfish.js are GPL-3.0 software by the Stockfish authors and

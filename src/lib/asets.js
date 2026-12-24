@@ -6,8 +6,8 @@ export function berkasPublik(jalur) {
 
 export const gambar = berkasPublik;
 
-// Tidak ada default policy: hanya URL worker lokal yang diketahui yang boleh
-// mencapai sink Worker. Next mengelola policy bundler-nya sendiri.
+// Policy worker hanya mengizinkan URL engine lokal yang diketahui; policy
+// default dokumen hanya mengizinkan URL skrip same-origin untuk Next.
 let kebijakanWorker;
 export function urlWorkerTepercaya(nilai) {
   if (!globalThis.trustedTypes) return nilai;

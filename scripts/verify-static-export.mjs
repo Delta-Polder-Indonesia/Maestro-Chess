@@ -12,17 +12,21 @@ const JS_SCRIPT_TYPES = new Set([
   "module",
 ]);
 
-function collectHtmlFiles(directory) {
+function collectFiles(directory, predicate) {
   const results = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name);
     if (entry.isDirectory()) {
-      results.push(...collectHtmlFiles(path));
-    } else if (entry.isFile() && entry.name.endsWith(".html")) {
+      results.push(...collectFiles(path, predicate));
+    } else if (entry.isFile() && predicate(entry.name)) {
       results.push(path);
     }
   }
   return results.sort();
+}
+
+function malformedStaticUrl(content) {
+  return content.match(/(?:["'`]\/\/_next\/|["'`]\\\/\\\/_next\/|url\(\s*["']?\/\/_next\/)/i)?.[0];
 }
 const requiredFiles = [
   "index.html",
@@ -64,6 +68,9 @@ const requiredFiles = [
   "images/analisa/settings.svg",
   "images/stockfish.webp",
   "images/atribusi-editorial.jpg",
+  "images/garuda-pancasila.svg",
+  "images/noise.svg",
+  "trusted-types.js",
   "flags/id.svg",
   "sounds/standard/capture.mp3",
   "sounds/standard/castle.mp3",
@@ -140,7 +147,7 @@ for (const file of ["index.html", "404.html", "attributions/index.html"]) {
   const path = join(exportDirectory, file);
   try {
     const html = readFileSync(path, "utf8");
-    const invalidUrl = html.match(/\b(?:src|href)="undefined\/[^"]*"/);
+    const invalidUrl = html.match(/\b(?:src|href)="(?:undefined\/|\/\/_next\/)[^"]*"/i);
     if (invalidUrl) {
       console.error(`Invalid exported asset URL in ${path}: ${invalidUrl[0]}`);
       failed = true;
@@ -151,9 +158,23 @@ for (const file of ["index.html", "404.html", "attributions/index.html"]) {
   }
 }
 
-for (const path of collectHtmlFiles(exportDirectory)) {
+for (const path of collectFiles(exportDirectory, (name) => name.endsWith(".html"))) {
   try {
     const html = readFileSync(path, "utf8");
+    const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head\s*>/i)?.[1];
+    if (head) {
+      const scriptSrc = (attrs) => {
+        const match = attrs.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+        return match?.[1] ?? match?.[2] ?? match?.[3];
+      };
+      const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)];
+      const bootstrap = scripts.filter((script) => /^\/(?:[^?#]+\/)?trusted-types\.js$/.test(scriptSrc(script[1]) ?? ""));
+      const first = /<script\b([^>]*)>/i.exec(head);
+      if (bootstrap.length !== 1 || !first || scriptSrc(first[1]) !== scriptSrc(bootstrap[0][1]) || /\b(?:async|defer)\b/i.test(first[1])) {
+        console.error(`Trusted Types bootstrap must be the first script in <head> and synchronous in ${path}`);
+        failed = true;
+      }
+    }
     for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
       const attrs = match[1];
       const body = match[2];
@@ -233,6 +254,13 @@ const assetsDirectory = join(exportDirectory, "_next/static");
 try {
   if (!statSync(assetsDirectory).isDirectory()) {
     throw new Error("Not a directory");
+  }
+  for (const path of collectFiles(assetsDirectory, (name) => /\.(?:js|css)$/.test(name))) {
+    const invalid = malformedStaticUrl(readFileSync(path, "utf8"));
+    if (invalid) {
+      console.error(`Invalid exported asset URL in ${path}: ${invalid}`);
+      failed = true;
+    }
   }
 } catch {
   console.error(`Missing export assets directory: ${assetsDirectory}`);
