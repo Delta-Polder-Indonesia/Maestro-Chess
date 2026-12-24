@@ -9,8 +9,11 @@ import TestRenderer from "react-test-renderer";
 import ts from "typescript";
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 
-const RingkasanMIT = buatPemuatJsx({}, { "lucide-react": lucide })("src/app/attributions/RingkasanLisensiMIT.jsx").default;
-const TeksLisensiMIT = buatPemuatJsx()("src/app/attributions/TeksLisensiMIT.jsx").default;
+const pemuatAtribusi = buatPemuatJsx({}, { "lucide-react": lucide });
+const bahasaAtribusi = pemuatAtribusi("src/app/attributions/BahasaAtribusi.tsx");
+const RingkasanMIT = pemuatAtribusi("src/app/attributions/RingkasanLisensiMIT.jsx").default;
+const TeksLisensiMIT = pemuatAtribusi("src/app/attributions/TeksLisensiMIT.jsx").default;
+const railModule = pemuatAtribusi("src/app/attributions/RailAtribusi.tsx");
 
 const nodeRequire = createRequire(import.meta.url);
 const filename = new URL("../src/app/attributions/page.tsx", import.meta.url);
@@ -20,13 +23,6 @@ const compiled = ts.transpileModule(readFileSync(filename, "utf8"), {
 }).outputText;
 const factory = runInThisContext(`(function (require, module, exports, process) {\n${compiled}\n})`);
 const Link = ({ children, ...props }) => React.createElement("a", props, children);
-const railFilename = new URL("../src/app/attributions/RailAtribusi.tsx", import.meta.url);
-const railCompiled = ts.transpileModule(readFileSync(railFilename, "utf8"), {
-  fileName: railFilename.pathname,
-  compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const railModule = { exports: {} };
-runInThisContext(`(function (require, module, exports) {\n${railCompiled}\n})`)(nodeRequire, railModule, railModule.exports);
 
 function renderPage(basePath = "") {
   const pageModule = { exports: {} };
@@ -35,8 +31,9 @@ function renderPage(basePath = "") {
     if (id === "next/link") return { default: Link };
     if (id === "./RingkasanLisensiMIT") return { default: RingkasanMIT };
     if (id === "./TeksLisensiMIT") return { default: TeksLisensiMIT };
+    if (id === "./BahasaAtribusi") return bahasaAtribusi;
     if (id === "../../styles/ringkasan-lisensi-mit.css") { readFileSync(new URL(id, filename)); return {}; }
-    if (id === "./RailAtribusi") return railModule.exports;
+    if (id === "./RailAtribusi") return railModule;
     if (id === "../../styles/attributions.css") {
       // Node does not load CSS; still fail if the imported stylesheet is missing.
       readFileSync(new URL(id, filename));
@@ -53,10 +50,39 @@ function renderPage(basePath = "") {
   };
 }
 
+function lingkunganBahasa(awal) {
+  const nama = ["localStorage", "window", "document"];
+  const lama = nama.map((kunci) => Object.getOwnPropertyDescriptor(globalThis, kunci));
+  const data = new Map(awal ? [["maestro-chess-bahasa", awal]] : []);
+  const listener = new Set();
+  const meta = { content: "", getAttribute(kunci) { return kunci === "content" ? this.content : null; }, setAttribute(kunci, nilai) { if (kunci === "content") this.content = nilai; } };
+  const document = { title: "", documentElement: { lang: "id" }, querySelector: (selektor) => selektor === 'meta[name="description"]' ? meta : null };
+  const localStorage = { getItem: (kunci) => data.get(kunci) ?? null, setItem: (kunci, nilai) => data.set(kunci, nilai) };
+  const window = { addEventListener: (event, fungsi) => { if (event === "storage") listener.add(fungsi); }, removeEventListener: (event, fungsi) => { if (event === "storage") listener.delete(fungsi); } };
+  for (const [kunci, nilai] of Object.entries({ localStorage, window, document })) Object.defineProperty(globalThis, kunci, { configurable: true, value: nilai });
+  return {
+    document, meta,
+    ubah(nilai) {
+      if (nilai === null) data.clear(); else localStorage.setItem("maestro-chess-bahasa", nilai);
+      for (const fungsi of listener) fungsi({ key: nilai === null ? null : "maestro-chess-bahasa" });
+    },
+    pulihkan() {
+      nama.forEach((kunci, indeks) => {
+        if (lama[indeks]) Object.defineProperty(globalThis, kunci, lama[indeks]);
+        else delete globalThis[kunci];
+      });
+    },
+  };
+}
+
 function text(node) {
   if (typeof node === "string") return node;
   if (node.props?.["aria-hidden"] === "true" || node.props?.className?.split(/\s+/).includes("sr-only")) return "";
   return node.children.map(text).join("");
+}
+
+function teksMentah(node) {
+  return typeof node === "string" ? node : node.children.map(teksMentah).join("");
 }
 
 const localPaths = [
@@ -129,12 +155,12 @@ test("attributions are an article with a clear heading hierarchy and nine labell
   assert.equal(main.props.style, undefined);
   const cards = renderer.root.findAllByType("article").filter((node) => node.props["aria-labelledby"]);
   const titles = ["Antarmuka & analisis", "Engine Stockfish", "Bendera & huruf", "Bidak catur", "Suara papan", "Buku pembukaan", "Teka-teki", "Maia 3", "Variants & Fairy-Stockfish"];
-  assert.deepEqual(renderer.root.findAllByType("h2").map(text), ["Lisensi MIT", "Lisensi MIT", titles[0], titles[1], "Komponen & aset lainnya", "Kode sumber dan jaringan NNUE", "Catatan merek", "Pembaruan proyek"]);
-  assert.deepEqual(renderer.root.findAllByType("h3").map(text), ["Izin", "Keterbatasan", "Ketentuan", ...titles.slice(2), "Kode sumber Stockfish", "Jaringan NNUE"]);
+  assert.deepEqual(renderer.root.findAllByType("h2").map(text), ["Lisensi MIT", "Lisensi MIT", "Komponen utama", "Komponen & aset lainnya", "Kode sumber dan jaringan NNUE", "Catatan merek", "Pembaruan proyek"]);
+  assert.deepEqual(renderer.root.findAllByType("h3").map(text), ["Izin", "Keterbatasan", "Ketentuan", ...titles, "Kode sumber Stockfish", "Jaringan NNUE"]);
   assert.equal(cards.length, titles.length);
   cards.forEach((card, index) => {
     const heading = card.findByProps({ id: card.props["aria-labelledby"] });
-    assert.equal(heading.type, index < 2 ? "h2" : "h3");
+    assert.equal(heading.type, "h3");
     assert.equal(text(heading), titles[index]);
     assert.ok(card.findAllByType("a").length > 0, `${titles[index]} has attribution links`);
   });
@@ -149,6 +175,26 @@ test("attributions are an article with a clear heading hierarchy and nine labell
   for (const link of links.filter((item) => item.props.href?.startsWith("#"))) {
     assert.equal(renderer.root.findAll((node) => typeof node.type === "string" && node.props.id === link.props.href.slice(1)).length, 1, link.props.href);
   }
+  renderer.unmount();
+});
+
+test("section headers use sequential numbers and the same ruler design in Indonesian and English", () => {
+  const { renderer } = renderPage();
+  const headers = renderer.root.findAllByProps({ className: "atribusi-section-head" });
+  assert.equal(headers.length, 4);
+  assert.deepEqual(headers.map((header) => teksMentah(header.findAllByType("span")[0])), ["01 / INDEKS", "02 / LANJUTAN", "03 / SUMBER", "04 / MEREK"]);
+  assert.deepEqual(headers.map((header) => text(header.findByType("h2"))), ["Komponen utama", "Komponen & aset lainnya", "Kode sumber dan jaringan NNUE", "Catatan merek"]);
+  assert.ok(headers.every((header) => header.findByType("h2").props.className === "judul-halaman-artikel"));
+  const merek = renderer.root.findByProps({ id: "catatan-merek" });
+  assert.equal(merek.props["aria-labelledby"], "judul-catatan-merek");
+  assert.equal(headers[3].parent, merek);
+  assert.equal(headers[3].findByType("h2").props.id, merek.props["aria-labelledby"]);
+  assert.equal(merek.findByProps({ className: "atribusi-merek-isi" }).findAllByType("p").length, 3);
+  const css = readFileSync(new URL("../src/styles/attributions.css", import.meta.url), "utf8");
+  assert.match(css, /\.atribusi-section-head::before\s*\{[^}]*position:\s*absolute;[^}]*top:\s*0;[^}]*height:\s*7px;[^}]*repeating-linear-gradient/);
+  assert.match(css, /\.atribusi-section-head > span\s*\{[^}]*color:\s*var\(--color-akselen\)/);
+  assert.match(css, /\.atribusi-section-head > span:not\(:first-child\)\s*\{[^}]*margin-left:\s*auto;[^}]*color:\s*var\(--color-muted\)/);
+  assert.match(css, /@media \(min-width: 1024px\)\s*\{[\s\S]*?\.atribusi-item, \.atribusi-section-head, \.atribusi-merek-isi \{ padding-left: 40px; padding-right: 40px/);
   renderer.unmount();
 });
 
@@ -179,7 +225,7 @@ test("the header uses the local Garuda emblem and the editorial image appears on
     assert.equal(images[0].props.width, 100);
     assert.equal(images[0].props.height, 100);
     assert.equal(images[0].props.draggable, false);
-    assert.deepEqual(header.children.map((node) => node.type), ["img", "p", "h1", "p"]);
+    assert.deepEqual(header.children.map((node) => typeof node.type === "string" ? node.type : node.findByType("img").type), ["img", "p", "h1", "p"]);
     assert.equal(text(header.findByProps({ className: "atribusi-hero-proyek" })), "Maestro Chess");
     assert.equal(text(header.findByType("h1")), "Atribusi dan Lisensi");
     assert.equal(text(header.findByProps({ className: "atribusi-hero-meta" })), "Dokumen: MC/ATR/2026/01 · Pembaruan: 2026");
@@ -218,6 +264,7 @@ test("teks lisensi MIT mandiri ditampilkan tepat di bawah kop tanpa mengubah sum
     'PERANGKAT LUNAK INI DISEDIAKAN "SEBAGAIMANA ADANYA", TANPA GARANSI APA PUN, BAIK TERSURAT MAUPUN TERSIRAT, TERMASUK NAMUN TIDAK TERBATAS PADA GARANSI KELAYAKAN DAGANG, KESESUAIAN UNTUK TUJUAN TERTENTU, DAN TIDAK ADANYA PELANGGARAN HAK CIPTA. DALAM KEADAAN APA PUN, PENULIS ATAU PEMEGANG HAK CIPTA TIDAK BERTANGGUNG JAWAB ATAS KLAIM, KERUSAKAN, ATAU TANGGUNG JAWAB LAINNYA, BAIK DALAM TINDAKAN KONTRAK, PERBUATAN MELANGGAR HUKUM, ATAU LAINNYA, YANG TIMBUL DARI ATAU SEHUBUNGAN DENGAN PERANGKAT LUNAK ATAU PENGGUNAAN ATAU TRANSAKSI LAINNYA DALAM PERANGKAT LUNAK TERSEBUT.',
   ]);
   assert.equal(panel.findAllByType("a").length, 0);
+  assert.ok(panel.findAllByType("p").every((paragraf) => paragraf.props.className === "kartu-paragraf"));
   const css = readFileSync(new URL("../src/styles/attributions.css", import.meta.url), "utf8");
   const aturanTeks = css.match(/\.atribusi-teks-lisensi\s*\{([^}]+)\}/)?.[1];
   assert.ok(aturanTeks);
@@ -227,8 +274,67 @@ test("teks lisensi MIT mandiri ditampilkan tepat di bawah kop tanpa mengubah sum
   assert.match(aturanTeks, /margin:\s*0 auto;/);
   assert.match(aturanTeks, /padding:\s*0 24px 24px/);
   assert.match(aturanTeks, /border-bottom:\s*1px solid var\(--garis\)/);
+  assert.doesNotMatch(aturanTeks, /font-family|font-size|line-height|color:/);
   assert.doesNotMatch(css, /\.atribusi-teks-lisensi\s*\{[^}]*margin-bottom:\s*(?:24|32)px/);
+  assert.doesNotMatch(css, /\.atribusi-teks-lisensi p/);
+  assert.match(css, /\.atribusi \.kartu-paragraf\s*\{[^}]*font-size:\s*15px;\s*line-height:\s*1\.65/);
+  assert.match(css, /\.atribusi \.kartu-paragraf \+ \.kartu-paragraf\s*\{[^}]*margin-top:\s*12px/);
   renderer.unmount();
+});
+
+test("attributions use the same preference key as the application without importing its dictionaries", () => {
+  const aplikasi = readFileSync(new URL("../src/lib/i18n.jsx", import.meta.url), "utf8");
+  const preferensi = pemuatAtribusi("src/lib/bahasaAplikasi.js");
+  assert.equal(preferensi.KUNCI_BAHASA, "maestro-chess-bahasa");
+  assert.ok(aplikasi.includes(`const KUNCI_BAHASA = "${preferensi.KUNCI_BAHASA}"`));
+  const provider = readFileSync(new URL("../src/app/attributions/BahasaAtribusi.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(provider, /i18n\.jsx|terjemahan/);
+});
+
+test("attributions follow the shared English preference, update metadata and switch back to Indonesian", () => {
+  const lingkungan = lingkunganBahasa("en");
+  let renderer;
+  try {
+    TestRenderer.act(() => { ({ renderer } = renderPage("/Maestro-Chess")); });
+    assert.equal(text(renderer.root.findByType("h1")), "Attributions and Licenses");
+    assert.equal(text(renderer.root.findByProps({ className: "atribusi-hero-meta" })), "Document: MC/ATR/2026/01 · Updated: 2026");
+    assert.equal(renderer.root.findByType("header").findByType("img").props.alt, "Garuda Pancasila emblem");
+    assert.deepEqual(renderer.root.findAllByType("nav").map((nav) => nav.props["aria-label"]), ["Page index", "Footer links"]);
+    assert.equal(renderer.root.findByProps({ className: "atribusi-rail-logo" }).props.title, "Back to home");
+    assert.equal(renderer.root.findAllByType("section").find((section) => section.props.id === "daftar-atribusi").props["aria-label"], "List of components and assets");
+    assert.equal(text(renderer.root.findByProps({ id: "judul-antarmuka" })), "Interface & analysis");
+    assert.equal(text(renderer.root.findByProps({ id: "judul-bendera" })), "Flags & fonts");
+    assert.equal(text(renderer.root.findByProps({ id: "judul-sumber-stockfish" })), "Source code and NNUE networks");
+    assert.deepEqual(renderer.root.findAllByProps({ className: "atribusi-section-head" }).map((header) => teksMentah(header.findAllByType("span")[0])), ["01 / INDEX", "02 / CONTINUED", "03 / SOURCES", "04 / TRADEMARKS"]);
+    assert.equal(text(renderer.root.findByProps({ id: "judul-catatan-merek" })), "Trademark notices");
+    assert.equal(text(renderer.root.findByProps({ id: "judul-pembaruan" })), "Project updates");
+    assert.ok(text(renderer.root).includes("Each component remains subject to its own license."));
+    for (const indonesia of ["Komponen utama", "Bendera & huruf", "Dikembangkan oleh", "Catatan merek", "Pembaruan proyek"]) assert.ok(!text(renderer.root).includes(indonesia), indonesia);
+    assert.ok(renderer.root.findAllByType("a").filter((link) => link.props.target === "_blank").every((link) => text(link.findByProps({ className: "sr-only" }).children[0]) === " (opens in a new tab)"));
+    const sumber = renderer.root.findAllByType("a").find((link) => link.props.href?.endsWith(".tar.gz"));
+    assert.equal(sumber.props["aria-label"], "Stockfish source code 16");
+    assert.equal(lingkungan.document.documentElement.lang, "en");
+    assert.equal(lingkungan.document.title, "Attributions and Licenses — Maestro Chess");
+    assert.equal(lingkungan.meta.content, "Attributions, licenses, and source code for the software and assets used by Maestro Chess.");
+
+    const panel = renderer.root.findByProps({ className: "atribusi-teks-lisensi" });
+    assert.equal(text(panel.findByType("h2")), "MIT License");
+    const lisensi = readFileSync(new URL("../LICENSE", import.meta.url), "utf8").trim().split(/\n\s*\n/).slice(1).map((bagian) => bagian.replace(/\s+/g, " "));
+    assert.deepEqual(panel.findAllByType("p").map(text), lisensi);
+    const ringkasan = renderer.root.findByProps({ className: "ringkasan-mit" });
+    assert.deepEqual(ringkasan.findAllByType("h3").map(text), ["Permissions", "Limitations", "Conditions"]);
+    assert.equal(ringkasan.findByType("a").props.href, "/Maestro-Chess/licenses/maestro-chess-MIT.txt");
+    assert.equal(text(ringkasan.findByType("a")), "Read the full MIT License");
+
+    TestRenderer.act(() => lingkungan.ubah("id"));
+    assert.equal(text(renderer.root.findByType("h1")), "Atribusi dan Lisensi");
+    assert.equal(text(panel.findByType("h2")), "Lisensi MIT");
+    assert.equal(lingkungan.document.documentElement.lang, "id");
+    assert.equal(lingkungan.document.title, "Atribusi dan Lisensi — Maestro Chess");
+  } finally {
+    if (renderer) TestRenderer.act(() => renderer.unmount());
+    lingkungan.pulihkan();
+  }
 });
 
 test("the letterhead blends into the page without a card and the three shortcut buttons are removed", () => {
@@ -309,7 +415,8 @@ test("the original grid, MIT panel, cards, rail, footer and banner styles remain
   assert.match(css, /@media \(min-width: 1024px\)\s*\{\s*\.atribusi-lembar \{ margin-left:\s*56px/);
   assert.match(rule(css, ".atribusi-rail"), /display:\s*none/);
   assert.match(css, /\.atribusi-rail \{[^}]*width:\s*56px/);
-  assert.match(rule(css, ".atribusi-merek"), /padding:\s*36px 24px/);
+  assert.doesNotMatch(rule(css, ".atribusi-merek"), /padding/);
+  assert.match(rule(css, ".atribusi-merek-isi"), /padding:\s*24px 24px 36px/);
   assert.match(rule(css, ".atribusi-footer"), /padding:\s*40px 24px 60px/);
   assert.match(rule(css, ".atribusi-footer > section"), /background:\s*#e6e0d3/);
   assert.match(rule(css, ".atribusi-pembaruan"), /background-color:\s*#14130f/);
