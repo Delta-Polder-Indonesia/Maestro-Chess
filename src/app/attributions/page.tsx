@@ -28,15 +28,17 @@ export default function Attributions() {
       <RailAtribusi hrefBeranda={file("")} />
       <div className="atribusi-lembar">
         <article id="konten-atribusi" tabIndex={-1} className="outline-none">
-          <header className="atribusi-hero">
-            {/* Static export needs the configured base path. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={file("images/garuda-pancasila.svg")} alt="Lambang Garuda Pancasila" width={56} height={56} className="atribusi-hero-lambang" />
-            <p className="atribusi-hero-proyek">Maestro Chess</p>
-            <h1 className="judul-halaman-atas">Atribusi dan Lisensi</h1>
-            <p className="atribusi-hero-meta">Dokumen: MC/ATR/2026/01 · Pembaruan: 2026</p>
-          </header>
-          <p className="atribusi-pembuka">Tautan ke kode sumber dan daftar atribusi proyek. Terima kasih kepada pembuat perangkat lunak dan aset yang digunakan dalam aplikasi analisa mandiri ini. Setiap komponen tetap mengikuti lisensinya masing-masing.</p>
+          <div className="atribusi-kop">
+            <header className="atribusi-hero">
+              {/* Static export needs the configured base path. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={file("images/garuda-pancasila.svg")} alt="Lambang Garuda Pancasila" width={56} height={56} className="atribusi-hero-lambang" />
+              <p className="atribusi-hero-proyek">Maestro Chess</p>
+              <h1 className="judul-halaman-atas">Atribusi dan Lisensi</h1>
+              <p className="atribusi-hero-meta">Dokumen: MC/ATR/2026/01 · Pembaruan: 2026</p>
+            </header>
+            <p className="atribusi-pembuka">Tautan ke kode sumber dan daftar atribusi proyek. Terima kasih kepada pembuat perangkat lunak dan aset yang digunakan dalam aplikasi analisa mandiri ini. Setiap komponen tetap mengikuti lisensinya masing-masing.</p>
+          </div>
           <div className="atribusi-strip" aria-hidden="true"><span>● &nbsp; KODE TERBUKA</span><span>● &nbsp; PERANGKAT LUNAK</span><span>● &nbsp; ASET & DATA</span><span>● &nbsp; LISENSI</span></div>
 
           <RingkasanLisensiMIT hrefLisensi={file("licenses/maestro-chess-MIT.txt")} />

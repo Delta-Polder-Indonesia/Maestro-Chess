@@ -166,8 +166,10 @@ test("the header uses the local Garuda emblem and the editorial image appears on
   for (const basePath of ["", "/Maestro-Chess"]) {
     const { renderer } = renderPage(basePath);
     const header = renderer.root.findByType("header");
+    const kop = renderer.root.findByProps({ className: "atribusi-kop" });
     const images = renderer.root.findAllByType("img");
     assert.deepEqual(images.map((image) => image.props.src), [`${basePath}/images/garuda-pancasila.svg`, `${basePath}/images/atribusi-editorial.jpg`]);
+    assert.equal(header.parent, kop);
     assert.equal(header.findByType("img"), images[0]);
     assert.equal(images[0].props.alt, "Lambang Garuda Pancasila");
     assert.equal(images[0].props.width, 56);
@@ -178,7 +180,11 @@ test("the header uses the local Garuda emblem and the editorial image appears on
     assert.equal(text(header.findByProps({ className: "atribusi-hero-meta" })), "Dokumen: MC/ATR/2026/01 · Pembaruan: 2026");
     assert.equal(header.findAllByType("nav").length, 0);
     assert.equal(renderer.root.findAllByProps({ "aria-label": "Bagian halaman" }).length, 0);
-    assert.equal(text(renderer.root.findByProps({ className: "atribusi-pembuka" })), "Tautan ke kode sumber dan daftar atribusi proyek. Terima kasih kepada pembuat perangkat lunak dan aset yang digunakan dalam aplikasi analisa mandiri ini. Setiap komponen tetap mengikuti lisensinya masing-masing.");
+    const pembuka = renderer.root.findByProps({ className: "atribusi-pembuka" });
+    assert.equal(pembuka.parent, kop);
+    assert.deepEqual(kop.children, [header, pembuka]);
+    assert.equal(text(pembuka), "Tautan ke kode sumber dan daftar atribusi proyek. Terima kasih kepada pembuat perangkat lunak dan aset yang digunakan dalam aplikasi analisa mandiri ini. Setiap komponen tetap mengikuti lisensinya masing-masing.");
+    assert.equal(kop.parent.children[1], renderer.root.findByProps({ className: "atribusi-strip" }));
     const banner = renderer.root.findByProps({ "aria-labelledby": "judul-pembaruan" });
     assert.equal(banner.findByType("img"), images[1]);
     assert.equal(images[1].props.alt, "");
@@ -192,41 +198,78 @@ test("the header uses the local Garuda emblem and the editorial image appears on
   }
 });
 
-test("the letterhead follows the paper design and the three shortcut buttons are removed", () => {
+test("the paper letterhead is scoped to the top and the three shortcut buttons are removed", () => {
   const css = readFileSync(new URL("../src/styles/attributions.css", import.meta.url), "utf8");
   const rule = (selector) => {
     const match = css.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]+)\\}`));
     assert.ok(match, selector);
     return match[1];
   };
-  const page = rule(".atribusi");
-  const paper = rule(".atribusi-lembar");
-  const hero = rule(".atribusi-hero");
-  assert.match(page, /--kertas:\s*#f7f4ec/);
-  assert.match(page, /--latar-luar:\s*#e6e2d8/);
-  assert.match(page, /--aksen:\s*#8b2626/);
-  assert.match(page, /--serif:\s*Georgia,\s*"Times New Roman",\s*Times,\s*serif/);
-  assert.match(page, /font-family:\s*var\(--serif\)/);
-  assert.match(page, /background:\s*var\(--latar-luar\)/);
-  assert.match(paper, /max-width:\s*800px/);
-  assert.match(paper, /margin:\s*0 auto/);
-  assert.match(paper, /padding:\s*48px 56px 40px/);
-  assert.match(paper, /background:\s*var\(--kertas\)/);
+  const kop = rule(".atribusi-kop");
+  const hero = rule(".atribusi-kop .atribusi-hero");
+  assert.match(kop, /--kop-kertas:\s*#f7f4ec/);
+  assert.match(kop, /--kop-tinta:\s*#1c1b18/);
+  assert.match(kop, /--kop-garis:\s*#c9c3b4/);
+  assert.match(kop, /--kop-aksen:\s*#8b2626/);
+  assert.match(kop, /--kop-serif:\s*Georgia,\s*"Times New Roman",\s*Times,\s*serif/);
+  assert.match(kop, /--kop-mono:\s*"IBM Plex Mono"/);
+  assert.match(kop, /font-family:\s*var\(--kop-serif\)/);
+  assert.match(kop, /max-width:\s*800px/);
+  assert.match(kop, /margin:\s*32px auto/);
+  assert.match(kop, /padding:\s*48px 56px 32px/);
+  assert.match(kop, /background:\s*var\(--kop-kertas\)/);
   assert.match(hero, /text-align:\s*center/);
-  assert.match(hero, /border-bottom:\s*3px solid var\(--garis-tegas\)/);
-  assert.match(rule(".atribusi-hero::after"), /bottom:\s*-6px/);
-  assert.match(rule(".atribusi-hero-lambang"), /width:\s*56px/);
-  assert.match(rule(".atribusi-hero-lambang"), /height:\s*56px/);
-  assert.match(rule(".atribusi-hero-proyek"), /font-weight:\s*700/);
-  assert.match(rule(".atribusi-hero-proyek"), /text-transform:\s*uppercase/);
-  assert.match(rule(".atribusi .judul-halaman-atas"), /font-size:\s*28px/);
-  assert.match(rule(".atribusi .judul-halaman-atas"), /font-weight:\s*400/);
-  assert.match(rule(".atribusi .judul-halaman-atas"), /text-transform:\s*uppercase/);
-  assert.match(rule(".atribusi-hero-meta"), /font:\s*12px\/1\.65 var\(--mono\)/);
-  assert.match(rule(".atribusi-pembuka"), /margin:\s*32px 0 0/);
-  assert.match(rule(".atribusi-pembuka"), /border-left:\s*2px solid var\(--aksen\)/);
-  assert.match(css, /@media \(max-width: 640px\)/);
+  assert.match(hero, /border-bottom:\s*3px solid var\(--kop-tegas\)/);
+  assert.match(rule(".atribusi-kop .atribusi-hero::after"), /bottom:\s*-6px/);
+  assert.match(rule(".atribusi-kop .atribusi-hero-lambang"), /width:\s*56px/);
+  assert.match(rule(".atribusi-kop .atribusi-hero-lambang"), /height:\s*56px/);
+  assert.match(rule(".atribusi-kop .atribusi-hero-proyek"), /font-weight:\s*700/);
+  assert.match(rule(".atribusi-kop .atribusi-hero-proyek"), /text-transform:\s*uppercase/);
+  assert.match(rule(".atribusi-kop .judul-halaman-atas"), /font-size:\s*28px/);
+  assert.match(rule(".atribusi-kop .judul-halaman-atas"), /font-weight:\s*400/);
+  assert.match(rule(".atribusi-kop .judul-halaman-atas"), /text-transform:\s*uppercase/);
+  assert.match(rule(".atribusi-kop .atribusi-hero-meta"), /font:\s*12px\/1\.65 var\(--kop-mono\)/);
+  assert.match(rule(".atribusi-kop .atribusi-pembuka"), /margin:\s*32px 0 0/);
+  assert.match(rule(".atribusi-kop .atribusi-pembuka"), /border-left:\s*2px solid var\(--kop-aksen\)/);
+  assert.match(css, /@media \(max-width: 640px\)\s*\{\s*\.atribusi-kop \{[^}]*padding:\s*28px 20px 24px/);
+  assert.match(css, /@media \(max-width: 360px\)\s*\{\s*\.atribusi-kop \.atribusi-hero-meta/);
   assert.doesNotMatch(css, /\.atribusi-nav|\.atribusi-hero-akses|\.atribusi-hero-label|\.atribusi-hero-image|\.atribusi-kicker|\.atribusi-hero-copy/);
+});
+
+test("the original grid, strip, MIT panel, cards, rail, footer and banner styles remain outside the letterhead", () => {
+  const css = readFileSync(new URL("../src/styles/attributions.css", import.meta.url), "utf8");
+  const mit = readFileSync(new URL("../src/styles/ringkasan-lisensi-mit.css", import.meta.url), "utf8");
+  const rule = (source, selector) => {
+    const match = source.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]+)\\}`));
+    assert.ok(match, selector);
+    return match[1];
+  };
+  const page = rule(css, ".atribusi");
+  assert.match(page, /--color-heading:\s*#14130f/);
+  assert.match(page, /--color-body:\s*#46433a/);
+  assert.match(page, /--color-akselen:\s*#d8380f/);
+  assert.match(page, /font-family:\s*Archivo/);
+  assert.match(page, /background-color:\s*#efeae0/);
+  assert.match(page, /background-image:\s*linear-gradient/);
+  assert.match(page, /background-size:\s*28px 28px/);
+  assert.doesNotMatch(page, /--kop-|Georgia|#f7f4ec|#8b2626/);
+  assert.doesNotMatch(rule(css, ".atribusi-lembar"), /max-width|padding|background/);
+  assert.match(rule(css, ".atribusi::before"), /position:\s*fixed/);
+  assert.match(rule(css, ".atribusi-strip"), /background:\s*rgba\(230,224,211,\.6\)/);
+  assert.match(rule(css, ".atribusi-item"), /display:\s*grid/);
+  assert.match(rule(css, ".atribusi-item-content"), /display:\s*grid/);
+  assert.match(css, /@media \(min-width: 768px\)\s*\{\s*\.atribusi-item \{[^}]*grid-template-columns:\s*92px minmax\(0, 1fr\)/);
+  assert.match(css, /@media \(min-width: 1024px\)\s*\{\s*\.atribusi-lembar \{ margin-left:\s*56px/);
+  assert.match(rule(css, ".atribusi-rail"), /display:\s*none/);
+  assert.match(css, /\.atribusi-rail \{[^}]*width:\s*56px/);
+  assert.match(rule(css, ".atribusi-merek"), /padding:\s*36px 24px/);
+  assert.match(rule(css, ".atribusi-footer"), /padding:\s*40px 24px 60px/);
+  assert.match(rule(css, ".atribusi-footer > section"), /background:\s*#e6e0d3/);
+  assert.match(rule(css, ".atribusi-pembaruan"), /background-color:\s*#14130f/);
+  assert.match(rule(mit, ".atribusi .ringkasan-mit"), /grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1fr\)/);
+  assert.match(rule(mit, ".atribusi .ringkasan-mit-rincian"), /grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(mit, /@media \(max-width: 1100px\)/);
+  assert.match(mit, /@media \(max-width: 600px\)/);
 });
 
 test("the bundled Garuda artwork is local, valid and credited without editor metadata", () => {
