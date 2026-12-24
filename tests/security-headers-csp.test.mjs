@@ -124,8 +124,11 @@ test("the default Trusted Types policy only accepts same-origin HTTP(S) script U
     const calls = [];
     const context = {
       URL,
-      document: { baseURI: `${origin}${basePath}/attributions/` },
-      location: { origin },
+      document: {
+        baseURI: `${origin}${basePath}/attributions/`,
+        currentScript: { getAttribute: () => `${basePath}/trusted-types.js` },
+      },
+      location: { origin, href: `${origin}${basePath}/attributions/` },
       trustedTypes: {
         createPolicy(name, rules) { calls.push({ name, rules }); return {}; },
       },
@@ -137,15 +140,42 @@ test("the default Trusted Types policy only accepts same-origin HTTP(S) script U
     const { createScriptURL } = calls[0].rules;
     for (const [value, expected] of [
       [`${basePath}/_next/static/chunks/webpack.js`, `${origin}${basePath}/_next/static/chunks/webpack.js`],
+      ["//_next/static/chunks/webpack-5d8e32f8a55a49a0.js?dpl=preview#chunk", `${origin}${basePath}/_next/static/chunks/webpack-5d8e32f8a55a49a0.js?dpl=preview#chunk`],
+      ["//_next/static/csp/flight.js", `${origin}${basePath}/_next/static/csp/flight.js`],
       ["chunk.js?v=1#part", `${origin}${basePath}/attributions/chunk.js?v=1#part`],
       ["//contoh.test/next.js", `${origin}/next.js`],
       ["https://contoh.test:443/next.js", `${origin}/next.js`],
     ]) assert.equal(createScriptURL(value), expected, value);
-    for (const value of ["https://asing.test/x.js", "//asing.test/x.js", "http://contoh.test/x.js", "javascript:alert(1)", "data:text/javascript,alert(1)", "blob:https://contoh.test/id", "https://user@contoh.test/x.js", "https://contoh.test@asing.test/x.js"]) {
+    for (const value of ["https://asing.test/x.js", "//asing.test/x.js", "http://contoh.test/x.js", "javascript:alert(1)", "data:text/javascript,alert(1)", "blob:https://contoh.test/id", "https://user@contoh.test/x.js", "https://contoh.test@asing.test/x.js", "https://_next/static/chunks/webpack.js", "//_next.example/static/chunks/webpack.js", "//_next@asing.test/static/chunks/webpack.js", "//_next:443/static/chunks/webpack.js", "//_next/other.js", "//_next/static\\evil.js", "https://[invalid"]) {
       assert.throws(() => createScriptURL(value), { name: "TypeError", message: "URL skrip tidak diizinkan" }, value);
     }
+    assert.throws(() => createScriptURL("https://asing.test/x.js?rahasia=ya#token"), (error) => error.cause === "https://asing.test", "diagnostics must not include credentials, query or fragment");
   }
   assert.doesNotThrow(() => runInNewContext(code, {}), "browsers without Trusted Types keep ordinary CSP behavior");
+});
+
+test("the default policy ignores a foreign document base and keeps script URLs on the page origin", () => {
+  const code = readFileSync("public/trusted-types.js", "utf8");
+  for (const baseURI of ["https://asing.test/iframe/", "about:blank", "http://[invalid"]) {
+    const origin = "https://contoh.test";
+    let policy;
+    const context = {
+      URL,
+      document: { baseURI, currentScript: { getAttribute: () => "/Maestro-Chess/trusted-types.js" } },
+      location: { origin, href: `${origin}/Maestro-Chess/attributions/` },
+      trustedTypes: { createPolicy(name, rules) { policy = rules; return {}; } },
+    };
+    runInNewContext(code, context);
+    assert.equal(policy.createScriptURL("/_next/static/chunks/webpack.js"), `${origin}/_next/static/chunks/webpack.js`);
+    assert.equal(policy.createScriptURL("chunk.js"), `${origin}/Maestro-Chess/attributions/chunk.js`);
+    assert.equal(policy.createScriptURL("//_next/static/chunks/webpack.js"), `${origin}/Maestro-Chess/_next/static/chunks/webpack.js`);
+    assert.throws(() => policy.createScriptURL("https://asing.test/x.js"), { message: "URL skrip tidak diizinkan" });
+    context.document.baseURI = `${origin}/Maestro-Chess/baru/`;
+    assert.equal(policy.createScriptURL("chunk.js"), `${origin}/Maestro-Chess/baru/chunk.js`);
+    context.document.baseURI = baseURI;
+    context.location.href = `${origin}/Maestro-Chess/berikutnya/`;
+    assert.equal(policy.createScriptURL("chunk.js"), `${origin}/Maestro-Chess/berikutnya/chunk.js`);
+  }
 });
 
 test("src avoids inline style forms blocked by style-src-attr 'none' (attribute, cssText, <style> element)", () => {

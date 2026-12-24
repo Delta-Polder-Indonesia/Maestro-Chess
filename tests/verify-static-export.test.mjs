@@ -138,6 +138,9 @@ test("static export validation rejects undefined asset prefixes", () => {
       ["index.html", '<img src="undefined/images/analisa/settings.svg">', /Invalid exported asset URL/],
       ["404.html", '<img src="undefined/images/error.svg">', /Invalid exported asset URL/],
       ["attributions/index.html", '<link href="undefined/_next/static/app.css">', /Invalid exported asset URL/],
+      ["index.html", '<script src="//_next/static/chunks/webpack.js"></script>', /Invalid exported asset URL/],
+      ["attributions/index.html", '<link href="//_next/static/css/app.css">', /Invalid exported asset URL/],
+      ["index.html", '<script src="https://contoh.test//_next/static/chunks/webpack.js"></script>', null],
       ["index.html", "<script>alert(1)</script>", /Executable inline <script>/],
       ["attributions/index.html", '<script type="module">console.log(1)</script>', /Executable inline <script>/],
       ["index.html", '<script src="/_next/static/csp/missing.js"></script>', /Missing or empty CSP script asset/],
@@ -160,6 +163,25 @@ test("static export validation rejects undefined asset prefixes", () => {
       }
       writeFileSync(join(fixture, file), "fixture");
     }
+
+    const asset = join(fixture, "_next/static/chunks/sri.js");
+    for (const [source, pattern] of [
+      ['const url = "//_next/static/chunks/webpack.js";', /Invalid exported asset URL/],
+      ['const url = "\\/\\/_next/static/chunks/webpack.js";', /Invalid exported asset URL/],
+      ['const url = "https://contoh.test//_next/static/chunks/webpack.js";', null],
+    ]) {
+      writeFileSync(asset, source);
+      result = runCheck();
+      if (pattern) { assert.equal(result.status, 1); assert.match(result.stderr, pattern); }
+      else assert.equal(result.status, 0, result.stderr);
+    }
+    writeFileSync(asset, sriIsi);
+    const css = join(fixture, "_next/static/css.css");
+    writeFileSync(css, 'body{background:url(//_next/static/media/noise.svg)}');
+    result = runCheck();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Invalid exported asset URL/);
+    rmSync(css);
 
     writeFileSync(join(fixture, "index.html"), '<script id="__NEXT_DATA__" type="application/json">{"ok":true}</script>');
     mkdirSync(join(fixture, "_next/static/csp"), { recursive: true });
