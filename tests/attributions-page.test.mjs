@@ -85,6 +85,10 @@ function teksMentah(node) {
   return typeof node === "string" ? node : node.children.map(teksMentah).join("");
 }
 
+function paragrafLisensi(isi) {
+  return isi.trim().split(/\r?\n\s*\r?\n/).slice(1).map((bagian) => bagian.replace(/\s+/g, " ").trim());
+}
+
 const localPaths = [
   "licenses/maestro-chess-MIT.txt",
   "licenses/chessclub-MIT.txt",
@@ -319,7 +323,10 @@ test("attributions follow the shared English preference, update metadata and swi
 
     const panel = renderer.root.findByProps({ className: "atribusi-teks-lisensi" });
     assert.equal(text(panel.findByType("h2")), "MIT License");
-    const lisensi = readFileSync(new URL("../LICENSE", import.meta.url), "utf8").trim().split(/\n\s*\n/).slice(1).map((bagian) => bagian.replace(/\s+/g, " "));
+    const sumberLisensi = readFileSync(new URL("../LICENSE", import.meta.url), "utf8");
+    const lisensi = paragrafLisensi(sumberLisensi);
+    // Git can check out text with CRLF on Windows; do not add trailing spaces to paragraphs.
+    assert.deepEqual(paragrafLisensi(sumberLisensi.replace(/\r?\n/g, "\r\n")), lisensi);
     assert.deepEqual(panel.findAllByType("p").map(text), lisensi);
     const ringkasan = renderer.root.findByProps({ className: "ringkasan-mit" });
     assert.deepEqual(ringkasan.findAllByType("h3").map(text), ["Permissions", "Limitations", "Conditions"]);
