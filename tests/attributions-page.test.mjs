@@ -184,7 +184,8 @@ test("the header uses the local Garuda emblem and the editorial image appears on
     assert.equal(pembuka.parent, kop);
     assert.deepEqual(kop.children, [header, pembuka]);
     assert.equal(text(pembuka), "Tautan ke kode sumber dan daftar atribusi proyek. Terima kasih kepada pembuat perangkat lunak dan aset yang digunakan dalam aplikasi analisa mandiri ini. Setiap komponen tetap mengikuti lisensinya masing-masing.");
-    assert.equal(kop.parent.children[1], renderer.root.findByProps({ className: "atribusi-strip" }));
+    assert.equal(renderer.root.findAllByProps({ className: "atribusi-strip" }).length, 0);
+    assert.equal(kop.parent.children[1], renderer.root.findByType(RingkasanMIT));
     const banner = renderer.root.findByProps({ "aria-labelledby": "judul-pembaruan" });
     assert.equal(banner.findByType("img"), images[1]);
     assert.equal(images[1].props.alt, "");
@@ -240,7 +241,7 @@ test("the letterhead blends into the page without a card and the three shortcut 
   assert.doesNotMatch(css, /\.atribusi-nav|\.atribusi-hero-akses|\.atribusi-hero-label|\.atribusi-hero-image|\.atribusi-kicker|\.atribusi-hero-copy/);
 });
 
-test("the original grid, strip, MIT panel, cards, rail, footer and banner styles remain outside the letterhead", () => {
+test("the original grid, MIT panel, cards, rail, footer and banner styles remain outside the letterhead", () => {
   const css = readFileSync(new URL("../src/styles/attributions.css", import.meta.url), "utf8");
   const mit = readFileSync(new URL("../src/styles/ringkasan-lisensi-mit.css", import.meta.url), "utf8");
   const rule = (source, selector) => {
@@ -259,7 +260,7 @@ test("the original grid, strip, MIT panel, cards, rail, footer and banner styles
   assert.doesNotMatch(page, /--kop-|Georgia|#f7f4ec|#8b2626/);
   assert.doesNotMatch(rule(css, ".atribusi-lembar"), /max-width|padding|background/);
   assert.match(rule(css, ".atribusi::before"), /position:\s*fixed/);
-  assert.match(rule(css, ".atribusi-strip"), /background:\s*rgba\(230,224,211,\.6\)/);
+  assert.doesNotMatch(css, /\.atribusi-strip/);
   assert.match(rule(css, ".atribusi-item"), /display:\s*grid/);
   assert.match(rule(css, ".atribusi-item-content"), /display:\s*grid/);
   assert.match(css, /@media \(min-width: 768px\)\s*\{\s*\.atribusi-item \{[^}]*grid-template-columns:\s*92px minmax\(0, 1fr\)/);

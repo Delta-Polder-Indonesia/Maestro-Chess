@@ -39,7 +39,6 @@ export default function Attributions() {
             </header>
             <p className="atribusi-pembuka">Tautan ke kode sumber dan daftar atribusi proyek. Terima kasih kepada pembuat perangkat lunak dan aset yang digunakan dalam aplikasi analisa mandiri ini. Setiap komponen tetap mengikuti lisensinya masing-masing.</p>
           </div>
-          <div className="atribusi-strip" aria-hidden="true"><span>● &nbsp; KODE TERBUKA</span><span>● &nbsp; PERANGKAT LUNAK</span><span>● &nbsp; ASET & DATA</span><span>● &nbsp; LISENSI</span></div>
 
           <RingkasanLisensiMIT hrefLisensi={file("licenses/maestro-chess-MIT.txt")} />
 

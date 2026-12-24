@@ -57,9 +57,6 @@
 .atribusi-kop .atribusi-hero-meta { margin: 0; color: var(--kop-sekunder); font: 12px/1.65 var(--kop-mono); letter-spacing: .03em; }
 .atribusi-kop .atribusi-pembuka { margin: 32px 0 0; padding-left: 14px; border-left: 2px solid var(--kop-aksen); color: var(--kop-tinta); }
 .atribusi-label { font: 600 10px/1.5 "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .16em; color: var(--color-akselen); }
-.atribusi-strip { display: flex; flex-wrap: wrap; border-block: 1px solid var(--garis); background: rgba(230,224,211,.6); }
-.atribusi-strip span { padding: 12px 20px; border-right: 1px solid var(--garis); font: 10px "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .12em; }
-.atribusi-strip span::first-letter { color: var(--color-akselen); }
 .atribusi-section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; padding: 27px 24px 20px; border-block: 1px solid var(--garis); background: rgba(230,224,211,.5); position: relative; }
 .atribusi-section-head::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 7px; background: repeating-linear-gradient(90deg, var(--garis) 0 1px, transparent 1px 14px); }
 .atribusi-section-head span { font: 600 10px "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .12em; color: var(--color-akselen); }
