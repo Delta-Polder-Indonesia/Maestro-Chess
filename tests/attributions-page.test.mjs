@@ -219,11 +219,15 @@ test("teks lisensi MIT mandiri ditampilkan tepat di bawah kop tanpa mengubah sum
   ]);
   assert.equal(panel.findAllByType("a").length, 0);
   const css = readFileSync(new URL("../src/styles/attributions.css", import.meta.url), "utf8");
-  assert.match(css, /\.atribusi-teks-lisensi\s*\{[^}]*width:\s*100%/);
-  assert.match(css, /\.atribusi-teks-lisensi\s*\{[^}]*max-width:\s*1300px/);
-  assert.match(css, /\.atribusi-teks-lisensi\s*\{[^}]*height:\s*auto/);
-  assert.match(css, /\.atribusi-teks-lisensi\s*\{[^}]*padding:\s*0 24px 32px/);
-  assert.match(css, /\.atribusi-teks-lisensi\s*\{[^}]*padding:\s*0 24px 24px/);
+  const aturanTeks = css.match(/\.atribusi-teks-lisensi\s*\{([^}]+)\}/)?.[1];
+  assert.ok(aturanTeks);
+  assert.match(aturanTeks, /width:\s*100%/);
+  assert.match(aturanTeks, /max-width:\s*1300px/);
+  assert.match(aturanTeks, /height:\s*auto/);
+  assert.match(aturanTeks, /margin:\s*0 auto;/);
+  assert.match(aturanTeks, /padding:\s*0 24px 24px/);
+  assert.match(aturanTeks, /border-bottom:\s*1px solid var\(--garis\)/);
+  assert.doesNotMatch(css, /\.atribusi-teks-lisensi\s*\{[^}]*margin-bottom:\s*(?:24|32)px/);
   renderer.unmount();
 });
 
