@@ -174,6 +174,7 @@ test("the header uses the local Garuda emblem and the editorial image appears on
     assert.equal(images[0].props.alt, "Lambang Garuda Pancasila");
     assert.equal(images[0].props.width, 100);
     assert.equal(images[0].props.height, 100);
+    assert.equal(images[0].props.draggable, false);
     assert.deepEqual(header.children.map((node) => node.type), ["img", "p", "h1", "p"]);
     assert.equal(text(header.findByProps({ className: "atribusi-hero-proyek" })), "Maestro Chess");
     assert.equal(text(header.findByType("h1")), "Atribusi dan Lisensi");
@@ -227,6 +228,10 @@ test("the letterhead blends into the page without a card and the three shortcut 
   assert.match(lambang, /padding:\s*0\s*;/);
   assert.match(lambang, /border:\s*0\s*;/);
   assert.match(lambang, /object-fit:\s*contain/);
+  assert.match(lambang, /user-select:\s*none/);
+  assert.match(lambang, /-webkit-user-select:\s*none/);
+  assert.match(lambang, /-webkit-user-drag:\s*none/);
+  assert.match(lambang, /-webkit-touch-callout:\s*none/);
   assert.match(rule(".atribusi-kop .atribusi-hero-proyek"), /font-weight:\s*700/);
   assert.match(rule(".atribusi-kop .atribusi-hero-proyek"), /text-transform:\s*uppercase/);
   assert.match(rule(".atribusi-kop .judul-halaman-atas"), /font-size:\s*28px/);

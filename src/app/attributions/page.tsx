@@ -32,7 +32,7 @@ export default function Attributions() {
             <header className="atribusi-hero">
               {/* Static export needs the configured base path. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={file("images/garuda-pancasila.svg")} alt="Lambang Garuda Pancasila" width={100} height={100} className="atribusi-hero-lambang" />
+              <img src={file("images/garuda-pancasila.svg")} alt="Lambang Garuda Pancasila" width={100} height={100} draggable={false} className="atribusi-hero-lambang" />
               <p className="atribusi-hero-proyek">Maestro Chess</p>
               <h1 className="judul-halaman-atas">Atribusi dan Lisensi</h1>
               <p className="atribusi-hero-meta">Dokumen: MC/ATR/2026/01 · Pembaruan: 2026</p>
