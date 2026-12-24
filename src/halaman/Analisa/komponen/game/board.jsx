@@ -22,7 +22,7 @@ const DURASI_KECEPATAN = { fast: 150, normal: GESER_ISEPIC.durasi, slow: 600 };
 const KOSONG_TANPA_GESER = Object.freeze([]);
 
 function Piece(props) {
-  const { boardRef, pieceRef, castleRookRef, moved, isCastleRook, pieceColor, pieceSymbol, pieceSet, drag, setDrag, id, squareSize, setPlaying, isCoronating, bolehSeret, kotakDariKursor, onLepasSentuh, cleanArrows, fen, white, controller } = props;
+  const { boardRef, pieceRef, castleRookRef, moved, isCastleRook, pieceColor, pieceSymbol, pieceSet, drag, setDrag, id, squareSize, setPlaying, isCoronating, bolehSeret, kotakDariKursor, onLepasSentuh, cleanArrows, eraseArrowsOnClick, onEditorKlik, onEditorPindah, dataBidak, fen, white, controller } = props;
   const [movement, setMovement] = useState({ x: 0, y: 0 });
   const bersihRef = useRef(null);
   // Document listeners survive renders: use the current board geometry and
@@ -176,9 +176,16 @@ function Piece(props) {
      * KOTAK — bukan piksel — tidak bergantung pada rect bidak sama sekali.
      */
     const kotakAkhir = sentuhRef.current.kotakDariKursor ? sentuhRef.current.kotakDariKursor(e.clientX, e.clientY) : id;
-    const { batalPilihan: batalPilih } = controller.lepas({ pointerId: e.pointerId, petak: kotakAkhir });
+    const { batalPilihan: batalPilih, pindah } = controller.lepas({ pointerId: e.pointerId, petak: kotakAkhir });
     setMovement({ x: 0, y: 0 });
-    setDrag({ is: false, id: batalPilih ? "" : id });
+    if (onEditorPindah && pindah && kotakAkhir !== id) {
+      onEditorPindah(id, kotakAkhir || null);
+      setDrag({ is: false, id: "" });
+    } else if (onEditorKlik && kotakAkhir === id) {
+      onEditorKlik(id, drag.id);
+    } else {
+      setDrag({ is: false, id: batalPilih ? "" : id });
+    }
   }
 
   function handlePointerStart(e) {
@@ -219,7 +226,7 @@ function Piece(props) {
     };
     controller.pasangListeners(document, [["pointermove", bergerak], ["pointerup", selesai], ["pointercancel", batal], ["lostpointercapture", batal]]);
     bersihRef.current = bersihkan;
-    cleanArrows();
+    if (eraseArrowsOnClick) cleanArrows();
     setMovement(gerakIkutKursor(e.clientX, e.clientY, startPosition));
     setPlaying(false);
     setDrag({ is: true, id });
@@ -227,6 +234,7 @@ function Piece(props) {
 
   return <div
     data-dontcleandrag={true}
+    data-bidak={dataBidak ? (pieceColor === WHITE ? pieceSymbol.toUpperCase() : pieceSymbol.toLowerCase()) : undefined}
     onMouseDown={handlePieceDragStart}
     onPointerDown={handlePointerStart}
     ref={moved ? pieceRef : isCastleRook ? castleRookRef : null}
@@ -243,11 +251,14 @@ function Board(props) {
   const [kotakFokus, setKotakFokus] = useState("e2");
   const idPetunjuk = useId();
   const t = props.t || ((kunci) => kunci);
-  const { boardTheme, pieceSet, usedRatings, highlightByRating, showArrows, arrowAfterMove, showLegalMoves, animateMoves, boardSoundsRef, coordinates = "edge", moveHighlight = true, autoPromote = false, eraseArrowsOnClick = true, animationSpeed = "normal" } = props;
+  const { boardTheme, pieceSet, usedRatings, highlightByRating, showArrows, arrowAfterMove, showLegalMoves, animateMoves, boardSoundsRef, coordinates = "edge", moveHighlight = true, autoPromote = false, eraseArrowsOnClick = true, animationSpeed = "normal", suaraAktif = true } = props;
+  const modeEditor = !!props.editor;
   const boardRef = useRef(null);
   const pieceRef = useRef(null);
   const castleRookRef = useRef(null);
   const currentArrowRef = useRef([]);
+  const warnaPanahRef = useRef(null);
+  const editorKlikRef = useRef(null);
   const dragTimerRef = useRef(0);
   const controllerRef = useRef(null);
   if (!controllerRef.current) controllerRef.current = buatControllerInteraksi();
@@ -297,11 +308,15 @@ function Board(props) {
     try {
       return new Chess(fen);
     } catch (error) {
-      console.error("Gagal membaca posisi papan:", error);
+      if (!modeEditor) console.error("Gagal membaca posisi papan:", error);
       return new Chess();
     }
-  }, [fen]);
-  const board = chess.board();
+  }, [fen, modeEditor]);
+  const board = props.editor?.petak ? Array.from({ length: 8 }, (_, baris) => Array.from({ length: 8 }, (_, kolom) => {
+    const square = `${String.fromCharCode(97 + kolom)}${8 - baris}`;
+    const piece = props.editor.petak[square];
+    return piece ? { square, type: piece.toLowerCase(), color: piece === piece.toUpperCase() ? "w" : "b" } : null;
+  })) : chess.board();
   if (!white) flipBoard(board);
   const whiteMoving = !(chess.turn() === "w");
   const castleRookFrom = getCastleRookFromSquare(forward ? castle : nextCastle, forward ? whiteMoving : !whiteMoving);
@@ -338,7 +353,7 @@ function Board(props) {
   const soundCastleInstance = forward ? castle : nextCastle;
   const selfTurn = !(soundChessInstance.turn() === "w" ? white : !white);
   useEffect(() => {
-    if (drag.is) return;
+    if (modeEditor || drag.is) return;
     if (!drag.id) return;
     const selectedPiece = chess.get(drag.id);
     if (!selectedPiece) {
@@ -349,12 +364,12 @@ function Board(props) {
       setDrag({ is: false, id: "" });
       return;
     }
-  }, [chess, drag.id, drag.is, setDrag]);
+  }, [chess, drag.id, drag.is, modeEditor, setDrag]);
+  useEffect(() => { if (modeEditor) setDrag({ is: false, id: "" }); }, [modeEditor, setDrag]);
   useEffect(() => {
     if (!props.fen) return;
-    // Pratinjau (selagi partai dianalisis) hanya menggambar posisi awal: tidak
-    // ada langkah yang dimainkan, jadi tidak boleh ada bunyi langkah pertama.
-    if (props.pratinjau) {
+    // Pratinjau/editor hanya menggambar posisi: tidak ada langkah yang dimainkan.
+    if (props.pratinjau || modeEditor || !suaraAktif) {
       kunciSuaraRef.current = fen;
       return;
     }
@@ -381,7 +396,7 @@ function Board(props) {
       lawan: !selfTurn, akhir: forward && gameEnded && ["1-0", "0-1", "1/2-1/2"].includes(result2),
     }));
     // Kunci FEN memastikan paling banyak satu bunyi per perubahan posisi.
-  }, [fen, boardSoundsRef, gameEnded, props.fen, props.pratinjau, selfTurn, soundCaptureInstance, soundCastleInstance, soundChessInstance, forward, result2, props.sanLangkah, props.sanLangkahBerikut]);
+  }, [fen, boardSoundsRef, gameEnded, props.fen, props.pratinjau, modeEditor, suaraAktif, selfTurn, soundCaptureInstance, soundCastleInstance, soundChessInstance, forward, result2, props.sanLangkah, props.sanLangkahBerikut]);
   useEffect(() => {
     if (!animation || !animateMoves) {
       // Animasi tidak aktif — transisi berikutnya (mis. kembali ke langkah ini
@@ -436,11 +451,12 @@ function Board(props) {
   }, [move, animation, animateMoves, animationSpeed, castleRookMove, forward, nextMove, squareSize, white, fen]);
   let newMaterialAdvantage = 0;
   useEffect(() => { setMaterialAdvantage(newMaterialAdvantage); }, [fen, newMaterialAdvantage, setMaterialAdvantage]);
-  function startArrow(x, y) {
+  function startArrow(x, y, warna) {
     const rowNumber = Math.floor(y / squareSize);
     const colNumber = Math.floor(x / squareSize);
     const square2 = { col: white ? colNumber : 7 - colNumber, row: white ? rowNumber : 7 - rowNumber };
     currentArrowRef.current[0] = square2;
+    warnaPanahRef.current = warna ?? null;
   }
   function endArrow(x, y) {
     const rowNumber = Math.floor(y / squareSize);
@@ -448,8 +464,12 @@ function Board(props) {
     const square2 = { col: white ? colNumber : 7 - colNumber, row: white ? rowNumber : 7 - rowNumber };
     currentArrowRef.current[1] = square2;
     if (!currentArrowRef.current[0] || !currentArrowRef.current[1]) return;
-    pushArrow([...currentArrowRef.current]);
+    const panah = [...currentArrowRef.current];
+    const satuPetak = JSON.stringify(panah[0]) === JSON.stringify(panah[1]);
+    if (warnaPanahRef.current) panah.gaya = satuPetak ? warnaPanahRef.current.petak : warnaPanahRef.current.panah;
+    if (!props.warnaTanda || [panah[0], panah[1]].every((p) => p.col >= 0 && p.col < 8 && p.row >= 0 && p.row < 8)) pushArrow(panah);
     currentArrowRef.current = [];
+    warnaPanahRef.current = null;
   }
   /*
    * Kotak di bawah kursor (koordinat viewport), atau "" bila di luar papan.
@@ -481,7 +501,7 @@ function Board(props) {
   function jalankanLangkah(from, to, animasi) {
     clearTimeout(dragTimerRef.current);
     dragTimerRef.current = setTimeout(() => setDrag({ is: false, id: "" }), 0);
-    if (analyzingMove || coronation.choosing) return false;
+    if (props.terkunci || modeEditor || analyzingMove || coronation.choosing) return false;
     const formattedFrom = formatSquare(from);
     const formattedTo = formatSquare(to);
     if (chess.get(from)?.type === PAWN && [0, 7].includes(formattedTo.row)) {
@@ -504,7 +524,7 @@ function Board(props) {
   function handleLepasSentuh(from, to) {
     // Pointer capture bypasses the legal-move overlay used by the mouse.
     // Validate against the CURRENT position before moving or promoting.
-    if (props.pratinjau || coronation.choosing || chess.get(from)?.color !== chess.turn() ||
+    if (props.pratinjau || props.terkunci || modeEditor || coronation.choosing || chess.get(from)?.color !== chess.turn() ||
         periksaIntentLangkah(chess, { from, to }).jenis === "ilegal") return false;
     return jalankanLangkah(from, to, false);
   }
@@ -513,13 +533,14 @@ function Board(props) {
     setDrag({ id: "", is: false });
   }
   function handleMouseDown(e) {
+    if (modeEditor) editorKlikRef.current = null;
     if (drag.is || coronation.choosing) return;
-    cleanDrag(e.target);
+    if (!modeEditor) cleanDrag(e.target);
     if (e.button === 2) {
       e.preventDefault();
       const element = e.currentTarget;
       const elementRect = element.getBoundingClientRect();
-      startArrow(e.clientX - elementRect.x, e.clientY - elementRect.y);
+      startArrow(e.clientX - elementRect.x, e.clientY - elementRect.y, props.warnaTanda?.(e));
     } else if (eraseArrowsOnClick) {
       // Klik kiri menghapus panah/coretan hanya bila sakelar aktif (adopsi EC).
       cleanArrows();
@@ -537,12 +558,30 @@ function Board(props) {
   }
   // Langkah sah hanya berubah saat kotak yang diseret atau posisinya berubah.
   const legalMoves = useMemo(() => {
-    if (!drag.id || coronation.choosing) return [];
+    if (modeEditor || !drag.id || coronation.choosing) return [];
     return chess.moves({ square: drag.id, verbose: true }).map((move2) => move2.to);
-  }, [drag.id, chess, coronation.choosing]);
+  }, [drag.id, chess, coronation.choosing, modeEditor]);
+
+  function klikEditor(id, sebelumnya = drag.id) {
+    if (props.editor.bidak) {
+      props.editor.onLetak(id, props.editor.bidak);
+      setDrag({ is: false, id: "" });
+    } else if (sebelumnya && sebelumnya !== id) {
+      props.editor.onPindah(sebelumnya, id);
+      setDrag({ is: false, id: "" });
+    } else {
+      setDrag({ is: false, id: sebelumnya === id || !props.editor.petak[id] ? "" : id });
+    }
+  }
+
+  function klikBidakEditor(id, sebelumnya) {
+    editorKlikRef.current = id;
+    klikEditor(id, sebelumnya);
+  }
 
   function aktifkanKotak(id) {
-    if (props.pratinjau || analyzingMove || drag.is || coronation.choosing) return;
+    if (modeEditor) { klikEditor(id); return; }
+    if (props.pratinjau || props.terkunci || analyzingMove || drag.is || coronation.choosing) return;
     const aksi = aksiPilihan({ terpilih: drag.id, petak: id, tujuan: legalMoves.includes(id), dapatDipilih: chess.get(id)?.color === chess.turn() });
     if (aksi === "batal") {
       setDrag({ is: false, id: "" });
@@ -553,15 +592,19 @@ function Board(props) {
       setPlaying(false);
       setDrag({ is: false, id });
     } else {
+      if (aksi === "lain") props.onLangkahIlegal?.();
       setDrag({ is: false, id: "" });
     }
   }
 
   function tekanKotak(e, id) {
-    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
+    if (modeEditor && (e.key === "Delete" || e.key === "Backspace")) {
+      e.preventDefault(); e.stopPropagation(); props.editor.onPindah(id, null); setDrag({ is: false, id: "" }); return;
+    }
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key) || (props.dataPetak && ["Home", "End"].includes(e.key))) {
       e.preventDefault();
       e.stopPropagation();
-      const tujuan = petakKeyboard(id, white ? "w" : "b", e.key);
+      const tujuan = petakKeyboard(id, white ? "w" : "b", e.key, { homeEnd: !!props.dataPetak });
       if (tujuan) boardRef.current?.querySelector(`[data-square="${tujuan}"]`)?.focus();
       return;
     }
@@ -583,7 +626,7 @@ function Board(props) {
   const tujuanPromosi = promosiAktif ? deformatSquare(coronation.movement[1]) : null;
   const pionPromosi = asalPromosi ? chess.get(asalPromosi) : null;
   const adaptedCoronationSquare = promosiAktif ? adaptSquare(coronation.movement[0]) : null;
-  return <PapanVisual ref={boardRef} role="group" aria-label={t("analisa.papanKeyboard.nama")} aria-describedby={idPetunjuk} onContextMenu={(e) => e.preventDefault()} onMouseDown={handleMouseDown} onMouseUp={handleMouseUp} onWheel={props.onWheel} className="grid w-fit h-fit relative select-none" style={{ gridTemplateColumns: `repeat(8, ${squareSize}px)`, pointerEvents: drag.is ? "none" : "unset" }}
+  return <PapanVisual ref={boardRef} role="group" aria-label={t("analisa.papanKeyboard.nama")} aria-describedby={idPetunjuk} onContextMenu={(e) => e.preventDefault()} onPointerDownCapture={() => { if (modeEditor) editorKlikRef.current = null; }} onMouseDown={handleMouseDown} onMouseUp={handleMouseUp} onWheel={props.onWheel} className="grid w-fit h-fit relative select-none" style={{ gridTemplateColumns: `repeat(8, ${squareSize}px)`, pointerEvents: drag.is ? "none" : "unset" }}
     sebelum={<span id={idPetunjuk} className="sr-only">{t("analisa.papanKeyboard.petunjuk")}</span>}
     petak={(() => {
     const squares = [];
@@ -664,10 +707,14 @@ function Board(props) {
             pieceSymbol={pieceType}
             pieceSet={pieceSet}
             boardRef={boardRef}
-            bolehSeret={!props.pratinjau && !promosiAktif && pieceColor === chess.turn()}
+            bolehSeret={!props.pratinjau && !promosiAktif && (modeEditor || !props.terkunci && pieceColor === chess.turn())}
             kotakDariKursor={kotakDariKursor}
             onLepasSentuh={handleLepasSentuh}
             cleanArrows={cleanArrows}
+            eraseArrowsOnClick={eraseArrowsOnClick}
+            onEditorKlik={modeEditor ? klikBidakEditor : undefined}
+            onEditorPindah={modeEditor ? props.editor.onPindah : undefined}
+            dataBidak={props.dataPetak}
             isCoronating={false}
           />;
         }
@@ -689,10 +736,16 @@ function Board(props) {
         const koordinatTepi = [squareNumGuide ? squareId[1] : "", squareLetterGuide ? squareId[0] : ""].filter(Boolean).join("");
         const labelKotak = [koordinatTepi, squareId, isiKotak, drag.id === squareId ? t("analisa.papanKeyboard.terpilih") : "", legalMoves.includes(squareId) ? t("analisa.papanKeyboard.tujuan") : ""].filter(Boolean).join(", ");
         squares.push(PapanVisual.petak("div", {
-          "data-square": squareId, key: squareId, role: "button", "aria-label": labelKotak,
+          "data-square": squareId, "data-petak": props.dataPetak ? squareId : undefined, key: squareId, role: "button", "aria-label": labelKotak,
           "aria-disabled": props.pratinjau || undefined, tabIndex: !props.pratinjau && kotakFokus === squareId ? 0 : -1,
           onFocus: () => setKotakFokus(squareId), onKeyDown: (e) => tekanKotak(e, squareId),
-          onClick: (e) => { if (e.detail === 0 && e.target === e.currentTarget) aktifkanKotak(squareId); },
+          onClick: (e) => {
+            if (e.detail === 0 && e.target === e.currentTarget) aktifkanKotak(squareId);
+            else if (modeEditor && e.detail > 0) {
+              if (editorKlikRef.current === squareId) { editorKlikRef.current = null; return; }
+              if (!e.target.closest?.("[data-dontcleandrag]")) klikEditor(squareId);
+            }
+          },
           style: { height: squareSize + "px", width: squareSize + "px", fontSize: guideSize, backgroundColor: bgColor },
           className: `font-bold relative focus-visible:z-[80] focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-700 ${rounded}`,
         }, squareNumGuide, squareLetterGuide, piece, highlighted, resultIcon ? null : highlightedIcon, resultIcon, hoverDragSquare, legalMove));

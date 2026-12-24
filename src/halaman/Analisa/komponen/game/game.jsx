@@ -11,12 +11,12 @@ import { ErrorsContext, pushPageWarning } from "../../../../modul/sesi/galat.js"
 import { useMesin } from "../../../../modul/sesi/mesin.js";
 import { useI18n } from "../../../../lib/i18n.jsx";
 import { useKartuPemain } from "@/modul/profil/index.js";
-import { maxSisiPapan, minSisiPapan, navTop } from "../../konstanta.js";
+import { navTop } from "../../konstanta.js";
 import { ConfigContext } from "../../../../modul/sesi/preferensi.js";
 import GameButtons from "../menu/analysis/gameButtons.jsx";
 import Tablebase from "../menu/analysis/tablebase.jsx";
 import { getCustomResult } from "./getMoves.js";
-import { formatPlayerLabel, getArrows, getCapturedPieces, getMoves } from "./util/index.js";
+import { formatPlayerLabel, formatTime, getArrows, getCapturedPieces, getMoves, hitungUkuranPapan } from "./util/index.js";
 import { useMuatPartai } from "./useMuatPartai.js";
 import { useAnalisisPapan } from "./useAnalisisPapan.js";
 import { usePekerjaanLaporan } from "./usePekerjaanLaporan.js";
@@ -284,87 +284,24 @@ const IsiGame = memo(function IsiGame({ wadah, ukuranWadah, boardSoundsRef, boar
       const lebar = ukuranWadah?.lebar ?? el?.clientWidth ?? window.innerWidth;
       const tinggi = ukuranWadah?.tinggi ?? el?.clientHeight ?? window.innerHeight;
       const sejajar = ukuranWadah?.sejajar ?? false;
-      const newGap = sejajar ? 10 : 6;
-
       const component = componentRef.current;
       const statusBar = component?.getElementsByTagName("div")[0];
       const statusBarHeight = statusBar?.offsetHeight ?? 0;
-      const componentHeight = Math.min(tinggi, component?.offsetHeight ?? tinggi);
-      // Selesaikan seluruh pembacaan geometri sebelum memperbarui layout.
-      setGap(newGap);
-      const gapHeight = newGap;
-      const evalWidth = 36;
-      const menuWidth = 480;
-      const boardMenuWidth = 17;
-      const gapWidth = 8;
-      const paddingWidth = 16;
-
+      const componentHeight = component?.offsetHeight ?? tinggi;
       // Navigasi atas mengikuti viewport; panel sejajar mengikuti ukuran <main>.
-      const isNavTop = ukuranWadah?.navDiAtas ?? window.innerWidth < navTop;
-      setIsNavTop(isNavTop);
-
-      if (isNavTop) {
-        const padding = 8;
-        const gameButtonsHeight = 40;
-        const boardHeight =
-          tinggi -
-          (padding + evalWidth + gapWidth + statusBarHeight + gapWidth + gapWidth + statusBarHeight + gapHeight + gameButtonsHeight + gapHeight + boardMenuWidth + padding);
-        const maxWidth = lebar - padding * 2;
-        const size = roundBoardSize(Math.min(maxWidth, Math.max(minSisiPapan, boardHeight)));
-        setBoardSize(size);
-        setGameHeight(size);
-        return;
-      }
-
-      if (!sejajar) {
-        const padding = 8;
-        const evalLebar = 28;
-        const gameButtonsHeight = 69;
-        const boardHeight = tinggi - (statusBarHeight * 2 + gapHeight * 3 + padding * 2 + gameButtonsHeight);
-        const maxWidth = lebar - (padding + evalLebar + gapHeight + gapWidth + boardMenuWidth + padding);
-        const size = roundBoardSize(Math.min(maxWidth, Math.max(minSisiPapan, boardHeight)));
-        setBoardSize(size);
-        setGameHeight(size + statusBarHeight * 2 + gapHeight * 2);
-        return;
-      }
-
-      const boardHeight = componentHeight - (statusBarHeight * 2 + gapHeight * 2);
-      const maxWidth =
-        lebar - (paddingWidth + evalWidth + gapHeight + gapWidth + boardMenuWidth + gapWidth + menuWidth + paddingWidth);
-      const size = roundBoardSize(Math.min(maxWidth, Math.max(minSisiPapan, boardHeight)));
-      setBoardSize(size);
-      setGameHeight(size + statusBarHeight * 2 + gapHeight * 2);
+      const navDiAtas = ukuranWadah?.navDiAtas ?? window.innerWidth < navTop;
+      const ukuran = hitungUkuranPapan({ lebar, tinggi, componentHeight, statusBarHeight, sejajar, navDiAtas });
+      // Selesaikan seluruh pembacaan geometri sebelum memperbarui layout.
+      setGap(ukuran.gap);
+      setIsNavTop(navDiAtas);
+      setBoardSize(ukuran.boardSize);
+      setGameHeight(ukuran.gameHeight);
     }
 
     updateBoardSize();
     // useUkuranArea mengamati <main> dan mengirim ukuran serta mode yang sama
     // ke tata letak dan papan. pageState tetap dihitung ulang saat isi berubah.
   }, [wadah, ukuranWadah, pageState]);
-  function roundBoardSize(boardSize2) {
-    // Kelipatan 8, dengan batas atas; viewport ekstrem tidak boleh
-    // menghasilkan ukuran negatif. Papan kecil dapat di-scroll secara vertikal.
-    return Math.max(0, Math.min(maxSisiPapan, Math.round(boardSize2 / 8) * 8));
-  }
-  function formatTime(seconds) {
-    const noTime = "--:--";
-    if (seconds === null || seconds === undefined || Number.isNaN(Number(seconds))) return noTime;
-    const sec = Math.max(0, Math.round(Number(seconds)));
-    const toTwoDigits = (num) => String(num).padStart(2, "0");
-    const totalMinutes = Math.floor(sec / 60);
-    const restSeconds = sec % 60;
-
-    if (totalMinutes >= 60) {
-      const hours = Math.floor(sec / 3600);
-      const mins = Math.floor((sec % 3600) / 60);
-      if (hours >= 24) {
-        const days = Math.floor(hours / 24);
-        return t("analisa.waktu.hari", { n: days });
-      }
-      return `${hours}:${toTwoDigits(mins)}:${toTwoDigits(restSeconds)}`;
-    }
-
-    return `${toTwoDigits(totalMinutes)}:${toTwoDigits(restSeconds)}`;
-  }
   const playerLabels = [
     formatPlayerLabel(players?.[0], t("analisa.pemain.putih")),
     formatPlayerLabel(players?.[1], t("analisa.pemain.hitam")),
@@ -410,7 +347,7 @@ const IsiGame = memo(function IsiGame({ wadah, ukuranWadah, boardSoundsRef, boar
             <div ref={componentRef} data-papan-fen={memuatPartaiPapan ? posisiPratinjau ?? undefined : undefined} style={{ gap }} className="h-full flex flex-col justify-start">
                 <div style={{ width: boardSize }} className="flex flex-row justify-between">
                     <Name materialAdvantage={materialAdvantage} captured={captured[white ? "black" : "white"]} white={!white} avatar={avatarPemain[white ? 1 : 0]} title={titlePemain[white ? 1 : 0]} flag={flagPemain[white ? 1 : 0]}>{playerLabels[white ? 1 : 0]}</Name>
-                    <Clock white={!white} colorMoving={move2?.color ?? game[moveNumber]?.color}>{formatTime(white ? currentBlackTime : currentWhiteTime)}</Clock>
+                    <Clock white={!white} colorMoving={move2?.color ?? game[moveNumber]?.color}>{formatTime(white ? currentBlackTime : currentWhiteTime, t)}</Clock>
                 </div>
                 {memuatPartaiPapan && !posisiPratinjau ? (
                   /*
@@ -468,7 +405,7 @@ const IsiGame = memo(function IsiGame({ wadah, ukuranWadah, boardSoundsRef, boar
                 )}
                 <div style={{ width: boardSize }} className="flex flex-row justify-between">
                     <Name materialAdvantage={materialAdvantage} captured={captured[white ? "white" : "black"]} white={white} avatar={avatarPemain[white ? 0 : 1]} title={titlePemain[white ? 0 : 1]} flag={flagPemain[white ? 0 : 1]}>{playerLabels[white ? 0 : 1]}</Name>
-                    <Clock white={white} colorMoving={move2?.color ?? game[moveNumber]?.color}>{formatTime(white ? currentWhiteTime : currentBlackTime)}</Clock>
+                    <Clock white={white} colorMoving={move2?.color ?? game[moveNumber]?.color}>{formatTime(white ? currentWhiteTime : currentBlackTime, t)}</Clock>
                 </div>
                 {partaiDimuat && tablebase ? <div style={{ width: boardSize }} className="mt-1"><Tablebase fen={move2?.fen} turn={move2?.color} onMain={mainkanUci} /></div> : null}
             </div>

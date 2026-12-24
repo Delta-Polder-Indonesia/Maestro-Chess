@@ -1,6 +1,6 @@
 import { PapanVisual } from "./bantuPapanVisual.mjs";
 import * as geometriBersama from "../src/modul/papan/index.js";
-import { formatPlayerLabel } from "../src/halaman/Analisa/komponen/game/util/index.js";
+import { formatPlayerLabel, formatTime, hitungUkuranPapan } from "../src/halaman/Analisa/komponen/game/util/index.js";
 import { HIGHLIGHT_COLORS, PIECES_VALUES } from "../src/halaman/Analisa/komponen/game/data/index.js";
 import { muatCoronation } from "./bantuCoronation.mjs";
 import { adaptSquare, flipBoard, getCastleRookFromSquare, getCastleRookToSquare, getSquareId, isEven } from "../src/halaman/Analisa/komponen/game/util/index.js";
@@ -322,7 +322,7 @@ test("the board observes its workspace from the first mount and resizes when the
   const Game = kompilasi("../src/halaman/Analisa/komponen/game/game.jsx", {
     "../../../../lib/suara.js": { aturSuaraAktif: noop, aturVolumePengguna: noop, aturKoleksiPengguna: noop },
     "./board.jsx": { default: Board },
-    "./util/index.js": { formatPlayerLabel, getArrows: () => [], getCapturedPieces, getMoves: (game, i) => ({ move: game[i] }) },
+    "./util/index.js": { formatPlayerLabel, formatTime, hitungUkuranPapan, getArrows: () => [], getCapturedPieces, getMoves: (game, i) => ({ move: game[i] }) },
     "./komponen/index.js": { Clock: kosong, Evaluation: kosong },
     "./name.jsx": { default: kosong },
     "../../../../modul/sesi/analisa.js": analyzeContext,

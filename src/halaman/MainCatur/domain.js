@@ -6,7 +6,6 @@ import { takebackPlies } from "../../modul/permainan/takeback.ts";
 export const FEN_AWAL = DEFAULT_POSITION;
 export const MAIA = "maia";
 export const ENGINE_AWAL = "stockfish-16.1-lite";
-export const PALET_MAIN = { white: "#dee3e6", black: "#8ca2ad", highlight: "#6893b8" };
 
 const WAKTU = ["timeMode", "time", "timeUnit", "increment", "incrementUnit"];
 const ANGKA = ["time", "increment", "limitValue", "threads", "hash"];

@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { urlBendera } from "@/modul/profil/index.js";
 function Name(props) {
   const [imgError, setImgError] = useState(false);
-  const { white, captured, materialAdvantage, avatar, title, flag } = props;
+  const { white, captured, materialAdvantage, avatar, title, flag, status } = props;
   const name = props.children;
   // Avatar baru → hapus tanda galat agar bisa dicoba lagi.
   useEffect(() => setImgError(false), [avatar]);
@@ -42,6 +42,7 @@ function Name(props) {
                        loading="lazy"
                      />
                    ) : null}
+                   {status ? <small className="ml-2 text-[9px] font-normal text-foregroundGrey group-data-[panel-sejajar=true]/papan:text-xs">{status}</small> : null}
                 </span>
                 <CapturedPieces advantage={materialAdvantage} white={white} pieces={captured} />
             </div>

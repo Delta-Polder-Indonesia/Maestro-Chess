@@ -119,6 +119,28 @@ function mount(t, { fen = new Chess().fen(), white = true, boardProps = {} } = {
 }
 
 
+test("editor Main pada Board Report memilih bidak sekali dan memindahkan, menghapus, serta mengunci aturan", (t) => {
+  const calls = [];
+  const app = mount(t, { boardProps: { dataPetak: true, terkunci: true, editor: { petak: { e4: "N" }, bidak: null, onLetak: (...v) => calls.push(["letak", ...v]), onPindah: (...v) => calls.push(["pindah", ...v]) } } });
+  const square = app.square("e4");
+  assert.equal(square.props["data-petak"], "e4");
+  const piece = square.find((node) => node.props["data-bidak"] === "N");
+  const event = { button: 0, clientX: 180, clientY: 180, currentTarget: { getBoundingClientRect: () => ({ x: 160, y: 160, width: 40, height: 40 }) }, preventDefault: noop };
+  event.nativeEvent = event;
+  act(() => piece.props.onMouseDown(event));
+  app.emit("mouseup", { button: 0, clientX: 180, clientY: 180 });
+  assert.equal(app.state.id, "e4");
+  const klik = (id) => act(() => app.square(id).props.onClick({ detail: 1, target: { closest: () => null }, currentTarget: {} }));
+  klik("e4");
+  assert.equal(app.state.id, "e4", "klik sintetis setelah mouseup tidak membatalkan seleksi");
+  klik("d6");
+  assert.deepEqual(calls, [["pindah", "e4", "d6"]]);
+  app.key("e4", "Delete");
+  assert.deepEqual(calls, [["pindah", "e4", "d6"], ["pindah", "e4", null]]);
+  assert.deepEqual(app.calls, [], "editor tidak memanggil aturan langkah Report");
+  act(() => app.renderer.unmount());
+});
+
 test("material papan mempertahankan nilai bidak untuk kedua warna dan orientasi", (t) => {
   const errors = t.mock.method(console, "error", () => {});
   t.after(() => assert.deepEqual(errors.mock.calls, [], "callback material yang mengembalikan angka bukan cleanup efek"));
