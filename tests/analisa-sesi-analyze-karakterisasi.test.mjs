@@ -81,7 +81,7 @@ test("the original Analyze context has three named exports and immutable screen 
   assert.deepEqual(Object.keys(asli).sort(), ["AnalyzeContext", "TAMPILAN_ANALISA", "normalisasiPemain"]);
   assert.equal(Object.hasOwn(asli, "default"), false);
   assert.deepEqual(asli.TAMPILAN_ANALISA, {
-    PAPAN: "papan", PAPAN_ANALISIS: "papan-analisis", BERMAIN: "bermain", AKUN: "akun", DETEKSI_ENGINE: "deteksi-engine",
+    PAPAN: "papan", MAIN_CATUR: "main-catur", PAPAN_ANALISIS: "papan-analisis", BERMAIN: "bermain", AKUN: "akun", DETEKSI_ENGINE: "deteksi-engine",
     WAWASAN: "wawasan", PENGATURAN: "pengaturan", BASIS_DATA: "database", ENGINE: "engine", IMPOR: "impor",
     TEKA_TEKI: "teka-teki", KUIS_CATUR: "kuis-catur", REPERTOAR: "latihan-repertoar", HAND_BRAIN: "hand-brain", TURING_TEST: "turing-test", BANTUAN: "bantuan", VARIANTS: "variants",
   });
