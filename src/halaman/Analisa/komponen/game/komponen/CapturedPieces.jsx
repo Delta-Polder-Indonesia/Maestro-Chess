@@ -50,11 +50,13 @@ export default function CapturedPieces({ white = false, pieces = [], advantage =
 
               const overlapClass = !isFirst ? "-ml-[7px] group-data-[panel-sejajar=true]/papan:-ml-[10px]" : "";
 
+              // null membiarkan CSS responsif mengatur ukuran; inline 45px pada IMG menggeser aset ke bawah.
               return (
                 <ChessPiece
                   key={`${piece}-${idx}`}
                   piece={pieceChar}
                   set={pieceSet}
+                  size={null}
                   className={`w-[10px] h-[10px] group-data-[panel-sejajar=true]/papan:w-[17px] group-data-[panel-sejajar=true]/papan:h-[17px] ${marginX} ${overlapClass}`}
                 />
               );
