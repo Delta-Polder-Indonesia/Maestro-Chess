@@ -57,6 +57,10 @@
 .atribusi-kop .atribusi-hero-proyek { margin: 0; color: inherit; font-size: 14px; font-weight: 700; line-height: 1.65; letter-spacing: .16em; text-transform: uppercase; }
 .atribusi-kop .judul-halaman-atas { margin: 4px 0 6px; color: inherit; font-family: inherit; font-size: 28px; font-weight: 400; line-height: 1.65; letter-spacing: .08em; text-transform: uppercase; text-wrap: balance; overflow-wrap: break-word; }
 .atribusi-kop .atribusi-hero-meta { margin: 0; color: var(--kop-sekunder); font: 12px/1.65 var(--kop-mono); letter-spacing: .03em; }
+.atribusi-teks-lisensi { width: calc(100% - 32px); max-width: 800px; margin: 0 auto 32px; padding: 0 56px 32px; color: var(--color-heading); font-family: Georgia, "Times New Roman", Times, serif; font-size: 15px; line-height: 1.7; overflow-wrap: break-word; }
+.atribusi-teks-lisensi h2 { margin: 0 0 12px; font-size: 22px; font-weight: 700; line-height: 1.3; }
+.atribusi-teks-lisensi p { margin: 0 0 16px; }
+.atribusi-teks-lisensi p:last-child { margin-bottom: 0; }
 .atribusi-label { font: 600 10px/1.5 "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .16em; color: var(--color-akselen); }
 .atribusi-section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; padding: 27px 24px 20px; border-block: 1px solid var(--garis); background: rgba(230,224,211,.5); position: relative; }
 .atribusi-section-head::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 7px; background: repeating-linear-gradient(90deg, var(--garis) 0 1px, transparent 1px 14px); }
@@ -97,6 +101,7 @@
   .atribusi-kop { width: calc(100% - 24px); margin: 12px auto 20px; padding: 28px 20px 24px; }
   .atribusi-kop .judul-halaman-atas { font-size: clamp(19px, 5.65vw, 22px); }
   .atribusi-kop .atribusi-hero-meta { font-size: 11px; }
+  .atribusi-teks-lisensi { width: calc(100% - 24px); margin-bottom: 24px; padding: 0 20px 24px; }
 }
 @media (max-width: 360px) {
   .atribusi-kop .atribusi-hero-meta { font-size: 10px; letter-spacing: 0; }

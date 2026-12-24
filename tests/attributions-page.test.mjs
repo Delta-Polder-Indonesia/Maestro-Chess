@@ -10,6 +10,7 @@ import ts from "typescript";
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 
 const RingkasanMIT = buatPemuatJsx({}, { "lucide-react": lucide })("src/app/attributions/RingkasanLisensiMIT.jsx").default;
+const TeksLisensiMIT = buatPemuatJsx()("src/app/attributions/TeksLisensiMIT.jsx").default;
 
 const nodeRequire = createRequire(import.meta.url);
 const filename = new URL("../src/app/attributions/page.tsx", import.meta.url);
@@ -33,6 +34,7 @@ function renderPage(basePath = "") {
   factory((id) => {
     if (id === "next/link") return { default: Link };
     if (id === "./RingkasanLisensiMIT") return { default: RingkasanMIT };
+    if (id === "./TeksLisensiMIT") return { default: TeksLisensiMIT };
     if (id === "../../styles/ringkasan-lisensi-mit.css") { readFileSync(new URL(id, filename)); return {}; }
     if (id === "./RailAtribusi") return railModule.exports;
     if (id === "../../styles/attributions.css") {
@@ -127,7 +129,7 @@ test("attributions are an article with a clear heading hierarchy and nine labell
   assert.equal(main.props.style, undefined);
   const cards = renderer.root.findAllByType("article").filter((node) => node.props["aria-labelledby"]);
   const titles = ["Antarmuka & analisis", "Engine Stockfish", "Bendera & huruf", "Bidak catur", "Suara papan", "Buku pembukaan", "Teka-teki", "Maia 3", "Variants & Fairy-Stockfish"];
-  assert.deepEqual(renderer.root.findAllByType("h2").map(text), ["Lisensi MIT", titles[0], titles[1], "Komponen & aset lainnya", "Kode sumber dan jaringan NNUE", "Catatan merek", "Pembaruan proyek"]);
+  assert.deepEqual(renderer.root.findAllByType("h2").map(text), ["Lisensi MIT", "Lisensi MIT", titles[0], titles[1], "Komponen & aset lainnya", "Kode sumber dan jaringan NNUE", "Catatan merek", "Pembaruan proyek"]);
   assert.deepEqual(renderer.root.findAllByType("h3").map(text), ["Izin", "Keterbatasan", "Ketentuan", ...titles.slice(2), "Kode sumber Stockfish", "Jaringan NNUE"]);
   assert.equal(cards.length, titles.length);
   cards.forEach((card, index) => {
@@ -187,7 +189,8 @@ test("the header uses the local Garuda emblem and the editorial image appears on
     assert.equal(renderer.root.findAllByProps({ className: "atribusi-pembuka" }).length, 0);
     assert.ok(!text(renderer.root).includes("Terima kasih kepada pembuat perangkat lunak dan aset yang digunakan dalam aplikasi analisa mandiri ini."));
     assert.equal(renderer.root.findAllByProps({ className: "atribusi-strip" }).length, 0);
-    assert.equal(kop.parent.children[1], renderer.root.findByType(RingkasanMIT));
+    assert.equal(kop.parent.children[1], renderer.root.findByType(TeksLisensiMIT));
+    assert.equal(kop.parent.children[2], renderer.root.findByType(RingkasanMIT));
     const banner = renderer.root.findByProps({ "aria-labelledby": "judul-pembaruan" });
     assert.equal(banner.findByType("img"), images[1]);
     assert.equal(images[1].props.alt, "");
@@ -199,6 +202,26 @@ test("the header uses the local Garuda emblem and the editorial image appears on
     assert.equal(article.parent.children.at(-1), renderer.root.findByProps({ className: "atribusi-footer landing-garis" }));
     renderer.unmount();
   }
+});
+
+test("teks lisensi MIT mandiri ditampilkan tepat di bawah kop tanpa mengubah sumber lisensi", () => {
+  const { renderer } = renderPage();
+  const panel = renderer.root.findByProps({ className: "atribusi-teks-lisensi" });
+  const judul = panel.findByType("h2");
+  assert.equal(panel.props["aria-labelledby"], judul.props.id);
+  assert.equal(judul.props.id, "judul-teks-lisensi-mit");
+  assert.equal(text(judul), "Lisensi MIT");
+  assert.deepEqual(panel.findAllByType("p").map(text), [
+    "Hak cipta (c) 2026 Delta Polder Indonesia",
+    'Dengan ini diberikan izin, tanpa biaya, kepada siapa pun yang memperoleh salinan perangkat lunak ini dan file dokumentasi terkait ("Perangkat Lunak"), untuk menggunakan Perangkat Lunak tanpa batasan, termasuk namun tidak terbatas pada hak untuk menggunakan, menyalin, memodifikasi, menggabungkan, menerbitkan, mendistribusikan, mensublisensikan, dan/atau menjual salinan Perangkat Lunak, dan untuk mengizinkan orang-orang yang menerima Perangkat Lunak untuk melakukannya, dengan tunduk pada ketentuan berikut:',
+    "Pemberitahuan hak cipta di atas dan pemberitahuan izin ini harus disertakan dalam semua salinan atau bagian substansial dari Perangkat Lunak.",
+    'PERANGKAT LUNAK INI DISEDIAKAN "SEBAGAIMANA ADANYA", TANPA GARANSI APA PUN, BAIK TERSURAT MAUPUN TERSIRAT, TERMASUK NAMUN TIDAK TERBATAS PADA GARANSI KELAYAKAN DAGANG, KESESUAIAN UNTUK TUJUAN TERTENTU, DAN TIDAK ADANYA PELANGGARAN HAK CIPTA. DALAM KEADAAN APA PUN, PENULIS ATAU PEMEGANG HAK CIPTA TIDAK BERTANGGUNG JAWAB ATAS KLAIM, KERUSAKAN, ATAU TANGGUNG JAWAB LAINNYA, BAIK DALAM TINDAKAN KONTRAK, PERBUATAN MELANGGAR HUKUM, ATAU LAINNYA, YANG TIMBUL DARI ATAU SEHUBUNGAN DENGAN PERANGKAT LUNAK ATAU PENGGUNAAN ATAU TRANSAKSI LAINNYA DALAM PERANGKAT LUNAK TERSEBUT.',
+  ]);
+  assert.equal(panel.findAllByType("a").length, 0);
+  const css = readFileSync(new URL("../src/styles/attributions.css", import.meta.url), "utf8");
+  assert.match(css, /\.atribusi-teks-lisensi\s*\{[^}]*max-width:\s*800px/);
+  assert.match(css, /\.atribusi-teks-lisensi\s*\{[^}]*padding:\s*0 20px 24px/);
+  renderer.unmount();
 });
 
 test("the letterhead blends into the page without a card and the three shortcut buttons are removed", () => {
@@ -404,6 +427,23 @@ test("ringkasan MIT terpisah mendahului komponen dan menyertakan cakupan serta l
     renderer.unmount();
   }
   assert.equal(readFileSync(new URL("../public/licenses/maestro-chess-MIT.txt", import.meta.url), "utf8"), readFileSync(new URL("../LICENSE", import.meta.url), "utf8"));
+});
+
+test("ikon lisensi MIT berada di tengah blok subjudul dan judul", () => {
+  const { renderer } = renderPage();
+  const judul = renderer.root.findByProps({ className: "ringkasan-mit-judul" });
+  assert.equal(judul.findByType("svg").props.width, 32);
+  assert.equal(judul.findByType("svg").props.height, 32);
+  assert.equal(judul.findByType("p").props.className, "ringkasan-mit-subjudul");
+  assert.equal(judul.findByType("h2").props.id, "judul-lisensi-mit");
+  const css = readFileSync(new URL("../src/styles/ringkasan-lisensi-mit.css", import.meta.url), "utf8");
+  const aturan = css.match(/\.atribusi \.ringkasan-mit-judul\s*\{([^}]+)\}/)?.[1];
+  const ikon = css.match(/\.atribusi \.ringkasan-mit-judul > svg\s*\{([^}]+)\}/)?.[1];
+  assert.ok(aturan && ikon);
+  assert.match(aturan, /align-items:\s*center/);
+  assert.match(ikon, /flex-shrink:\s*0/);
+  assert.match(ikon, /margin-top:\s*0\s*;/);
+  renderer.unmount();
 });
 
 

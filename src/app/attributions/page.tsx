@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import RailAtribusi from "./RailAtribusi";
 import RingkasanLisensiMIT from "./RingkasanLisensiMIT";
+import TeksLisensiMIT from "./TeksLisensiMIT";
 import "../../styles/ringkasan-lisensi-mit.css";
 import "../../styles/attributions.css";
 
@@ -39,6 +40,7 @@ export default function Attributions() {
             </header>
           </div>
 
+          <TeksLisensiMIT />
           <RingkasanLisensiMIT hrefLisensi={file("licenses/maestro-chess-MIT.txt")} />
 
           <section id="daftar-atribusi" aria-label="Daftar komponen dan aset" className="atribusi-daftar scroll-mt-8">
