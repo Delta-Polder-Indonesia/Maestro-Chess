@@ -5,7 +5,9 @@ Panduan setiap perubahan pada halaman `/attributions/`. Tujuannya menjaga isi je
 ## Kepemilikan konten
 
 - `page.tsx`: susunan halaman, kredit komponen/aset, sumber Stockfish/NNUE, catatan merek, dan navigasi.
+- `TeksLisensiMIT.jsx`: teks MIT lengkap dalam bahasa Indonesia dan Inggris; paragraf memakai gaya `kartu-paragraf` halaman.
 - `RingkasanLisensiMIT.jsx`: ringkasan MIT untuk kontribusi asli Maestro Chess. Jangan menyalin isinya ke kartu lain.
+- `BahasaAtribusi.tsx`: mengikuti preferensi bahasa bersama aplikasi; ekspor statis bawaan tetap Indonesia sebelum hidrasi.
 - `RailAtribusi.tsx`: navigasi samping.
 - `../../styles/attributions.css`: gaya halaman.
 - `../../styles/ringkasan-lisensi-mit.css`: gaya panel MIT yang terisolasi.
@@ -24,6 +26,7 @@ Panduan setiap perubahan pada halaman `/attributions/`. Tujuannya menjaga isi je
 7. Jangan menghapus teks lisensi legal atau kredit wajib atas nama deduplikasi. Berkas `LICENSE`, salinannya untuk ekspor, `ATTRIBUTIONS`, dan kredit pada halaman mempunyai fungsi distribusi yang berbeda.
 8. Pengulangan URL di dokumen berbeda atau navigasi global bukan otomatis kesalahan. Evaluasi konteks; jangan mengubah seluruh situs hanya demi menghilangkan URL identik.
 9. Komponen baru yang mandiri dibuat dalam file terpisah agar perubahan tidak merusak bagian halaman lainnya.
+10. Empat kepala bagian memakai nomor berurutan `01–04` dan gaya `atribusi-section-head` yang sama, termasuk garis penggaris; nomor kartu `01–09` serta indeks navigasi samping merupakan urutan terpisah.
 
 ## Verifikasi sebelum selesai
 

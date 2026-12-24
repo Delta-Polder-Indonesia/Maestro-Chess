@@ -57,11 +57,12 @@
 .atribusi-kop .atribusi-hero-proyek { margin: 0; color: inherit; font-size: 14px; font-weight: 700; line-height: 1.65; letter-spacing: .16em; text-transform: uppercase; }
 .atribusi-kop .judul-halaman-atas { margin: 4px 0 6px; color: inherit; font-family: inherit; font-size: 28px; font-weight: 400; line-height: 1.65; letter-spacing: .08em; text-transform: uppercase; text-wrap: balance; overflow-wrap: break-word; }
 .atribusi-kop .atribusi-hero-meta { margin: 0; color: var(--kop-sekunder); font: 12px/1.65 var(--kop-mono); letter-spacing: .03em; }
-.atribusi-label { font: 600 10px/1.5 "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .16em; color: var(--color-akselen); }
+.atribusi-teks-lisensi { width: 100%; max-width: 1300px; height: auto; margin: 0 auto; padding: 0 24px 24px; border-bottom: 1px solid var(--garis); overflow-wrap: break-word; }
+.atribusi-teks-lisensi h2 { margin: 0 0 12px; color: var(--color-heading); font-size: 22px; font-weight: 700; line-height: 1.3; }
 .atribusi-section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; padding: 27px 24px 20px; border-block: 1px solid var(--garis); background: rgba(230,224,211,.5); position: relative; }
 .atribusi-section-head::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 7px; background: repeating-linear-gradient(90deg, var(--garis) 0 1px, transparent 1px 14px); }
-.atribusi-section-head span { font: 600 10px "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .12em; color: var(--color-akselen); }
-.atribusi-section-head span:last-child { margin-left: auto; color: var(--color-muted); }
+.atribusi-section-head > span { font: 600 10px "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .12em; color: var(--color-akselen); }
+.atribusi-section-head > span:not(:first-child) { margin-left: auto; color: var(--color-muted); }
 .atribusi .judul-halaman-artikel { color: var(--color-heading); font-size: clamp(1.4rem, 3vw, 2.2rem); line-height: 1; font-weight: 800; letter-spacing: -.02em; text-transform: uppercase; }
 .atribusi-item { display: grid; gap: 16px; padding: 32px 24px; border-bottom: 1px solid var(--garis); }
 .atribusi .landing-nomor { display: block; align-self: start; justify-self: start; color: transparent; -webkit-text-stroke: 1.5px var(--color-akselen); font-weight: 900; font-size: 52px; line-height: .8; }
@@ -83,7 +84,8 @@
 .atribusi-sumber .kartu-wrapper { border-bottom: 1px solid var(--garis); }
 .atribusi-sumber p, .atribusi-merek p { line-height: 1.7; }
 .atribusi code { overflow-wrap: anywhere; }
-.atribusi-merek { padding: 36px 24px; border-bottom: 1px solid var(--garis); }
+.atribusi-merek { border-bottom: 1px solid var(--garis); }
+.atribusi-merek-isi { padding: 24px 24px 36px; }
 .atribusi-footer { padding: 40px 24px 60px; }
 .atribusi-footer > section { border: 1px solid var(--garis); background: #e6e0d3; }
 .atribusi-pembaruan { margin: 0; border: 0; background-color: #14130f; }
@@ -108,7 +110,7 @@
 }
 @media (min-width: 1024px) {
   .atribusi-lembar { margin-left: 56px; }
-  .atribusi-item, .atribusi-section-head, .atribusi-merek { padding-left: 40px; padding-right: 40px; }
+  .atribusi-item, .atribusi-section-head, .atribusi-merek-isi { padding-left: 40px; padding-right: 40px; }
   .atribusi-footer { padding-left: 40px; padding-right: 40px; }
   .atribusi-rail { position: fixed; z-index: 4; left: 0; top: 0; bottom: 0; display: flex; width: 56px; flex-direction: column; align-items: center; justify-content: space-between; padding: 20px 0; border-right: 1px solid rgba(20,19,15,.2); background: rgba(230,224,211,.7); font: 10px "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .16em; color: var(--color-muted); }
   .atribusi-rail ul { display: flex; flex-direction: column; align-items: center; gap: 20px; }

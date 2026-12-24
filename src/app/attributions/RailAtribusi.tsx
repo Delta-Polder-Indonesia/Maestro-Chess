@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useBahasaAtribusi } from "./BahasaAtribusi";
 
 const sections = [
-  ["konten-atribusi", "Muka"],
-  ["daftar-atribusi", "Komponen"],
-  ["sumber-stockfish", "Sumber & NNUE"],
-  ["catatan-merek", "Merek"],
+  ["konten-atribusi", "Muka", "Top"],
+  ["daftar-atribusi", "Komponen", "Components"],
+  ["sumber-stockfish", "Sumber & NNUE", "Sources & NNUE"],
+  ["catatan-merek", "Merek", "Trademarks"],
 ] as const;
 
 export default function RailAtribusi({ hrefBeranda = "/" }: { hrefBeranda?: string }) {
+  const bahasa = useBahasaAtribusi();
   const [current, setCurrent] = useState<string>(sections[0][0]);
   const anchorTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pilih = (id: string) => {
@@ -55,8 +57,8 @@ export default function RailAtribusi({ hrefBeranda = "/" }: { hrefBeranda?: stri
   }, []);
 
   return (
-    <nav className="atribusi-rail" aria-label="Indeks lembar">
-      <a href={hrefBeranda} aria-label="Kembali ke beranda" title="Kembali ke beranda" className="atribusi-rail-logo">
+    <nav className="atribusi-rail" aria-label={bahasa === "en" ? "Page index" : "Indeks lembar"}>
+      <a href={hrefBeranda} aria-label={bahasa === "en" ? "Back to home" : "Kembali ke beranda"} title={bahasa === "en" ? "Back to home" : "Kembali ke beranda"} className="atribusi-rail-logo">
         <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
           <rect x="1" y="1" width="24" height="24" stroke="#14130f" strokeWidth="1.5" />
           <path d="M1 8V1H8M25 18V25H18" stroke="#d8380f" strokeWidth="3" />
@@ -64,11 +66,11 @@ export default function RailAtribusi({ hrefBeranda = "/" }: { hrefBeranda?: stri
         </svg>
       </a>
       <ul>
-        {sections.map(([id, label], index) => (
+        {sections.map(([id, label, labelEn], index) => (
           <li key={id}>
             <span className={current === id ? "aktif" : ""} aria-hidden="true" />
             <a href={`#${id}`} onClick={() => pilih(id)} aria-current={current === id ? "location" : undefined}>
-              {String(index + 1).padStart(2, "0")} {label}
+              {String(index + 1).padStart(2, "0")} {bahasa === "en" ? labelEn : label}
             </a>
           </li>
         ))}
