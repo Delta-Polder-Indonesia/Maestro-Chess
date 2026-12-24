@@ -106,6 +106,48 @@ test("vercel.json enforces strict Observatory security headers without breaking 
   }
 });
 
+test("the root layout loads the external Trusted Types bootstrap synchronously before Next scripts", () => {
+  const layout = readFileSync("src/app/layout.tsx", "utf8");
+  const head = layout.match(/<head>([\s\S]*?)<\/head>/)?.[1];
+  assert.ok(head, "the root layout must have a head");
+  const script = head.match(/<script\b([^>]*)\/>/)?.[1];
+  assert.ok(script, "the root head must include the bootstrap script");
+  assert.match(script, /src=\{`\$\{process\.env\.NEXT_PUBLIC_BASE_PATH \?\? ""\}\/trusted-types\.js`\}/);
+  assert.doesNotMatch(script, /\b(?:async|defer)\b/);
+  assert.doesNotMatch(layout, /next\/script|dangerouslySetInnerHTML/);
+});
+
+test("the default Trusted Types policy only accepts same-origin HTTP(S) script URLs", () => {
+  const code = readFileSync("public/trusted-types.js", "utf8");
+  for (const basePath of ["", "/Maestro-Chess"]) {
+    const origin = "https://contoh.test";
+    const calls = [];
+    const context = {
+      URL,
+      document: { baseURI: `${origin}${basePath}/attributions/` },
+      location: { origin },
+      trustedTypes: {
+        createPolicy(name, rules) { calls.push({ name, rules }); return {}; },
+      },
+    };
+    runInNewContext(`${code}\n${code}`, context);
+    assert.equal(calls.length, 1, "reloading the bootstrap must not create a duplicate policy");
+    assert.equal(calls[0].name, "default");
+    assert.deepEqual(Object.keys(calls[0].rules), ["createScriptURL"]);
+    const { createScriptURL } = calls[0].rules;
+    for (const [value, expected] of [
+      [`${basePath}/_next/static/chunks/webpack.js`, `${origin}${basePath}/_next/static/chunks/webpack.js`],
+      ["chunk.js?v=1#part", `${origin}${basePath}/attributions/chunk.js?v=1#part`],
+      ["//contoh.test/next.js", `${origin}/next.js`],
+      ["https://contoh.test:443/next.js", `${origin}/next.js`],
+    ]) assert.equal(createScriptURL(value), expected, value);
+    for (const value of ["https://asing.test/x.js", "//asing.test/x.js", "http://contoh.test/x.js", "javascript:alert(1)", "data:text/javascript,alert(1)", "blob:https://contoh.test/id", "https://user@contoh.test/x.js", "https://contoh.test@asing.test/x.js"]) {
+      assert.throws(() => createScriptURL(value), { name: "TypeError", message: "URL skrip tidak diizinkan" }, value);
+    }
+  }
+  assert.doesNotThrow(() => runInNewContext(code, {}), "browsers without Trusted Types keep ordinary CSP behavior");
+});
+
 test("src avoids inline style forms blocked by style-src-attr 'none' (attribute, cssText, <style> element)", () => {
   // React style={{...}} diterapikan lewat CSSOM runtime dan TIDAK diblokir CSP,
   // jadi pola itu sengaja tidak dilarang. Yang dilarang: atribut style pada
@@ -150,14 +192,16 @@ test("externalizeInlineScripts moves Next.js Flight inline scripts to same-origi
       const inline1 = "(self.__next_f=self.__next_f||[]).push([0])";
       const inline2 = 'self.__next_f.push([1,"hello"])';
       const inline3 = 'self.__next_f.push([1,"world"])';
+      const policyTag = `<script src="${basePath}/trusted-types.js"></script>`;
       const indexHtml =
-        `<!DOCTYPE html><html><head><script src="${basePath}/_next/static/chunks/main.js" async=""></script></head>` +
+        `<!DOCTYPE html><html><head><script src="${basePath}/_next/static/chunks/main.js" async=""></script>${policyTag}${policyTag}</head>` +
         `<body><script>${inline1}</script><script>${inline2}</script><script>${inline3}</script></body></html>`;
+      const attributionHtml = indexHtml.replaceAll(policyTag, "");
       const json500Html =
         '<!DOCTYPE html><html><body><script id="__NEXT_DATA__" type="application/json">{"err":500}</script></body></html>';
 
       writeFileSync(join(distDir, "index.html"), indexHtml);
-      writeFileSync(join(distDir, "attributions/index.html"), indexHtml);
+      writeFileSync(join(distDir, "attributions/index.html"), attributionHtml);
       writeFileSync(join(nextAppDir, "index.html"), indexHtml);
       writeFileSync(join(nextPagesDir, "500.html"), json500Html);
 
@@ -173,6 +217,12 @@ test("externalizeInlineScripts moves Next.js Flight inline scripts to same-origi
       const scriptAssetName = firstRun.dist.files[0];
       const expectedSrc = `${basePath}/_next/static/csp/${scriptAssetName}`;
       const rewrittenHtml = readFileSync(join(distDir, "index.html"), "utf8");
+      const rewrittenAttribution = readFileSync(join(distDir, "attributions/index.html"), "utf8");
+      for (const html of [rewrittenHtml, rewrittenAttribution]) {
+        assert.equal(html.indexOf(policyTag), html.indexOf("<head>") + "<head>".length);
+        assert.equal(html.split(policyTag).length - 1, 1);
+        assert.ok(html.indexOf(policyTag) < html.indexOf(`${basePath}/_next/static/chunks/main.js`));
+      }
       assert.equal(rewrittenHtml.includes(`src="${expectedSrc}"`), true);
       assert.equal(rewrittenHtml.includes("__next_f.push"), false);
       assert.equal(readFileSync(join(nextPagesDir, "500.html"), "utf8"), json500Html);
@@ -194,6 +244,13 @@ test("externalizeInlineScripts moves Next.js Flight inline scripts to same-origi
       assert.deepEqual(secondRun.dist.files, [scriptAssetName]);
       assert.equal(existsSync(join(distDir, "_next/static/csp", scriptAssetName)), true);
       assert.equal(existsSync(join(nextStaticDir, "csp", scriptAssetName)), true);
+
+      const bootstrapOnly = join(distDir, "bootstrap-only.html");
+      writeFileSync(bootstrapOnly, '<html><head><meta charset="utf-8"></head><body></body></html>');
+      const thirdRun = externalizeInlineScripts(fixture);
+      assert.equal(thirdRun.dist.transformedHtmlCount, 1);
+      assert.equal(thirdRun.dist.extractedScriptCount, 0);
+      assert.equal(readFileSync(bootstrapOnly, "utf8"), `<html><head>${policyTag}<meta charset="utf-8"></head><body></body></html>`);
     } finally {
       rmSync(fixture, { recursive: true, force: true });
     }

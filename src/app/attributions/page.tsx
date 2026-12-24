@@ -20,7 +20,7 @@ export default function Attributions() {
   // The root layout locks the body; anchoring this scroll area prevents fragment
   // navigation from scrolling the hidden body as well as the page content.
   return (
-    <main className="atribusi fixed inset-0 overflow-x-hidden overflow-y-auto">
+    <main className="atribusi fixed inset-0 overflow-x-hidden overflow-y-auto" data-base-path={basePath || undefined}>
       <a href="#konten-atribusi" className={`sr-only z-50 landing-skip rounded-[4px] bg-backgroundBoxDarker px-4 py-2 font-semibold text-foreground outline outline-2 focus:not-sr-only focus:absolute focus:left-4 focus:top-4 ${focusStyle}`}>
         Lewati ke isi
       </a>

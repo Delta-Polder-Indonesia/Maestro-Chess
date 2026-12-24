@@ -121,6 +121,7 @@ test("attributions are an article with a clear heading hierarchy and nine labell
   // The root body is overflow-hidden. Keep this route as the viewport's own
   // scrolling area so in-page links cannot scroll the hidden body too.
   const main = renderer.root.findByType("main");
+  assert.equal(main.props["data-base-path"], undefined);
   assert.match(main.props.className, /\bfixed\b/);
   assert.match(main.props.className, /\boverflow-y-auto\b/);
   assert.equal(main.props.style, undefined);
@@ -165,6 +166,7 @@ test("the footer keeps a single link back to the application", () => {
 test("the header uses the local Garuda emblem and the editorial image appears only in the bottom banner", () => {
   for (const basePath of ["", "/Maestro-Chess"]) {
     const { renderer } = renderPage(basePath);
+    assert.equal(renderer.root.findByType("main").props["data-base-path"], basePath || undefined);
     const header = renderer.root.findByType("header");
     const kop = renderer.root.findByProps({ className: "atribusi-kop" });
     const images = renderer.root.findAllByType("img");
@@ -262,7 +264,14 @@ test("the original grid, MIT panel, cards, rail, footer and banner styles remain
   assert.match(page, /background-size:\s*28px 28px/);
   assert.doesNotMatch(page, /--kop-|Georgia|#f7f4ec|#8b2626/);
   assert.doesNotMatch(rule(css, ".atribusi-lembar"), /max-width|padding|background/);
-  assert.match(rule(css, ".atribusi::before"), /position:\s*fixed/);
+  const noise = rule(css, ".atribusi::before");
+  assert.match(noise, /position:\s*fixed/);
+  assert.match(noise, /pointer-events:\s*none/);
+  assert.match(noise, /opacity:\s*\.075/);
+  assert.match(noise, /mix-blend-mode:\s*multiply/);
+  assert.match(noise, /background-image:\s*url\("\/images\/noise\.svg"\)/);
+  assert.match(rule(css, ".atribusi[data-base-path]::before"), /background-image:\s*url\("\.\.\/\.\.\/public\/images\/noise\.svg"\)/);
+  assert.doesNotMatch(css, /data:image\/svg\+xml/);
   assert.doesNotMatch(css, /\.atribusi-strip/);
   assert.match(rule(css, ".atribusi-item"), /display:\s*grid/);
   assert.match(rule(css, ".atribusi-item-content"), /display:\s*grid/);
@@ -278,6 +287,16 @@ test("the original grid, MIT panel, cards, rail, footer and banner styles remain
   assert.match(rule(mit, ".atribusi .ringkasan-mit-rincian"), /grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\)/);
   assert.match(mit, /@media \(max-width: 1100px\)/);
   assert.match(mit, /@media \(max-width: 600px\)/);
+});
+
+test("the attribution noise is a local SVG with the original monochrome fractal filter", () => {
+  const svg = readFileSync(new URL("../public/images/noise.svg", import.meta.url), "utf8");
+  assert.match(svg, /<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="160" height="160">/);
+  assert.match(svg, /<filter id="n">/);
+  assert.match(svg, /<feTurbulence type="fractalNoise" baseFrequency="0\.9" numOctaves="2" stitchTiles="stitch"\s*\/>/);
+  assert.match(svg, /<feColorMatrix type="saturate" values="0"\s*\/>/);
+  assert.match(svg, /<rect width="160" height="160" filter="url\(#n\)"\s*\/>/);
+  assert.doesNotMatch(svg, /<!DOCTYPE|foreignObject|<script|<image|data:/i);
 });
 
 test("the bundled Garuda artwork is local, valid and credited without editor metadata", () => {

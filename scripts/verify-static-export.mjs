@@ -65,6 +65,8 @@ const requiredFiles = [
   "images/stockfish.webp",
   "images/atribusi-editorial.jpg",
   "images/garuda-pancasila.svg",
+  "images/noise.svg",
+  "trusted-types.js",
   "flags/id.svg",
   "sounds/standard/capture.mp3",
   "sounds/standard/castle.mp3",
@@ -155,6 +157,20 @@ for (const file of ["index.html", "404.html", "attributions/index.html"]) {
 for (const path of collectHtmlFiles(exportDirectory)) {
   try {
     const html = readFileSync(path, "utf8");
+    const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head\s*>/i)?.[1];
+    if (head) {
+      const scriptSrc = (attrs) => {
+        const match = attrs.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+        return match?.[1] ?? match?.[2] ?? match?.[3];
+      };
+      const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)];
+      const bootstrap = scripts.filter((script) => /^\/(?:[^?#]+\/)?trusted-types\.js$/.test(scriptSrc(script[1]) ?? ""));
+      const first = /<script\b([^>]*)>/i.exec(head);
+      if (bootstrap.length !== 1 || !first || scriptSrc(first[1]) !== scriptSrc(bootstrap[0][1]) || /\b(?:async|defer)\b/i.test(first[1])) {
+        console.error(`Trusted Types bootstrap must be the first script in <head> and synchronous in ${path}`);
+        failed = true;
+      }
+    }
     for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
       const attrs = match[1];
       const body = match[2];
