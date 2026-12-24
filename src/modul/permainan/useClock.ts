@@ -118,5 +118,5 @@ export function useClock(baseSec: number, incSec: number, onFlag: (side: 'w' | '
     return activeRef.current === side ? Math.max(0, t - (performance.now() - last.current)) : t
   }, [])
 
-  return { enabled, time, active, press, unpress, stop, reset, setTurn, restore, left }
+  return { enabled, time, active, start, press, unpress, stop, reset, setTurn, restore, left }
 }

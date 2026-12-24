@@ -96,6 +96,7 @@ function siapkanAreaKerja(store, navigasi) {
   layar["../../Wawasan/Wawasan.jsx"] = { default: LayarAkunTabMock };
   layar["../../Pengaturan/Pengaturan.jsx"] = { default: kosong };
   layar["../../Variants/Variants.jsx"] = { default: LayarVariantsMock };
+  layar["../../MainCatur/MainCatur.jsx"] = { default: (props) => { navigasi.main = props; return React.createElement("div", { "data-uji": "main-tab-test" }); } };
   layar["./nav/layarEngine.jsx"] = { default: kosong };
   const dependencies = {
     "../../../modul/sesi/analisa.js": { TAMPILAN_ANALISA },
@@ -410,16 +411,16 @@ test("opened screens enter history and their rows return to the corresponding fe
 
   // Semua layar tetap bisa dibuka, tetapi hanya fitur nav papan yang dicatat;
   // menu bilah samping (akun/database/pengaturan) tidak masuk File Terbaru.
-  const dicatat = new Set(["deteksi-engine", "wawasan", "impor", "bermain"]);
-  for (const fitur of ["akun", "database", "deteksi-engine", "wawasan", "pengaturan", "impor", "bermain"]) {
+  const dicatat = new Set(["main-catur", "deteksi-engine", "wawasan", "impor", "bermain"]);
+  for (const fitur of ["akun", "database", "main-catur", "deteksi-engine", "wawasan", "pengaturan", "impor", "bermain"]) {
     await pindah(fitur);
     assert.equal(navigasi.tampilan, fitur);
     assert.equal(records().some((item) => item.fitur === fitur), dicatat.has(fitur), fitur);
     await pindah("papan");
   }
-  assert.equal(records().length, 4);
+  assert.equal(records().length, 5);
 
-  for (const fitur of ["deteksi-engine", "wawasan", "impor", "bermain"]) {
+  for (const fitur of ["main-catur", "deteksi-engine", "wawasan", "impor", "bermain"]) {
     const item = records().find((record) => record.fitur === fitur);
     await act(async () => { navigasi.papan.onBukaPekerjaan(item); await flush(); await store.tungguTulis(); });
     assert.equal(navigasi.tampilan, fitur);
@@ -529,6 +530,7 @@ test("opening a feature from its Papan card keeps the tab bar and names the tab 
   const bilah = () => renderer.root.findAllByProps({ "data-uji": "tab-kerja-bar-test" });
   // Kartu beranda Papan membuka fitur di tab yang sama; bilah tab tidak hilang.
   for (const [pembuka, fitur] of [
+    ["onMainCatur", "main-catur"],
     ["onTekaTeki", "teka-teki"],
     ["onDeteksiEngine", "deteksi-engine"],
     ["onWawasan", "wawasan"],
@@ -548,6 +550,7 @@ test("opening a feature from its Papan card keeps the tab bar and names the tab 
     assert.equal(renderer.root.findByProps({ id: "konten-tab-kerja" }).props.role, "tabpanel");
   }
   assert.equal(typeof navigasi.tekaTeki.onAnalisa, "function", "layar teka-teki terpasang dengan jalur analisa");
+  assert.equal(typeof navigasi.main.onAnalisa, "function", "Main Catur terpasang dengan jalur analisa");
   await act(async () => { renderer.unmount(); await store.tungguTulis(); });
 });
 
