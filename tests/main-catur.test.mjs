@@ -12,6 +12,7 @@ import { bacaDraft, FEN_KOSONG } from "../src/halaman/PapanAnalisis/logika/edito
 const require = createRequire(import.meta.url);
 const muat = buatPemuatJsx({}, { "lucide-react": require("lucide-react") });
 const Setup = muat("src/halaman/MainCatur/SetupPanel.jsx").default;
+const PilihRingkas = muat("src/components/ui/pilihRingkas.jsx").default;
 const Notation = muat("src/halaman/MainCatur/NotationPanel.jsx").default;
 const label = (key) => key;
 const engines = [{ id: ENGINE_AWAL, label: "Stockfish 16.1" }];
@@ -143,12 +144,27 @@ test("setup buttons and unlimited engine controls are interactive", () => {
   const view = TestRenderer.create(React.createElement(Setup, { setup, engines, ubah: (...args) => calls.push(args), tukar: () => calls.push("swap"), samaWaktu: (v) => calls.push(v), buku: (v) => calls.push(v), mulai: () => calls.push("start"), t: label }));
   assert.equal(view.root.findAllByType("section").length, 3);
   const b = view.root.findAllByType("section").find((node) => node.props["aria-label"] === "black");
-  assert.equal(b.findAllByType("select")[0].props.value, ENGINE_AWAL);
-  assert.equal(b.findAllByType("select")[1].props.value, "depth");
+  const enginePicker = b.findAllByType(PilihRingkas)[0];
+  assert.equal(enginePicker.props.nilai, ENGINE_AWAL);
+  assert.equal(enginePicker.props.lebar, "w-full");
+  assert.equal(b.findAllByType("select")[0].props.value, "depth");
   assert.equal(b.findAllByType("input").find((node) => node.props.type === "range").props.value, 35);
   find(view, "swap").props.onClick(); find(view, "start").props.onClick();
-  b.findAllByType("select")[1].props.onChange({ target: { value: "nodes" } });
+  b.findAllByType("select")[0].props.onChange({ target: { value: "nodes" } });
   assert.deepEqual(calls, ["swap", "start", ["b", { limitMode: "nodes", limitValue: 1000000 }]]);
+  view.unmount();
+});
+
+test("engine picker uses the shared compact dropdown without changing setup updates", () => {
+  const calls = [];
+  const setup = setupBawaan();
+  const view = TestRenderer.create(React.createElement(Setup, { setup, engines, ubah: (...args) => calls.push(args), tukar: () => {}, samaWaktu: () => {}, buku: () => {}, mulai: () => {}, t: label }));
+  const black = view.root.findAllByType("section").find((node) => node.props["aria-label"] === "black");
+  const picker = black.findByType(PilihRingkas);
+  assert.equal(picker.props.nilai, ENGINE_AWAL);
+  assert.equal(picker.props.lebar, "w-full");
+  picker.props.onChange("maia");
+  assert.deepEqual(calls, [["b", { engine: "maia" }]]);
   view.unmount();
 });
 

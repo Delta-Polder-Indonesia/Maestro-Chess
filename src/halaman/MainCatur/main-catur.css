@@ -58,6 +58,8 @@
 .main-catur__select { position: relative; min-width: 0; }
 .main-catur__select select { padding-right: 22px; appearance: none; color: var(--main-text); cursor: pointer; }
 .main-catur__select > svg { position: absolute; top: 50%; right: 7px; transform: translateY(-50%); color: var(--main-dim); pointer-events: none; }
+.main-catur__select--ringkas { font-family: "Geist Variable", Arial, sans-serif; font-size: 16px; line-height: 24px; }
+.main-catur .main-catur__select--ringkas button:focus-visible { outline: none; }
 .main-catur__divider { display: flex; align-items: center; gap: 10px; margin: 12px 0; color: var(--main-dim); font-size: 11px; white-space: nowrap; }
 .main-catur__divider::before, .main-catur__divider::after { flex: 1; border-bottom: 1px dashed var(--main-input-line); content: ""; }
 .main-catur__waktu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-width: 0; margin-bottom: 1px; }
