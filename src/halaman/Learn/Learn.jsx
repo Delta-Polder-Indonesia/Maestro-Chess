@@ -5,105 +5,78 @@ import PapanPelajaran from "./PapanPelajaran.jsx";
 import Pelajaran from "./Pelajaran.jsx";
 import { useBahasaPelajaran, useProgresPelajaran } from "./usePelajaran.js";
 
-function TombolKatalog({ children, onClick, primary = false, testId, disabled = false }) {
-  return (
-    <button
-      type="button"
-      data-uji={testId}
-      onClick={onClick}
-      disabled={disabled}
-      className={`min-h-10 border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-backgroundBoxBoxHighlighted disabled:cursor-not-allowed disabled:opacity-50 ${
-        primary
-          ? "border-backgroundBoxBoxHighlighted bg-backgroundBoxBoxHighlighted text-black hover:bg-backgroundBoxBoxHighlightedHover"
-          : "border-border bg-backgroundBox text-foreground hover:bg-backgroundBoxBoxHover"
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
-const KUNCI_KATEGORI_SINGKAT = {
-  basics: "lessons.category.basics",
-  checkmates: "puzzles.group.mates",
-  tactics: "puzzles.group.tactics",
-  endgames: "review.last",
-};
-
-function labelKategori(category, t) {
-  const kunci = KUNCI_KATEGORI_SINGKAT[category] ?? `lessons.category.${category}`;
-  return t(kunci).split(/\s+/)[0];
-}
-
 function Katalog({ onBuka, t, progres, aktif = true }) {
-  const berikutnya = PELAJARAN.find((item) => !progres.olehId.get(item.id)?.completed) ?? null;
+  const berikutnya = PELAJARAN.find((item) => !progres.olehId.get(item.id)?.completed) ?? PELAJARAN[0];
   return (
     <PanelLayar
-      lebarMaks="max-w-[1200px]"
-      kelasKonten="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5"
-      kepalaRapat
-      judul="Learn"
-      headerKanan={(
-        <span className="text-sm font-semibold tabular-nums text-foregroundGrey" data-uji="learn-progress-count">
-          {progres.selesai}/{progres.total}
-        </span>
-      )}
+      className="bg-[#1e1e1c]"
+      kelasKonten="min-h-0 flex-1 overflow-y-auto bg-[#1e1e1c] p-0"
     >
-      <div className="flex flex-col gap-5 pb-4">
-        {berikutnya ? (
-          <section className="border border-border bg-backgroundBox p-4 sm:p-5" aria-labelledby="learn-next-title" data-uji="learn-next-card">
-            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)] lg:gap-5">
-              <div className="mx-auto w-full max-w-[330px]">
-                <PapanPelajaran fen={berikutnya.steps[0].fen} terkunci aktif={false} preview t={t} />
-              </div>
-              <div className="flex min-w-0 flex-col items-start">
-                <p className="text-xs font-semibold uppercase tracking-wide text-foregroundGrey">{labelKategori(berikutnya.category, t)}</p>
-                <h2 id="learn-next-title" className="mt-1 text-xl font-extrabold text-foreground">{t(berikutnya.title)}</h2>
-                <p className="mt-2 text-sm leading-6 text-foregroundGrey">{t(berikutnya.intro)}</p>
-                <div className="mt-4">
-                  <TombolKatalog primary disabled={!aktif} testId={`learn-open-${berikutnya.id}`} onClick={() => onBuka(berikutnya.id)}>
-                    {t("lessons.start")}
-                  </TombolKatalog>
-                </div>
-              </div>
-            </div>
-          </section>
-        ) : null}
+      <main id="listView" className="list-view mx-auto flex min-h-full w-full max-w-[1120px] shrink-0 flex-col px-6 pb-9 pt-3 text-[#e6e4de]">
+        <div
+          id="progressCounter"
+          className="top-counter mb-[18px] text-right text-[13px] leading-[1.45] tabular-nums text-[#9e9b93]"
+          data-uji="learn-progress-count"
+        >
+          {progres.selesai}/{progres.total}
+        </div>
 
-        <div className="flex flex-col" data-uji="learn-list">
+        <section className="hero mb-[38px] flex items-start gap-7 max-[960px]:flex-col" aria-labelledby="heroTitle" data-uji="learn-next-card">
+          <div id="heroBoard" className="hero-board h-[224px] w-[224px] shrink-0 overflow-hidden rounded-[3px]">
+            <PapanPelajaran fen={berikutnya.steps[0].fen} terkunci aktif={false} preview t={t} />
+          </div>
+          <div className="hero-info min-w-0 max-w-[520px] pt-[26px]">
+            <div id="heroCat" className="hero-cat mb-[6px] text-[13px] leading-[1.45] text-[#9e9b93]">
+              {t(`lessons.category.${berikutnya.category}`)}
+            </div>
+            <h1 id="heroTitle" className="hero-title mb-[10px] text-[26px] font-bold leading-[1.45] text-[#f0eee9]">{t(berikutnya.title)}</h1>
+            <p id="heroDesc" className="hero-desc mb-5 text-[14px] leading-[1.45] text-[#b4b1a8]">{t(berikutnya.intro)}</p>
+            <button
+              id="startBtn"
+              type="button"
+              className="start-btn rounded-[6px] bg-[#688f42] px-[30px] py-[11px] text-[14px] font-bold leading-[1.45] text-[#161813] transition-colors hover:bg-[#759f4b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#688f42] disabled:cursor-not-allowed disabled:opacity-50"
+              data-uji={`learn-open-${berikutnya.id}`}
+              disabled={!aktif}
+              onClick={() => onBuka(berikutnya.id)}
+            >
+              {t("lessons.start")}
+            </button>
+          </div>
+        </section>
+
+        <div id="sectionsMount" data-uji="learn-list">
           {KATEGORI.map((category) => (
-            <section key={category} data-uji={`learn-category-${category}`} className="flex flex-col">
-              {PELAJARAN.filter((item) => item.category === category).map((item) => {
-                const done = Boolean(progres.olehId.get(item.id)?.completed);
-                return (
-                  <button
-                    type="button"
-                    key={item.id}
-                    data-uji={`learn-lesson-${item.id}`}
-                    onClick={() => onBuka(item.id)}
-                    disabled={!aktif}
-                    className="flex min-h-10 w-full items-center gap-3 border-b border-border bg-backgroundBox px-3 py-3 text-left transition-colors hover:bg-backgroundBoxBoxHover focus-visible:outline focus-visible:outline-2 focus-visible:outline-backgroundBoxBoxHighlighted disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <span aria-hidden="true" className={`flex h-4 w-4 shrink-0 items-center justify-center border-2 ${done ? "border-backgroundBoxBoxHighlighted bg-backgroundBoxBoxHighlighted text-black" : "border-border"}`}>
-                      {done ? (
-                        <svg viewBox="0 0 16 16" className="h-full w-full" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="m3 8 3 3 7-7" />
-                        </svg>
-                      ) : null}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-bold leading-5 text-foreground">{t(item.title)}</span>
-                      <span className="mt-1 block truncate text-xs leading-5 text-foregroundGrey">{t(item.intro)}</span>
-                    </span>
-                    <span className="shrink-0 text-xs tabular-nums text-foregroundGrey">{item.steps.length}</span>
-                    <span aria-hidden="true" className="shrink-0 text-sm text-foregroundGrey">&gt;</span>
-                  </button>
-                );
-              })}
+            <section key={category} className="section mb-7" data-uji={`learn-category-${category}`}>
+              <h2 className="section-title mb-3 text-[16px] font-bold leading-[1.45] text-[#efede8]">{t(`lessons.category.${category}`)}</h2>
+              <div className="group-card overflow-hidden rounded-[8px] border border-[#33322e] bg-[#262522]">
+                {PELAJARAN.filter((item) => item.category === category).map((item) => {
+                  const done = Boolean(progres.olehId.get(item.id)?.completed);
+                  return (
+                    <button
+                      type="button"
+                      key={item.id}
+                      data-uji={`learn-lesson-${item.id}`}
+                      onClick={() => onBuka(item.id)}
+                      disabled={!aktif}
+                      className="lesson-row flex w-full items-center gap-4 border-b border-[#33322e] px-5 py-4 text-left transition-colors last:border-b-0 hover:bg-[#2d2c28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#688f42] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <span aria-hidden="true" className={`radio-dot h-6 w-6 shrink-0 rounded-full border-2 ${done ? "done border-[#688f42] bg-[#688f42]" : "border-[#595750]"}`} />
+                      <span className="row-text min-w-0 flex-1">
+                        <span className="row-title mb-0.5 block truncate text-[14px] font-bold leading-[1.45] text-[#eceae4]">{t(item.title)}</span>
+                        <span className="row-desc block overflow-hidden text-ellipsis whitespace-nowrap text-[12.5px] leading-[1.45] text-[#9e9b93]">{t(item.intro)}</span>
+                      </span>
+                      <span className="row-meta flex shrink-0 items-center gap-3.5 text-[12.5px] leading-[1.45] text-[#9e9b93]">
+                        <span className="row-count tabular-nums">{item.steps.length}</span>
+                        <span aria-hidden="true" className="chevron text-[17px] leading-none text-[#7c7971]">&gt;</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </section>
           ))}
         </div>
-      </div>
+      </main>
     </PanelLayar>
   );
 }
