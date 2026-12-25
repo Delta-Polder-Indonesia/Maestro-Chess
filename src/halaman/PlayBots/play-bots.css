@@ -1,0 +1,33 @@
+.play-bots__samping { align-items: center; }
+.play-bots__panel { display: flex; width: 100%; max-width: 400px; min-width: 0; min-height: 0; flex: 1; flex-direction: column; color: var(--text); font-family: "Geist Variable", Arial, sans-serif; font-size: 15px; line-height: 1.45; }
+.play-bots__panel .setup-panel { flex: 1; align-self: center; }
+.play-bots__panel .game-side-panel { width: 100%; min-width: 0; }
+.play-bots__panel .setup-panel-footer button { font-size: 19px; font-weight: 800; }
+.play-bots__panel .setup-options-row > div > button:first-child { font-size: 13px; font-weight: 600; }
+.play-bots__panel .game-bot-card p { overflow-wrap: anywhere; }
+
+@media (min-width: 901px) {
+  .play-bots__samping { height: 100%; }
+  .play-bots__panel { height: 100%; }
+  .play-bots__panel .game-side-panel { height: 100%; }
+}
+@media (min-width: 901px) and (max-width: 1023px) {
+  .play-bots__panel .game-side-panel > :first-child { order: 0; flex: 0 0 auto; }
+  .play-bots__panel .game-side-panel > .game-bot-card { order: 1; flex: 0 0 auto; margin: 8px 12px 0; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--panel-2); }
+  .play-bots__panel .game-side-panel > .game-move-list { display: block; order: 2; flex: 1 1 0%; }
+  .play-bots__panel .game-side-panel > div[class*="overflow-x-auto"] { display: none; }
+  .play-bots__panel .game-side-panel > [role="alert"] { order: 2; }
+  .play-bots__panel .game-side-panel > div:nth-last-child(2) { order: 3; flex: 0 0 auto; flex-direction: column; margin-top: auto; }
+  .play-bots__panel .game-side-panel > div:nth-last-child(2) > div:first-child:not(:only-child), .play-bots__panel .game-side-panel > div:nth-last-child(2) form { display: block; }
+  .play-bots__panel .game-side-panel > div:nth-last-child(2) > div:nth-child(2) > button:last-child { display: none; }
+  .play-bots__panel .game-side-panel > .grid { order: 4; border-top: 1px solid var(--line); }
+}
+@media (max-width: 900px) {
+  .play-bots__samping { align-items: stretch; }
+  .play-bots__panel { width: 100%; max-width: 400px; margin-inline: auto; flex: none; }
+  .play-bots__panel .setup-panel { height: 570px; min-height: 0; flex: none; }
+  .play-bots__panel .game-side-panel { height: auto; flex: none; }
+}
+@media (max-width: 400px) {
+  .play-bots__panel .setup-panel { height: 550px; }
+}

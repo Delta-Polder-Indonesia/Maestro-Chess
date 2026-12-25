@@ -73,6 +73,7 @@ import { hashRoute, isVariantRoute, normalisasiRuteVarian, variantHistoryKey, va
  */
 const LayarPapan = lazy(() => import("./nav/layarPapan.jsx"));
 const LayarMainCatur = lazy(() => import("../../MainCatur/MainCatur.jsx"));
+const LayarPlayBots = lazy(() => import("../../PlayBots/PlayBots.jsx"));
 const LayarPapanAnalisis = lazy(() => import("../../PapanAnalisis/PapanAnalisis.jsx"));
 const LayarAkun = lazy(() => import("../../Akun/Akun.jsx"));
 const LayarDatabase = lazy(() => import("../../Database/Database.jsx"));
@@ -111,6 +112,7 @@ function tampilkanBilahTab(tampilan) {
   return [
     TAMPILAN_ANALISA.PAPAN,
     TAMPILAN_ANALISA.MAIN_CATUR,
+    TAMPILAN_ANALISA.PLAY_BOTS,
     TAMPILAN_ANALISA.PAPAN_ANALISIS,
     TAMPILAN_ANALISA.BERMAIN,
     TAMPILAN_ANALISA.IMPOR,
@@ -805,6 +807,7 @@ function LapisanLayar({
                     {layar === TAMPILAN_ANALISA.PAPAN ? (
                       <LayarPapan
                         onMainCatur={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.MAIN_CATUR); }}
+                        onPlayBots={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PLAY_BOTS); }}
                         onPapanAnalisis={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PAPAN_ANALISIS); }}
                         onReport={() => { void bukaLaporanAktif(); }}
                         onImpor={keImpor}
@@ -831,6 +834,7 @@ function LapisanLayar({
                       />
                     ) : null}
                     {layar === TAMPILAN_ANALISA.MAIN_CATUR ? <LayarMainCatur aktif={aktif} tabId={tab.id} onAnalisa={(pgn) => { if (masihAktif() && pgn) bukaPapanAnalisis(pgn); }} /> : null}
+                    {layar === TAMPILAN_ANALISA.PLAY_BOTS ? <LayarPlayBots aktif={aktif} tabId={tab.id} onAnalisa={(pgn) => { if (masihAktif() && pgn) bukaPapanAnalisis(pgn); }} onPengaturan={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PENGATURAN); }} /> : null}
                     {layar === TAMPILAN_ANALISA.PAPAN_ANALISIS ? (
                       <LayarPapanAnalisis
                         aktif={aktif}

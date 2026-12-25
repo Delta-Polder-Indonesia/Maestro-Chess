@@ -668,23 +668,30 @@ for (const [dictionary, description, button, badge] of [
   [indonesia, "Bermain melawan bot dengan berbagai tingkat kesulitan", "Main", "Segera hadir"],
   [english, "Play against bots with different difficulty levels", "Play", "Coming soon"],
 ]) {
-  test(`kartu Play Bots tampil satu kali setelah Main Catur dan tetap segera hadir (${dictionary === english ? "en" : "id"})`, () => {
-    const renderer = renderPapan(dictionary, { onMainCatur: () => {} });
+  test(`kartu Play Bots tampil satu kali setelah Main Catur dan terbuka bila layar diberikan (${dictionary === english ? "en" : "id"})`, () => {
+    const calls = [];
+    const renderer = renderPapan(dictionary, { onMainCatur: () => {}, onPlayBots: () => calls.push("play-bots") });
     const cards = renderer.root.findAll((node) => node.props["data-uji"]?.startsWith("papan-kartu-"));
     assert.equal(cards.filter((card) => card.props["data-uji"] === "papan-kartu-playBots").length, 1);
     assert.deepEqual(cards.slice(0, 2).map((card) => card.props["data-uji"]), ["papan-kartu-main", "papan-kartu-playBots"]);
     const card = byTestId(renderer, "papan-kartu-playBots");
     assert.equal(card.findByType("h2").children.join(""), "Play Bots");
     assert.equal(card.findByType("p").children.join(""), description);
-    assert.equal(card.findAllByType("span").filter((span) => span.children.length === 1 && span.children[0] === badge).length, 1);
+    assert.equal(card.findAllByType("span").filter((span) => span.children.length === 1 && span.children[0] === badge).length, 0);
     const action = byTestId(renderer, "papan-tombol-playBots");
     assert.equal(action.children.join(""), button);
-    assert.equal(action.props.disabled, true);
-    assert.equal(action.props.onClick, undefined);
+    assert.equal(action.props.disabled, false);
+    action.props.onClick();
+    assert.deepEqual(calls, ["play-bots"]);
     assert.equal(card.findByType("svg").props["aria-hidden"], true);
     assert.match(card.findByType("svg").props.className, /h-\[60px\] w-\[60px\]/);
     assert.equal(byTestId(renderer, "papan-tombol-main").props.disabled, false);
     renderer.unmount();
+
+    const tanpaHandler = renderPapan(dictionary);
+    assert.equal(byTestId(tanpaHandler, "papan-tombol-playBots").props.disabled, true);
+    assert.match(text(byTestId(tanpaHandler, "papan-kartu-playBots")), new RegExp(badge));
+    tanpaHandler.unmount();
   });
 }
 

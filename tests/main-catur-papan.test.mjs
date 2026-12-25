@@ -65,12 +65,13 @@ test("jam bersama meneruskan identitas Main dan menandai waktu kritis tanpa meng
 });
 
 test("adaptor Main memanggil Board, Name, Clock dan Evaluation Report serta meneruskan editor dan material", () => {
-  const Board = () => null, Name = () => null, Clock = () => null, Evaluation = () => null;
+  const Board = () => null, Name = () => null, Clock = () => null, Evaluation = () => null, Rating = () => null;
   const muat = buatPemuatJsx({
     "src/halaman/Analisa/komponen/game/board.jsx": { default: Board },
     "src/halaman/Analisa/komponen/game/name.jsx": { default: Name },
     "src/halaman/Analisa/komponen/game/komponen/Clock.jsx": { default: Clock },
     "src/halaman/Analisa/komponen/game/komponen/Evaluation.jsx": { default: Evaluation },
+    "src/components/svg/index.js": { RatingSVG: Rating },
     "src/modul/profil/index.js": { useKartuPemain: () => null },
     "src/lib/suara.js": { mainkanSuara: noop, SUARA: { ilegal: "ilegal" } },
     "src/halaman/Analisa/mesin/engine.js": { formatSquare: (sq) => ({ col: sq.charCodeAt(0) - 97, row: Number(sq[1]) - 1 }) },
@@ -109,5 +110,19 @@ test("adaptor Main memanggil Board, Name, Clock dan Evaluation Report serta mene
   assert.equal(view.root.findByType(Board).props.animation, true, "klik dan langkah lawan tetap meluncur");
   view.root.findByType(Board).props.onAnimasiSelesai("fen-selesai");
   assert.deepEqual(calls.at(-1), ["selesai", "fen-selesai"]);
+  assert.deepEqual(view.root.findByType(Evaluation).props.advantage, ["cp", "0"]);
+  assert.equal(view.root.findByType(Evaluation).props.whiteMoving, true);
+  const bantuan = [{ from: "e2", to: "e4", color: "#9fcf3f" }];
+  const kartu = { b: { avatar: "/bot.svg" } };
+  TestRenderer.act(() => { view.update(React.createElement(PapanMain, { ...props, fen: "8/8/8/8/4P3/8/8/8 b - - 0 1", panah: bantuan, lencana: { square: "e4", quality: "best" }, kartuPemain: kartu, evaluasi: { cp: 120 } })); });
+  assert.deepEqual(view.root.findByType(Evaluation).props.advantage, ["cp", "-120"]);
+  assert.equal(view.root.findByType(Evaluation).props.whiteMoving, false);
+  assert.equal(view.root.findByType(Board).props.arrows[0].gaya.color, "#9fcf3f");
+  assert.deepEqual(view.root.findByType(Board).props.arrows[0].map((titik) => [titik.col, titik.row]), [[4, 6], [4, 4]]);
+  assert.equal(view.root.findAllByType(Name)[0].props.avatar, "/bot.svg");
+  assert.equal(view.root.findByType(Rating).props.rating, "best");
+  assert.deepEqual(view.root.findByType(Rating).props.style, { left: "61%", top: "51.5%", transform: "translate(-50%, -50%)" });
+  TestRenderer.act(() => { view.update(React.createElement(PapanMain, { ...props, evaluasi: { mate: 0, cp: -1 } })); });
+  assert.deepEqual(view.root.findByType(Evaluation).props.advantage, ["mate", "0"]);
   view.unmount();
 });

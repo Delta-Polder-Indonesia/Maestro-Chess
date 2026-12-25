@@ -36,6 +36,12 @@ function portrait(id: string, mood: Mood): string | undefined {
   return berkasPublik(`images/bots/${id}-${mood}.${id === 'stockfish' ? 'webp' : 'svg'}`)
 }
 
+/** The same portrait a native player bar can use without mounting a second avatar. */
+export function botPortrait(bot: Bot, mood: Mood = 'neutral'): string | undefined {
+  const face = bot.avatar ?? bot.id
+  return portrait(face, mood) ?? portrait(face, 'neutral')
+}
+
 /** The challenges share one photo: a mark of each rule lets the eye find one without reading every name. */
 const CHALLENGE_MARK: Record<ChallengeKind, Icon> = {
   drain: TrendDown,
@@ -59,8 +65,7 @@ const CHALLENGE_MARK: Record<ChallengeKind, Icon> = {
 
 /** Bot portrait on the bot's colour; the expression follows the game through `mood`. */
 export function BotAvatar({ bot, size = 40, mood = 'neutral', className = '' }: { bot: Bot; size?: number; mood?: Mood; className?: string }) {
-  const face = bot.avatar ?? bot.id
-  const src = portrait(face, mood) ?? portrait(face, 'neutral')
+  const src = botPortrait(bot, mood)
   // clones have no portrait: the same initial tile as any other player
   if (!src) return <Avatar label={bot.name} hue={bot.hue} size={size} className={className} />
   // a borrowed portrait (the challenge Stockfishes share the cod photo) is framed in the bot's own colour;
