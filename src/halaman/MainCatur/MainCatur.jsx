@@ -337,7 +337,7 @@ function IsiMain({ aktif, tabId, onAnalisa }) {
   const active = phase === "playing" && game.atLive && match?.[game.turn]?.type === "human" && !end;
   const waktu = (side) => match && kontrolWaktu(match[side]).base ? (side === "w" ? jamW.time.w : jamB.time.b) : undefined;
   const bisaTakeback = phase === "playing" && !!manusiaTunggal(match);
-  return <div ref={akar} className="main-catur" data-uji="main-catur" data-phase={phase}>
+  return <div ref={akar} className="main-catur main-catur--main" data-uji="main-catur" data-phase={phase}>
     <h1 className="main-catur__sr">{terjemah("analisa.papan.kartu.main.judul")}</h1>
     <div className="main-catur__layout">
       <PapanMain aktif={aktif} papanRef={papanRef} fen={board} game={game} setup={setup} match={match} phase={phase} orientasi={orientasi} editor={editor} editorLetak={editorLetak} editorPindah={editorPindah} terkunci={!aktif || (!active && !editor)} onLangkah={jalan} animasiLangkah={animasiLangkah} onAnimasiSelesai={animasiSelesai} waktu={waktu} berpikir={berpikir} end={end} resetTanda={resetTanda} engines={MESIN} t={t} terjemah={terjemah} />

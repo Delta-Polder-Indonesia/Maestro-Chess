@@ -24,7 +24,7 @@ test("Main dan Report memakai ukuran papan, jarak dan tinggi baris yang sama", (
   assert.equal(roundBoardSize(1200), 1000);
 });
 
-test("latar penuh Main memakai #302E2B tanpa mengubah bagian dalam panel kanan atau petak", () => {
+test("latar penuh Main tetap #302E2B dan token dasar bersama tidak berubah", () => {
   const css = readFileSync(new URL("../src/halaman/MainCatur/main-catur.css", import.meta.url), "utf8");
   const aturan = (nama) => css.match(new RegExp(`\\.${nama} \\{([^}]+)\\}`))?.[1] ?? "";
   assert.match(aturan("main-catur"), /background:\s*#302e2b/i);
@@ -125,4 +125,24 @@ test("adaptor Main memanggil Board, Name, Clock dan Evaluation Report serta mene
   TestRenderer.act(() => { view.update(React.createElement(PapanMain, { ...props, evaluasi: { mate: 0, cp: -1 } })); });
   assert.deepEqual(view.root.findByType(Evaluation).props.advantage, ["mate", "0"]);
   view.unmount();
+});
+
+test("Main Catur borrows the compact Analysis rail without changing Play Bots", () => {
+  const css = readFileSync(new URL("../src/halaman/MainCatur/main-catur.css", import.meta.url), "utf8");
+  const aturan = (selector) => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return css.match(new RegExp(`${escaped} \\{([^}]+)\\}`))?.[1] ?? "";
+  };
+  const tema = aturan(".main-catur.main-catur--main");
+  assert.match(tema, /--main-line:\s*#5d5d5d/i);
+  assert.match(tema, /--main-text:\s*#dedede/i);
+  assert.match(aturan(".main-catur--main .main-catur__panel"), /padding:\s*12px/);
+  assert.match(aturan(".main-catur--main .main-catur__panel"), /border-radius:\s*4px/);
+  assert.match(aturan(".main-catur--main .main-catur__notasi-header"), /height:\s*36px/);
+  assert.match(aturan(".main-catur--main .main-catur__nav"), /height:\s*32px/);
+  assert.match(aturan(".main-catur--main .main-catur__notasi"), /height:\s*190px/);
+  const main = readFileSync(new URL("../src/halaman/MainCatur/MainCatur.jsx", import.meta.url), "utf8");
+  const bots = readFileSync(new URL("../src/halaman/PlayBots/PlayBots.jsx", import.meta.url), "utf8");
+  assert.match(main, /className="main-catur main-catur--main"/);
+  assert.doesNotMatch(bots, /main-catur--main/);
 });

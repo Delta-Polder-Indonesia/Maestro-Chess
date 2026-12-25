@@ -204,3 +204,64 @@
   .main-catur__board-frame { flex-direction: column; align-items: center; }
 }
 @media (prefers-reduced-motion: reduce) { .main-catur *, .main-catur *::before, .main-catur *::after { scroll-behavior: auto !important; } }
+
+/*
+ * Main Catur only: borrow the Analysis board's right-panel grammar — neutral
+ * 1px borders, 4px radii, compact headers and a 32px navigation rail — while
+ * keeping this feature's blue accent, dark-blue surfaces and two-column setup.
+ * The modifier is intentional: Play Bots shares the base .main-catur rules.
+ */
+.main-catur.main-catur--main {
+  --main-bg: #191a1d;
+  --main-panel: #222428;
+  --main-input: #292b30;
+  --main-line: #5d5d5d;
+  --main-input-line: #4b4d52;
+  --main-text: #dedede;
+  --main-bright: #ffffff;
+  --main-dim: #939291;
+}
+.main-catur--main button:focus-visible,
+.main-catur--main input:focus-visible,
+.main-catur--main select:focus-visible { outline: 2px solid var(--main-blue); outline-offset: 2px; }
+.main-catur--main .main-catur__samping { gap: 10px; }
+.main-catur--main .main-catur__panel { padding: 12px; border-radius: 4px; }
+.main-catur--main .main-catur__warna {
+  min-height: 36px;
+  margin-bottom: 12px;
+  padding: 0 4px;
+  border-bottom: 1px solid var(--main-line);
+  font-size: 14px;
+}
+.main-catur--main .main-catur__segmen { border-color: var(--main-input-line); }
+.main-catur--main .main-catur__segmen button[aria-pressed="true"] { background: var(--main-blue); color: #fff; }
+.main-catur--main .main-catur__mulai { height: 36px; border: 1px solid var(--main-blue); }
+.main-catur--main .main-catur__match-info { padding: 0 0 12px; border-bottom: 1px solid var(--main-line); }
+.main-catur--main .main-catur__aksi { gap: 10px; padding-top: 12px; }
+.main-catur--main .main-catur__notasi { height: 190px; flex-basis: 190px; gap: 10px; }
+.main-catur--main .main-catur__notasi--editor { height: 230px; flex-basis: 230px; }
+.main-catur--main .main-catur__notasi-kotak { border-radius: 4px; }
+.main-catur--main .main-catur__notasi-header {
+  height: 36px;
+  flex: 0 0 36px;
+  padding: 0 8px 0 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.main-catur--main .main-catur__notasi-header > div { gap: 4px; }
+.main-catur--main .main-catur__daftar { padding: 10px; }
+.main-catur--main .main-catur__nav { height: 32px; flex: 0 0 32px; }
+
+/* Keep the existing compact mobile rhythm after the scoped desktop rules. */
+@media (max-width: 900px) {
+  .main-catur--main .main-catur__samping { gap: 12px; }
+  .main-catur--main .main-catur__pertandingan { padding: 10px 8px; }
+  .main-catur--main .main-catur__match-info { padding: 0 0 10px; }
+  .main-catur--main .main-catur__aksi { padding-top: 10px; }
+}
+@media (max-width: 400px) {
+  .main-catur--main .main-catur__samping { gap: 8px; }
+  .main-catur--main .main-catur__panel { padding: 12px 8px; }
+  .main-catur--main .main-catur__pertandingan { padding: 10px 8px; }
+  .main-catur--main .main-catur__notasi-header > div { gap: 2px; }
+}
