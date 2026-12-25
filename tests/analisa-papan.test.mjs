@@ -304,9 +304,9 @@ test("dashboard has one report button and opens recent features or saved work", 
     onWawasan: () => calls.push("wawasan"),
     onBukaPekerjaan: (record) => calls.push(`buka:${record.id}`),
   }, work);
-  // Tiga belas kartu alat; kartu puzzle berada di kelompok latihan di bawah.
+  // Empat belas kartu alat; kartu puzzle berada di kelompok latihan di bawah.
   const cards = renderer.root.findAll((node) => node.props["data-uji"]?.startsWith("papan-kartu-"));
-  assert.equal(cards.length, 13);
+  assert.equal(cards.length, 14);
   const kartuLatihan = renderer.root.findAll((node) => node.props["data-uji"]?.startsWith("teka-kartu-"));
   assert.equal(kartuLatihan.length, 3, "kartu latihan dirender sebagai kelompok sendiri");
   // Dua baris kartu (alat dan latihan) memakai lima kolom di layar lebar,
@@ -604,7 +604,7 @@ test("kartu latihan teka-teki jadi kelompok mode sendiri, bukan satu kartu campu
 
   // Kartu alat tidak lagi memuat kartu teka-teki gabungan.
   const kartuAlat = renderer.root.findAll((node) => node.props["data-uji"]?.startsWith("papan-kartu-"));
-  assert.equal(kartuAlat.length, 13);
+  assert.equal(kartuAlat.length, 14);
   assert.ok(!kartuAlat.some((k) => k.props["data-uji"] === "papan-kartu-puzzle"));
 
   // Tiap kartu yang tampil punya judul dan tombol berlabel bahasa aktif.
@@ -663,6 +663,30 @@ test("kelompok latihan disembunyikan bila belum ada mode yang bisa dibuka", () =
   assert.equal(renderer.root.findAll((node) => node.props.id === "papan-grup-tekataki").length, 0);
   renderer.unmount();
 });
+
+for (const [dictionary, description, button, badge] of [
+  [indonesia, "Bermain melawan bot dengan berbagai tingkat kesulitan", "Main", "Segera hadir"],
+  [english, "Play against bots with different difficulty levels", "Play", "Coming soon"],
+]) {
+  test(`kartu Play Bots tampil satu kali setelah Main Catur dan tetap segera hadir (${dictionary === english ? "en" : "id"})`, () => {
+    const renderer = renderPapan(dictionary, { onMainCatur: () => {} });
+    const cards = renderer.root.findAll((node) => node.props["data-uji"]?.startsWith("papan-kartu-"));
+    assert.equal(cards.filter((card) => card.props["data-uji"] === "papan-kartu-playBots").length, 1);
+    assert.deepEqual(cards.slice(0, 2).map((card) => card.props["data-uji"]), ["papan-kartu-main", "papan-kartu-playBots"]);
+    const card = byTestId(renderer, "papan-kartu-playBots");
+    assert.equal(card.findByType("h2").children.join(""), "Play Bots");
+    assert.equal(card.findByType("p").children.join(""), description);
+    assert.equal(card.findAllByType("span").filter((span) => span.children.length === 1 && span.children[0] === badge).length, 1);
+    const action = byTestId(renderer, "papan-tombol-playBots");
+    assert.equal(action.children.join(""), button);
+    assert.equal(action.props.disabled, true);
+    assert.equal(action.props.onClick, undefined);
+    assert.equal(card.findByType("svg").props["aria-hidden"], true);
+    assert.match(card.findByType("svg").props.className, /h-\[60px\] w-\[60px\]/);
+    assert.equal(byTestId(renderer, "papan-tombol-main").props.disabled, false);
+    renderer.unmount();
+  });
+}
 
 for (const dictionary of [indonesia, english]) {
   test(`kartu Learn, Openings tampil sebagai segera hadir (${dictionary === english ? "en" : "id"})`, () => {

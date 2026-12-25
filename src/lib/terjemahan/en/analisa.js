@@ -553,6 +553,11 @@ export const analisa = {
           deskripsi: "Play against an engine or a friend",
           tombol: "Play",
         },
+        playBots: {
+          judul: "Play Bots",
+          deskripsi: "Play against bots with different difficulty levels",
+          tombol: "Play",
+        },
         analisa: {
           judul: "Analysis Board",
           deskripsi: "Analyze a game or a position",
