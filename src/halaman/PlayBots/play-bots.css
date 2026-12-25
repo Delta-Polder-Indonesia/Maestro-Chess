@@ -5,6 +5,8 @@
 .play-bots__panel .setup-panel-footer button { font-size: 19px; font-weight: 800; }
 .play-bots__panel .setup-options-row > div > button:first-child { font-size: 13px; font-weight: 600; }
 .play-bots__panel .game-bot-card p { overflow-wrap: anywhere; }
+.play-bots__board-name { color: #fff; }
+.play-bots__board-rating { color: var(--foregroundGrey); font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* Keep the board's position and size; only the native evaluation UI follows assistance. */
 .play-bots[data-evaluasi="off"] .main-catur__board-frame > div:first-child { visibility: hidden; }
 

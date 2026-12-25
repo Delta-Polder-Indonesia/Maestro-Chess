@@ -283,6 +283,53 @@ function timers(t) {
 
 async function settle(fn) { await act(async () => { fn(); await new Promise((resolve) => setImmediate(resolve)); }); }
 
+function labelPapan(app) {
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement('span', null, app.board().engines[0].label)); });
+  const text = (node) => typeof node === 'string' || typeof node === 'number' ? String(node) : Array.isArray(node) ? node.map(text).join('') : node?.children ? text(node.children) : '';
+  const name = view.root.findByProps({ className: 'play-bots__board-name' });
+  const rating = view.root.findByProps({ 'data-uji': 'play-bots-rating' });
+  const result = { text: text(view.toJSON()), name: name.children.join(''), rating: rating.children.join(''), ratingClass: rating.props.className };
+  act(() => view.unmount());
+  return result;
+}
+
+test('Play Bots shows each bot Elo beside its name in the native board profile without changing session labels', async (t) => {
+  const app = await aplikasi(t, { bot: 'pip', color: 'w' });
+  const bots = [['pip', 'Pip', 250], ['lola', 'Lola', 400], ['teo', 'Teo', 600], ['marga', 'Marga', 800], ['ivan', 'Iván', 1000], ['noa', 'Noa', 1200], ['rafa', 'Rafa', 1400], ['kira', 'Kira', 1600], ['oscar', 'Óscar', 1800], ['vera', 'Vera', 2000], ['boris', 'Boris', 2200], ['elena', 'Elena', 2500], ['stockfish', 'Stockfish', 3200]];
+  for (const [id, name, elo] of bots) {
+    if (id !== 'pip') act(() => app.setup().list.props.onSelect(app.sesi.botBots(id)));
+    assert.equal(app.board().engines[0].id, id);
+    assert.deepEqual(labelPapan(app), { text: `${name} (${elo})`, name, rating: `(${elo})`, ratingClass: 'play-bots__board-rating' });
+    assert.equal(app.board().setup.w.name, 'You');
+    assert.equal(app.board().setup.b.engine, id);
+    assert.equal(app.board().setup.engines[0].label, name);
+    assert.deepEqual(Object.keys(app.board().kartuPemain), ['b']);
+  }
+  app.start();
+  assert.equal(app.phase(), 'playing');
+  assert.equal(labelPapan(app).text, 'Stockfish (3200)');
+  assert.equal(app.board().match.w.name, 'You');
+  assert.equal(app.board().match.b.engine, 'stockfish');
+  assert.equal(app.board().match.engines[0].label, 'Stockfish');
+  const css = read('src/halaman/PlayBots/play-bots.css');
+  assert.match(css, /\.play-bots__board-name\s*\{[^}]*color:\s*#fff/);
+  assert.match(css, /\.play-bots__board-rating\s*\{[^}]*color:\s*var\(--foregroundGrey\);[^}]*font-weight:\s*400;[^}]*font-variant-numeric:\s*tabular-nums;[^}]*white-space:\s*nowrap/);
+});
+
+test('Play Bots keeps the bot rating on its own seat when the human plays Black', async (t) => {
+  const app = await aplikasi(t, { bot: 'oscar', color: 'b' });
+  assert.equal(labelPapan(app).text, 'Óscar (1800)');
+  assert.equal(app.board().setup.w.engine, 'oscar');
+  assert.equal(app.board().setup.b.name, 'You');
+  assert.deepEqual(Object.keys(app.board().kartuPemain), ['w']);
+  app.start();
+  assert.equal(labelPapan(app).text, 'Óscar (1800)');
+  assert.equal(app.board().match.w.engine, 'oscar');
+  assert.equal(app.board().match.b.name, 'You');
+  assert.equal(app.board().match.engines[0].label, 'Óscar');
+});
+
 test('Play Bots shows Abort and its note until both sides move, and aborts without saving a result', async (t) => {
   const app = await aplikasi(t, { color: 'b', tc: '5+0', bot: 'ivan', saved: { botId: 'pip', userColor: 'w', tc: '3+2', sans: ['e4'] } });
   assert.equal(app.phase(), 'playing');
