@@ -73,18 +73,6 @@ export default function Pelajaran({
     <PanelLayar
       lebarMaks="max-w-[1400px]"
       kelasKonten="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5"
-      kepalaIsi={(
-        <>
-          <button type="button" onClick={onKembali} disabled={!aktif} className="min-h-9 border border-border px-3 text-sm text-foreground hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50" data-uji="learn-back">
-            {t("learn.catalog")}
-          </button>
-          <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-foregroundGrey">{kategori}</p>
-            <h1 className="truncate text-base font-extrabold text-foreground">{t(pelajaran.title)}</h1>
-          </div>
-          <span className="shrink-0 text-xs tabular-nums text-foregroundGrey">{t("lessons.step", { n: model.indeks + 1, total: pelajaran.steps.length })}</span>
-        </>
-      )}
     >
       <div className="grid min-h-0 flex-1 items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)] lg:gap-5">
         <div className="min-w-0" data-kolom-papan-pelajaran>
@@ -104,9 +92,12 @@ export default function Pelajaran({
         </div>
 
         <aside className="flex min-w-0 flex-col gap-4 border border-border bg-backgroundBox p-4 sm:p-5" data-panel-pelajaran>
+          <button type="button" onClick={onKembali} disabled={!aktif} className="min-h-9 self-start border border-border px-3 text-sm text-foreground hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50" data-uji="learn-back">
+            {t("learn.catalog")}
+          </button>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-foregroundGrey">{kategori}</p>
-            <h2 className="mt-1 text-xl font-extrabold leading-tight text-foreground">{t(pelajaran.title)}</h2>
+            <h1 className="mt-1 text-xl font-extrabold leading-tight text-foreground">{t(pelajaran.title)}</h1>
             {model.indeks === 0 ? <p className="mt-2 text-sm leading-6 text-foregroundGrey">{t(pelajaran.intro)}</p> : null}
           </div>
 
