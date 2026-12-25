@@ -7,7 +7,9 @@
   --main-text: #c1c2c5;
   --main-bright: #e9ecef;
   --main-dim: #909296;
-  --main-blue: #1971c2;
+  --main-accent: var(--backgroundBoxBoxHighlighted, #81b64c);
+  --main-accent-hover: var(--backgroundBoxBoxHighlightedHover, #8bc550);
+  --main-on-accent: #121212;
   width: 100%;
   height: 100%;
   min-height: 0;
@@ -24,7 +26,7 @@
 .main-catur button, .main-catur input, .main-catur select { font: inherit; }
 .main-catur button { cursor: pointer; }
 .main-catur button:disabled { cursor: default; }
-.main-catur button:focus-visible, .main-catur input:focus-visible, .main-catur select:focus-visible { outline: 1px solid var(--main-blue); outline-offset: 1px; }
+.main-catur button:focus-visible, .main-catur input:focus-visible, .main-catur select:focus-visible { outline: 1px solid var(--main-accent); outline-offset: 1px; }
 .main-catur__sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .main-catur__layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, min(50%, 610px)); gap: 16px; width: 100%; max-width: 1280px; height: 100%; min-height: 0; margin: 0 auto; }
 .main-catur__papan { display: flex; min-width: 0; min-height: 0; align-items: flex-start; justify-content: flex-end; font-family: "Geist Variable", Arial, sans-serif; font-size: 16px; line-height: 1.5; }
@@ -51,7 +53,7 @@
 .main-catur__segmen button:disabled { opacity: .5; }
 .main-catur__pemain > .main-catur__segmen { margin-bottom: 12px; }
 .main-catur__pemain input:not([type="range"]), .main-catur__select select { min-width: 0; width: 100%; height: 34px; padding: 0 9px; border: 1px solid var(--main-input-line); border-radius: 4px; background: var(--main-input); color: var(--main-bright); outline: none; }
-.main-catur__pemain input:focus, .main-catur__select select:focus { border-color: var(--main-blue); }
+.main-catur__pemain input:focus, .main-catur__select select:focus { border-color: var(--main-accent); }
 .main-catur__pemain input:disabled { opacity: .5; }
 .main-catur__select { position: relative; min-width: 0; }
 .main-catur__select select { padding-right: 22px; appearance: none; color: var(--main-text); cursor: pointer; }
@@ -73,22 +75,22 @@
 .main-catur__pengaturan > span { white-space: nowrap; }
 .main-catur__pengaturan .main-catur__segmen { width: 90px; padding: 0; overflow: hidden; border-color: var(--main-input-line); border-radius: 4px; background: var(--main-input); }
 .main-catur__pengaturan .main-catur__segmen button { margin: 0; padding: 3px 0; border-radius: 0; }
-.main-catur__pengaturan .main-catur__segmen button[aria-pressed="true"] { background: var(--main-blue); }
+.main-catur__pengaturan .main-catur__segmen button[aria-pressed="true"] { background: var(--main-accent); color: var(--main-on-accent); }
 .main-catur__pengaturan input[type="range"] { width: min(100%, 100px); min-width: 34px; height: 18px; margin: 0; appearance: none; background: transparent; cursor: pointer; }
-.main-catur__pengaturan input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--main-blue) 0%, var(--main-blue) var(--main-hash), var(--main-line) var(--main-hash), var(--main-line) 100%); }
+.main-catur__pengaturan input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--main-accent) 0%, var(--main-accent) var(--main-hash), var(--main-line) var(--main-hash), var(--main-line) 100%); }
 .main-catur__pengaturan input[type="range"]::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: -5px; appearance: none; border: 2px solid #e9ecef; border-radius: 50%; background: #fff; }
 .main-catur__pengaturan input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--main-line); }
-.main-catur__pengaturan input[type="range"]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--main-blue); }
+.main-catur__pengaturan input[type="range"]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--main-accent); }
 .main-catur__pengaturan input[type="range"]::-moz-range-thumb { width: 13px; height: 13px; border: 2px solid #e9ecef; border-radius: 50%; background: #fff; }
 .main-catur__cek { display: flex; min-width: 0; flex-direction: column; gap: 12px; margin-top: 16px; padding: 12px; border: 1px solid var(--main-line); border-radius: 4px; }
 .main-catur__cek label { display: flex; align-items: center; gap: 10px; color: var(--main-bright); cursor: pointer; }
 .main-catur__cek label input { display: grid; width: 18px; height: 18px; flex: 0 0 18px; place-items: center; margin: 0; appearance: none; border: 1px solid var(--main-input-line); border-radius: 4px; background: var(--main-bg); cursor: pointer; }
-.main-catur__cek label input:checked { border-color: var(--main-blue); background: var(--main-blue); }
-.main-catur__cek label input:checked::after { width: 9px; height: 5px; margin-top: -2px; transform: rotate(-45deg); border-bottom: 2px solid white; border-left: 2px solid white; content: ""; }
+.main-catur__cek label input:checked { border-color: var(--main-accent); background: var(--main-accent); }
+.main-catur__cek label input:checked::after { width: 9px; height: 5px; margin-top: -2px; transform: rotate(-45deg); border-bottom: 2px solid var(--main-on-accent); border-left: 2px solid var(--main-on-accent); content: ""; }
 .main-catur__cek > div { border-bottom: 1px dashed var(--main-input-line); }
 .main-catur__footer { flex: 0 0 auto; padding-top: 12px; }
-.main-catur__mulai { width: 100%; height: 34px; border: 0; border-radius: 4px; background: #18293a; color: #4dabf7; font-size: 13px !important; font-weight: 500 !important; }
-.main-catur__mulai:hover { background: #1d354d; }
+.main-catur__mulai { width: 100%; height: 34px; border: 0; border-radius: 4px; background: var(--main-accent); color: var(--main-on-accent); font-size: 13px !important; font-weight: 500 !important; }
+.main-catur__mulai:hover { background: var(--main-accent-hover); }
 .main-catur__pertandingan { justify-content: space-between; }
 .main-catur__match-info { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding-top: 4px; }
 .main-catur__match-pemain { display: flex; min-width: 0; flex-direction: column; gap: 10px; }
@@ -104,7 +106,7 @@
 .main-catur__aksi button { display: flex; height: 36px; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--main-line); border-radius: 4px; background: var(--main-panel); color: var(--main-bright); font-size: 13px; font-weight: 500; white-space: nowrap; }
 .main-catur__aksi button:hover { background: var(--main-input); }
 .main-catur__galat { display: flex; align-items: center; gap: 8px; color: #f08c8c; font-size: 11px; }
-.main-catur__galat button { color: #4dabf7; text-decoration: underline; }
+.main-catur__galat button { color: var(--main-accent); text-decoration: underline; }
 .main-catur__notasi { display: flex; height: 195px; min-width: 0; flex: 0 0 195px; flex-direction: column; gap: 8px; }
 .main-catur__notasi--editor { height: 240px; flex-basis: 240px; }
 .main-catur__notasi-kotak { display: flex; min-width: 0; min-height: 0; flex: 1; overflow: hidden; border: 1px solid var(--main-line); border-radius: 6px; background: var(--main-bg); }
@@ -135,17 +137,17 @@
 .main-catur__editor label { color: var(--main-dim); }
 .main-catur__editor input:not([type="checkbox"]), .main-catur__editor select { width: 100%; min-width: 0; padding: 3px 5px; border: 1px solid var(--main-input-line); border-radius: 3px; background: var(--main-input); color: var(--main-bright); font-size: 10px; }
 .main-catur__editor input[aria-invalid="true"] { border-color: #f08c8c; }
-.main-catur__editor button { color: #4dabf7; white-space: nowrap; }
+.main-catur__editor button { color: var(--main-accent); white-space: nowrap; }
 .main-catur__editor-fen { display: grid; min-width: 0; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 5px; }
 .main-catur__editor-opsi { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 5px 8px; }
 .main-catur__editor-opsi > label { display: flex; align-items: center; gap: 4px; }
 .main-catur__editor-opsi > label select { width: 65px; }
 .main-catur__editor-opsi > div { display: grid; grid-template-columns: repeat(2, max-content); gap: 2px 5px; }
 .main-catur__editor-opsi > div label { display: flex; align-items: center; gap: 2px; font-size: 9px; white-space: nowrap; }
-.main-catur__editor-opsi input[type="checkbox"] { width: 11px; height: 11px; margin: 0; accent-color: var(--main-blue); }
+.main-catur__editor-opsi input[type="checkbox"] { width: 11px; height: 11px; margin: 0; accent-color: var(--main-accent); }
 .main-catur__palet { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; }
 .main-catur__palet button { display: grid; height: 26px; place-items: center; border: 1px solid var(--main-line); border-radius: 3px; background: var(--main-panel); touch-action: none; }
-.main-catur__palet button[aria-pressed="true"] { border-color: var(--main-blue); background: var(--main-line); }
+.main-catur__palet button[aria-pressed="true"] { border-color: var(--main-accent); background: var(--main-line); }
 .main-catur__palet button > span { width: 23px; height: 23px; background-position: center; background-repeat: no-repeat; background-size: contain; pointer-events: none; }
 .main-catur__editor-hint { color: var(--main-dim); font-size: 10px; }
 .main-catur__editor-hint[role="alert"] { color: #f08c8c; }
@@ -208,7 +210,7 @@
 /*
  * Main Catur only: borrow the Analysis board's right-panel grammar — neutral
  * 1px borders, 4px radii, compact headers and a 32px navigation rail — while
- * keeping this feature's blue accent, dark-blue surfaces and two-column setup.
+ * keeping this feature's shared accent, dark surfaces and two-column setup.
  * The modifier is intentional: Play Bots shares the base .main-catur rules.
  */
 .main-catur.main-catur--main {
@@ -223,7 +225,7 @@
 }
 .main-catur--main button:focus-visible,
 .main-catur--main input:focus-visible,
-.main-catur--main select:focus-visible { outline: 2px solid var(--main-blue); outline-offset: 2px; }
+.main-catur--main select:focus-visible { outline: 2px solid var(--main-accent); outline-offset: 2px; }
 .main-catur--main .main-catur__samping { gap: 10px; }
 .main-catur--main .main-catur__panel { padding: 12px; border-radius: 4px; }
 .main-catur--main .main-catur__warna {
@@ -234,8 +236,8 @@
   font-size: 14px;
 }
 .main-catur--main .main-catur__segmen { border-color: var(--main-input-line); }
-.main-catur--main .main-catur__segmen button[aria-pressed="true"] { background: var(--main-blue); color: #fff; }
-.main-catur--main .main-catur__mulai { height: 36px; border: 1px solid var(--main-blue); }
+.main-catur--main .main-catur__segmen button[aria-pressed="true"] { background: var(--main-accent); color: var(--main-on-accent); }
+.main-catur--main .main-catur__mulai { height: 36px; border: 1px solid var(--main-accent); }
 .main-catur--main .main-catur__match-info { padding: 0 0 12px; border-bottom: 1px solid var(--main-line); }
 .main-catur--main .main-catur__aksi { gap: 10px; padding-top: 12px; }
 .main-catur--main .main-catur__notasi { height: 190px; flex-basis: 190px; gap: 10px; }

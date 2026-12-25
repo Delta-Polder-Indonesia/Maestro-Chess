@@ -234,7 +234,11 @@ test("Main Catur styles are scoped and responsive without modifying global theme
   assert.match(css, /--main-bg: #141517/);
   assert.match(css, /--main-panel: #1a1b1e/);
   assert.match(css, /--main-line: #2c2e33/);
-  assert.match(css, /--main-blue: #1971c2/);
+  assert.match(css, /--main-accent: var\(--backgroundBoxBoxHighlighted, #81b64c\)/);
+  assert.match(css, /--main-accent-hover: var\(--backgroundBoxBoxHighlightedHover, #8bc550\)/);
+  assert.match(css, /--main-on-accent: #121212/);
+  assert.match(css, /\.main-catur__mulai \{[^}]*background: var\(--main-accent\);[^}]*color: var\(--main-on-accent\);/);
+  assert.doesNotMatch(css, /#1971c2|#18293a|#4dabf7|#1d354d/i);
   assert.match(css, /@media \(max-width: 900px\)/);
   assert.match(css, /grid-template-columns: minmax\(0, 1fr\) minmax\(380px, min\(50%, 610px\)\)/);
   assert.doesNotMatch(css, /box-shadow:(?!\s*none)[^;]+|text-shadow|glow/);

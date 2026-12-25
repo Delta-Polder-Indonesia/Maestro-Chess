@@ -127,7 +127,7 @@ test("adaptor Main memanggil Board, Name, Clock dan Evaluation Report serta mene
   view.unmount();
 });
 
-test("Main Catur borrows the compact Analysis rail without changing Play Bots", () => {
+test("Main Catur borrows the compact Analysis rail without applying it to Play Bots", () => {
   const css = readFileSync(new URL("../src/halaman/MainCatur/main-catur.css", import.meta.url), "utf8");
   const aturan = (selector) => {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
