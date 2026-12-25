@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
+import { crc32, inflateSync } from 'node:zlib';
 import React from 'react';
 import TestRenderer from 'react-test-renderer';
 import { Chess } from 'chess.js';
@@ -13,6 +14,51 @@ const noop = () => {};
 const sound = () => noop;
 const labels = JSON.parse(read('src/lib/terjemahan/en/permainan.json'));
 const translate = (key, params = {}) => String(key.split('.').reduce((value, part) => value?.[part], labels) ?? key).replace(/{{(\w+)}}/g, (_, name) => params[name] ?? '');
+const portraits = {
+  pip: 'FajarNugroho.png', lola: 'NadiaPutri.png', teo: 'DimasSaputra.png', marga: 'AyuLestari.png',
+  ivan: 'BudiSantoso.png', noa: 'DewiAnggraini.png', rafa: 'AndiKurniawan.png', kira: 'SitiRahmawati.png',
+  oscar: 'Rizky_Pratama.png', vera: 'IntanPermata.png', boris: 'ArifHidayat.png', elena: 'FitriHandayani.png', stockfish: 'Engine.png',
+};
+const extras = [
+  '577717284.d79fb09d.384x384o.11491413c143.png', '577717368.93ff1ef5.384x384o.605f0e63758a.png',
+  '586180682.19b50cac.384x384o.d46d42721994.png', '595311444.b579a591.384x384o.81a9fc9a9349.png',
+  '596498326.b2c9b107.384x384o.0d2a8b90d856.png', '604688818.3e84cdf0.384x384o.266c2b19e04b.png',
+  '607299580.e023ee0a.384x384o.84fa3fe0c013.png', '607302206.4816ad5c.384x384o.4c21ace85c94.png',
+  '627467392.ddc7fdab.384x384o.677cce59e832.png', '627918314.5e46aaf0.384x384o.951a8f63240b.png',
+  '627918930.25f2e0ce.384x384o.db1009625422.png', '627919630.6c0af1c8.384x384o.0016966da708.png',
+  '627920146.5909885e.384x384o.c7332bc6c48a.png', '627920490.78cecfba.384x384o.e36969c3afda.png',
+  '642900754.4167df17.384x384o.70b301c896d9.png', '647382402.80003e9e.384x384o.d7b7bde3699e.png',
+  '648372284.42a067fc.384x384o.2bdb07dce6bf.png',
+];
+
+function assertPng(name) {
+  const file = readFileSync(new URL(`../public/images/bots/${name}`, import.meta.url));
+  assert.equal(file.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', name);
+  let offset = 8, channels, ended = false;
+  const data = [];
+  while (offset < file.length) {
+    assert.ok(offset + 12 <= file.length, name);
+    const length = file.readUInt32BE(offset), type = file.toString('ascii', offset + 4, offset + 8), end = offset + 8 + length;
+    assert.ok(end + 4 <= file.length, name);
+    assert.equal(crc32(file.subarray(offset + 4, end)), file.readUInt32BE(end), `${name}: ${type} CRC`);
+    if (type === 'IHDR') {
+      assert.equal(length, 13, name);
+      assert.deepEqual([file.readUInt32BE(offset + 8), file.readUInt32BE(offset + 12), file[offset + 16], file[offset + 18], file[offset + 19], file[offset + 20]], [384, 384, 8, 0, 0, 0], name);
+      channels = { 2: 3, 3: 1, 6: 4 }[file[offset + 17]];
+      assert.ok(channels, name);
+    }
+    if (type === 'IDAT') data.push(file.subarray(offset + 8, end));
+    if (type === 'IEND') { assert.equal(length, 0, name); ended = true; offset = end + 4; break; }
+    offset = end + 4;
+  }
+  assert.equal(ended, true, name);
+  assert.equal(offset, file.length, name);
+  assert.ok(data.length, name);
+  const decoded = inflateSync(Buffer.concat(data));
+  const stride = 384 * channels + 1;
+  assert.equal(decoded.length, stride * 384, name);
+  for (let row = 0; row < 384; row++) assert.ok(decoded[row * stride] <= 4, `${name}: row ${row}`);
+}
 
 function storage() {
   const values = new Map();
@@ -32,6 +78,35 @@ function module(t) {
   const load = buatPemuatJsx({ 'src/halaman/MainCatur/domain.js': { FEN_AWAL: FEN } });
   return { ...load('src/halaman/PlayBots/sesi.js'), live: load('src/modul/koleksi/liveGame.ts'), local, session };
 }
+
+test('Play Bots maps all standard portraits, preserves moods and rivals, and keeps every source PNG valid', () => {
+  const load = buatPemuatJsx({ 'src/components/chess/PlayerBar.tsx': { Avatar: () => null } }, { '@phosphor-icons/react': new Proxy({}, { get: () => () => null }) });
+  const { botPortrait, BotAvatar } = load('src/components/chess/BotAvatar.tsx');
+  const { STANDARD_BOTS } = load('src/modul/permainan/standardBots.ts');
+  assert.deepEqual(STANDARD_BOTS.map((bot) => bot.id), Object.keys(portraits));
+  for (const bot of STANDARD_BOTS) {
+    assert.equal(botPortrait(bot), `/images/bots/${portraits[bot.id]}`, bot.id);
+    assert.equal(botPortrait(bot, 'neutral'), `/images/bots/${portraits[bot.id]}`, bot.id);
+    for (const mood of ['happy', 'sad']) {
+      const legacy = `${bot.id}-${mood}.${bot.id === 'stockfish' ? 'webp' : 'svg'}`;
+      assert.equal(botPortrait(bot, mood), `/images/bots/${legacy}`, bot.id);
+      assert.ok(readFileSync(new URL(`../public/images/bots/${legacy}`, import.meta.url)).length, legacy);
+    }
+  }
+  for (let i = 0; i < 12; i++) for (const mood of ['neutral', 'happy', 'sad']) assert.equal(botPortrait({ id: `rival-${i}`, name: 'Rival', hue: 0 }, mood), `/images/bots/rival-${i}-${mood}.svg`);
+  assert.equal(botPortrait({ id: 'sf-fading', name: 'Meltfish', hue: 0, avatar: 'stockfish', challenge: 'drain' }), '/images/bots/Engine.png');
+  assert.equal(botPortrait({ id: 'clone-1', name: 'Clone', hue: 0 }), undefined);
+  let view;
+  act(() => { view = TestRenderer.create(React.createElement(BotAvatar, { bot: STANDARD_BOTS[4], size: 62 })); });
+  assert.equal(view.root.findByType('img').props.src, '/images/bots/BudiSantoso.png');
+  assert.equal(view.root.findByType('img').props.width, 62);
+  assert.equal(view.root.findByType('img').props.height, 62);
+  assert.match(view.root.findByType('img').props.className, /object-cover/);
+  act(() => view.unmount());
+  const pngs = readdirSync(new URL('../public/images/bots', import.meta.url)).filter((name) => name.endsWith('.png'));
+  assert.deepEqual(pngs.sort(), [...Object.values(portraits), ...extras].sort());
+  for (const name of pngs) assertPng(name);
+});
 
 test('Play Bots setup remembers only standard bots, legal colors and known clocks', (t) => {
   const { bacaPilihanBots, simpanPilihanBots, botBots, warnaBots, local } = module(t);

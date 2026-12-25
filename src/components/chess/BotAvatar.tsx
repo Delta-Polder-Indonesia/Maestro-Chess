@@ -25,15 +25,33 @@ import { berkasPublik } from '../../lib/asets.js'
 import type { Mood } from '../../modul/permainan/types'
 export type { Mood } from '../../modul/permainan/types'
 
-/** Open Peeps SVGs and the cod photo for Stockfish; shared public assets use Maestro's base path. */
+/** Standard bot portraits from CarakterBots; the source has no separate mood variants. */
+const NEUTRAL_PORTRAITS: Readonly<Record<string, string>> = {
+  pip: 'FajarNugroho.png',
+  lola: 'NadiaPutri.png',
+  teo: 'DimasSaputra.png',
+  marga: 'AyuLestari.png',
+  ivan: 'BudiSantoso.png',
+  noa: 'DewiAnggraini.png',
+  rafa: 'AndiKurniawan.png',
+  kira: 'SitiRahmawati.png',
+  oscar: 'Rizky_Pratama.png',
+  vera: 'IntanPermata.png',
+  boris: 'ArifHidayat.png',
+  elena: 'FitriHandayani.png',
+  stockfish: 'Engine.png',
+}
+
+/** Legacy expressions and league rivals remain available; all public paths use Maestro's base path. */
 const PORTRAITS = new Set([
-  'boris', 'elena', 'ivan', 'kira', 'lola', 'marga', 'noa', 'oscar', 'pip', 'rafa', 'teo', 'vera', 'stockfish',
+  ...Object.keys(NEUTRAL_PORTRAITS),
   ...Array.from({ length: 12 }, (_, i) => `rival-${i}`),
 ])
 
 function portrait(id: string, mood: Mood): string | undefined {
   if (!PORTRAITS.has(id)) return undefined
-  return berkasPublik(`images/bots/${id}-${mood}.${id === 'stockfish' ? 'webp' : 'svg'}`)
+  const neutral = mood === 'neutral' && Object.hasOwn(NEUTRAL_PORTRAITS, id) ? NEUTRAL_PORTRAITS[id] : undefined
+  return berkasPublik(`images/bots/${neutral ?? `${id}-${mood}.${id === 'stockfish' ? 'webp' : 'svg'}`}`)
 }
 
 /** The same portrait a native player bar can use without mounting a second avatar. */
@@ -42,7 +60,7 @@ export function botPortrait(bot: Bot, mood: Mood = 'neutral'): string | undefine
   return portrait(face, mood) ?? portrait(face, 'neutral')
 }
 
-/** The challenges share one photo: a mark of each rule lets the eye find one without reading every name. */
+/** The challenges share Stockfish's portrait: a mark of each rule distinguishes them. */
 const CHALLENGE_MARK: Record<ChallengeKind, Icon> = {
   drain: TrendDown,
   climb: TrendUp,
@@ -68,7 +86,7 @@ export function BotAvatar({ bot, size = 40, mood = 'neutral', className = '' }: 
   const src = botPortrait(bot, mood)
   // clones have no portrait: the same initial tile as any other player
   if (!src) return <Avatar label={bot.name} hue={bot.hue} size={size} className={className} />
-  // a borrowed portrait (the challenge Stockfishes share the cod photo) is framed in the bot's own colour;
+  // a borrowed portrait (the challenge Stockfishes share Stockfish's portrait) is framed in the bot's own colour;
   // league rivals' portraits come from a shared pool but are their own face
   const borrowed = !!bot.avatar && !bot.league
   const Mark = bot.challenge && size >= 32 ? CHALLENGE_MARK[bot.challenge] : undefined

@@ -70,7 +70,8 @@ test('translations keep all ten languages and the seven content overlays in the 
 
 test('portraits and sprites live in public without replacing Maestro piece assets', () => {
   const portraits = readdirSync(new URL('../public/images/bots', import.meta.url))
-  assert.equal(portraits.length, 75)
+  assert.equal(portraits.filter((name) => /\.(svg|webp)$/.test(name)).length, 75)
+  assert.equal(portraits.filter((name) => name.endsWith('.png')).length, 30)
   for (const name of ['pip', 'lola', 'stockfish', 'rival-11']) for (const mood of ['happy', 'neutral', 'sad']) assert.ok(portraits.includes(`${name}-${mood}.${name === 'stockfish' ? 'webp' : 'svg'}`))
   const sets = ['staunty', 'fresca', 'tatiana', 'maestro', 'california', 'cardinal', 'gioco', 'bidak', 'cburnett']
   for (const set of sets) {
@@ -94,8 +95,12 @@ test('bot portraits and generated sprite CSS preserve static base paths', () => 
     let view
     act(() => { view = TestRenderer.create(React.createElement(BotAvatar, { bot: { id: 'pip', name: 'Pip', hue: 95 }, mood: 'sad' })) })
     assert.equal(view.root.findByType('img').props.src, '/Maestro-Chess/images/bots/pip-sad.svg')
+    act(() => view.update(React.createElement(BotAvatar, { bot: { id: 'pip', name: 'Pip', hue: 95 } })))
+    assert.equal(view.root.findByType('img').props.src, '/Maestro-Chess/images/bots/FajarNugroho.png')
     act(() => view.update(React.createElement(BotAvatar, { bot: { id: 'stockfish', name: 'Stockfish', hue: 95 } })))
-    assert.equal(view.root.findByType('img').props.src, '/Maestro-Chess/images/bots/stockfish-neutral.webp')
+    assert.equal(view.root.findByType('img').props.src, '/Maestro-Chess/images/bots/Engine.png')
+    act(() => view.update(React.createElement(BotAvatar, { bot: { id: 'stockfish', name: 'Stockfish', hue: 95 }, mood: 'happy' })))
+    assert.equal(view.root.findByType('img').props.src, '/Maestro-Chess/images/bots/stockfish-happy.webp')
     act(() => view.unmount())
     const css = read('src/styles/bidak.generated.css')
     assert.match(css, /\.maestro-app\[data-pieces='staunty'\] \.cg-wrap :is\(piece, \.cg-piece\)\.king\.white/)
