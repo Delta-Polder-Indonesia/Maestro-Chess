@@ -19,17 +19,87 @@ const Tombol = ({ children, onClick, disabled = false, primary = false, testId }
   </button>
 );
 
-function StatusPelajaran({ model, t }) {
-  if (model.galatEngine) return <p role="alert" className="text-sm text-red-600">{t("learn.engineError")}</p>;
-  if (model.status === "finished") return <p role="status" className="text-lg font-bold text-foreground">{t("learn.finished")}</p>;
-  if (model.status === "wrong") return <p role="alert" className="text-sm font-semibold text-red-600">{t("learn.incorrect")}</p>;
-  if (model.status === "failed") return <p role="alert" className="text-sm font-semibold text-red-600">{t("learn.failure")}</p>;
-  if (model.status === "thinking") return <p role="status" className="text-sm text-foregroundGrey">{t("learn.thinking")}</p>;
-  if (model.status === "stepDone") {
-    const bersih = !model.sesi?.digunakanHint && !model.sesi?.digunakanSolusi && !model.sesi?.pernahSalah;
-    return <p role="status" className="text-sm font-semibold text-green-700">{t(model.sesi?.kind === "practice" || !bersih ? "learn.stepDone" : "learn.correct")}</p>;
+const actionButtonClass = "action-btn flex w-full items-center justify-center gap-2 rounded-[6px] border border-[#3c3b36] bg-[#33322e] px-[14px] py-[11px] text-[14px] font-semibold leading-[1.45] text-[#dfddd7] shadow-[0_3px_0_#23221f] transition-all duration-150 hover:bg-[#3d3c37] active:translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7fa650] disabled:cursor-not-allowed disabled:opacity-50";
+const primaryButtonClass = "primary-btn mb-3 flex w-full items-center justify-center gap-2 rounded-[8px] border-0 bg-[#7fa650] px-[18px] py-[14px] text-[17px] font-bold leading-[1.45] text-white shadow-[0_4px_0_#5b7b35] transition-all duration-150 hover:bg-[#8eb55c] active:translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7fa650] disabled:cursor-not-allowed disabled:opacity-50";
+
+function ActionIcon({ type }) {
+  const props = {
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 2,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    className: "h-4 w-4 shrink-0",
+    "aria-hidden": "true",
+  };
+  if (type === "hint") {
+    return (
+      <svg {...props}>
+        <path d="M9 18h6" />
+        <path d="M10 22h4" />
+        <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1v.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z" />
+      </svg>
+    );
   }
-  return <p role="status" className="min-h-5 text-sm text-foregroundGrey">{t("learn.yourTurn")}</p>;
+  if (type === "solution") {
+    return (
+      <svg {...props}>
+        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...props}>
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5" />
+    </svg>
+  );
+}
+
+function ActionButton({ id, testId, label, onClick, disabled = false, icon = "retry" }) {
+  return (
+    <button id={id} type="button" data-uji={testId} disabled={disabled} onClick={onClick} className={actionButtonClass}>
+      {icon ? <ActionIcon type={icon} /> : null}
+      {icon ? <span>{label}</span> : label}
+    </button>
+  );
+}
+
+function ArrowIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0" aria-hidden="true">
+      <line x1="5" y1="12" x2="19" y2="12" />
+      <polyline points="12 5 19 12 12 19" />
+    </svg>
+  );
+}
+
+function PrimaryButton({ id, testId, label, onClick, disabled = false }) {
+  return (
+    <button id={id} type="button" data-uji={testId} disabled={disabled} onClick={onClick} className={primaryButtonClass}>
+      <span>{label}</span>
+      <ArrowIcon />
+    </button>
+  );
+}
+
+function BackIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+      <path d="M6 12v5c3 3 9 3 12 0v-5" />
+    </svg>
+  );
+}
+
+function CheckIcon({ size = 13 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+  );
 }
 
 export default function Pelajaran({
@@ -65,9 +135,28 @@ export default function Pelajaran({
   }
 
   const step = pelajaran.steps[model.indeks];
-  const terakhir = model.indeks === pelajaran.steps.length - 1;
+  const total = pelajaran.steps.length;
   const practice = step?.kind === "practice";
-  const kategori = t(`lessons.category.${pelajaran.category}`);
+  const langkahSelesai = model.status === "stepDone" && !model.finished;
+  const deskripsi = model.indeks === 0 ? t(pelajaran.intro) : "";
+  const goal = practice
+    ? `${t("lessons.practice")} · ${t("lessons.practiceGoal", { goal: t(`lessons.goal.${step.goal}`) })}`
+    : "";
+  const prompt = [t(step?.text), goal].filter(Boolean).join(" · ");
+  const disabledAksi = !aktif || model.status !== "playing" || model.hintLoading;
+  const hintTeks = model.status === "playing" && model.petunjuk?.from && model.petunjuk?.to && !model.sesi?.digunakanSolusi
+    ? `${t("puzzles.hint")}: ${model.petunjuk.from} → ${model.petunjuk.to}`
+    : "";
+  const solusiTeks = model.solusiTampil.length ? `${t("learn.solutionShown")} ${model.solusiTampil.join(" ")}` : "";
+  let pesan = "";
+  if (model.galatEngine) pesan = t("learn.engineError");
+  else if (model.status === "wrong") pesan = t("learn.incorrect");
+  else if (model.status === "failed") pesan = t("learn.failure");
+  else if (model.status === "thinking" || model.hintLoading) pesan = t("learn.thinking");
+  const feedback = model.finished || (langkahSelesai && !solusiTeks)
+    ? ""
+    : [pesan || hintTeks, solusiTeks].filter(Boolean).join(" ");
+  const doneLabel = t("learn.correct");
 
   return (
     <PanelLayar
@@ -91,62 +180,113 @@ export default function Pelajaran({
           />
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-4 border border-border bg-backgroundBox p-4 sm:p-5" data-panel-pelajaran>
-          <button type="button" onClick={onKembali} disabled={!aktif} className="min-h-9 self-start border border-border px-3 text-sm text-foreground hover:bg-backgroundBoxBoxHover disabled:cursor-not-allowed disabled:opacity-50" data-uji="learn-back">
-            {t("learn.catalog")}
-          </button>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-foregroundGrey">{kategori}</p>
-            <h1 className="mt-1 text-xl font-extrabold leading-tight text-foreground">{t(pelajaran.title)}</h1>
-            {model.indeks === 0 ? <p className="mt-2 text-sm leading-6 text-foregroundGrey">{t(pelajaran.intro)}</p> : null}
-          </div>
-
-          <div aria-hidden="true" className="flex gap-1">
-            {pelajaran.steps.map((_, index) => (
-              <span key={index} className={`h-1.5 flex-1 ${index < model.indeks || (index === model.indeks && model.status !== "playing") ? "bg-backgroundBoxBoxHighlighted" : "bg-border"}`} />
-            ))}
-          </div>
-
-          <div>
-            <p className="text-base font-bold leading-6 text-foreground">{t(step?.text)}</p>
-            {practice ? (
-              <p className="mt-2 text-xs leading-5 text-foregroundGrey">
-                {t("lessons.practice")} · {t("lessons.practiceGoal", { goal: t(`lessons.goal.${step.goal}`) })}
-              </p>
-            ) : null}
-          </div>
-
-          <StatusPelajaran model={model} t={t} />
-          {model.solusiTampil.length ? (
-            <div className="border border-border p-3 text-xs" data-uji="solusi-pelajaran">
-              <p className="font-semibold text-foreground">{t("learn.solutionShown")}</p>
-              <ol className="mt-2 flex flex-wrap gap-2">
-                {model.solusiTampil.map((move, index) => <li key={`${move}-${index}`}><code className="border border-border px-1.5 py-0.5">{move}</code></li>)}
-              </ol>
+        <aside className="practice-panel mt-1 w-full min-w-0 flex-1 rounded-[8px] border border-[#33322e] bg-[#262522] px-5 pb-[22px] pt-[18px] text-[14px] leading-[1.45] text-[#e6e4de] max-[960px]:w-full" data-panel-pelajaran>
+          <div className="panel-header mb-[14px] flex items-center justify-between gap-3 border-b border-[#33322e] pb-[14px]">
+            <div className="panel-title-wrap flex min-w-0 items-center gap-2.5">
+              <button
+                id="backBtn"
+                type="button"
+                className="back-btn flex items-center border-0 bg-transparent p-0.5 text-[#9e9b93] transition-colors hover:text-[#e6e4de] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7fa650] disabled:cursor-not-allowed disabled:opacity-50"
+                data-uji="learn-back"
+                title={t("learn.catalog")}
+                aria-label={t("learn.catalog")}
+                disabled={!aktif}
+                onClick={onKembali}
+              >
+                <BackIcon />
+              </button>
+              <h1 id="practiceTitle" className="panel-title m-0 min-w-0 truncate text-[16px] font-bold leading-[1.45] text-[#f0eee9]">{t(pelajaran.title)}</h1>
             </div>
-          ) : null}
-          {model.progres ? <p className="text-[11px] text-foregroundGrey">{t("learn.saved")}</p> : null}
+            <div id="stepLabel" className="step-label shrink-0 text-[13px] leading-[1.45] text-[#9e9b93]">{t("lessons.step", { n: model.indeks + 1, total })}</div>
+          </div>
 
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2" data-uji="aksi-pelajaran">
+          <div id="stepBars" aria-hidden="true" className="step-bars mb-[22px] grid gap-1.5" style={{ gridTemplateColumns: `repeat(${total}, 1fr)` }}>
+            {pelajaran.steps.map((_, index) => {
+              const done = index < model.indeks || (index === model.indeks && langkahSelesai) || model.finished;
+              const current = index === model.indeks && !done;
+              return (
+                <div
+                  key={index}
+                  className={`step-bar h-[4px] rounded-[2px] transition-colors duration-200 ${done ? "done bg-[#7fa650]" : current ? "current bg-[#6f6d66]" : "bg-[#3b3a35]"}`}
+                />
+              );
+            })}
+          </div>
+
+          <div id="panelBodyMount">
             {model.finished ? (
               <>
+                <div className="complete-box flex flex-col items-center pb-6 pt-2 text-center">
+                  <div className="complete-circle mb-[14px] flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[#7fa650] text-[#1f211b]">
+                    <CheckIcon size={20} />
+                  </div>
+                  <div className="complete-title text-[20px] font-bold leading-[1.45] text-[#f3f1ec]">{t("learn.finished")}</div>
+                </div>
+                <PrimaryButton
+                  id="nextLessonBtn"
+                  testId={model.nextLesson ? "learn-next-lesson" : "learn-finish-catalog"}
+                  label={model.nextLesson ? t("lessons.nextLesson") : t("learn.catalog")}
+                  onClick={model.nextLesson ? () => model.navigasi(model.nextLesson.id) : onKembali}
+                  disabled={!aktif}
+                />
                 {model.nextLesson ? (
-                  <Tombol primary disabled={!aktif} testId="learn-next-lesson" onClick={() => model.navigasi(model.nextLesson.id)}>{t("lessons.nextLesson")}</Tombol>
+                  <ActionButton
+                    id="learnBtn"
+                    testId="learn-finish-catalog"
+                    label={t("learn.catalog")}
+                    onClick={onKembali}
+                    disabled={!aktif}
+                    icon={null}
+                  />
                 ) : null}
-                <Tombol disabled={!aktif} testId="learn-finish-catalog" onClick={onKembali}>{t("learn.catalog")}</Tombol>
               </>
-            ) : model.status === "stepDone" ? (
+            ) : langkahSelesai ? (
               <>
-                <Tombol primary disabled={!aktif} testId="learn-next-step" onClick={model.next}>{t(terakhir ? "learn.finish" : "common.next")}</Tombol>
-                <Tombol disabled={!aktif} testId="learn-retry-step" onClick={model.retry}>{t("common.retry")}</Tombol>
+                {deskripsi ? <p id="practiceDesc" className="panel-body mb-[18px] text-[14px] leading-[1.5] text-[#a9a69d]">{deskripsi}</p> : null}
+                <p id="practicePrompt" className="panel-prompt mb-5 text-[15px] font-bold leading-[1.45] text-[#eceae4]">{prompt}</p>
+                <div className="status-badge mb-[26px] flex items-center gap-2.5 text-[14px] font-bold leading-[1.45] text-[#7fa650]">
+                  <span className="status-icon flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-[#7fa650] text-[#1f211b]">
+                    <CheckIcon />
+                  </span>
+                  <span>{doneLabel}</span>
+                </div>
+                <PrimaryButton
+                  id="nextStepBtn"
+                  testId="learn-next-step"
+                  label={t("common.next")}
+                  onClick={model.next}
+                  disabled={!aktif}
+                />
+                {model.indeks === 0 && total > 1 ? (
+                  <ActionButton
+                    id="retryStepBtn"
+                    testId="learn-retry-step"
+                    label={t("common.retry")}
+                    onClick={model.retry}
+                    disabled={!aktif}
+                  />
+                ) : null}
               </>
             ) : (
               <>
-                <Tombol testId="learn-hint" disabled={!aktif || model.status !== "playing" || model.hintLoading} onClick={model.hint}>{t("puzzles.hint")}</Tombol>
-                <Tombol testId="learn-solution" disabled={!aktif || model.status !== "playing" || model.hintLoading} onClick={model.showSolution}>{t("puzzles.solution")}</Tombol>
-                <Tombol testId="learn-retry" disabled={!aktif} onClick={model.retry}>{t("common.retry")}</Tombol>
+                {deskripsi ? <p id="practiceDesc" className="panel-body mb-[18px] text-[14px] leading-[1.5] text-[#a9a69d]">{deskripsi}</p> : null}
+                <p id="practicePrompt" className="panel-prompt mb-5 text-[15px] font-bold leading-[1.45] text-[#eceae4]">{prompt}</p>
+                <div className="panel-spacer h-[38px]" aria-hidden="true" />
+                <div className="panel-actions-top mb-2.5 grid grid-cols-2 gap-2.5" data-uji="aksi-pelajaran">
+                  <ActionButton id="hintBtn" testId="learn-hint" label={t("puzzles.hint")} onClick={model.hint} disabled={disabledAksi} icon="hint" />
+                  <ActionButton id="solutionBtn" testId="learn-solution" label={t("puzzles.solution")} onClick={model.showSolution} disabled={disabledAksi} icon="solution" />
+                </div>
+                <ActionButton id="retryBtn" testId="learn-retry" label={t("common.retry")} onClick={model.retry} disabled={!aktif} />
               </>
             )}
+          </div>
+
+          <div
+            id="feedbackText"
+            className="panel-feedback mt-[14px] min-h-[18px] text-[13px] leading-[1.45] text-[#9e9b93]"
+            data-uji={model.solusiTampil.length ? "solusi-pelajaran" : undefined}
+          >
+            {feedback}
           </div>
         </aside>
       </div>
