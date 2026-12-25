@@ -596,13 +596,18 @@ test('Play Bots Maia accordion selects and updates the bot preview and native bo
   assert.equal(app.slider().props.max, ELO_MAIA.length - 1);
   assert.equal(app.slider().props.step, 1);
   assert.equal(app.slider().props['aria-label'], 'Maia Elo');
-  assert.deepEqual(app.maia().findAllByProps({ className: 'play-bots__maia-labels' })[0].findAllByType('span').map((span) => span.children.join('')), ['250', '1450', '2500']);
+  assert.equal(app.slider().props['data-elo'], 250);
+  assert.deepEqual(app.maia().findAllByProps({ className: 'play-bots__maia-labels' })[0].findAllByType('span').map((span) => span.children.join('')), ['250', '700', '1000', '1450', '1900', '2500']);
+  assert.equal(app.maia().findAllByProps({ className: 'play-bots__maia-ticks' })[0].findAllByType('span').length, 6);
+  assert.equal(app.maia().findByProps({ 'data-uji': 'play-bots-maia-level' }).children.join(''), '1');
   for (const elo of ELO_MAIA) {
     app.changeElo(elo);
     assert.equal(app.setup().bot.id, 'maia');
     assert.equal(app.setup().bot.elo, elo);
     assert.equal(app.slider().props.value, ELO_MAIA.indexOf(elo));
     assert.equal(app.slider().props['aria-valuetext'], `${elo} Elo`);
+    assert.equal(app.slider().props['data-elo'], elo);
+    assert.equal(app.maia().findByProps({ 'data-uji': 'play-bots-maia-level' }).children.join(''), String(ELO_MAIA.indexOf(elo) + 1));
     assert.equal(app.maia().findByType('output').children.join(''), String(elo));
     assert.equal(app.board().engines[0].id, 'maia-play-bots');
     assert.equal(app.board().setup.b.engine, 'maia-play-bots');
@@ -621,11 +626,14 @@ test('Play Bots Maia accordion selects and updates the bot preview and native bo
   assert.equal(app.maia().findByType('button').props['aria-expanded'], false);
   assert.equal(app.setup().bot.id, 'maia');
   const css = read('src/halaman/PlayBots/play-bots.css');
-  assert.match(css, /\.play-bots__maia \{[^}]*min-height:\s*109px;[^}]*padding:\s*16px;[^}]*border-radius:\s*5px;[^}]*background-color:\s*rgba\(255, 255, 255, 0\.05\)/);
-  assert.match(css, /\.play-bots__maia-trigger \{[^}]*position:\s*absolute;[^}]*top:\s*0;[^}]*left:\s*0;[^}]*width:\s*100%;[^}]*height:\s*49px;/);
-  assert.match(css, /\.play-bots__maia-scale input \{[^}]*height:\s*27px;[^}]*margin:\s*8px 0;[^}]*padding:\s*0;/);
-  assert.match(css, /\.play-bots__maia-labels span\[data-edge="start"\][^}]*transform:\s*none/);
-  assert.match(css, /\.play-bots__maia-labels span\[data-edge="end"\][^}]*transform:\s*translateX\(-100%\)/);
+  assert.match(css, /\.play-bots__maia \{[^}]*max-width:\s*340px;[^}]*border:\s*1px solid #383531;[^}]*border-radius:\s*6px;[^}]*background-color:\s*#262421/);
+  assert.match(css, /\.play-bots__maia-trigger \{[^}]*padding:\s*10px 14px;/);
+  assert.doesNotMatch(css, /\.play-bots__maia-trigger \{[^}]*position:\s*absolute/);
+  assert.match(css, /\.play-bots__maia\.is-open \.play-bots__maia-chip \{[^}]*display:\s*none/);
+  assert.match(css, /\.play-bots__maia-slider input \{[^}]*height:\s*28px;/);
+  assert.match(css, /\.play-bots__maia-slider input::-webkit-slider-thumb \{[^}]*width:\s*28px;[^}]*height:\s*28px;[^}]*background-color:\s*#bdbdbd/);
+  assert.match(css, /\.play-bots__maia-ticks span \{[^}]*width:\s*1px;[^}]*height:\s*8px;[^}]*background-color:\s*#6e6c69/);
+  assert.match(css, /\.play-bots__maia-labels \{[^}]*color:\s*#9e9e9e;[^}]*font-size:\s*13px/);
   assert.doesNotMatch(css, /\.play-bots__maia[^{}]*\{[^}]*gradient/);
 });
 
