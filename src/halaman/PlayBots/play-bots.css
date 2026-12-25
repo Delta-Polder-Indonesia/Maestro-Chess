@@ -8,31 +8,66 @@
 .play-bots__board-name { color: #fff; }
 .play-bots__board-rating { color: var(--foregroundGrey); font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .play-bots__categories { display: flex; min-width: 0; flex-direction: column; gap: 10px; }
-.play-bots__maia { min-width: 0; flex: 0 0 auto; border: 1px solid var(--line); border-radius: 5px; background: rgba(255,255,255,0.05); padding: 16px; }
-.play-bots__maia:hover, .play-bots__maia[data-selected="true"] { border-color: var(--text-2); }
-.play-bots__maia-trigger { display: flex; width: 100%; min-height: 32px; align-items: center; gap: 12px; padding: 0; text-align: left; }
+.play-bots__maia {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 109px;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  padding: 16px;
+  border: 0;
+  border-radius: 5px;
+  background-color: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 14px;
+  line-height: 20.02px;
+}
+.play-bots__maia-trigger {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  height: 49px;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 16px 16px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
 .play-bots__maia-trigger:focus-visible { outline: 2px solid var(--text); outline-offset: 4px; border-radius: 5px; }
 .play-bots__maia-avatar { flex: 0 0 auto; }
-.play-bots__maia-name { min-width: 0; flex: 1 1 auto; overflow: hidden; color: var(--text); font-size: 14px; font-weight: 700; letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
-.play-bots__maia-count { flex: 0 0 auto; color: var(--text-2); font-size: 12px; font-weight: 500; white-space: nowrap; }
-.play-bots__maia-content { min-width: 0; padding-top: 16px; }
-.play-bots__maia-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text); font-size: 13px; font-weight: 600; }
-.play-bots__maia-heading output { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
-.play-bots__maia-scale { position: relative; min-width: 0; margin: 5px 7px 0; }
-.play-bots__maia-track { position: absolute; top: 0; left: 0; width: 100%; height: 24px; pointer-events: none; }
-.play-bots__maia-track-base, .play-bots__maia-track-fill { position: absolute; top: 50%; left: 0; height: 4px; transform: translateY(-50%); border-radius: 5px; }
-.play-bots__maia-track-base { width: 100%; background: var(--line); }
-.play-bots__maia-track-fill { width: var(--maia-progress); background: var(--text-2); }
-.play-bots__maia-scale input { position: relative; z-index: 1; display: block; width: 100%; height: 24px; margin: 0; appearance: none; border: 0; background: transparent; cursor: pointer; }
+.play-bots__maia-name { min-width: 0; flex: 1 1 auto; overflow: hidden; color: #ffffff; font-size: 14px; font-weight: 700; letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
+.play-bots__maia-count { flex: 0 0 auto; color: rgba(255, 255, 255, 0.55); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.play-bots__maia-content { min-width: 0; padding-top: 49px; }
+.play-bots__maia-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: rgba(255, 255, 255, 0.85); font-size: 14px; font-weight: 600; }
+.play-bots__maia-heading output { color: #ffffff; font-weight: 700; font-variant-numeric: tabular-nums; }
+.play-bots__maia-scale { position: relative; min-width: 0; margin: 0; }
+.play-bots__maia-slider { position: relative; display: flex; flex-direction: column; width: 100%; }
+.play-bots__maia-track { position: absolute; z-index: 0; top: 50%; left: 12px; width: calc(100% - 24px); height: 2px; transform: translateY(-50%); pointer-events: none; }
+.play-bots__maia-track-base, .play-bots__maia-track-fill { position: absolute; top: 50%; left: 0; height: 2px; transform: translateY(-50%); border-radius: 2px; }
+.play-bots__maia-track-base { width: 100%; background: rgba(255, 255, 255, 0.25); }
+.play-bots__maia-track-fill { width: var(--maia-progress); background: rgba(255, 255, 255, 0.65); }
+.play-bots__maia-tick { position: absolute; top: 50%; left: var(--maia-tick); width: 1px; height: 8px; background: rgba(255, 255, 255, 0.35); transform: translate(-50%, -50%); pointer-events: none; }
+.play-bots__maia-scale input { position: relative; z-index: 2; display: block; width: 100%; height: 27px; margin: 8px 0; padding: 0; -webkit-appearance: none; appearance: none; border: 0; background: transparent; cursor: pointer; }
 .play-bots__maia-scale input:focus-visible { outline: 2px solid var(--text); outline-offset: 4px; border-radius: 5px; }
-.play-bots__maia-scale input::-webkit-slider-runnable-track { height: 4px; border-radius: 5px; background: transparent; }
-.play-bots__maia-scale input::-moz-range-track { height: 4px; border-radius: 5px; background: transparent; }
-.play-bots__maia-scale input::-webkit-slider-thumb { width: 14px; height: 14px; margin-top: -5px; appearance: none; border: 0; border-radius: 5px; background: var(--text); }
-.play-bots__maia-scale input::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 5px; background: var(--text); }
-.play-bots__maia-ticks { position: relative; height: 17px; color: var(--text-2); font-size: 11px; font-variant-numeric: tabular-nums; line-height: 17px; white-space: nowrap; pointer-events: none; }
-.play-bots__maia-ticks span { position: absolute; top: 0; left: var(--maia-tick); transform: translateX(-50%); }
-.play-bots__maia-ticks span[data-edge="start"] { transform: none; }
-.play-bots__maia-ticks span[data-edge="end"] { transform: translateX(-100%); }
+.play-bots__maia-scale input::-webkit-slider-runnable-track { height: 2px; border-radius: 2px; background: transparent; }
+.play-bots__maia-scale input::-moz-range-track { height: 2px; border-radius: 2px; background: transparent; }
+.play-bots__maia-scale input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; margin-top: -11px; border: 0; border-radius: 50%; background: #ffffff; box-shadow: none; cursor: pointer; }
+.play-bots__maia-scale input::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: #ffffff; box-shadow: none; cursor: pointer; }
+.play-bots__maia-labels { position: relative; height: 17px; margin: 0 12px; color: rgba(255, 255, 255, 0.5); font-size: 12px; font-variant-numeric: lining-nums tabular-nums; line-height: 17.16px; white-space: nowrap; pointer-events: none; }
+.play-bots__maia-labels span { position: absolute; top: 0; left: var(--maia-tick); color: rgba(255, 255, 255, 0.5); font-size: 12px; font-variant-numeric: lining-nums tabular-nums; line-height: 17.16px; white-space: nowrap; transform: translateX(-50%); }
+.play-bots__maia-labels span[data-edge="start"] { transform: none; }
+.play-bots__maia-labels span[data-edge="end"] { transform: translateX(-100%); }
 /* Keep the board's position and size; only the native evaluation UI follows assistance. */
 .play-bots[data-evaluasi="off"] .main-catur__board-frame > div:first-child { visibility: hidden; }
 

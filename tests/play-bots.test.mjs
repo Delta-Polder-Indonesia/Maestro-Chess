@@ -269,7 +269,7 @@ async function aplikasi(t, { color = 'w', tc = '3+2', bot = 'pip', elo, saved, e
   const grid = () => setup().list.props.children[0].props;
   const maia = () => view.root.findByProps({ 'data-uji': 'play-bots-maia' });
   const slider = () => view.root.findByProps({ 'data-uji': 'play-bots-maia-elo' });
-  const changeElo = (value) => act(() => slider().props.onChange({ currentTarget: { value: String(value) } }));
+  const changeElo = (value) => act(() => slider().props.onChange({ currentTarget: { value: String(ELO_MAIA.indexOf(value)) } }));
   const toggleMaia = () => act(() => maia().findByType('button').props.onClick());
   const dialog = () => view.root.findByType(ResignDialog).props;
   const over = () => view.root.findByType(GameOverDialog).props;
@@ -592,16 +592,16 @@ test('Play Bots Maia accordion selects and updates the bot preview and native bo
   assert.equal(app.maia().props['data-selected'], true);
   assert.equal(app.maia().findByType('button').props['aria-expanded'], true);
   assert.equal(app.maia().findByProps({ id: app.maia().findByType('button').props['aria-controls'] }).props.hidden, false);
-  assert.equal(app.slider().props.min, 250);
-  assert.equal(app.slider().props.max, 2500);
-  assert.equal(app.slider().props.step, 150);
+  assert.equal(app.slider().props.min, 0);
+  assert.equal(app.slider().props.max, ELO_MAIA.length - 1);
+  assert.equal(app.slider().props.step, 1);
   assert.equal(app.slider().props['aria-label'], 'Maia Elo');
-  assert.deepEqual(app.maia().findAllByProps({ className: 'play-bots__maia-ticks' })[0].findAllByType('span').map((span) => span.children.join('')), ['250', '1450', '2500']);
+  assert.deepEqual(app.maia().findAllByProps({ className: 'play-bots__maia-labels' })[0].findAllByType('span').map((span) => span.children.join('')), ['250', '1450', '2500']);
   for (const elo of ELO_MAIA) {
     app.changeElo(elo);
     assert.equal(app.setup().bot.id, 'maia');
     assert.equal(app.setup().bot.elo, elo);
-    assert.equal(app.slider().props.value, elo);
+    assert.equal(app.slider().props.value, ELO_MAIA.indexOf(elo));
     assert.equal(app.slider().props['aria-valuetext'], `${elo} Elo`);
     assert.equal(app.maia().findByType('output').children.join(''), String(elo));
     assert.equal(app.board().engines[0].id, 'maia-play-bots');
@@ -612,7 +612,7 @@ test('Play Bots Maia accordion selects and updates the bot preview and native bo
   act(() => app.grid().onSelect(app.sesi.botBots('pip')));
   assert.equal(app.maia().props['data-selected'], false);
   assert.equal(app.maia().findByType('button').props['aria-expanded'], true);
-  assert.equal(app.slider().props.value, 2500);
+  assert.equal(app.slider().props.value, ELO_MAIA.length - 1);
   app.toggleMaia();
   assert.equal(app.setup().bot.id, 'maia');
   assert.equal(app.setup().bot.elo, 2500);
@@ -621,9 +621,11 @@ test('Play Bots Maia accordion selects and updates the bot preview and native bo
   assert.equal(app.maia().findByType('button').props['aria-expanded'], false);
   assert.equal(app.setup().bot.id, 'maia');
   const css = read('src/halaman/PlayBots/play-bots.css');
-  assert.match(css, /\.play-bots__maia \{[^}]*border-radius:\s*5px;[^}]*background:\s*rgba\(255,255,255,0\.05\);[^}]*padding:\s*16px/);
-  assert.match(css, /\.play-bots__maia-ticks span\[data-edge="start"\][^}]*transform:\s*none/);
-  assert.match(css, /\.play-bots__maia-ticks span\[data-edge="end"\][^}]*transform:\s*translateX\(-100%\)/);
+  assert.match(css, /\.play-bots__maia \{[^}]*min-height:\s*109px;[^}]*padding:\s*16px;[^}]*border-radius:\s*5px;[^}]*background-color:\s*rgba\(255, 255, 255, 0\.05\)/);
+  assert.match(css, /\.play-bots__maia-trigger \{[^}]*position:\s*absolute;[^}]*top:\s*0;[^}]*left:\s*0;[^}]*width:\s*100%;[^}]*height:\s*49px;/);
+  assert.match(css, /\.play-bots__maia-scale input \{[^}]*height:\s*27px;[^}]*margin:\s*8px 0;[^}]*padding:\s*0;/);
+  assert.match(css, /\.play-bots__maia-labels span\[data-edge="start"\][^}]*transform:\s*none/);
+  assert.match(css, /\.play-bots__maia-labels span\[data-edge="end"\][^}]*transform:\s*translateX\(-100%\)/);
   assert.doesNotMatch(css, /\.play-bots__maia[^{}]*\{[^}]*gradient/);
 });
 
@@ -677,7 +679,7 @@ test('Play Bots Maia rematch swaps colors and New game retains the same Maia and
   assert.equal(app.phase(), 'setup');
   assert.equal(app.setup().bot.id, 'maia');
   assert.equal(app.setup().bot.elo, 1450);
-  assert.equal(app.slider().props.value, 1450);
+  assert.equal(app.slider().props.value, ELO_MAIA.indexOf(1450));
   assert.equal(app.maia().findByType('button').props['aria-expanded'], true);
 });
 
@@ -695,6 +697,6 @@ test('Play Bots resumes Maia Elo from the live game and returns to setup with th
   assert.equal(app.phase(), 'setup');
   assert.equal(app.setup().bot.id, 'maia');
   assert.equal(app.setup().bot.elo, 700);
-  assert.equal(app.slider().props.value, 700);
+  assert.equal(app.slider().props.value, ELO_MAIA.indexOf(700));
   assert.equal(app.sesi.bacaPilihanBots().maiaElo, 700);
 });
