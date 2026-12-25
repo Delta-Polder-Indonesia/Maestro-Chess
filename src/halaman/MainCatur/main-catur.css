@@ -27,7 +27,7 @@
 .main-catur button:focus-visible, .main-catur input:focus-visible, .main-catur select:focus-visible { outline: 1px solid var(--main-blue); outline-offset: 1px; }
 .main-catur__sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .main-catur__layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, min(50%, 610px)); gap: 16px; width: 100%; max-width: 1280px; height: 100%; min-height: 0; margin: 0 auto; }
-.main-catur__papan { display: flex; min-width: 0; min-height: 0; align-items: flex-start; justify-content: flex-end; font-family: "Geist Variable", Arial, sans-serif; font-size: 16px; line-height: 1.5; }
+.main-catur__papan { display: flex; min-width: 0; min-height: 0; align-items: flex-start; justify-content: flex-end; background: #302e2b; font-family: "Geist Variable", Arial, sans-serif; font-size: 16px; line-height: 1.5; }
 .main-catur__board-frame { z-index: 1; display: flex; min-width: 0; flex: 0 0 auto; flex-direction: row; }
 .main-catur__kolom-papan { flex: 0 0 auto; }
 .main-catur__board { position: relative; flex: 0 0 auto; aspect-ratio: 1; }

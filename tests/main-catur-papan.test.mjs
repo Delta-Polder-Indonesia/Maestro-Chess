@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import React from "react";
 import TestRenderer from "react-test-renderer";
@@ -21,6 +22,16 @@ test("Main dan Report memakai ukuran papan, jarak dan tinggi baris yang sama", (
   assert.deepEqual(ukuran(320, 492, false, true), { boardSize: 288, gameHeight: 288, gap: 6 });
   assert.equal(roundBoardSize(609), 608);
   assert.equal(roundBoardSize(1200), 1000);
+});
+
+test("latar papan Main memakai #302E2B tanpa mengubah panel kanan atau petak", () => {
+  const css = readFileSync(new URL("../src/halaman/MainCatur/main-catur.css", import.meta.url), "utf8");
+  const aturan = (nama) => css.match(new RegExp(`\\.${nama} \\{([^}]+)\\}`))?.[1] ?? "";
+  assert.match(aturan("main-catur__papan"), /background:\s*#302e2b/i);
+  assert.match(aturan("main-catur"), /--main-bg:\s*#141517/i);
+  assert.match(aturan("main-catur"), /background:\s*var\(--main-bg\)/);
+  assert.match(aturan("main-catur__panel"), /background:\s*var\(--main-bg\)/);
+  assert.doesNotMatch(aturan("main-catur__board"), /background/);
 });
 
 test("format jam Report dipakai Main tanpa kehilangan persepuluh detik saat kritis", () => {
