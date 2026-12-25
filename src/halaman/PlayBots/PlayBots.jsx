@@ -79,6 +79,8 @@ function IsiPlayBots({ aktif, tabId, onAnalisa, onPengaturan }) {
   const papanRef = useRef(null);
   const engine = useRef(null);
   const hintEngine = useRef(null);
+  const hintRequest = useRef(0);
+  const drawRequest = useRef(0);
   const aborted = useRef(false);
   const restored = useRef(false);
   const clockRestored = useRef(false);
@@ -89,6 +91,14 @@ function IsiPlayBots({ aktif, tabId, onAnalisa, onPengaturan }) {
   const activeRef = useRef(aktif);
   matchRef.current = match;
   activeRef.current = aktif;
+
+  // A hint or draw search belongs to one position and one match. Invalidating
+  // it also releases the draw button when the player changes the game.
+  const batalkanPencarian = useCallback(() => {
+    hintRequest.current++;
+    drawRequest.current++;
+    setOffering(false);
+  }, []);
 
   const bot = match?.bot ?? pilihan.bot;
   const userColor = match?.userColor ?? (pilihan.color === "b" ? "b" : "w");
@@ -127,6 +137,8 @@ function IsiPlayBots({ aktif, tabId, onAnalisa, onPengaturan }) {
   const { end, endRef, finish, savedId, dialog, setDialog, reset: resetEnd } = useGameEnd({
     sound: (hasil) => { const outcome = userOutcome(hasil.result, matchRef.current?.userColor ?? "w"); return outcome === "loss" ? "lose" : outcome; },
     onEnd: (hasil) => {
+      batalkanPencarian();
+      setHint(null);
       clockRef.current?.stop();
       engine.current?.stop();
       hintEngine.current?.stop();
@@ -166,10 +178,10 @@ function IsiPlayBots({ aktif, tabId, onAnalisa, onPengaturan }) {
   }, [match, end, saved, game.turn, restoreClock, startClock]);
   useEffect(() => { if (match && game.over) void finish(game.over); }, [match, game.over, finish]);
   useEffect(() => {
-    if (!matchId || !aktif) return undefined;
+    if (!matchId || !aktif || end) return undefined;
     const timer = setTimeout(() => sayRef.current("greet"), 500);
     return () => clearTimeout(timer);
-  }, [matchId, aktif]);
+  }, [matchId, aktif, end]);
   useEffect(() => () => { engine.current?.destroy(); hintEngine.current?.destroy(); }, []);
 
   const fresh = useFreshMoves(game.sans.length, saved?.sans.length ?? 0, (i, count) => {
@@ -230,6 +242,7 @@ function IsiPlayBots({ aktif, tabId, onAnalisa, onPengaturan }) {
   const pilih = (perubahan) => setPilihan((lama) => { const berikut = { ...lama, ...perubahan, ...(perubahan.bot?.id === MAIA_BOT_ID ? { maiaElo: perubahan.bot.elo } : {}) }; simpanPilihanBots(berikut); return berikut; });
   function mulai(color = pilihan.color, botBaru = pilihan.bot, tcBaru = pilihan.tc) {
     aborted.current = false;
+    batalkanPencarian();
     const user = warnaBots(color);
     const berikut = { id: idPartai(), date: Date.now(), bot: botBaru, userColor: user, tc: timeControl(tcBaru).id };
     resetEnd(); setHint(null); setConfirm(false); setOpsi(false); setBantuan(false); setPlySeret(null); setResetTanda((n) => n + 1);
@@ -247,6 +260,8 @@ function IsiPlayBots({ aktif, tabId, onAnalisa, onPengaturan }) {
     if (!activeRef.current || !m || endRef.current || !g.atLive || g.turn !== m.userColor || (fen && g.chess.fen() !== fen)) return false;
     const ply = g.sans.length + 1;
     if (!g.move(intent.from, intent.to, intent.promotion)) return false;
+    batalkanPencarian();
+    hintEngine.current?.stop();
     setPlySeret(animasi === false ? ply : null);
     setHint(null); clock.press(m.userColor);
     return true;
@@ -255,10 +270,14 @@ function IsiPlayBots({ aktif, tabId, onAnalisa, onPengaturan }) {
     const g = gameRef.current, m = matchRef.current;
     if (!m || endRef.current || g.turn !== m.userColor || !g.atLive) return;
     const fen = g.liveFen;
+    const request = ++hintRequest.current;
+    // Hints and draw offers share an engine; a newer request supersedes the old one.
+    drawRequest.current++;
+    setOffering(false);
     try {
       hintEngine.current = healthyEngine(hintEngine.current);
       const result = await hintEngine.current.search(fen, { movetime: 1000, history: engineHistory({ startFen: g.startFen, moves: g.chess.history({ verbose: true }) }) });
-      if (!result.bestmove || !isUciMove(result.bestmove) || endRef.current || gameRef.current.liveFen !== fen || gameRef.current.turn !== m.userColor) return;
+      if (result.stopped || request !== hintRequest.current || matchRef.current?.id !== m.id || !result.bestmove || !isUciMove(result.bestmove) || endRef.current || gameRef.current.liveFen !== fen || gameRef.current.turn !== m.userColor) return;
       setHint(parseUci(result.bestmove));
     } catch { /* the board remains playable when a hint cannot be searched */ }
   }
@@ -267,6 +286,7 @@ function IsiPlayBots({ aktif, tabId, onAnalisa, onPengaturan }) {
     if (!m || endRef.current) return;
     const n = takebackPlies(g.turn, m.userColor);
     if (g.sans.length < n) return;
+    batalkanPencarian();
     engine.current?.stop(); hintEngine.current?.stop();
     for (let i = g.sans.length - n; i < g.sans.length; i++) clock.unpress(g.moves[i].color);
     g.undo(n); clock.setTurn(g.fens[g.sans.length - n].split(" ")[1]);
@@ -276,25 +296,30 @@ function IsiPlayBots({ aktif, tabId, onAnalisa, onPengaturan }) {
     const g = gameRef.current, m = matchRef.current;
     if (!m || endRef.current || g.sans.length < 2 || thinking || offering) return;
     const fen = g.liveFen;
+    const request = ++drawRequest.current;
+    hintRequest.current++;
+    setHint(null);
     setOffering(true);
     try {
       hintEngine.current = healthyEngine(hintEngine.current);
       const result = await hintEngine.current.search(fen, { movetime: 800, history: engineHistory({ startFen: g.startFen, moves: g.chess.history({ verbose: true }) }) });
       const now = gameRef.current;
-      if (!result.lines[0]?.score || endRef.current || now.liveFen !== fen) return;
+      if (result.stopped || request !== drawRequest.current || matchRef.current?.id !== m.id || !result.lines[0]?.score || endRef.current || now.liveFen !== fen) return;
       if (now.sans.length >= 20 && botAcceptsDraw(winPercent(result.lines[0].score), botSide)) { toast(t("play.drawAccepted")); void finish({ result: "1/2-1/2", reason: "agreement" }); }
       else toast(t("play.drawDeclined", { name: rivalName }));
     } catch { /* an unanswered offer cannot change the game */ }
-    finally { setOffering(false); }
+    finally { if (request === drawRequest.current) setOffering(false); }
   }
   function ingatPilihanPartai() { const m = matchRef.current; if (m) pilih({ bot: m.bot, tc: m.tc }); }
   function abort() {
     ingatPilihanPartai();
+    batalkanPencarian();
     aborted.current = true; clockRestored.current = true; clock.stop(); engine.current?.stop(); hintEngine.current?.stop();
     clearLiveGame("bot", scope); autosave.forget(); game.reset(FEN_AWAL); matchRef.current = null; setMatch(null); setHint(null); setConfirm(false); toast(t("play.aborted"));
   }
   function baru() {
     ingatPilihanPartai();
+    batalkanPencarian();
     resetEnd(); setHint(null); setConfirm(false); setBantuan(false); setPlySeret(null); setResetTanda((n) => n + 1);
     clearLiveGame("bot", scope); autosave.forget(); botTurn.reset(); chat.reset(); fresh.reset();
     clockRestored.current = true; engine.current?.stop(); hintEngine.current?.stop(); clock.stop(); game.reset(FEN_AWAL); matchRef.current = null; setMatch(null); setOrientasi(pilihan.color === "b" ? "b" : "w");

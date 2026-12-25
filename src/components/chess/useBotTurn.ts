@@ -43,6 +43,13 @@ export function useBotTurn(options: BotTurnOptions) {
   latest.current = options
   const { position, side } = options
 
+  // Empty answers and the one automatic retry belong to this turn, not to
+  // the previous position or to the other side of a rematch.
+  useEffect(() => {
+    emptyAnswers.current = 0
+    retriedAt.current = null
+  }, [position, side])
+
   useEffect(() => {
     const o = latest.current
     if (!o.toMove()) return

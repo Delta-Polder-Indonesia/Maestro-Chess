@@ -1,9 +1,8 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { MAIA_ELO_VALUES, botMaia, normalisasiEloMaia } from "./maia.js";
+import { MAIA_ELO_TANDA, MAIA_ELO_VALUES, botMaia, normalisasiEloMaia } from "./maia.js";
 
 // Keep six Engine-like marks without changing Maia's 16 Elo steps.
-const TANDA = Object.freeze([0, 3, 5, 8, 11, 15].map((index) => MAIA_ELO_VALUES[index]));
 const posisi = (value) => MAIA_ELO_VALUES.indexOf(value) / (MAIA_ELO_VALUES.length - 1) * 100;
 
 export default function MaiaAccordion({ selected, elo, onSelect }) {
@@ -45,12 +44,12 @@ export default function MaiaAccordion({ selected, elo, onSelect }) {
       <div className="play-bots__maia-scale">
         <div className="play-bots__maia-slider">
           <div className="play-bots__maia-ticks" aria-hidden="true">
-            {TANDA.map((value) => <span key={value} style={{ "--maia-tick": `${posisi(value)}%` }} />)}
+            {MAIA_ELO_TANDA.map((value) => <span key={value} style={{ "--maia-tick": `${posisi(value)}%` }} />)}
           </div>
           <input id={`${id}-elo`} type="range" min={0} max={MAIA_ELO_VALUES.length - 1} step={1} value={index} aria-label={t("play.maiaElo")} aria-valuetext={`${rating} Elo`} data-elo={rating} data-uji="play-bots-maia-elo" onChange={(event) => onSelect(botMaia(MAIA_ELO_VALUES[Number(event.currentTarget.value)]))} />
         </div>
         <div className="play-bots__maia-labels" aria-hidden="true">
-          {TANDA.map((value, markIndex) => <span key={value} data-edge={markIndex === 0 ? "start" : markIndex === TANDA.length - 1 ? "end" : undefined} style={{ "--maia-tick": `${posisi(value)}%` }}>{value}</span>)}
+          {MAIA_ELO_TANDA.map((value, markIndex) => <span key={value} data-edge={markIndex === 0 ? "start" : markIndex === MAIA_ELO_TANDA.length - 1 ? "end" : undefined} style={{ "--maia-tick": `${posisi(value)}%` }}>{value}</span>)}
         </div>
       </div>
     </div>

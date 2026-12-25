@@ -294,6 +294,7 @@ export async function challengeMove(
     }
     case 'top3': {
       const r = await engine.search(fen, { movetime: budgetMs(1000, clock), multipv: 3, history: engineHistory(history) })
+      if (r.stopped) return null
       const picks = r.lines.flatMap((l) => (l.pv[0] ? [l.pv[0]] : []))
       return picks.length ? picks[Math.floor(rnd() * picks.length)] : r.bestmove
     }

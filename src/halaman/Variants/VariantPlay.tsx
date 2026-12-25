@@ -147,8 +147,18 @@ function Game({ variant, rules, scope, aktif, params, onNavigasi, onPengaturan }
   const [hint, setHint] = useState<{ from: string; to: string } | null>(null)
   const botChat = useBotChat(bot, lang)
   const { chat, say } = botChat
+  const sayRef = useRef(say)
+  sayRef.current = say
   const engine = useRef<FairyEngine | null>(null)
   const fairy = () => (engine.current ??= new FairyEngine())
+  const gameGeneration = useRef(0)
+  const hintRequest = useRef(0)
+  const drawRequest = useRef(0)
+  const batalkanPencarian = useCallback(() => {
+    hintRequest.current++
+    drawRequest.current++
+    setOffering(false)
+  }, [])
   // aborted games aren't saved, not even as a game in progress
   const aborted = useRef(false)
   const tcText = tc.base ? `${tc.base}+${tc.inc}` : '-'
@@ -161,6 +171,9 @@ function Game({ variant, rules, scope, aktif, params, onNavigasi, onPengaturan }
       return outcome === 'loss' ? 'lose' : outcome
     },
     onEnd: (e) => {
+      gameGeneration.current++
+      batalkanPencarian()
+      setHint(null)
       clock.stop()
       engine.current?.cancel()
       // a question left open (resign?) is about a game that no longer goes on
@@ -212,10 +225,11 @@ function Game({ variant, rules, scope, aktif, params, onNavigasi, onPengaturan }
     play('start')
   }, [aktif, play])
   useEffect(() => {
-    const greet = twoPlayers ? undefined : setTimeout(() => say('greet'), 500)
+    const greet = twoPlayers || end ? undefined : setTimeout(() => sayRef.current('greet'), 500)
     return () => clearTimeout(greet)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+    // The latest language/bot translator is read by sayRef; this timer belongs
+    // to the game, so ending or resetting it cannot leave a stale greeting.
+  }, [twoPlayers, end])
   useEffect(() => () => engine.current?.destroy(), [])
 
   // the bot reacts to captures and checks, without talking on every move
@@ -277,7 +291,7 @@ function Game({ variant, rules, scope, aktif, params, onNavigasi, onPengaturan }
 
   // the bot to move
   const botTurn = useBotTurn({
-    position: game.liveFen,
+    position: `${gameGeneration.current}:${game.liveFen}`,
     side: botSide,
     toMove: () => !twoPlayers && game.ready && !endRef.current && !game.over && game.turn === botSide,
     isOver: () => !!endRef.current,
@@ -364,6 +378,8 @@ function Game({ variant, rules, scope, aktif, params, onNavigasi, onPengaturan }
     if (endRef.current || !game.atLive || game.over) return
     const mover = game.turn
     if (!game.push(m.uci)) return
+    batalkanPencarian()
+    engine.current?.cancel()
     setHint(null)
     clock.press(mover)
   }
@@ -373,12 +389,18 @@ function Game({ variant, rules, scope, aktif, params, onNavigasi, onPengaturan }
     const g = game.current()
     if (!g) return
     const fen = g.fen
+    const generasi = gameGeneration.current
+    const request = ++hintRequest.current
+    drawRequest.current++
+    setOffering(false)
     // full strength: the hint is the engine's own best move
     const r = await fairy()
       .search(variant, g.startFen, [...g.moves], { movetime: 1000, random: 0 })
       .catch(() => null)
-    // read the live game, not this render's state: the position may have moved on meanwhile
-    if (!r?.move || !isUciMove(r.move) || endRef.current || game.current()?.fen !== fen) return
+    const now = game.current()
+    // Read the live game, not this render's state: neither a move nor a new
+    // game may inherit this hint, even when both have the same FEN.
+    if (request !== hintRequest.current || generasi !== gameGeneration.current || !r?.move || !isUciMove(r.move) || endRef.current || now?.fen !== fen || now?.turn !== userColor) return
     const { from, to } = parseUci(r.move)
     setHint({ from, to })
   }
@@ -387,6 +409,7 @@ function Game({ variant, rules, scope, aktif, params, onNavigasi, onPengaturan }
   const undoPlies = takebackPlies(game.turn, twoPlayers ? null : userColor)
   const takeback = () => {
     if (endRef.current || moveCount < undoPlies) return
+    batalkanPencarian()
     // the bot's search is stopped here; its turn is cancelled by the position change
     engine.current?.cancel()
     for (let i = moveCount - undoPlies; i < moveCount; i++) clock.unpress(game.colorAt(i))
@@ -403,6 +426,10 @@ function Game({ variant, rules, scope, aktif, params, onNavigasi, onPengaturan }
     const g = game.current()
     if (!g) return
     const fen = g.fen
+    const generasi = gameGeneration.current
+    const request = ++drawRequest.current
+    hintRequest.current++
+    setHint(null)
     setOffering(true)
     let r: Awaited<ReturnType<FairyEngine['search']>> = null
     try {
@@ -410,11 +437,11 @@ function Game({ variant, rules, scope, aktif, params, onNavigasi, onPengaturan }
     } catch {
       r = null
     } finally {
-      setOffering(false)
+      if (request === drawRequest.current) setOffering(false)
     }
-    // the position moved on (a move or takeback) or the game ended: the offer lapses unanswered
+    // the position, match, or a newer request may have changed: the offer lapses unanswered
     const now = game.current()
-    if (!r?.score || endRef.current || !now || now.fen !== fen) return
+    if (request !== drawRequest.current || generasi !== gameGeneration.current || !r?.score || endRef.current || !now || now.fen !== fen) return
     if (now.moves.length >= 20 && botAcceptsDraw(winPercent(r.score), botSide)) {
       toast(t('play.drawAccepted'))
       void finish({ result: '1/2-1/2', reason: 'agreement' })
@@ -438,6 +465,8 @@ function Game({ variant, rules, scope, aktif, params, onNavigasi, onPengaturan }
   const setup = `/variants/${variant.id}${twoPlayers ? '?vs=human' : ''}`
   const abort = () => {
     aborted.current = true
+    gameGeneration.current++
+    batalkanPencarian()
     clock.stop()
     engine.current?.cancel()
     clearLiveGame('variant', scope)
@@ -448,6 +477,8 @@ function Game({ variant, rules, scope, aktif, params, onNavigasi, onPengaturan }
   const restart = () => {
     // against the bot the colours swap; two players at one screen keep their seats
     const c = twoPlayers ? userColor : other(userColor)
+    gameGeneration.current++
+    batalkanPencarian()
     engine.current?.cancel()
     fresh.reset()
     resetEnd()
@@ -457,7 +488,6 @@ function Game({ variant, rules, scope, aktif, params, onNavigasi, onPengaturan }
     botChat.reset()
     setHint(null)
     clearLiveGame('variant', scope)
-    if (!twoPlayers) setTimeout(() => say('greet'), 500)
     game.reset()
     clock.reset()
     setUserColor(c)

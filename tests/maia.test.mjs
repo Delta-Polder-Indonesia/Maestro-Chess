@@ -68,3 +68,88 @@ test("klien menyiapkan worker, mengirim tensor, melepas worker dan memakai path 
   mesin.tamat();
   assert.equal(instance.terminated, true);
 });
+
+test("retry setelah gagal membuat percobaan baru dan mengabaikan worker lama", async (t) => {
+  const lama = globalThis.Worker;
+  const workers = [];
+  globalThis.Worker = class {
+    constructor(url) { this.url = url; this.pesan = []; workers.push(this); }
+    postMessage(data) {
+      this.pesan.push(data.jenis);
+      if (data.jenis === "init") queueMicrotask(() => this.onmessage?.({ data: { jenis: "keadaan", status: "siap", progres: 100 } }));
+    }
+    terminate() { this.terminated = true; }
+  };
+  t.after(() => { if (lama === undefined) delete globalThis.Worker; else globalThis.Worker = lama; });
+  const mesin = new MesinMaia();
+  await mesin.siapkan();
+  const pertama = workers[0];
+  const pesanPertama = pertama.onmessage;
+  assert.equal(mesin.status, "siap");
+
+  mesin.gagalkan(new Error("worker boom"));
+  assert.equal(pertama.terminated, true);
+  assert.equal(mesin.pekerja, null);
+  assert.equal(mesin.status, "gagal");
+
+  await mesin.siapkan();
+  assert.equal(mesin.status, "siap");
+  assert.equal(mesin.keadaan().galat, null);
+  assert.equal(workers.length, 2);
+  assert.notEqual(workers[1], pertama);
+  assert.deepEqual(workers[1].pesan, ["init"]);
+
+  // Even a callback retained by the old worker cannot undo the new ready state.
+  pesanPertama({ data: { jenis: "keadaan", status: "mengunduh", progres: 20 } });
+  assert.equal(mesin.status, "siap");
+  assert.equal(mesin.pekerja, workers[1]);
+  mesin.tamat();
+  assert.equal(workers[1].terminated, true);
+});
+
+test("membatalkan setup yang masih berjalan menolaknya tanpa mengganggu retry", async (t) => {
+  const lama = globalThis.Worker;
+  const workers = [];
+  globalThis.Worker = class {
+    constructor() { workers.push(this); }
+    postMessage(data) {
+      if (data.jenis === "init" && workers.length === 2) queueMicrotask(() => this.onmessage?.({ data: { jenis: "keadaan", status: "siap" } }));
+    }
+    terminate() { this.terminated = true; }
+  };
+  t.after(() => { if (lama === undefined) delete globalThis.Worker; else globalThis.Worker = lama; });
+  const mesin = new MesinMaia();
+  const pertama = mesin.siapkan();
+  mesin.gagalkan(new Error("setup lama gagal"));
+  await assert.rejects(pertama, /setup lama gagal/);
+  await mesin.siapkan();
+  assert.equal(mesin.status, "siap");
+  assert.equal(workers.length, 2);
+  assert.equal(workers[0].terminated, true);
+  mesin.tamat();
+});
+
+test("tamat menutup retry yang dimulai subscriber dari notifikasi gagal", async (t) => {
+  const lama = globalThis.Worker;
+  const workers = [];
+  globalThis.Worker = class {
+    constructor() { workers.push(this); }
+    postMessage(data) {
+      if (data.jenis === "init") queueMicrotask(() => this.onmessage?.({ data: { jenis: "keadaan", status: "siap" } }));
+    }
+    terminate() { this.terminated = true; }
+  };
+  t.after(() => { if (lama === undefined) delete globalThis.Worker; else globalThis.Worker = lama; });
+  const mesin = new MesinMaia();
+  let retry;
+  mesin.langganan((keadaan) => {
+    if (keadaan.status === "gagal" && !retry) retry = mesin.siapkan().catch((galat) => galat);
+  });
+  await mesin.siapkan();
+  mesin.tamat();
+  assert.match((await retry).message, /dihentikan|dibatalkan/);
+  assert.equal(mesin.status, "idle");
+  assert.equal(mesin.pekerja, null);
+  assert.equal(workers.length, 2);
+  assert.ok(workers.every((pekerja) => pekerja.terminated));
+});

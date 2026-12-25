@@ -209,7 +209,7 @@ function globals(t) {
   t.after(() => { for (const [key, descriptor] of previous) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key]; } });
 }
 
-async function aplikasi(t, { color = 'w', tc = '3+2', bot = 'pip', elo, saved, evalBar = false } = {}) {
+async function aplikasi(t, { color = 'w', tc = '3+2', bot = 'pip', elo, saved, evalBar = false, search } = {}) {
   globals(t);
   const config = React.createContext({ theme: ['dark'], haptics: [false] });
   const calls = { native: [], legacy: [], clear: [], toasts: [], reviews: [], maia: [], stockfish: [], healthy: 0 };
@@ -217,11 +217,11 @@ async function aplikasi(t, { color = 'w', tc = '3+2', bot = 'pip', elo, saved, e
   let view, thinking = false, botOptions, autosaveOptions, hook, live, sesi;
   let assist = { eval: evalBar, threats: false, suggest: false, feedback: false, engine: false };
   const Papan = () => null, SetupPanel = ({ list }) => list, Empty = () => null, Icon = () => null;
-  const ActionButton = () => null, ActionRow = ({ children }) => children, EndActions = () => null, GameOverDialog = () => null;
+  const ActionButton = () => null, ActionRow = ({ children }) => children, EndActions = () => null, GameOverDialog = () => null, HintButton = () => null;
   const Sheet = ({ open, title, children }) => open ? React.createElement('section', { 'data-sheet': title }, children) : null;
   const GameSidePanel = ({ actions }) => actions;
   const ui = { KELAS_TOMBOL_SEKUNDER: '', KELAS_TOMBOL_UTAMA_PANEL: '', Sheet, Toaster: Empty, toast: (...args) => calls.toasts.push(args) };
-  const facade = { ActionButton, ActionRow, AssistToggles: Empty, BotCard: Empty, BotFailedAlert: Empty, BotGrid: Empty, BotTitle: Empty, botPortrait: noop, ColorPicker: Empty, EndActions, GameAnnouncer: Empty, GameHeading: Empty, GameMoves: Empty, GameNav: Empty, GameOverDialog, GameSidePanel, HintButton: Empty, SetupPanel, TimeControlPicker: Empty, useBoardKeys: noop, useBotChat: () => ({ say: noop, react: noop, reset: noop }), useBotTurn: (options) => { botOptions = options; return { thinking, failed: false, retry: noop, dismiss: noop, reset: noop }; }, useFreshMoves: () => ({ reset: noop }), get useGameEnd() { return hook; }, useLiveGameAutosave: (_kind, options) => { autosaveOptions = options; return { forget: noop }; } };
+  const facade = { ActionButton, ActionRow, AssistToggles: Empty, BotCard: Empty, BotFailedAlert: Empty, BotGrid: Empty, BotTitle: Empty, botPortrait: noop, ColorPicker: Empty, EndActions, GameAnnouncer: Empty, GameHeading: Empty, GameMoves: Empty, GameNav: Empty, GameOverDialog, GameSidePanel, HintButton, SetupPanel, TimeControlPicker: Empty, useBoardKeys: noop, useBotChat: () => ({ say: noop, react: noop, reset: noop }), useBotTurn: (options) => { botOptions = options; return { thinking, failed: false, retry: noop, dismiss: noop, reset: noop }; }, useFreshMoves: () => ({ reset: noop }), get useGameEnd() { return hook; }, useLiveGameAutosave: (_kind, options) => { autosaveOptions = options; return { forget: noop }; } };
   const core = buatPemuatJsx({ 'src/lib/suaraPermainan.ts': { useGameSound: sound, sanSound: () => 'move' } });
   const game = core('src/modul/permainan/useGame.ts'), clock = core('src/modul/permainan/useClock.ts');
   const result = core('src/modul/permainan/result.ts'), takeback = core('src/modul/permainan/takeback.ts'), time = core('src/modul/permainan/timeControl.ts');
@@ -244,9 +244,9 @@ async function aplikasi(t, { color = 'w', tc = '3+2', bot = 'pip', elo, saved, e
     'src/modul/sesi/permainan.ts': { useGameAssist: () => [assist, (value) => { assist = value; }], useGameLanguage: () => 'en' },
     'src/modul/permainan/index.js': { useGame: game.useGame, useClock: clock.useClock, userOutcome: result.userOutcome, botMood: result.botMood, takebackPlies: takeback.takebackPlies, timeControl: time.timeControl, botAcceptsDraw: () => false, botMove: (bot, ...args) => { calls.stockfish.push({ bot, args }); return 'e7e5'; }, botName: (b) => b.name, PLAYER: { you: 'You' } },
     'src/modul/analisis/permainan.js': { gradeBadge: noop, useAssist: ({ assist: settings }) => ({ lines: [], quality: noop, score: settings.eval ? { cp: 120 } : undefined }), winPercent: () => 50 },
-    'src/modul/analisis/uci/engine.ts': { healthyEngine: () => { calls.healthy++; return { search: () => offer.promise, stop: noop, destroy: noop }; } },
+    'src/modul/analisis/uci/engine.ts': { healthyEngine: () => { calls.healthy++; return { search: search ?? (() => offer.promise), stop: noop, destroy: noop }; } },
     'src/modul/maia/index.js': { ambilMesinMaia: () => ({ cariLangkah: async (fen, options) => { calls.maia.push({ fen, options }); return { uci: 'e7e5' }; } }), RATING_MAKS: 2600 },
-    'src/modul/papan/permainan.js': { isUciMove: (value) => !!value, parseUci: noop, moveNumbering: () => ({ startNumber: 1, blackFirst: false }), timeoutResult: (_chess, side) => ({ result: side === 'w' ? '0-1' : '1-0', reason: 'timeout' }) },
+    'src/modul/papan/permainan.js': { isUciMove: (value) => !!value, parseUci: (value) => ({ from: value.slice(0, 2), to: value.slice(2, 4) }), moveNumbering: () => ({ startNumber: 1, blackFirst: false }), timeoutResult: (_chess, side) => ({ result: side === 'w' ? '0-1' : '1-0', reason: 'timeout' }) },
     'src/modul/koleksi/permainan.js': { clearLiveGame: (...args) => { calls.clear.push(args); live.clearLiveGame(...args); }, saveGame: (value) => { calls.legacy.push(value); return legacy.promise; } },
     'src/modul/koleksi/database.js': { simpanBanyakPartai: (value) => { calls.native.push(value); return native.promise; } },
   }, { 'react-i18next': { useTranslation: () => ({ t: translate }) }, '@phosphor-icons/react': { CaretDown: Icon, Flag: Icon, Handshake: Icon } });
@@ -264,6 +264,7 @@ async function aplikasi(t, { color = 'w', tc = '3+2', bot = 'pip', elo, saved, e
   const board = () => view.root.findByType(Papan).props;
   const phase = () => board().phase;
   const action = (label) => view.root.findAllByType(ActionButton).find((node) => node.props.label === label)?.props;
+  const hint = () => view.root.findByType(HintButton).props;
   const row = () => view.root.findByType(ActionRow).props;
   const setup = () => view.root.findByType(SetupPanel).props;
   const grid = () => setup().list.props.children[0].props;
@@ -280,7 +281,7 @@ async function aplikasi(t, { color = 'w', tc = '3+2', bot = 'pip', elo, saved, e
   const botMove = (uci) => act(() => botOptions.onMove(uci));
   const setThinking = (value) => { thinking = value; act(refresh); };
   const setEval = (value) => { assist = { ...assist, eval: value }; act(refresh); };
-  return { calls, native, legacy, offer, live, sesi, view, phase, action, row, setup, grid, maia, slider, changeElo, toggleMaia, dialog, over, endActions, button, start, move, botMove, board, setThinking, setEval, think: (alive) => botOptions.think(alive), snapshot: () => autosaveOptions.snapshot() };
+  return { calls, native, legacy, offer, live, sesi, view, phase, action, hint, row, setup, grid, maia, slider, changeElo, toggleMaia, dialog, over, endActions, button, start, move, botMove, board, setThinking, setEval, think: (alive) => botOptions.think(alive), snapshot: () => autosaveOptions.snapshot() };
 }
 
 function timers(t) {
@@ -382,6 +383,29 @@ test('Play Bots disables Offer draw while the bot thinks or an offer is pending'
   act(() => { void app.action('Offer draw').onClick(); });
   assert.equal(app.action('Offer draw').disabled, true);
   await settle(() => app.offer.resolve({ lines: [] }));
+  assert.equal(app.action('Offer draw').disabled, false);
+});
+
+test('Play Bots ignores a stopped hint instead of drawing a stale arrow', async (t) => {
+  const pending = deferred();
+  const app = await aplikasi(t, { search: () => pending.promise });
+  app.start();
+  act(() => { void app.hint().onClick(); });
+  await settle(() => pending.resolve({ bestmove: 'e2e4', lines: [], stopped: true }));
+  assert.deepEqual(app.board().panah, []);
+});
+
+test('Play Bots ignores a draw response after the position changes', async (t) => {
+  const pending = deferred();
+  const app = await aplikasi(t, { search: () => pending.promise });
+  app.start();
+  app.move('e2', 'e4');
+  app.botMove('e7e5');
+  act(() => { void app.action('Offer draw').onClick(); });
+  assert.equal(app.action('Offer draw').disabled, true);
+  app.move('g1', 'f3');
+  await settle(() => pending.resolve({ lines: [{ score: { cp: 0 } }] }));
+  assert.deepEqual(app.calls.toasts, []);
   assert.equal(app.action('Offer draw').disabled, false);
 });
 
@@ -560,7 +584,7 @@ test('Play Bots Maia offers every 150-point Elo through 2500 and preserves it in
   const load = buatPemuatJsx();
   const { MAIA_ELO_VALUES, MAIA_ELO_TANDA, MAIA_ELO_MAKS, normalisasiEloMaia } = load('src/halaman/PlayBots/maia.js');
   assert.deepEqual(MAIA_ELO_VALUES, ELO_MAIA);
-  assert.deepEqual(MAIA_ELO_TANDA, [250, 1450, 2500]);
+  assert.deepEqual(MAIA_ELO_TANDA, ['250', '700', '1000', '1450', '1900', '2500'].map(Number));
   assert.equal(MAIA_ELO_MAKS, 2500);
   assert.equal(normalisasiEloMaia(399), 400);
   assert.equal(normalisasiEloMaia(651), 700);

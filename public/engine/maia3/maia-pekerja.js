@@ -18,6 +18,9 @@ const urlModel = new URL("./maia3_simplified.onnx", self.location.href).href;
 const jalurOrt = new URL("./ort/", self.location.href).href;
 let sesi = null;
 let versiModel = "3";
+// ONNX runs are asynchronous too. Keep them ordered in the worker itself;
+// the main-thread pending-request list alone does not prevent overlap.
+let antreanInferensi = Promise.resolve();
 
 function kirim(pesan, pindah) {
   self.postMessage(pesan, pindah);
@@ -197,7 +200,10 @@ self.onmessage = async (peristiwa) => {
     }
 
     if (pesan.jenis === "inferensi") {
-      await jalankan(pesan.id, pesan.token, pesan.eloSelf, pesan.eloOppo, pesan.jumlah ?? 1);
+      const tugas = antreanInferensi.then(() => jalankan(pesan.id, pesan.token, pesan.eloSelf, pesan.eloOppo, pesan.jumlah ?? 1));
+      // A failed run belongs to its own request; it must not poison later ones.
+      antreanInferensi = tugas.catch(() => {});
+      await tugas;
       return;
     }
 

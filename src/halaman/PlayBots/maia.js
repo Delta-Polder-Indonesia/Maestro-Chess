@@ -8,7 +8,8 @@ export const MAIA_ELO_STEP = 150;
 // 2600 is the model cap, but 2500 is the last value aligned to the requested 150-point step.
 export const MAIA_ELO_MAKS = MAIA_ELO_AWAL + Math.floor((RATING_MAKS - MAIA_ELO_AWAL) / MAIA_ELO_STEP) * MAIA_ELO_STEP;
 export const MAIA_ELO_VALUES = Object.freeze(Array.from({ length: (MAIA_ELO_MAKS - MAIA_ELO_AWAL) / MAIA_ELO_STEP + 1 }, (_, index) => MAIA_ELO_AWAL + index * MAIA_ELO_STEP));
-export const MAIA_ELO_TANDA = Object.freeze([MAIA_ELO_AWAL, MAIA_ELO_VALUES[Math.floor(MAIA_ELO_VALUES.length / 2)], MAIA_ELO_MAKS]);
+// Six visible marks; the slider itself still exposes all sixteen Elo steps.
+export const MAIA_ELO_TANDA = Object.freeze([0, 3, 5, 8, 11, 15].map((index) => MAIA_ELO_VALUES[index]));
 
 export function normalisasiEloMaia(value) {
   const angka = Number(value);

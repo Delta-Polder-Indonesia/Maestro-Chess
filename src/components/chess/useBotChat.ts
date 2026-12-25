@@ -64,9 +64,10 @@ export function useBotChat(bot: Bot, lang: Lang) {
     [say],
   )
 
-  /** A new game: the next move may be commented on at once. */
+  /** A new game: drop the old game's line and let the next move speak at once. */
   const reset = useCallback(() => {
     lastPly.current = -10
+    setSpoken(null)
   }, [])
 
   return { chat, speak, say, react, remark, reset }
