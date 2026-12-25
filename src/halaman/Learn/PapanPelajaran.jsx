@@ -43,6 +43,7 @@ export default function PapanPelajaran({
   t: tProp,
   bahasa,
   aktif = true,
+  preview = false,
 }) {
   const config = useContext(ConfigContext);
   const bahasaHook = useBahasaPelajaran(bahasa);
@@ -133,6 +134,7 @@ export default function PapanPelajaran({
           const isLast = langkahAkhir?.from === square || langkahAkhir?.to === square;
           const legal = sasaran.some((move) => move.to === square);
           const light = (rowIndex + columnIndex) % 2 === 0;
+          const Petak = preview ? "div" : "button";
           let backgroundColor = light ? tema.white : tema.black;
           if (isLast) backgroundColor = "rgba(205, 210, 106, 0.48)";
           if (isHint) backgroundColor = "rgba(0, 150, 80, 0.42)";
@@ -140,9 +142,9 @@ export default function PapanPelajaran({
           if (selected) backgroundColor = tema.highlight;
           if (isWrong) backgroundColor = "rgba(216, 60, 60, 0.58)";
           return (
-            <button
+            <Petak
               key={square}
-              type="button"
+              type={preview ? undefined : "button"}
               role="gridcell"
               data-petak={square}
               data-uji={`petak-${square}`}
@@ -152,8 +154,8 @@ export default function PapanPelajaran({
               data-kesalahan={isWrong ? "true" : undefined}
               aria-label={labelPetak(square, piece)}
               aria-selected={selected || undefined}
-              disabled={terkunci || !aktif || Boolean(promosi)}
-              onClick={() => pilih(square)}
+              disabled={preview ? undefined : terkunci || !aktif || Boolean(promosi)}
+              onClick={preview ? undefined : () => pilih(square)}
               className="relative flex aspect-square min-w-0 items-center justify-center border-0 p-0 outline-none focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-backgroundBoxBoxHighlighted disabled:cursor-default"
               style={{ backgroundColor, touchAction: "manipulation" }}
             >
@@ -166,7 +168,7 @@ export default function PapanPelajaran({
               {legal && piece ? <span aria-hidden="true" className="pointer-events-none absolute inset-[5%] z-20 rounded-full border-4 border-black/25" /> : null}
               {rowIndex === 7 ? <span aria-hidden="true" className="pointer-events-none absolute bottom-0.5 right-1 z-30 text-[9px] font-semibold text-black/60">{square[0]}</span> : null}
               {columnIndex === 0 ? <span aria-hidden="true" className="pointer-events-none absolute left-1 top-0.5 z-30 text-[9px] font-semibold text-black/60">{square[1]}</span> : null}
-            </button>
+            </Petak>
           );
         })}
       </div>
