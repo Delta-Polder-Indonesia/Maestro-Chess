@@ -24,13 +24,16 @@ test("Main dan Report memakai ukuran papan, jarak dan tinggi baris yang sama", (
   assert.equal(roundBoardSize(1200), 1000);
 });
 
-test("latar papan Main memakai #302E2B tanpa mengubah panel kanan atau petak", () => {
+test("latar penuh Main memakai #302E2B tanpa mengubah bagian dalam panel kanan atau petak", () => {
   const css = readFileSync(new URL("../src/halaman/MainCatur/main-catur.css", import.meta.url), "utf8");
   const aturan = (nama) => css.match(new RegExp(`\\.${nama} \\{([^}]+)\\}`))?.[1] ?? "";
-  assert.match(aturan("main-catur__papan"), /background:\s*#302e2b/i);
+  assert.match(aturan("main-catur"), /background:\s*#302e2b/i);
   assert.match(aturan("main-catur"), /--main-bg:\s*#141517/i);
-  assert.match(aturan("main-catur"), /background:\s*var\(--main-bg\)/);
   assert.match(aturan("main-catur__panel"), /background:\s*var\(--main-bg\)/);
+  assert.match(aturan("main-catur__notasi-kotak"), /background:\s*var\(--main-bg\)/);
+  assert.doesNotMatch(aturan("main-catur__layout"), /background/);
+  assert.doesNotMatch(aturan("main-catur__papan"), /background/);
+  assert.doesNotMatch(aturan("main-catur__samping"), /background/);
   assert.doesNotMatch(aturan("main-catur__board"), /background/);
 });
 

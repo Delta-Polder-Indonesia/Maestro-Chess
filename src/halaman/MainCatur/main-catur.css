@@ -13,7 +13,7 @@
   min-height: 0;
   padding: 12px 16px;
   overflow: hidden;
-  background: var(--main-bg);
+  background: #302e2b;
   color: var(--main-text);
   color-scheme: dark;
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -27,7 +27,7 @@
 .main-catur button:focus-visible, .main-catur input:focus-visible, .main-catur select:focus-visible { outline: 1px solid var(--main-blue); outline-offset: 1px; }
 .main-catur__sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .main-catur__layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, min(50%, 610px)); gap: 16px; width: 100%; max-width: 1280px; height: 100%; min-height: 0; margin: 0 auto; }
-.main-catur__papan { display: flex; min-width: 0; min-height: 0; align-items: flex-start; justify-content: flex-end; background: #302e2b; font-family: "Geist Variable", Arial, sans-serif; font-size: 16px; line-height: 1.5; }
+.main-catur__papan { display: flex; min-width: 0; min-height: 0; align-items: flex-start; justify-content: flex-end; font-family: "Geist Variable", Arial, sans-serif; font-size: 16px; line-height: 1.5; }
 .main-catur__board-frame { z-index: 1; display: flex; min-width: 0; flex: 0 0 auto; flex-direction: row; }
 .main-catur__kolom-papan { flex: 0 0 auto; }
 .main-catur__board { position: relative; flex: 0 0 auto; aspect-ratio: 1; }
@@ -107,7 +107,7 @@
 .main-catur__galat button { color: #4dabf7; text-decoration: underline; }
 .main-catur__notasi { display: flex; height: 195px; min-width: 0; flex: 0 0 195px; flex-direction: column; gap: 8px; }
 .main-catur__notasi--editor { height: 240px; flex-basis: 240px; }
-.main-catur__notasi-kotak { display: flex; min-width: 0; min-height: 0; flex: 1; overflow: hidden; border: 1px solid var(--main-line); border-radius: 6px; }
+.main-catur__notasi-kotak { display: flex; min-width: 0; min-height: 0; flex: 1; overflow: hidden; border: 1px solid var(--main-line); border-radius: 6px; background: var(--main-bg); }
 .main-catur__alat { display: flex; width: 38px; flex: 0 0 38px; flex-direction: column; align-items: center; gap: 1px; padding: 4px 0; border-right: 1px solid var(--main-line); }
 .main-catur__ikon { display: grid; width: 22px; height: 22px; flex: 0 0 22px; place-items: center; border: 0; border-radius: 3px; background: transparent; color: var(--main-text); }
 .main-catur__ikon:hover:not(:disabled), .main-catur__ikon[aria-pressed="true"] { color: white; }
