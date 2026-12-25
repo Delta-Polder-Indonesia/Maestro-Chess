@@ -306,7 +306,7 @@ function IsiPlayBots({ aktif, tabId, onAnalisa, onPengaturan }) {
   const nativeT = (kunci) => terjemah(`analisa.mainCatur.${kunci}`);
   const playLabel = terjemah("analisa.papan.kartu.playBots.judul");
 
-  return <div ref={akar} id={aktif ? "main" : undefined} className="main-catur play-bots" data-uji="play-bots" data-phase={phase} lang={bahasa}>
+  return <div ref={akar} id={aktif ? "main" : undefined} className="main-catur play-bots" data-uji="play-bots" data-phase={phase} data-evaluasi={assist.eval ? "on" : "off"} lang={bahasa}>
     {!match ? <h1 className="main-catur__sr">{playLabel}</h1> : null}
     <div className="main-catur__layout">
       <PapanMain aktif={aktif} papanRef={papanRef} fen={game.fen || FEN_AWAL} game={game} setup={pemain} match={match ? pemain : null} phase={phase} orientasi={orientasi} terkunci={!aktif || !userTurn} onLangkah={jalan} animasiLangkah={game.slide && plySeret !== game.ply} waktu={waktu} berpikir={thinking} end={end} resetTanda={resetTanda} engines={pemain.engines} t={nativeT} terjemah={terjemah} panah={panah} lencana={badge} kartuPemain={profil} evaluasi={assist.eval && match ? (help.score ?? null) : undefined} />

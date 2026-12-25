@@ -132,12 +132,13 @@ function globals(t) {
   t.after(() => { for (const [key, descriptor] of previous) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key]; } });
 }
 
-async function aplikasi(t, { color = 'w', tc = '3+2', bot = 'pip', saved } = {}) {
+async function aplikasi(t, { color = 'w', tc = '3+2', bot = 'pip', saved, evalBar = false } = {}) {
   globals(t);
   const config = React.createContext({ theme: ['dark'], haptics: [false] });
   const calls = { native: [], legacy: [], clear: [], toasts: [], reviews: [] };
   const native = deferred(), legacy = deferred(), offer = deferred();
   let view, thinking = false, botOptions, hook, live, sesi;
+  let assist = { eval: evalBar, threats: false, suggest: false, feedback: false, engine: false };
   const Papan = () => null, SetupPanel = () => null, Empty = () => null, Icon = () => null;
   const ActionButton = () => null, ActionRow = ({ children }) => children, EndActions = () => null, GameOverDialog = () => null;
   const Sheet = ({ open, title, children }) => open ? React.createElement('section', { 'data-sheet': title }, children) : null;
@@ -162,9 +163,9 @@ async function aplikasi(t, { color = 'w', tc = '3+2', bot = 'pip', saved } = {})
     'src/lib/terjemahan/i18nPermainan.ts': { i18nReady: Promise.resolve(), applyLanguage: () => Promise.resolve() },
     'src/lib/suaraPermainan.ts': { useGameSound: sound, GameSoundProvider: ({ children }) => children },
     'src/modul/sesi/preferensi.js': { ConfigContext: config },
-    'src/modul/sesi/permainan.ts': { useGameAssist: () => [{ eval: false, threats: false, suggest: false, feedback: false, engine: false }], useGameLanguage: () => 'en' },
+    'src/modul/sesi/permainan.ts': { useGameAssist: () => [assist, (value) => { assist = value; }], useGameLanguage: () => 'en' },
     'src/modul/permainan/index.js': { useGame: game.useGame, useClock: clock.useClock, userOutcome: result.userOutcome, botMood: result.botMood, takebackPlies: takeback.takebackPlies, timeControl: time.timeControl, botAcceptsDraw: () => false, botMove: noop, botName: (b) => b.name, PLAYER: { you: 'You' } },
-    'src/modul/analisis/permainan.js': { gradeBadge: noop, useAssist: () => ({ lines: [], quality: noop }), winPercent: () => 50 },
+    'src/modul/analisis/permainan.js': { gradeBadge: noop, useAssist: ({ assist: settings }) => ({ lines: [], quality: noop, score: settings.eval ? { cp: 120 } : undefined }), winPercent: () => 50 },
     'src/modul/analisis/uci/engine.ts': { healthyEngine: () => ({ search: () => offer.promise, stop: noop, destroy: noop }) },
     'src/modul/papan/permainan.js': { isUciMove: (value) => !!value, parseUci: noop, moveNumbering: () => ({ startNumber: 1, blackFirst: false }), timeoutResult: (_chess, side) => ({ result: side === 'w' ? '0-1' : '1-0', reason: 'timeout' }) },
     'src/modul/koleksi/permainan.js': { clearLiveGame: (...args) => { calls.clear.push(args); live.clearLiveGame(...args); }, saveGame: (value) => { calls.legacy.push(value); return legacy.promise; } },
@@ -194,7 +195,8 @@ async function aplikasi(t, { color = 'w', tc = '3+2', bot = 'pip', saved } = {})
   const move = (from, to) => act(() => board().onLangkah({ from, to }, false, board().fen));
   const botMove = (uci) => act(() => botOptions.onMove(uci));
   const setThinking = (value) => { thinking = value; act(refresh); };
-  return { calls, native, legacy, offer, live, sesi, view, phase, action, row, setup, dialog, over, endActions, button, start, move, botMove, board, setThinking };
+  const setEval = (value) => { assist = { ...assist, eval: value }; act(refresh); };
+  return { calls, native, legacy, offer, live, sesi, view, phase, action, row, setup, dialog, over, endActions, button, start, move, botMove, board, setThinking, setEval };
 }
 
 function timers(t) {
@@ -399,4 +401,23 @@ test('Play Bots translations already provide the reference confirmation and Abor
   assert.equal(labels.play.abortNote, 'Until both sides have moved, Abort ends the game without a result.');
   assert.equal(id.play.confirmResign, 'Anda yakin ingin menyerah?');
   assert.ok(id.play.abortNote.includes('tanpa hasil'));
+});
+
+test('Play Bots hides only the native evaluation UI when assistance is off, in setup and in game', async (t) => {
+  const app = await aplikasi(t);
+  const state = () => app.view.root.findByProps({ 'data-uji': 'play-bots' }).props['data-evaluasi'];
+  assert.equal(state(), 'off');
+  assert.equal(app.board().evaluasi, undefined);
+  app.setEval(true);
+  assert.equal(state(), 'on');
+  assert.equal(app.board().evaluasi, undefined, 'setup does not request a match score');
+  app.start();
+  assert.equal(state(), 'on');
+  assert.deepEqual(app.board().evaluasi, { cp: 120 });
+  app.setEval(false);
+  assert.equal(state(), 'off');
+  assert.equal(app.board().evaluasi, undefined);
+  const css = read('src/halaman/PlayBots/play-bots.css');
+  assert.match(css, /\.play-bots\[data-evaluasi="off"\] \.main-catur__board-frame > div:first-child\s*\{\s*visibility:\s*hidden;/);
+  assert.doesNotMatch(css, /\.play-bots\[data-evaluasi="off"\][^{}]*\{[^}]*display:\s*none/);
 });
