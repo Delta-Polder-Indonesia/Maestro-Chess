@@ -9,6 +9,8 @@ export interface LiveGame {
   kind: 'bot' | 'local' | 'variant'
   /** bot games, and variant games against a bot */
   botId?: string
+  /** Play Bots engines with selectable strength, such as Maia */
+  botElo?: number
   userColor?: 'w' | 'b'
   /** local games, and variant games between two players */
   autoFlip?: boolean

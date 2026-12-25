@@ -386,17 +386,16 @@ export function engineHistory(h?: GameHistory): { startFen: string; moves: strin
   return h?.moves.length ? { startFen: h.startFen, moves: h.moves.map(uciOf) } : undefined
 }
 
-/**
- * Every legal move with its score, best first, from one shallow search with a line per move.
- * A search cut short can miss moves (`complete` false); a superseded one returns none.
- */
-export async function rankMoves(
+async function rankMovesWithStatus(
   engine: Engine,
   fen: string,
-  opts: { history?: GameHistory; depth?: number; movetime?: number } = {},
-): Promise<{ moves: RankedMove[]; complete: boolean }> {
+  opts: { history?: GameHistory; depth?: number; movetime?: number },
+): Promise<{ moves: RankedMove[]; complete: boolean; stopped: boolean }> {
   const legal = new Chess(fen).moves().length
   const r = await engine.search(fen, { depth: opts.depth ?? 8, movetime: opts.movetime, multipv: legal, history: engineHistory(opts.history) })
+  // A stopped search can still contain partial lines and a bestmove. It is not
+  // a verdict for this position: another search or a new game superseded it.
+  if (r.stopped) return { moves: [], complete: false, stopped: true }
   const whiteToMove = fenTurn(fen) === 'w'
   const seen = new Set<string>()
   const moves: RankedMove[] = []
@@ -407,7 +406,20 @@ export async function rankMoves(
     moves.push({ uci, score: l.score, value: moverValue(l.score, whiteToMove), win: moverWin(l.score, whiteToMove) })
   }
   moves.sort((a, b) => b.value - a.value)
-  return { moves, complete: moves.length >= legal }
+  return { moves, complete: moves.length >= legal, stopped: false }
+}
+
+/**
+ * Every legal move with its score, best first, from one shallow search with a line per move.
+ * A search cut short can miss moves (`complete` false); a superseded one returns none.
+ */
+export async function rankMoves(
+  engine: Engine,
+  fen: string,
+  opts: { history?: GameHistory; depth?: number; movetime?: number } = {},
+): Promise<{ moves: RankedMove[]; complete: boolean }> {
+  const { moves, complete } = await rankMovesWithStatus(engine, fen, opts)
+  return { moves, complete }
 }
 
 /**
@@ -430,7 +442,7 @@ export async function playAtElo(
   const hist = engineHistory(history)
   if (elo >= FULL_STRENGTH.elo) {
     const r = await engine.search(fen, { movetime: budgetMs(FULL_STRENGTH.movetime, clock), history: hist })
-    return r.bestmove
+    return r.stopped ? null : r.bestmove
   }
   if (elo >= LIMITER_FROM) {
     const styled = style !== 'balanced'
@@ -438,9 +450,11 @@ export async function playAtElo(
     // on the clock a style splits the same time between its pick and the look at every move
     const movetime = styled && clock ? budget * 0.6 : budget
     const r = await engine.search(fen, { movetime, elo, history: hist })
+    if (r.stopped) return null
     if (!styled || !r.bestmove) return r.bestmove
     // a quick look at every move, to find the ones as good as its pick
-    const ranked = await rankMoves(engine, fen, { history, movetime: clock ? budget * 0.4 : 400 })
+    const ranked = await rankMovesWithStatus(engine, fen, { history, movetime: clock ? budget * 0.4 : 400 })
+    if (ranked.stopped) return null
     if (!ranked.moves.length) return r.bestmove
     return pickStyled(fen, ranked.moves, r.bestmove, style, styleMargin(elo, style))
   }
@@ -452,6 +466,7 @@ export async function playAtElo(
     return uciOf(legal[Math.floor(Math.random() * legal.length)])
   }
   const r = await engine.search(fen, { depth: p.depth, multipv: p.topN, history: hist })
+  if (r.stopped) return null
   if (!r.lines.length) return r.bestmove
   // capped, so the style tilts its choice but can't talk it into a much worse move
   const cap = styleMargin(elo, style) / 2

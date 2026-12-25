@@ -36,7 +36,7 @@ function Ikon({ nama }) {
     "aria-hidden": true,
   };
 
-  const ikonTambahan = { variants: Shuffle, learn: GraduationCap, openings: BookOpen, kuisCatur: CircleHelp, handBrain: Brain, turingTest: Bot };
+  const ikonTambahan = { variants: Shuffle, learn: GraduationCap, openings: BookOpen, kuisCatur: CircleHelp, handBrain: Brain, turingTest: Bot, playBots: Bot };
   const Komponen = ikonTambahan[nama];
   if (Komponen) return <Komponen {...umum} />;
 
@@ -167,7 +167,7 @@ function Kartu({ kunci, ikon, judul, deskripsi, labelTombol, segera, beta, onCli
 
 /* ── Layar ──────────────────────────────────────────────────────────── */
 
-export default function LayarPapan({ onMainCatur, onPapanAnalisis, onReport, onImpor, onTekaTeki, onDeteksiEngine, onWawasan, onKuisCatur, onRepertoar, onHandBrain, onTuringTest, onVariants, onBukaPekerjaan }) {
+export default function LayarPapan({ onMainCatur, onPlayBots, onPapanAnalisis, onReport, onImpor, onTekaTeki, onDeteksiEngine, onWawasan, onKuisCatur, onRepertoar, onHandBrain, onTuringTest, onVariants, onBukaPekerjaan }) {
   const { t } = useI18n();
 
   const kartu = [
@@ -179,6 +179,15 @@ export default function LayarPapan({ onMainCatur, onPapanAnalisis, onReport, onI
       labelTombol: t("analisa.papan.kartu.main.tombol"),
       segera: !onMainCatur,
       onClick: onMainCatur,
+    },
+    {
+      kunci: "playBots",
+      ikon: "playBots",
+      judul: t("analisa.papan.kartu.playBots.judul"),
+      deskripsi: t("analisa.papan.kartu.playBots.deskripsi"),
+      labelTombol: t("analisa.papan.kartu.playBots.tombol"),
+      segera: !onPlayBots,
+      onClick: onPlayBots,
     },
     {
       kunci: "analisa",

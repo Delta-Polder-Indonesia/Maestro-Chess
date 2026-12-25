@@ -279,7 +279,7 @@ test("application consumers use the public facade, never legacy or private sessi
   assert.deepEqual([...konsumenPermainan].sort(), [
     "src/components/chess/AssistToggles.tsx", "src/components/chess/BotGrid.tsx", "src/components/chess/MoveList.tsx",
     "src/components/chess/ReplaceSaved.tsx", "src/components/chess/SetupLayout.tsx", "src/components/chess/useBoardPrefs.ts", "src/components/chess/useBotChat.ts",
-    "src/halaman/Variants/LayarMaestro.jsx", "src/halaman/Variants/ResumeCard.tsx", "src/halaman/Variants/VariantPlay.tsx",
+    "src/halaman/PlayBots/PlayBots.jsx", "src/halaman/Variants/LayarMaestro.jsx", "src/halaman/Variants/ResumeCard.tsx", "src/halaman/Variants/VariantPlay.tsx",
     "src/halaman/Variants/assist.ts", "src/halaman/Variants/useVariantAssist.ts", "src/lib/suaraPermainan.ts",
     "src/lib/terjemahan/i18nPermainan.ts", "src/lib/terjemahan/kontenPermainan.ts", "src/modul/analisis/useAssist.ts",
     "src/modul/permainan/botChat.ts", "src/modul/permainan/bots.ts",
@@ -290,6 +290,7 @@ test("application consumers use the public facade, never legacy or private sessi
     "src/halaman/LatihanRepertoar/PapanStatis.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/LatihanRepertoar/useRepertoarSumber.js -> src/modul/sesi/preferensi.js",
     "src/halaman/MainCatur/MainCatur.jsx -> src/modul/sesi/preferensi.js",
+    "src/halaman/PlayBots/PlayBots.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/TuringTest/PapanTuring.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/Variants/LayarMaestro.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/Variants/links.ts -> src/modul/sesi/ruteVarian.js",

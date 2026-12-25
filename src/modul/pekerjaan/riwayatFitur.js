@@ -6,6 +6,7 @@ import { pekerjaan } from "./pekerjaan.js";
 export const KUNCI_FITUR = Object.freeze({
   bermain: "analisa.papan.kartu.report.judul",
   "main-catur": "analisa.papan.kartu.main.judul",
+  "play-bots": "analisa.papan.kartu.playBots.judul",
   "papan-analisis": "analisa.papan.kartu.analisa.judul",
   akun: "analisa.nav.akun",
   database: "analisa.nav.database",
@@ -63,7 +64,7 @@ export function kunciJudulTab(fitur, mode) {
 // Engine, dan Wawasan. Menu bilah samping (Akun/Database/Engine/Pengaturan)
 // sengaja tidak dicatat. Main Catur dicatat sebagai fitur, sedangkan partai selesai
 // disimpan terpisah di koleksi permainan.
-const FITUR_DICATAT = Object.freeze(["bermain", "main-catur", "impor", "teka-teki", "deteksi-engine", "wawasan", "kuis-catur", "latihan-repertoar", "hand-brain", "turing-test", "variants"]);
+const FITUR_DICATAT = Object.freeze(["bermain", "main-catur", "play-bots", "impor", "teka-teki", "deteksi-engine", "wawasan", "kuis-catur", "latihan-repertoar", "hand-brain", "turing-test", "variants"]);
 
 function targetSah(fitur, id) {
   return typeof id === "string" && (

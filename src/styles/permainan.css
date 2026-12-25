@@ -3,6 +3,7 @@
 @source '../components/chess';
 @source '../components/ui';
 @source '../halaman/Variants';
+@source '../halaman/PlayBots';
 @import '@lichess-org/chessground/assets/chessground.base.css';
 @import '@lichess-org/chessground/assets/chessground.cburnett.css';
 

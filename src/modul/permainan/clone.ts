@@ -157,10 +157,11 @@ export function errorsFromReview(errors: CloneErrors, g: CloneGame): boolean {
 }
 
 /** Win% for White of a position: the game's verdict when it is over, else a short search. */
-async function whiteWin(engine: Engine, fen: string): Promise<number> {
+async function whiteWin(engine: Engine, fen: string): Promise<number | null> {
   const end = terminalScore(fen)
   if (end) return winPercent(end)
   const r = await engine.search(fen, { depth: 10, movetime: 150 })
+  if (r.stopped) return null
   return winPercent(r.lines[0]?.score ?? { cp: 0 })
 }
 
@@ -173,10 +174,12 @@ export async function errorsFromEngine(errors: CloneErrors, engine: Engine, g: C
   const skip = BOOK_PLIES / 2
   if (moves.length <= skip) return true
   let before = await whiteWin(engine, moves[skip].before)
+  if (before === null || !alive()) return false
   for (const [i, m] of moves.entries()) {
     if (i < skip) continue
     if (!alive()) return false
     const after = await whiteWin(engine, m.after)
+    if (after === null || !alive()) return false
     if (m.color === g.color) {
       const loss = g.color === 'w' ? before - after : after - before
       countMove(errors, phaseOf(m.before, i + 1), Math.max(0, loss))

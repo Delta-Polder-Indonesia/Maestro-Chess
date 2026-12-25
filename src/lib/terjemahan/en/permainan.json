@@ -168,6 +168,7 @@
     "illegalMove": "“{{move}}” isn't a legal move here",
     "saveFailed": "Couldn't save the game. It stays in progress so you can come back to it.",
     "botFailed": "The bot's engine stopped. Try again.",
+    "maiaElo": "Maia Elo",
     "abort": "Abort",
     "aborted": "Game aborted",
     "confirmDraw": "Do both players agree to a draw?",

@@ -168,6 +168,7 @@
     "illegalMove": "“{{move}}” bukan langkah yang sah di sini",
     "saveFailed": "Gagal menyimpan partai. Partai tetap berjalan supaya Anda bisa kembali.",
     "botFailed": "Engine bot berhenti. Coba lagi.",
+    "maiaElo": "Elo Maia",
     "abort": "Batal",
     "aborted": "Partai dibatalkan",
     "confirmDraw": "Kedua pemain setuju remis?",

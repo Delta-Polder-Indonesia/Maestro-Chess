@@ -231,6 +231,10 @@ test('bahasa ID/EN mengikuti bot, obrolan yang sedang tampil dan panel setup', (
     act(() => view.update(React.createElement(Probe, { lang: 'en' })))
     assert.equal(state.chat.key, key)
     assert.equal(state.chat.text, 'Always attack! Did you see that finish?')
+    act(() => state.reset())
+    assert.equal(state.chat, null, 'a new game must not show the previous game’s line')
+    act(() => state.speak('win'))
+    assert.ok(state.chat.text)
   } finally { act(() => view.unmount()) }
   const id = JSON.parse(read('src/lib/terjemahan/id/permainan.json'))
   const en = JSON.parse(read('src/lib/terjemahan/en/permainan.json'))

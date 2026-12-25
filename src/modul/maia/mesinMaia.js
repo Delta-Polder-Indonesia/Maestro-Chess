@@ -53,6 +53,7 @@ export class MesinMaia {
     this.penunggu = []; // { cocok, selesai, gagal }
     this.berikutId = 1;
     this.janjiSiap = null;
+    this.generasi = 0;
   }
 
   /** Ambil keadaan ringkas — dipakai hook React dan panel UI. */
@@ -87,14 +88,32 @@ export class MesinMaia {
   }
 
   gagalkan(galat) {
+    // Invalidate the old attempt before rejecting its waiters. A retry may start
+    // from a subscriber, and its worker must not be caught by this cleanup.
+    this.generasi++;
+    this.janjiSiap = null;
     this.galat = galat instanceof Error ? galat.message : String(galat || "galat Maia");
+    this.lepaskanPekerja();
+    this.tolakPermintaan(new Error(this.galat));
     this.aturKeadaan(STATUS_MAIA.GAGAL);
+  }
+
+  tolakPermintaan(galat) {
     const menganggur = this.antrean;
     this.antrean = [];
-    for (const p of menganggur) p.gagal(new Error(this.galat));
+    for (const p of menganggur) p.gagal(galat);
     const menunggu = this.penunggu;
     this.penunggu = [];
-    for (const p of menunggu) p.gagal(new Error(this.galat));
+    for (const p of menunggu) p.gagal(galat);
+  }
+
+  lepaskanPekerja() {
+    const pekerja = this.pekerja;
+    this.pekerja = null;
+    if (!pekerja) return;
+    pekerja.onmessage = null;
+    pekerja.onerror = null;
+    pekerja.terminate();
   }
 
   buatPekerja() {
@@ -103,9 +122,13 @@ export class MesinMaia {
       throw new Error("Worker tidak tersedia di lingkungan ini");
     }
     const pekerja = new Worker(urlWorkerTepercaya(this.urlPekerja));
-    pekerja.onmessage = (peristiwa) => this.terima(peristiwa.data || {});
+    pekerja.onmessage = (peristiwa) => {
+      // A terminated worker can still have a queued message. It must not
+      // complete a newer attempt or change its state.
+      if (this.pekerja === pekerja) this.terima(peristiwa.data || {});
+    };
     pekerja.onerror = (peristiwa) => {
-      this.gagalkan(new Error(peristiwa?.message || "worker Maia berhenti"));
+      if (this.pekerja === pekerja) this.gagalkan(new Error(peristiwa?.message || "worker Maia berhenti"));
     };
     this.pekerja = pekerja;
     return pekerja;
@@ -149,10 +172,14 @@ export class MesinMaia {
    * Aman dipanggil berulang — janji yang sama dikembalikan.
    */
   siapkan() {
-    if (this.status === STATUS_MAIA.SIAP) return Promise.resolve(this.status);
+    if (this.status === STATUS_MAIA.SIAP && this.pekerja) return Promise.resolve(this.status);
     if (this.janjiSiap) return this.janjiSiap;
-    this.janjiSiap = (async () => {
-      const pekerja = this.buatPekerja();
+    const generasi = this.generasi;
+    let pekerja = null;
+    const janji = (async () => {
+      pekerja = this.buatPekerja();
+      this.galat = null;
+      this.dariCache = false;
       this.aturKeadaan(STATUS_MAIA.MENYIAPKAN, { progres: 0 });
       pekerja.postMessage({
         jenis: "init",
@@ -161,18 +188,26 @@ export class MesinMaia {
         jalurOrt: this.jalurOrt,
       });
       const awal = await this.tungguStatus((s) => s === STATUS_MAIA.SIAP || s === STATUS_MAIA.PERLU_UNDUH);
-      if (awal === STATUS_MAIA.SIAP) return this.status;
-      this.pekerja.postMessage({ jenis: "unduh" });
+      if (generasi !== this.generasi || pekerja !== this.pekerja) throw new Error("penyiapan Maia dibatalkan");
+      if (awal === STATUS_MAIA.SIAP) return STATUS_MAIA.SIAP;
+      pekerja.postMessage({ jenis: "unduh" });
       await this.tungguStatus((s) => s === STATUS_MAIA.SIAP);
-      return this.status;
-    })().catch((galat) => {
-      // Jangan biarkan janji yang gagal lengket: pemain harus bisa mencoba
-      // lagi dengan memilih level ulang.
-      this.janjiSiap = null;
-      this.gagalkan(galat);
-      throw galat;
-    });
-    return this.janjiSiap;
+      if (generasi !== this.generasi || pekerja !== this.pekerja) throw new Error("penyiapan Maia dibatalkan");
+      return STATUS_MAIA.SIAP;
+    })();
+    this.janjiSiap = janji;
+    // Clear a settled promise as well as a rejected one. Otherwise a later
+    // retry receives the old, already-resolved promise and inherits `gagal`.
+    janji.then(
+      () => { if (this.janjiSiap === janji) this.janjiSiap = null; },
+      (galat) => {
+        if (this.janjiSiap === janji) this.janjiSiap = null;
+        // If gagalkan/tamat already advanced the generation, this failure
+        // belongs to the old attempt and must not tear down a new worker.
+        if (generasi === this.generasi) this.gagalkan(galat);
+      },
+    );
+    return janji;
   }
 
   /** Buang cache tersimpan (bobot 45 MB) di peramban pemain. */
@@ -191,7 +226,9 @@ export class MesinMaia {
    */
   async inferensi(daftarFen, { rating = RATING_BAKU, ratingLawan = null } = {}) {
     if (!Array.isArray(daftarFen) || !daftarFen.length) return [];
+    const generasi = this.generasi;
     await this.siapkan();
+    if (generasi !== this.generasi || !this.pekerja) throw new Error("mesin Maia sudah dilepas");
     const self = Array.isArray(rating) ? rating : Array(daftarFen.length).fill(rating);
     const oppo = Array.isArray(ratingLawan) ? ratingLawan : Array(daftarFen.length).fill(ratingLawan ?? rating);
     const berkas = susunBatch(daftarFen, self, oppo);
@@ -229,6 +266,7 @@ export class MesinMaia {
       throw galat;
     }
     const keluaran = await janji;
+    if (generasi !== this.generasi || pekerja !== this.pekerja) throw new Error("inferensi Maia dibatalkan");
     return uraiBatch(keluaran.logitsLangkah, keluaran.logitsNilai, berkas.posisi);
   }
 
@@ -253,12 +291,13 @@ export class MesinMaia {
   /** Lepaskan worker. Model di IndexedDB tetap tersimpan. */
   tamat() {
     this.gagalkan(new Error("mesin Maia dihentikan"));
-    if (this.pekerja) {
-      this.pekerja.terminate();
-      this.pekerja.onmessage = null;
-      this.pekerja.onerror = null;
-      this.pekerja = null;
-    }
+    // A subscriber can start a retry from the `gagal` notification. `tamat`
+    // is final for this lifecycle, so invalidate that attempt and its worker
+    // too instead of leaving a second worker alive behind the IDLE state.
+    this.generasi++;
+    this.janjiSiap = null;
+    this.lepaskanPekerja();
+    this.tolakPermintaan(new Error("mesin Maia dihentikan"));
     this.status = STATUS_MAIA.IDLE;
     this.progres = 0;
     this.janjiSiap = null;

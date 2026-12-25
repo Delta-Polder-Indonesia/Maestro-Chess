@@ -553,6 +553,11 @@ export const analisa = {
           deskripsi: "Bermain melawan mesin atau teman",
           tombol: "Main",
         },
+        playBots: {
+          judul: "Play Bots",
+          deskripsi: "Bermain melawan bot dengan berbagai tingkat kesulitan",
+          tombol: "Main",
+        },
         analisa: {
           judul: "Papan Analisis",
           deskripsi: "Analisis satu partai atau posisi",

@@ -57,7 +57,7 @@ menerima model/runtime dari lokasi relatif same-origin yang ditentukan worker.
 Model memakai token `[N,64,12]` kanal `P N B R Q K p n b r q k`, rating
 `elo_self`/`elo_oppo` `[N]`, dan mengeluarkan `logits_move` `[N,4352]` serta
 `logits_value` `[N,3]`. Klien menangani pencerminan hitam, promosi, topeng
-langkah legal dan sampling. Rating dijepit 600–2600; di luar kisaran latihan
+langkah legal dan sampling. Rating dijepit 250–2600; di luar kisaran latihan
 sekitar 1100–1900 itu ekstrapolasi, bukan jaminan kekuatan Elo. Nilai `cp`
 adalah konversi perkiraan dari keluaran model, bukan evaluasi Stockfish.
 

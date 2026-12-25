@@ -10,6 +10,8 @@ import { formatTime, hitungUkuranPapan } from "../Analisa/komponen/game/util/pap
 import { cukupRuangSejajar } from "../Analisa/komponen/useUkuranArea.js";
 import { navTop } from "../Analisa/konstanta.js";
 import { formatSquare } from "../Analisa/mesin/engine.js";
+import { cornerPercent } from "../../modul/papan/geometry.ts";
+import { RatingSVG } from "../../components/svg/index.js";
 import { WARNA_PANAH, WARNA_PETAK, warnaDariPeristiwa } from "../TekaTeki/papan/geometriPapan.js";
 import { namaPemain } from "./domain.js";
 
@@ -90,6 +92,10 @@ function gayaTanda(event) {
   return { petak: { color: WARNA_PETAK[warna], opacity: 1 }, panah: { color: WARNA_PANAH[warna], opacity: 1 } };
 }
 function langkahIlegal() { mainkanSuara(SUARA.ilegal); }
+function panahBantuan(panah) {
+  const titik = (petak) => ({ col: petak.charCodeAt(0) - 97, row: 8 - Number(petak[1]) });
+  return Object.assign([titik(panah.from), titik(panah.to)], { gaya: { color: panah.color, opacity: panah.opacity ?? 0.8 } });
+}
 
 function Pemain({ side, pemain, engines, kartu, captured, material, waktu, active, thinking, t, terjemah, size }) {
   const value = waktu(side);
@@ -101,7 +107,7 @@ function Pemain({ side, pemain, engines, kartu, captured, material, waktu, activ
   </div>;
 }
 
-export default function PapanMain({ aktif, papanRef, fen, game, setup, match, phase, orientasi, editor, editorLetak, editorPindah, terkunci, onLangkah, animasiLangkah, onAnimasiSelesai, waktu, berpikir, end, resetTanda, engines, t, terjemah }) {
+export default function PapanMain({ aktif, papanRef, fen, game, setup, match, phase, orientasi, editor, editorLetak, editorPindah, terkunci, onLangkah, animasiLangkah, onAnimasiSelesai, waktu, berpikir, end, resetTanda, engines, t, terjemah, panah = KOSONG, lencana, kartuPemain, evaluasi }) {
   const areaRef = useRef(null);
   const ukuran = useUkuranPapanMain(areaRef, aktif);
   const [drag, setDrag] = useState({ is: false, id: "" });
@@ -133,19 +139,28 @@ export default function PapanMain({ aktif, papanRef, fen, game, setup, match, ph
   const move = useMemo(() => editor ? KOSONG : gerakan(langkah), [editor, langkah]);
   const nextMove = useMemo(() => gerakan(berikut), [berikut]);
   const top = orientasi === "w" ? "b" : "w";
-  const evaluasi = useMemo(() => ["cp", String(material * 100)], [material]);
+  const putihBergilir = fen?.split(" ")[1] !== "b";
+  const nilai = useMemo(() => {
+    if (evaluasi === undefined) return ["cp", String(material * 100)];
+    if (!evaluasi) return ["cp", "0"];
+    const tanda = putihBergilir ? 1 : -1;
+    return evaluasi.mate !== undefined ? ["mate", String(evaluasi.mate * tanda)] : ["cp", String((evaluasi.cp ?? 0) * tanda)];
+  }, [evaluasi, material, putihBergilir]);
   const editorPapan = editor ? { bidak: editor.bidak, petak: editor.draft.petak, onLetak: editorLetak, onPindah: editorPindah } : null;
-  const baris = (side) => <Pemain side={side} pemain={pemain} engines={engines} kartu={side === "w" ? profilW : profilB} captured={captured[side === "w" ? "black" : "white"]} material={material} waktu={waktu} active={phase === "playing" && game.turn === side} thinking={berpikir && game.turn === side} t={t} terjemah={terjemah} size={ukuran.boardSize} />;
+  const tanda = useMemo(() => panah.length ? [...arrows, ...panah.filter((p) => p.from && p.to).map(panahBantuan)] : arrows, [arrows, panah]);
+  const posisiLencana = lencana?.square ? cornerPercent(lencana.square, orientasi, 1.5) : null;
+  const baris = (side) => <Pemain side={side} pemain={pemain} engines={engines} kartu={kartuPemain?.[side] ?? (side === "w" ? profilW : profilB)} captured={captured[side === "w" ? "black" : "white"]} material={material} waktu={waktu} active={phase === "playing" && game.turn === side} thinking={berpikir && game.turn === side} t={t} terjemah={terjemah} size={ukuran.boardSize} />;
 
   return <section ref={areaRef} className="main-catur__papan group/papan" aria-label={t("board")} data-panel-sejajar={ukuran.sejajar}>
     <div className="main-catur__board-frame" style={{ gap: ukuran.gap, width: ukuran.navDiAtas ? ukuran.boardSize : ukuran.boardSize + ukuran.evalWidth + ukuran.gap, marginRight: ukuran.marginRight }}>
       <div className="flex navTop:flex-row flex-col items-center" style={{ [ukuran.navDiAtas ? "width" : "height"]: ukuran.gameHeight }}>
-        <Evaluation size={ukuran.boardSize} navTop={ukuran.navDiAtas} white={orientasi === "w"} advantage={evaluasi} whiteMoving />
+        <Evaluation size={ukuran.boardSize} navTop={ukuran.navDiAtas} white={orientasi === "w"} advantage={nilai} whiteMoving={evaluasi === undefined || putihBergilir} />
       </div>
       <div className="main-catur__kolom-papan flex h-full flex-col justify-start" style={{ gap: ukuran.gap }}>
         {baris(top)}
         <div ref={papanRef} className="main-catur__board" data-orientation={orientasi} style={{ width: ukuran.boardSize, height: ukuran.boardSize }}>
-          <Board t={terjemah} fen={fen} nextFen={berikut?.after} boardSize={ukuran.boardSize} white={orientasi === "w"} move={move} nextMove={nextMove} forward animation={!editor && (animasiLangkah ?? game.slide)} onAnimasiSelesai={onAnimasiSelesai} gameEnded={!!end && game.atLive} result={end?.result} capture={langkah?.captured} nextCapture={berikut?.captured} castle={rokade(langkah)} nextCastle={rokade(berikut)} sanLangkah={langkah?.san} sanLangkahBerikut={berikut?.san} setAnimation={NOOP} setPlaying={NOOP} setMaterialAdvantage={setMaterial} drag={drag} setDrag={setDrag} arrows={arrows} pushArrow={pushArrow} cleanArrows={cleanArrows} analyzeMove={analyzeMove} analyzingMove={false} terkunci={terkunci} editor={editorPapan} dataPetak warnaTanda={gayaTanda} onLangkahIlegal={langkahIlegal} suaraAktif={false} />
+          <Board t={terjemah} fen={fen} nextFen={berikut?.after} boardSize={ukuran.boardSize} white={orientasi === "w"} move={move} nextMove={nextMove} forward animation={!editor && (animasiLangkah ?? game.slide)} onAnimasiSelesai={onAnimasiSelesai} gameEnded={!!end && game.atLive} result={end?.result} capture={langkah?.captured} nextCapture={berikut?.captured} castle={rokade(langkah)} nextCastle={rokade(berikut)} sanLangkah={langkah?.san} sanLangkahBerikut={berikut?.san} setAnimation={NOOP} setPlaying={NOOP} setMaterialAdvantage={setMaterial} drag={drag} setDrag={setDrag} arrows={tanda} pushArrow={pushArrow} cleanArrows={cleanArrows} analyzeMove={analyzeMove} analyzingMove={false} terkunci={terkunci} editor={editorPapan} dataPetak warnaTanda={gayaTanda} onLangkahIlegal={langkahIlegal} suaraAktif={false} />
+          {posisiLencana ? <RatingSVG rating={lencana.quality} size={Math.max(14, Math.round(ukuran.boardSize / 8 / 2.4))} className="pointer-events-none absolute z-[80]" style={{ ...posisiLencana, transform: "translate(-50%, -50%)" }} /> : null}
         </div>
         {baris(orientasi)}
       </div>
