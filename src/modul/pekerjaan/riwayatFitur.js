@@ -20,6 +20,7 @@ export const KUNCI_FITUR = Object.freeze({
   "hand-brain": "analisa.papan.kartu.handBrain.judul",
   "latihan-repertoar": "analisa.papan.kartu.repertoar.judul",
   variants: "analisa.papan.kartu.variants.judul",
+  learn: "analisa.papan.kartu.learn.judul",
   pengaturan: "analisa.nav.pengaturan",
 });
 
@@ -64,7 +65,7 @@ export function kunciJudulTab(fitur, mode) {
 // Engine, dan Wawasan. Menu bilah samping (Akun/Database/Engine/Pengaturan)
 // sengaja tidak dicatat. Main Catur dicatat sebagai fitur, sedangkan partai selesai
 // disimpan terpisah di koleksi permainan.
-const FITUR_DICATAT = Object.freeze(["bermain", "main-catur", "play-bots", "impor", "teka-teki", "deteksi-engine", "wawasan", "kuis-catur", "latihan-repertoar", "hand-brain", "turing-test", "variants"]);
+const FITUR_DICATAT = Object.freeze(["bermain", "main-catur", "play-bots", "impor", "teka-teki", "deteksi-engine", "wawasan", "kuis-catur", "latihan-repertoar", "hand-brain", "turing-test", "variants", "learn"]);
 
 function targetSah(fitur, id) {
   return typeof id === "string" && (

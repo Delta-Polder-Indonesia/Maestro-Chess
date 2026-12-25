@@ -711,6 +711,20 @@ for (const dictionary of [indonesia, english]) {
 }
 
 for (const dictionary of [indonesia, english]) {
+  test(`kartu Learn terbuka bila handler diberikan (${dictionary === english ? "en" : "id"})`, () => {
+    const calls = [];
+    const renderer = renderPapan(dictionary, { onLearn: () => calls.push("learn") });
+    const card = byTestId(renderer, "papan-kartu-learn");
+    const action = byTestId(renderer, "papan-tombol-learn");
+    assert.equal(action.props.disabled, false);
+    assert.doesNotMatch(text(card), new RegExp(dictionary.papan.segera));
+    action.props.onClick();
+    assert.deepEqual(calls, ["learn"]);
+    renderer.unmount();
+  });
+}
+
+for (const dictionary of [indonesia, english]) {
   test(`kartu Variants terbuka bila layar diberikan, dan tetap segera hadir tanpa handler (${dictionary === english ? "en" : "id"})`, () => {
     const dibuka = [];
     const renderer = renderPapan(dictionary, { onVariants: () => dibuka.push("variants") });

@@ -89,6 +89,7 @@ const LayarRepertoar = lazy(() => import("../../LatihanRepertoar/LatihanRepertoa
 const LayarKuisCatur = lazy(() => import("../../KuisCatur/KuisCatur.jsx"));
 const LayarTekaTeki = lazy(() => import("../../TekaTeki/TekaTeki.jsx"));
 const LayarVariants = lazy(() => import("../../Variants/Variants.jsx"));
+const LayarLearn = lazy(() => import("../../Learn/Learn.jsx"));
 /**
  * Bilah tab tampil di beranda Papan, papan laporan, dan fitur yang dibuka dari
  * beranda Papan (Impor, Teka-Teki, Deteksi Engine, Wawasan). Nama fitur menjadi
@@ -122,6 +123,7 @@ function tampilkanBilahTab(tampilan) {
     TAMPILAN_ANALISA.HAND_BRAIN,
     TAMPILAN_ANALISA.TURING_TEST,
     TAMPILAN_ANALISA.VARIANTS,
+    TAMPILAN_ANALISA.LEARN,
     TAMPILAN_ANALISA.DETEKSI_ENGINE,
     TAMPILAN_ANALISA.WAWASAN,
   ].includes(tampilan);
@@ -237,7 +239,7 @@ function LapisanLayar({
   const [data, setData] = useImport().data;
   const setTampilan = useSetTampilan();
   const setErrors = useContext(ErrorsContext).errors[1];
-  const { t } = useI18n();
+  const { t, bahasa } = useI18n();
   const {
     daftar: daftarTab, aktifId, perluPulih, selesaiPulih,
     catat, tambah, aktifkan, hapusLain, hapusAkunTerpilih, siapkanImpor, daftarkanPembukaPapan,
@@ -829,6 +831,7 @@ function LapisanLayar({
                         onRepertoar={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.REPERTOAR); }}
                         onKuisCatur={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.KUIS_CATUR); }}
                         onVariants={() => { if (masihAktif()) bukaVarian(tab.id); }}
+                        onLearn={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.LEARN); }}
                         onWawasan={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.WAWASAN); }}
                         onBukaPekerjaan={bukaRiwayat}
                       />
@@ -868,6 +871,7 @@ function LapisanLayar({
                     {layar === TAMPILAN_ANALISA.REPERTOAR ? <LayarRepertoar aktif={aktif} onKembali={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PAPAN); }} onJelajah={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PAPAN_ANALISIS); }} /> : null}
                     {layar === TAMPILAN_ANALISA.KUIS_CATUR ? <LayarKuisCatur aktif={aktif} /> : null}
                     {layar === TAMPILAN_ANALISA.VARIANTS ? <LayarVariants aktif={aktif} tabId={tab.id} lokasi={tab.lokasiVarian} onNavigasi={navigasiVarian} onPengaturan={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PENGATURAN); }} /> : null}
+                    {layar === TAMPILAN_ANALISA.LEARN ? <LayarLearn aktif={aktif} bahasa={bahasa} onBeranda={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PAPAN); }} /> : null}
                     {layar === TAMPILAN_ANALISA.WAWASAN ? <LayarWawasan aktif={aktif} akunTab={akunTab} /> : null}
                     {layar === TAMPILAN_ANALISA.BASIS_DATA ? (
                       <LayarDatabase

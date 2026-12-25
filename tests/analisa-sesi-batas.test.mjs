@@ -290,6 +290,7 @@ test("application consumers use the public facade, never legacy or private sessi
     "src/halaman/LatihanRepertoar/PapanStatis.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/LatihanRepertoar/useRepertoarSumber.js -> src/modul/sesi/preferensi.js",
     "src/halaman/MainCatur/MainCatur.jsx -> src/modul/sesi/preferensi.js",
+    "src/halaman/Learn/PapanPelajaran.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/PlayBots/PlayBots.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/TuringTest/PapanTuring.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/Variants/LayarMaestro.jsx -> src/modul/sesi/preferensi.js",

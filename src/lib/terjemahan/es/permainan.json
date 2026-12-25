@@ -521,6 +521,134 @@
       "tactics": "Táctica",
       "endgames": "Finales",
       "strategy": "Estrategia"
+    },
+    "langkah-bidak": {
+      "title": "Movimiento del peón",
+      "intro": "Los peones avanzan y pueden dar dos casillas desde su posición inicial.",
+      "steps": [
+        "Mueve el peón blanco dos casillas al frente.",
+        "Mueve el peón blanco dos casillas según las reglas."
+      ]
+    },
+    "penangkapan-gratis": {
+      "title": "Capturas gratis",
+      "intro": "Busca piezas rivales que no estén protegidas.",
+      "steps": [
+        "Tu torre puede capturar el caballo en c5.",
+        "Tu torre puede capturar el alfil en f6."
+      ]
+    },
+    "rokade": {
+      "title": "Enroque",
+      "intro": "El enroque mueve el rey y la torre juntos de forma segura.",
+      "steps": [
+        "Enrócate corto con las blancas.",
+        "Enrócate largo con las negras."
+      ]
+    },
+    "promosi-dasar": {
+      "title": "Coronación del peón",
+      "intro": "Un peón que llega a la última fila se transforma en otra pieza.",
+      "steps": [
+        "Corona el peón en dama.",
+        "Practica: corona el peón contra el motor."
+      ]
+    },
+    "skakmat-baris": {
+      "title": "Mate en la última fila",
+      "intro": "Una torre puede encerrar al rey en la última fila.",
+      "steps": [
+        "Encuentra un mate con la torre en la última fila.",
+        "Usa la torre para encerrar al rey en la esquina."
+      ]
+    },
+    "skakmat-dama": {
+      "title": "Mate con la dama",
+      "intro": "La dama y el rey pueden cerrar todas las casillas de huida.",
+      "steps": [
+        "Da jaque mate con la dama.",
+        "Encuentra un mate en una jugada con la dama."
+      ]
+    },
+    "skakmat-kuda": {
+      "title": "Mate con el caballo",
+      "intro": "Un caballo puede dar mate cuando sus propias piezas encierran al rey.",
+      "steps": [
+        "Salta con el caballo para dar mate.",
+        "Encuentra el salto de caballo que sorprende al rey."
+      ]
+    },
+    "skakmat-arab": {
+      "title": "Mate árabe",
+      "intro": "La torre y el caballo se protegen cerca del rey rival.",
+      "steps": [
+        "Lleva la torre a la casilla del mate.",
+        "Encuentra el mate con torre y caballo."
+      ]
+    },
+    "garpu-kuda": {
+      "title": "Horquilla de caballo",
+      "intro": "Un movimiento de caballo puede atacar al rey y a una pieza valiosa a la vez.",
+      "steps": [
+        "Da jaque mientras atacas la torre.",
+        "Usa la horquilla de caballo para capturar la torre."
+      ]
+    },
+    "clavada": {
+      "title": "Clavada",
+      "intro": "Una pieza clavada no puede abandonar libremente la línea.",
+      "steps": [
+        "Clava el caballo al rey y luego captúralo.",
+        "Clava la dama al rey y luego cápturala."
+      ]
+    },
+    "enfilada": {
+      "title": "Enfilada",
+      "intro": "Ataca la pieza delantera para exponer también la pieza de detrás.",
+      "steps": [
+        "Da jaque y captura la dama detrás del rey.",
+        "Usa una enfilada para capturar el alfil."
+      ]
+    },
+    "serangan-terbuka": {
+      "title": "Ataque descubierto",
+      "intro": "Mover una pieza puede desbloquear el ataque de otra detrás.",
+      "steps": [
+        "Mueve el alfil mientras descubres un jaque de torre.",
+        "Encuentra el ataque descubierto que gana la dama."
+      ]
+    },
+    "raja-dama": {
+      "title": "Rey y dama",
+      "intro": "Usa la dama para reducir el espacio del rey rival.",
+      "steps": [
+        "Practica el mate con rey y dama contra el motor.",
+        "Continúa la misma técnica en la segunda posición."
+      ]
+    },
+    "raja-torre": {
+      "title": "Rey y torre",
+      "intro": "La torre corta fila a fila hasta acorralar al rey.",
+      "steps": [
+        "Practica el mate con rey y torre.",
+        "Usa la torre para empujar al rey hacia el borde."
+      ]
+    },
+    "dua-torre": {
+      "title": "Mate de la escalera",
+      "intro": "Dos torres turnándose reducen el espacio del rey rival.",
+      "steps": [
+        "Practica el mate con dos torres.",
+        "Termina la posición con dos torres."
+      ]
+    },
+    "promosi-latihan": {
+      "title": "Práctica de coronación",
+      "intro": "Lleva el peón de forma segura a la última fila.",
+      "steps": [
+        "Corona el peón y evita una captura inmediata.",
+        "Corona el peón en la segunda posición."
+      ]
     }
   },
   "analysis": {
@@ -1031,5 +1159,28 @@
       "streak3": "3 días seguidos",
       "streak7": "7 días seguidos"
     }
+  },
+  "learn": {
+    "title": "Aprende ajedrez",
+    "subtitle": "Elige una lección y continúa desde tu progreso.",
+    "progress": "Progreso de lecciones",
+    "progressCount": "{{done}} de {{total}} lecciones completadas",
+    "stepsCount": "{{count}} pasos",
+    "catalog": "Catálogo de lecciones",
+    "allDone": "Todas las lecciones están completadas. Elige una para repasarla.",
+    "papan": "Tablero de la lección de ajedrez",
+    "petakKosong": "Casilla {{petak}}, vacía",
+    "petakBidak": "Casilla {{petak}}, {{warna}} {{bidak}}",
+    "invalidFen": "La posición del tablero no es válida.",
+    "yourTurn": "Tu turno. Elige una pieza y luego una casilla de destino.",
+    "correct": "¡Correcto! Paso completado.",
+    "incorrect": "Ese movimiento no es correcto. Usa Reintentar.",
+    "failure": "Aún no lo logras. Inténtalo de nuevo.",
+    "thinking": "El motor está pensando…",
+    "engineError": "No se pudo contactar el motor. Inténtalo de nuevo.",
+    "finished": "¡Lección completada!",
+    "finish": "Finalizar",
+    "solutionShown": "Solución mostrada:",
+    "saved": "Progreso guardado en este dispositivo."
   }
 }

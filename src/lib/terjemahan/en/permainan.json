@@ -525,6 +525,134 @@
       "tactics": "Tactics",
       "endgames": "Endgames",
       "strategy": "Strategy"
+    },
+    "langkah-bidak": {
+      "title": "Pawn moves",
+      "intro": "Pawns move forward and may advance two squares from their starting square.",
+      "steps": [
+        "Move the white pawn two squares forward.",
+        "Move the white pawn two squares according to the rules."
+      ]
+    },
+    "penangkapan-gratis": {
+      "title": "Free captures",
+      "intro": "Look for enemy pieces that are not protected.",
+      "steps": [
+        "Your rook can capture the knight on c5.",
+        "Your rook can capture the bishop on f6."
+      ]
+    },
+    "rokade": {
+      "title": "Castling",
+      "intro": "Castling moves the king and rook together safely.",
+      "steps": [
+        "Castle kingside with White.",
+        "Castle queenside with Black."
+      ]
+    },
+    "promosi-dasar": {
+      "title": "Pawn promotion",
+      "intro": "A pawn that reaches the last rank becomes another piece.",
+      "steps": [
+        "Promote the pawn to a queen.",
+        "Practice: promote the pawn against the engine."
+      ]
+    },
+    "skakmat-baris": {
+      "title": "Back-rank mate",
+      "intro": "A rook can trap the king on the back rank.",
+      "steps": [
+        "Find a back-rank mate with your rook.",
+        "Use the rook to trap the king in the corner."
+      ]
+    },
+    "skakmat-dama": {
+      "title": "Mate with the queen",
+      "intro": "The queen and king can work together to close every escape square.",
+      "steps": [
+        "Deliver mate with the queen.",
+        "Find a one-move mate with the queen."
+      ]
+    },
+    "skakmat-kuda": {
+      "title": "Mate with the knight",
+      "intro": "A knight can mate when its own pieces trap the king.",
+      "steps": [
+        "Jump the knight to deliver mate.",
+        "Find the knight jump that surprises the king."
+      ]
+    },
+    "skakmat-arab": {
+      "title": "Arabian mate",
+      "intro": "Rook and knight protect each other near the enemy king.",
+      "steps": [
+        "Bring the rook to the mating square.",
+        "Find the mate with rook and knight."
+      ]
+    },
+    "garpu-kuda": {
+      "title": "Knight fork",
+      "intro": "One knight move can attack the king and a valuable piece at once.",
+      "steps": [
+        "Give check while attacking the rook.",
+        "Use the knight fork to capture the rook."
+      ]
+    },
+    "clavada": {
+      "title": "Pin",
+      "intro": "A pinned piece cannot freely leave the line behind it.",
+      "steps": [
+        "Pin the knight to the king, then capture it.",
+        "Pin the queen to the king, then capture her."
+      ]
+    },
+    "enfilada": {
+      "title": "Skewer",
+      "intro": "Attack the front piece so the piece behind it is exposed too.",
+      "steps": [
+        "Give check and capture the queen behind the king.",
+        "Use a skewer to capture the bishop."
+      ]
+    },
+    "serangan-terbuka": {
+      "title": "Discovered attack",
+      "intro": "Moving one piece can uncover an attack from another behind it.",
+      "steps": [
+        "Move the bishop while uncovering a rook check.",
+        "Find the discovered attack that wins the queen."
+      ]
+    },
+    "raja-dama": {
+      "title": "King and queen",
+      "intro": "Use the queen to shrink the enemy king’s space.",
+      "steps": [
+        "Practice mating with king and queen against the engine.",
+        "Continue the same technique in the second position."
+      ]
+    },
+    "raja-torre": {
+      "title": "King and rook",
+      "intro": "The rook cuts off rank by rank until the king is driven back.",
+      "steps": [
+        "Practice mating with king and rook.",
+        "Use the rook to push the king to the edge."
+      ]
+    },
+    "dua-torre": {
+      "title": "Ladder mate",
+      "intro": "Two rooks take turns shrinking the enemy king’s space.",
+      "steps": [
+        "Practice mating with two rooks.",
+        "Finish the position with two rooks."
+      ]
+    },
+    "promosi-latihan": {
+      "title": "Promotion practice",
+      "intro": "Bring the pawn safely to the last rank.",
+      "steps": [
+        "Promote the pawn and avoid an immediate capture.",
+        "Promote the pawn in the second position."
+      ]
     }
   },
   "analysis": {
@@ -1035,5 +1163,28 @@
       "streak3": "3 days in a row",
       "streak7": "7 days in a row"
     }
+  },
+  "learn": {
+    "title": "Learn chess",
+    "subtitle": "Choose a lesson and continue from your progress.",
+    "progress": "Lesson progress",
+    "progressCount": "{{done}} of {{total}} lessons completed",
+    "stepsCount": "{{count}} steps",
+    "catalog": "Lesson catalog",
+    "allDone": "All lessons are complete. Choose one to review it.",
+    "papan": "Chess lesson board",
+    "petakKosong": "Square {{petak}}, empty",
+    "petakBidak": "Square {{petak}}, {{warna}} {{bidak}}",
+    "invalidFen": "The board position is invalid.",
+    "yourTurn": "Your turn. Select a piece and then a destination square.",
+    "correct": "Correct! Step complete.",
+    "incorrect": "That move is not quite right. Use Retry.",
+    "failure": "Not quite yet. Try again.",
+    "thinking": "The engine is thinking…",
+    "engineError": "The engine could not be reached. Try again.",
+    "finished": "Lesson complete!",
+    "finish": "Finish",
+    "solutionShown": "Solution shown:",
+    "saved": "Progress saved on this device."
   }
 }

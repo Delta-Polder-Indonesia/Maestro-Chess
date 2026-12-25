@@ -25,6 +25,7 @@ export const TAMPILAN_ANALISA = Object.freeze({
   HAND_BRAIN: "hand-brain",
   REPERTOAR: "latihan-repertoar",
   VARIANTS: "variants",
+  LEARN: "learn",
 });
 
 const PEMAIN_KOSONG = Object.freeze([
