@@ -1,5 +1,5 @@
 /** Satu pemilik WAAPI per papan; posisi logis dan suara tetap milik consumer. */
-export function buatControllerAnimasi({ saatKosong, saatGagal } = {}) {
+export function buatControllerAnimasi({ saatKosong, saatSelesai, saatGagal } = {}) {
   const berjalan = new Map();
   function hapus(el, entri) {
     entri.bersihTambahan?.();
@@ -34,11 +34,15 @@ export function buatControllerAnimasi({ saatKosong, saatGagal } = {}) {
       }
       const entri = { animasi, bersihTambahan };
       berjalan.set(el, entri);
-      const selesai = () => hapus(el, entri);
-      animasi.oncancel = selesai;
+      const selesai = () => {
+        const aktif = berjalan.get(el) === entri;
+        hapus(el, entri);
+        if (aktif && !berjalan.size) saatSelesai?.();
+      };
+      animasi.oncancel = () => hapus(el, entri);
       if (animasi.finished?.then) animasi.finished.then(selesai).catch((error) => {
         if (error?.name !== "AbortError") saatGagal?.(error);
-        selesai();
+        hapus(el, entri);
       });
       else selesai();
       return true;

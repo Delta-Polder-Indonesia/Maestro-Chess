@@ -4,6 +4,7 @@ export { getCastleRookFromSquare, getCastleRookToSquare } from "./castleRookSqua
 export { flipBoard } from "./flipBoard.js";
 export { isEven } from "./isEven.js";
 export { formatAdvantage } from "./formatAdvantage.js";
+export { formatTime, hitungUkuranPapan, roundBoardSize } from "./papanLaporan.js";
 export { kodeBendera } from "./kodeBendera.js";
 export { formatPlayerLabel } from "./formatPlayerLabel.js";
 export { getArrows } from "./getArrows.js";

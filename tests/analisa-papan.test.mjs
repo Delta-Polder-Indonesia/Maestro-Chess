@@ -296,6 +296,7 @@ test("dashboard has one report button and opens recent features or saved work", 
     ],
   };
   const renderer = renderPapan(indonesia, {
+    onMainCatur: () => calls.push("main"),
     onReport: () => calls.push("report"),
     onImpor: () => calls.push("impor"),
     onTekaTeki: () => calls.push("teka-teki"),
@@ -326,6 +327,7 @@ test("dashboard has one report button and opens recent features or saved work", 
   assert.equal(item(renderer, "previous").findAllByType("button").length, 1);
 
   TestRenderer.act(() => {
+    byTestId(renderer, "papan-tombol-main").props.onClick();
     byTestId(renderer, "papan-tombol-report").props.onClick();
     byTestId(renderer, "papan-tombol-impor").props.onClick();
     byTestId(renderer, "teka-tombol-review").props.onClick();
@@ -335,13 +337,14 @@ test("dashboard has one report button and opens recent features or saved work", 
       item(renderer, id).find((node) => node.props["data-uji"] === "pekerjaan-buka").props.onClick();
     }
   });
-  assert.deepEqual(calls, ["report", "impor", "teka-teki", "deteksi-engine", "wawasan", "buka:draft", "buka:done", "buka:interrupted", "buka:previous", "buka:running", "buka:fitur:wawasan"]);
+  assert.deepEqual(calls, ["main", "report", "impor", "teka-teki", "deteksi-engine", "wawasan", "buka:draft", "buka:done", "buka:interrupted", "buka:previous", "buka:running", "buka:fitur:wawasan"]);
   // Mode latihan yang sudah jadi: tombol aktif dan membuka layar teka-teki.
   assert.ok(!byTestId(renderer, "teka-tombol-review").props.disabled, "tombol mode review tidak dinonaktifkan");
   // Mode yang belum dibangun tetap tampil, tetapi tombolnya mati.
   assert.equal(byTestId(renderer, "teka-tombol-rating").props.disabled, true);
   assert.equal(byTestId(renderer, "teka-tombol-kilat").props.disabled, true);
-  for (const key of ["main", "analisa", "repertoar", "variants", "learn", "openings"]) {
+  assert.equal(byTestId(renderer, "papan-tombol-main").props.disabled, false);
+  for (const key of ["analisa", "repertoar", "variants", "learn", "openings"]) {
     assert.equal(byTestId(renderer, `papan-tombol-${key}`).props.disabled, true);
   }
   renderer.unmount();

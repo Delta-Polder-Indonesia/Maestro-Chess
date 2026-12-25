@@ -92,6 +92,7 @@ export async function gambarPapan({
   orientasi = "w",
   tema = 0,
   setBidak = "cburnett",
+  palet = null,
   panah = [],
   ukuran = UKURAN_BAKU,
 }) {
@@ -104,7 +105,7 @@ export async function gambarPapan({
   const konteks = kanvas.getContext("2d");
   if (!konteks) throw new Error("Kanvas tidak tersedia di lingkungan ini.");
 
-  const palet = boardThemes[tema] ?? boardThemes[0];
+  const pilihan = palet ?? boardThemes[tema] ?? boardThemes[0];
   const kotak = ukuran / 8;
   const peta = petaBidakFen(fen);
   const daftarPetak = Object.keys(peta);
@@ -112,7 +113,7 @@ export async function gambarPapan({
 
   for (let baris = 0; baris < 8; baris += 1) {
     for (let kolom = 0; kolom < 8; kolom += 1) {
-      konteks.fillStyle = (baris + kolom) % 2 === 0 ? palet.white : palet.black;
+      konteks.fillStyle = (baris + kolom) % 2 === 0 ? pilihan.white : pilihan.black;
       konteks.fillRect(kolom * kotak, baris * kotak, kotak, kotak);
     }
   }

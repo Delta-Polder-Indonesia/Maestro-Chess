@@ -72,6 +72,7 @@ import { hashRoute, isVariantRoute, normalisasiRuteVarian, variantHistoryKey, va
  * unused JavaScript" Lighthouse ±80 KiB).
  */
 const LayarPapan = lazy(() => import("./nav/layarPapan.jsx"));
+const LayarMainCatur = lazy(() => import("../../MainCatur/MainCatur.jsx"));
 const LayarPapanAnalisis = lazy(() => import("../../PapanAnalisis/PapanAnalisis.jsx"));
 const LayarAkun = lazy(() => import("../../Akun/Akun.jsx"));
 const LayarDatabase = lazy(() => import("../../Database/Database.jsx"));
@@ -109,6 +110,7 @@ const LAYAR_NAV_SAMPING = [
 function tampilkanBilahTab(tampilan) {
   return [
     TAMPILAN_ANALISA.PAPAN,
+    TAMPILAN_ANALISA.MAIN_CATUR,
     TAMPILAN_ANALISA.PAPAN_ANALISIS,
     TAMPILAN_ANALISA.BERMAIN,
     TAMPILAN_ANALISA.IMPOR,
@@ -595,6 +597,14 @@ function LapisanLayar({
     jalankan(tindakan, nomor);
   }
 
+  function bukaPapanAnalisis(pgn) {
+    const baru = tambah();
+    pgnTabDatabaseRef.current.set(baru.id, pgn);
+    catat(baru.id, { tampilan: TAMPILAN_ANALISA.PAPAN_ANALISIS, tampilanPapan: TAMPILAN_ANALISA.PAPAN_ANALISIS });
+    peralihanTabRef.current = { asalId: tabAktifRef.current, tampilan: TAMPILAN_ANALISA.PAPAN_ANALISIS };
+    setTampilan(TAMPILAN_ANALISA.PAPAN_ANALISIS);
+  }
+
   function bukaRiwayat(item) {
     if (item.jenis !== "fitur") {
       minta({ jenis: "buka", item });
@@ -794,6 +804,7 @@ function LapisanLayar({
                   <Suspense fallback={<div className="h-full min-h-0 w-full bg-backgroundBox" />}>
                     {layar === TAMPILAN_ANALISA.PAPAN ? (
                       <LayarPapan
+                        onMainCatur={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.MAIN_CATUR); }}
                         onPapanAnalisis={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PAPAN_ANALISIS); }}
                         onReport={() => { void bukaLaporanAktif(); }}
                         onImpor={keImpor}
@@ -819,17 +830,14 @@ function LapisanLayar({
                         onBukaPekerjaan={bukaRiwayat}
                       />
                     ) : null}
+                    {layar === TAMPILAN_ANALISA.MAIN_CATUR ? <LayarMainCatur aktif={aktif} tabId={tab.id} onAnalisa={(pgn) => { if (masihAktif() && pgn) bukaPapanAnalisis(pgn); }} /> : null}
                     {layar === TAMPILAN_ANALISA.PAPAN_ANALISIS ? (
                       <LayarPapanAnalisis
                         aktif={aktif}
                         pgnAwal={pgnTabDatabaseRef.current.get(tab.id)}
                         onBukaPartaiDatabase={(pgn) => {
                           if (!masihAktif()) return;
-                          const baru = tambah();
-                          pgnTabDatabaseRef.current.set(baru.id, pgn);
-                          catat(baru.id, { tampilan: TAMPILAN_ANALISA.PAPAN_ANALISIS, tampilanPapan: TAMPILAN_ANALISA.PAPAN_ANALISIS });
-                          peralihanTabRef.current = { asalId: tabAktifRef.current, tampilan: TAMPILAN_ANALISA.PAPAN_ANALISIS };
-                          setTampilan(TAMPILAN_ANALISA.PAPAN_ANALISIS);
+                          bukaPapanAnalisis(pgn);
                         }}
                         onKelolaEngine={() => {
                           if (masihAktif()) setTampilan(TAMPILAN_ANALISA.ENGINE);

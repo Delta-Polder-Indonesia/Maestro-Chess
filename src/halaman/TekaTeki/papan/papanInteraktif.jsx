@@ -130,6 +130,7 @@ export default function PapanInteraktif({
   modeEditor = false,
   setBidak = "cburnett",
   tema = 0,
+  palet = null,
   tampilKoordinat = "tepi",
   tampilTitikLangkah = true,
   sorotLangkahAkhir = true,
@@ -547,14 +548,14 @@ export default function PapanInteraktif({
     : (terpilih && petak.includes(terpilih) ? terpilih : petak[0]);
 
   const warnaPapan = useMemo(() => {
-    const palet = boardThemes[tema] || boardThemes[0];
+    const pilihan = palet ?? boardThemes[tema] ?? boardThemes[0];
     return {
-      terang: palet.white,
-      gelap: palet.black,
-      teksTerang: warnaTeksKoordinat(palet.white, palet.black),
-      teksGelap: warnaTeksKoordinat(palet.black, palet.white),
+      terang: pilihan.white,
+      gelap: pilihan.black,
+      teksTerang: warnaTeksKoordinat(pilihan.white, pilihan.black),
+      teksGelap: warnaTeksKoordinat(pilihan.black, pilihan.white),
     };
-  }, [tema]);
+  }, [tema, palet]);
 
   const lapisanPanah = useMemo(() => PapanVisual.panahTekaTeki({
     panah: tanda.panah, sementara: panahSementara, analisis: panahAnalisis || [], balasan: panahBalasan || [], petunjuk, orientasi, warna: WARNA_PANAH,

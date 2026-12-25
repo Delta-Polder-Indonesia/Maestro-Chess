@@ -289,6 +289,7 @@ test("application consumers use the public facade, never legacy or private sessi
   assert.deepEqual([...konsumen].sort(), [
     "src/halaman/LatihanRepertoar/PapanStatis.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/LatihanRepertoar/useRepertoarSumber.js -> src/modul/sesi/preferensi.js",
+    "src/halaman/MainCatur/MainCatur.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/TuringTest/PapanTuring.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/Variants/LayarMaestro.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/Variants/links.ts -> src/modul/sesi/ruteVarian.js",

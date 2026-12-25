@@ -288,6 +288,14 @@ export const GESER_ISEPIC = Object.freeze({
   kurva: KURVA_GESER,
 });
 
+/** Durasi preferensi papan Report/Main; nol berarti tidak ada luncuran. */
+export function durasiAnimasiPapan(kecepatan) {
+  if (kecepatan === "disabled") return 0;
+  if (kecepatan === "fast") return 150;
+  if (kecepatan === "slow") return 600;
+  return GESER_ISEPIC.durasi;
+}
+
 /**
  * Konfigurasi luncuran untuk satu papan.
  * - `"analisa"`: gaya warisan Report Analisa (`GAYA_ANALISA`) — JANGAN dipakai

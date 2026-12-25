@@ -28,6 +28,8 @@ export default function PapanTekaTeki({
   onMulaiSeret,
   onHoverSasaran,
   editor = null,
+  palet = null,
+  resetTanda = 0,
 }) {
   const modeEditor = !!editor;
   const config = useContext(ConfigContext);
@@ -52,6 +54,12 @@ export default function PapanTekaTeki({
     return () => clearTimeout(timer);
   }, [promosiKeluar]);
   const { tanda, tandaPetak, tandaPanah, hapusSemuaTanda } = useTandaBantu();
+  const resetTandaSebelum = useRef(resetTanda);
+  useEffect(() => {
+    if (resetTandaSebelum.current === resetTanda) return;
+    resetTandaSebelum.current = resetTanda;
+    hapusSemuaTanda();
+  }, [resetTanda, hapusSemuaTanda]);
 
   // Posisi berganti (langkah dimainkan / soal baru) atau papan terkunci →
   // pilihan DAN dialog promosi lama dibersihkan. Dialog yang dibiarkan terbuka
@@ -73,7 +81,7 @@ export default function PapanTekaTeki({
   }, [terpilih, chips]);
 
   const { sasaran, sasaranTangkap } = useMemo(() => {
-    if (!terpilih || !fen || terkunci) return { sasaran: [], sasaranTangkap: [] };
+    if (!terpilih || !fen || terkunci || modeEditor) return { sasaran: [], sasaranTangkap: [] };
     try {
       const langkah = new Chess(fen).moves({ square: terpilih, verbose: true });
       return {
@@ -83,7 +91,7 @@ export default function PapanTekaTeki({
     } catch {
       return { sasaran: [], sasaranTangkap: [] };
     }
-  }, [fen, terpilih, terkunci]);
+  }, [fen, terpilih, terkunci, modeEditor]);
 
   function cobaLangkah(from, to, promo) {
     if (editor) { editor.onPindah(from, to); setTerpilih(null); return; }
@@ -198,6 +206,7 @@ export default function PapanTekaTeki({
         modeEditor={modeEditor}
         setBidak={pieceSet}
         tema={boardTheme}
+        palet={palet}
         tampilKoordinat={KOORDINAT[coordinates] ?? "tepi"}
         tampilTitikLangkah={tampilTitikLangkah}
         sorotLangkahAkhir={sorotLangkahAkhir}

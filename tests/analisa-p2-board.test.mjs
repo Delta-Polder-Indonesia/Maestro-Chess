@@ -91,7 +91,7 @@ function mount(t, { fen = new Chess().fen(), white = true, boardProps = {} } = {
       const el = { style: {}, animate: (frames, options) => {
         const entri = { frames, options, zIndex: el.style.zIndex, dibatalkan: false };
         animasi.push(entri);
-        return { finished: new Promise(() => {}), cancel: () => { entri.dibatalkan = true; } };
+        return { finished: new Promise((resolve) => { entri.selesai = resolve; }), cancel: () => { entri.dibatalkan = true; } };
       } };
       return el;
     }
@@ -118,6 +118,28 @@ function mount(t, { fen = new Chess().fen(), white = true, boardProps = {} } = {
   return { renderer, square, key, pointer, emit, calls, focused, animasi, ubahFen, ubahWhite, get state() { return state; } };
 }
 
+
+test("editor Main pada Board Report memilih bidak sekali dan memindahkan, menghapus, serta mengunci aturan", (t) => {
+  const calls = [];
+  const app = mount(t, { boardProps: { dataPetak: true, terkunci: true, editor: { petak: { e4: "N" }, bidak: null, onLetak: (...v) => calls.push(["letak", ...v]), onPindah: (...v) => calls.push(["pindah", ...v]) } } });
+  const square = app.square("e4");
+  assert.equal(square.props["data-petak"], "e4");
+  const piece = square.find((node) => node.props["data-bidak"] === "N");
+  const event = { button: 0, clientX: 180, clientY: 180, currentTarget: { getBoundingClientRect: () => ({ x: 160, y: 160, width: 40, height: 40 }) }, preventDefault: noop };
+  event.nativeEvent = event;
+  act(() => piece.props.onMouseDown(event));
+  app.emit("mouseup", { button: 0, clientX: 180, clientY: 180 });
+  assert.equal(app.state.id, "e4");
+  const klik = (id) => act(() => app.square(id).props.onClick({ detail: 1, target: { closest: () => null }, currentTarget: {} }));
+  klik("e4");
+  assert.equal(app.state.id, "e4", "klik sintetis setelah mouseup tidak membatalkan seleksi");
+  klik("d6");
+  assert.deepEqual(calls, [["pindah", "e4", "d6"]]);
+  app.key("e4", "Delete");
+  assert.deepEqual(calls, [["pindah", "e4", "d6"], ["pindah", "e4", null]]);
+  assert.deepEqual(app.calls, [], "editor tidak memanggil aturan langkah Report");
+  act(() => app.renderer.unmount());
+});
 
 test("material papan mempertahankan nilai bidak untuk kedua warna dan orientasi", (t) => {
   const errors = t.mock.method(console, "error", () => {});
@@ -163,6 +185,21 @@ test("castling rook animation uses the same coordinates forward and backward", (
   }
 });
 
+test("Board melaporkan FEN hanya setelah semua animasi langkah selesai, bukan saat dibatalkan", async (t) => {
+  const fen = "4k3/8/8/8/8/8/8/5RK1 b - - 0 1";
+  const move = [formatSquare("e1"), formatSquare("g1")];
+  const selesai = [];
+  const app = mount(t, { fen, boardProps: { animation: true, castle: "k", move, onAnimasiSelesai: (f) => selesai.push(f) } });
+  assert.equal(app.animasi.length, 2);
+  await act(async () => { app.animasi[0].selesai(); await Promise.resolve(); });
+  assert.deepEqual(selesai, []);
+  await act(async () => { app.animasi[1].selesai(); await Promise.resolve(); });
+  assert.deepEqual(selesai, [fen]);
+  app.ubahWhite(false);
+  assert.deepEqual(selesai, [fen]);
+  act(() => app.renderer.unmount());
+});
+
 test("flip dan perubahan posisi Report membatalkan animasi aktif tanpa mengubah posisi", (t) => {
   const fen = "4k3/8/8/8/8/8/8/5RK1 b - - 0 1";
   const move = [formatSquare("e1"), formatSquare("g1")];
@@ -205,7 +242,7 @@ test("board preserves the colors of all 64 squares in both orientations", (t) =>
 });
 
 test("board squares expose one keyboard stop, navigate with orientation, and permit legal moves", (t) => {
-  const app = mount(t);
+  const app = mount(t, { boardProps: { dataPetak: true } });
   assert.equal(app.renderer.root.findAll((n) => n.props["data-square"] && n.props.tabIndex === 0).length, 1);
   assert.match(app.square("e2").props["aria-label"], /e2, putih pion/);
   assert.equal(app.key("e2", "Enter").prevented, true);
@@ -218,6 +255,8 @@ test("board squares expose one keyboard stop, navigate with orientation, and per
   app.key("e2", " ");
   app.key("e4", "Enter");
   assert.deepEqual(app.calls[0][1], { from: "e2", to: "e4" });
+  assert.equal(app.calls[0][4], true, "keyboard/klik meneruskan luncuran");
+  assert.equal(app.square("e2").find((n) => n.props["data-bidak"] === "P").props.style.transition, "none", "CSS tidak menunda posisi bidak");
   act(() => app.renderer.unmount());
 
   const reversed = mount(t, { white: false });
@@ -279,6 +318,7 @@ test("touch drag, illegal release, pointer cancellation, and unmount clean up li
   app.emit("pointermove", { pointerId: 1, clientX: 180, clientY: 180 });
   up(180, 180);
   assert.deepEqual(app.calls[0][1], { from: "e2", to: "e4" });
+  assert.equal(app.calls[0][4], false, "seret tidak mengulang luncuran dari asal");
   app.pointer("e2", 180, 260);
   act(() => app.renderer.unmount());
   app.emit("pointerup", { pointerId: 1, clientX: 180, clientY: 180 });
@@ -329,6 +369,7 @@ test("keyboard promotion offers named buttons and Escape returns focus", async (
   app.key("a8", "Enter");
   act(() => app.renderer.root.findByProps({ "aria-label": "Menteri" }).props.onClick({ stopPropagation: noop }));
   assert.deepEqual(app.calls[0][1], { from: "a7", to: "a8", promotion: "q" });
+  assert.equal(app.calls[0][4], true, "promosi dari keyboard/klik mempertahankan luncuran");
   act(() => app.renderer.unmount());
 });
 

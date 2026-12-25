@@ -13,13 +13,14 @@ export function useClock(baseSec: number, incSec: number, onFlag: (side: 'w' | '
   const last = useRef<number>(0)
   const flagged = useRef(false)
   const warned = useRef({ w: false, b: false })
+  const pressed = useRef<'w' | 'b' | null>(null)
   const onFlagRef = useRef(onFlag)
   onFlagRef.current = onFlag
 
   /** Charges the running side for the time since the last tick. */
   const tick = useCallback(() => {
     const side = activeRef.current
-    if (!side) return
+    if (!enabled || !side) return
     const now = performance.now()
     const left = Math.max(0, timeRef.current[side] - (now - last.current))
     last.current = now
@@ -35,16 +36,22 @@ export function useClock(baseSec: number, incSec: number, onFlag: (side: 'w' | '
       setActive(null)
       onFlagRef.current(side)
     }
-  }, [play])
+  }, [enabled, play])
 
   const start = useCallback(
     (side: 'w' | 'b' | null) => {
+      if (!enabled) {
+        if (activeRef.current) { activeRef.current = null; setActive(null) }
+        return
+      }
+      if (flagged.current && side !== null) return
       tick()
+      if (side && pressed.current === side) pressed.current = null
       last.current = performance.now()
       activeRef.current = side
       setActive(side)
     },
-    [tick],
+    [enabled, tick],
   )
 
   useEffect(() => {
@@ -53,13 +60,14 @@ export function useClock(baseSec: number, incSec: number, onFlag: (side: 'w' | '
     return () => clearInterval(id)
   }, [active, enabled, tick])
 
-  /** Called after `side` has moved: adds increment and starts the opponent. */
+  /** Called after `side` has moved: adds increment once and starts the opponent. */
   const press = useCallback(
     (side: 'w' | 'b') => {
-      if (!enabled || flagged.current) return
+      if (!enabled || flagged.current || pressed.current === side) return
       tick()
       // the mover's time may have run out since the last interval tick: the game is already over
       if (flagged.current) return
+      pressed.current = side
       timeRef.current = { ...timeRef.current, [side]: timeRef.current[side] + incSec * 1000 }
       setTime(timeRef.current)
       start(side === 'w' ? 'b' : 'w')
@@ -71,6 +79,7 @@ export function useClock(baseSec: number, incSec: number, onFlag: (side: 'w' | '
   const unpress = useCallback(
     (side: 'w' | 'b') => {
       if (!enabled || !incSec) return
+      if (pressed.current === side) pressed.current = null
       timeRef.current = { ...timeRef.current, [side]: Math.max(0, timeRef.current[side] - incSec * 1000) }
       setTime(timeRef.current)
     },
@@ -89,6 +98,7 @@ export function useClock(baseSec: number, incSec: number, onFlag: (side: 'w' | '
   const reset = useCallback(() => {
     flagged.current = false
     warned.current = { w: false, b: false }
+    pressed.current = null
     timeRef.current = { w: baseSec * 1000, b: baseSec * 1000 }
     activeRef.current = null
     setTime(timeRef.current)
@@ -101,6 +111,7 @@ export function useClock(baseSec: number, incSec: number, onFlag: (side: 'w' | '
       if (!enabled) return
       flagged.current = false
       warned.current = { w: t.w <= 10_000, b: t.b <= 10_000 }
+      pressed.current = null
       timeRef.current = t
       activeRef.current = null
       setTime(t)
@@ -114,9 +125,10 @@ export function useClock(baseSec: number, incSec: number, onFlag: (side: 'w' | '
 
   /** Current time left, exact to the millisecond (for engine time management). */
   const left = useCallback((side: 'w' | 'b') => {
+    if (!enabled) return 0
     const t = timeRef.current[side]
     return activeRef.current === side ? Math.max(0, t - (performance.now() - last.current)) : t
-  }, [])
+  }, [enabled])
 
-  return { enabled, time, active, press, unpress, stop, reset, setTurn, restore, left }
+  return { enabled, time, active, start, press, unpress, stop, reset, setTurn, restore, left }
 }

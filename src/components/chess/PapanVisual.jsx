@@ -78,6 +78,6 @@ PapanVisual.panahReport = ({ tampil, rating, sesudah, terbaik, terbaikSebelum, p
   const terbaikNode = adapted ? PapanVisual.panah("arrow", { move: adapted, squareSize, class: "fill-bestArrow stroke-bestArrow", white }, komponen) : "";
   return <>{terbaikNode}{panah.map((move2, i) => {
     const satuPetak = JSON.stringify(move2[0]) === JSON.stringify(move2[1]);
-    return PapanVisual.panah("arrow", { key: i, move: satuPetak ? [move2[0]] : move2, squareSize, class: satuPetak ? "bg-badArrow" : "fill-normalArrow stroke-normalArrow", white }, komponen);
+    return PapanVisual.panah("arrow", { key: i, move: satuPetak ? [move2[0]] : move2, squareSize, class: satuPetak ? "bg-badArrow" : "fill-normalArrow stroke-normalArrow", white, color: move2.gaya?.color, opacity: move2.gaya?.opacity }, komponen);
   })}</>;
 };
