@@ -49,6 +49,7 @@ const PORTRAITS = new Set([
 ])
 
 function portrait(id: string, mood: Mood): string | undefined {
+  if (id === 'maia') return berkasPublik('images/bots/maia/avatar.svg')
   if (!PORTRAITS.has(id)) return undefined
   const neutral = mood === 'neutral' && Object.hasOwn(NEUTRAL_PORTRAITS, id) ? NEUTRAL_PORTRAITS[id] : undefined
   return berkasPublik(`images/bots/${neutral ?? `${id}-${mood}.${id === 'stockfish' ? 'webp' : 'svg'}`}`)
@@ -97,8 +98,8 @@ export function BotAvatar({ bot, size = 40, mood = 'neutral', className = '' }: 
       style={{
         width: size,
         height: size,
-        borderRadius: Math.max(6, size * 0.16),
-        background: `linear-gradient(160deg, hsl(${bot.hue} 45% 62%), hsl(${bot.hue} 45% 40%))`,
+        borderRadius: bot.id === 'maia' ? 5 : Math.max(6, size * 0.16),
+        background: bot.id === 'maia' ? '#2d2d2d' : `linear-gradient(160deg, hsl(${bot.hue} 45% 62%), hsl(${bot.hue} 45% 40%))`,
       }}
       aria-hidden
     >

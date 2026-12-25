@@ -163,6 +163,7 @@
     "typeMoveButton": "Escribir jugada",
     "illegalMove": "«{{move}}» no es una jugada legal aquí",
     "saveFailed": "No se pudo guardar la partida. Sigue en curso para que puedas volver a ella.",
+    "maiaElo": "Elo de Maia",
     "botFailed": "El motor del bot se ha detenido. Inténtalo de nuevo.",
     "abort": "Abortar",
     "aborted": "Partida abortada",

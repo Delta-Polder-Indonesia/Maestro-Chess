@@ -76,7 +76,8 @@
         "lose": ["Mengesankan. Sungguh."]
       }
     },
-    "stockfish": { "bio": "Mesin dengan kekuatan penuh. Tidak ada yang bisa mengalahkannya." }
+    "stockfish": { "bio": "Mesin dengan kekuatan penuh. Tidak ada yang bisa mengalahkannya." },
+    "maia": { "bio": "Mesin catur bergaya manusia. Pilih Elo untuk menentukan tingkat kesulitannya." }
   },
   "chat": {
     "kid": {

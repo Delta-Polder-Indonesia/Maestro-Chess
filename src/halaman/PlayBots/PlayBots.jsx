@@ -17,6 +17,7 @@ import { botAcceptsDraw, botMood, botMove, botName, PLAYER, takebackPlies, timeC
 import { engineHistory } from "../../modul/permainan/bots.ts";
 import { gradeBadge, useAssist, winPercent } from "../../modul/analisis/permainan.js";
 import { healthyEngine } from "../../modul/analisis/uci/engine.ts";
+import { ambilMesinMaia } from "../../modul/maia/index.js";
 import { isUciMove, moveNumbering, parseUci, timeoutResult } from "../../modul/papan/permainan.js";
 import { clearLiveGame, saveGame } from "../../modul/koleksi/permainan.js";
 import { simpanBanyakPartai } from "../../modul/koleksi/database.js";
@@ -24,6 +25,8 @@ import PapanMain from "../MainCatur/PapanMain.jsx";
 import { FEN_AWAL } from "../MainCatur/domain.js";
 import { bacaPartaiBots, bacaPilihanBots, botBots, pemainBots, pgnBots, scopeBots, simpanPilihanBots, warnaBots } from "./sesi.js";
 import ResignDialog from "./ResignDialog.jsx";
+import MaiaAccordion from "./MaiaAccordion.jsx";
+import { MAIA_BOT_ID, idMesinPapan } from "./maia.js";
 import "../../styles/permainan.generated.css";
 import "../MainCatur/main-catur.css";
 import "./play-bots.css";
@@ -61,7 +64,7 @@ function IsiPlayBots({ aktif, tabId, onAnalisa, onPengaturan }) {
   const scope = scopeBots(tabId);
   const [pilihan, setPilihan] = useState(bacaPilihanBots);
   const [saved] = useState(() => bacaPartaiBots(scope));
-  const [match, setMatch] = useState(() => saved ? { id: idPartai(), date: Number.isFinite(saved.savedAt) ? saved.savedAt : Date.now(), bot: botBots(saved.botId), userColor: saved.userColor, tc: saved.tc } : null);
+  const [match, setMatch] = useState(() => saved ? { id: idPartai(), date: Number.isFinite(saved.savedAt) ? saved.savedAt : Date.now(), bot: botBots(saved.botId, saved.botElo), userColor: saved.userColor, tc: saved.tc } : null);
   const [orientasi, setOrientasi] = useState(saved?.userColor ?? (pilihan.color === "b" ? "b" : "w"));
   const [opsi, setOpsi] = useState(false);
   const [bantuan, setBantuan] = useState(false);
@@ -182,7 +185,7 @@ function IsiPlayBots({ aktif, tabId, onAnalisa, onPengaturan }) {
     snapshot: () => {
       const m = matchRef.current, g = gameRef.current;
       if (!m || !g.sans.length) return null;
-      return { kind: "bot", botId: m.bot.id, userColor: m.userColor, tc: m.tc, fen: g.startFen, sans: [...g.sans], clock: clock.enabled ? { w: clock.left("w"), b: clock.left("b") } : undefined };
+      return { kind: "bot", botId: m.bot.id, ...(m.bot.id === MAIA_BOT_ID ? { botElo: m.bot.elo } : {}), userColor: m.userColor, tc: m.tc, fen: g.startFen, sans: [...g.sans], clock: clock.enabled ? { w: clock.left("w"), b: clock.left("b") } : undefined };
     },
     onLeave: () => { if (matchRef.current && !endRef.current && !aborted.current && gameRef.current.sans.length) toast(t("play.saved")); },
   });
@@ -194,9 +197,13 @@ function IsiPlayBots({ aktif, tabId, onAnalisa, onPengaturan }) {
     isOver: () => !!endRef.current || !matchRef.current,
     tempo: bot.tempo,
     clockLeft: () => clock.enabled ? clock.left(botSide) : undefined,
-    think: async () => {
+    think: async (alive = () => true) => {
       const g = gameRef.current, m = matchRef.current;
       if (!m) return null;
+      if (m.bot.id === MAIA_BOT_ID) {
+        const hasil = await ambilMesinMaia().cariLangkah(g.liveFen, { rating: m.bot.elo, ratingLawan: m.bot.elo });
+        return alive() ? hasil.uci : null;
+      }
       engine.current = healthyEngine(engine.current);
       const history = { startFen: g.startFen, moves: g.chess.history({ verbose: true }) };
       return botMove(m.bot, engine.current, g.liveFen, history, clock.enabled ? { left: clock.left(botSide), inc: tc.inc } : undefined);
@@ -220,7 +227,7 @@ function IsiPlayBots({ aktif, tabId, onAnalisa, onPengaturan }) {
   const flip = () => setOrientasi((value) => lawan(value));
   useBoardKeys({ ply: game.ply, total: game.sans.length, goto: game.goto, flip, active: aktif && !!match });
 
-  const pilih = (perubahan) => setPilihan((lama) => { const berikut = { ...lama, ...perubahan }; simpanPilihanBots(berikut); return berikut; });
+  const pilih = (perubahan) => setPilihan((lama) => { const berikut = { ...lama, ...perubahan, ...(perubahan.bot?.id === MAIA_BOT_ID ? { maiaElo: perubahan.bot.elo } : {}) }; simpanPilihanBots(berikut); return berikut; });
   function mulai(color = pilihan.color, botBaru = pilihan.bot, tcBaru = pilihan.tc) {
     aborted.current = false;
     const user = warnaBots(color);
@@ -298,7 +305,8 @@ function IsiPlayBots({ aktif, tabId, onAnalisa, onPengaturan }) {
   const phase = match ? end ? "finished" : "playing" : "setup";
   const pemain = pemainBots(userColor, bot, t("common.you"), rivalName);
   // The native board renders this engine label inside its name span; keep session and PGN labels plain.
-  const enginesPapan = useMemo(() => [{ id: bot.id, label: <><span className="play-bots__board-name">{rivalName}</span>{" "}<span className="play-bots__board-rating" data-uji="play-bots-rating">({bot.elo})</span></> }], [bot.id, bot.elo, rivalName]);
+  const idPapan = idMesinPapan(bot);
+  const enginesPapan = useMemo(() => [{ id: idPapan, label: <><span className="play-bots__board-name">{rivalName}</span>{" "}<span className="play-bots__board-rating" data-uji="play-bots-rating">({bot.elo})</span></> }], [idPapan, bot.elo, rivalName]);
   const mood = botMood(end, userColor, (game.moves.reduce((n, m) => n + (m.captured ? ({ p: 1, n: 3, b: 3, r: 5, q: 9 }[m.captured] ?? 0) * (m.color === "w" ? 1 : -1) : 0), 0)) * (botSide === "w" ? 1 : -1));
   const profil = { [botSide]: { avatar: botPortrait(bot, mood) } };
   const waktu = (side) => clock.enabled ? clock.time[side] : undefined;
@@ -314,7 +322,7 @@ function IsiPlayBots({ aktif, tabId, onAnalisa, onPengaturan }) {
       <PapanMain aktif={aktif} papanRef={papanRef} fen={game.fen || FEN_AWAL} game={game} setup={pemain} match={match ? pemain : null} phase={phase} orientasi={orientasi} terkunci={!aktif || !userTurn} onLangkah={jalan} animasiLangkah={game.slide && plySeret !== game.ply} waktu={waktu} berpikir={thinking} end={end} resetTanda={resetTanda} engines={enginesPapan} t={nativeT} terjemah={terjemah} panah={panah} lencana={badge} kartuPemain={profil} evaluasi={assist.eval && match ? (help.score ?? null) : undefined} />
       <div className="main-catur__samping play-bots__samping">
         <div className="maestro-app play-bots__panel" data-theme={tema} data-contrast="normal" lang={bahasa}>
-          {!match ? <SetupPanel bot={bot} list={<BotGrid selected={bot} onSelect={(value) => pilih({ bot: value })} />} optionsExpanded={opsi} optionsDrawerRef={opsiRef} optionsHeader={<div className="flex w-full items-center justify-between gap-3"><button type="button" className={`${KELAS_TOMBOL_SEKUNDER} inline-flex h-10 min-w-0 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold${opsi ? " border-accent text-fg" : ""}`} onClick={() => setOpsi((value) => !value)} aria-expanded={opsi} aria-label={t("play.options")}><IkonJamPapan size={17} className="shrink-0 text-fg" /><span className="truncate">{t("play.options")}</span><CaretDown size={14} className={`shrink-0 transition-transform duration-200${opsi ? " -rotate-180" : ""}`} /></button><ColorPicker value={pilihan.color} onChange={(value) => { pilih({ color: value }); setOrientasi(value === "b" ? "b" : "w"); }} /></div>} optionsDrawer={<div className="space-y-4"><TimeControlPicker value={pilihan.tc} onChange={(value) => pilih({ tc: value })} /><div className="border-t border-line pt-4"><AssistToggles hide={BANTUAN} /></div></div>} footer={<button type="button" className={`${KELAS_TOMBOL_UTAMA_PANEL} w-full`} onClick={() => mulai()}>{t("play.play")}</button>} /> : <GameSidePanel heading={<GameHeading title={playLabel} aside={tc.base > 0 ? <span className="tabular shrink-0 text-sm text-fg-3">{tc.label}</span> : undefined} />} card={<BotCard bot={bot} mood={mood} aside={<div className="flex shrink-0 items-center gap-1"><button ref={bantuanRef} type="button" className="btn btn-ghost btn-icon shrink-0" onClick={() => setBantuan(true)} aria-label={t("play.assist")} title={t("play.assist")} aria-haspopup="dialog" data-uji="play-bots-bantuan"><IkonBantuan size={20} /></button>{onPengaturan ? <button type="button" className="btn btn-ghost btn-icon -mr-1 shrink-0" onClick={onPengaturan} aria-label={t("nav.settings")} title={t("nav.settings")} data-uji="play-bots-pengaturan"><IkonPengaturan className="h-5 w-5" ariaLabel={undefined} /></button> : null}</div>}><BotTitle name={rivalName} elo={bot.elo} />{chat.chat ? <p className="mt-0.5 text-xs text-fg-2">{chat.chat.text}</p> : null}</BotCard>} moves={<GameMoves sans={game.sans} ply={game.ply} onSelect={game.goto} qualities={assist.feedback ? qualities : undefined} {...numbering} ordered />} nav={<GameNav ply={game.ply} total={game.sans.length} goto={game.goto} flip={flip} ordered typing={!end ? { fen: game.liveFen, disabled: !userTurn, onMove: (from, to, promotion) => jalan({ from, to, promotion }) } : undefined} />} alert={botTurn.failed && !end ? <BotFailedAlert onRetry={botTurn.retry} /> : null} actions={<ActionRow cols={4} ordered note={!end && canAbort ? t("play.abortNote") : undefined}>{end ? <EndActions savedId={savedId} onReview={tinjau} onRematch={rematch} onNew={baru} /> : <><HintButton onClick={petunjuk} yourTurn={game.turn === userColor} atLive={game.atLive} /><ActionButton icon={<Refresh className="h-5 w-5" />} label={t("play.undo")} onClick={takeback} disabled={game.sans.length < undo} reason={t("play.reasonUndo")} /><ActionButton icon={<Handshake size={22} weight="bold" />} label={t("play.draw")} onClick={offerDraw} disabled={thinking || offering || canAbort} reason={canAbort ? t("play.reasonDraw") : t("play.reasonWait", { name: rivalName })} />{canAbort ? <ActionButton icon={<IkonSilangKecil className="h-[18px] w-[18px]" strokeWidth={2} ariaLabel={undefined} />} label={t("play.abort")} onClick={abort} /> : <ActionButton icon={<Flag size={22} weight="bold" />} label={t("play.resign")} onClick={() => setConfirm(true)} />}</>}</ActionRow>} />}
+          {!match ? <SetupPanel bot={bot} list={<div className="play-bots__categories"><BotGrid selected={bot} onSelect={(value) => pilih({ bot: value })} /><MaiaAccordion selected={bot.id === MAIA_BOT_ID} elo={pilihan.maiaElo} onSelect={(value) => pilih({ bot: value })} /></div>} optionsExpanded={opsi} optionsDrawerRef={opsiRef} optionsHeader={<div className="flex w-full items-center justify-between gap-3"><button type="button" className={`${KELAS_TOMBOL_SEKUNDER} inline-flex h-10 min-w-0 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold${opsi ? " border-accent text-fg" : ""}`} onClick={() => setOpsi((value) => !value)} aria-expanded={opsi} aria-label={t("play.options")}><IkonJamPapan size={17} className="shrink-0 text-fg" /><span className="truncate">{t("play.options")}</span><CaretDown size={14} className={`shrink-0 transition-transform duration-200${opsi ? " -rotate-180" : ""}`} /></button><ColorPicker value={pilihan.color} onChange={(value) => { pilih({ color: value }); setOrientasi(value === "b" ? "b" : "w"); }} /></div>} optionsDrawer={<div className="space-y-4"><TimeControlPicker value={pilihan.tc} onChange={(value) => pilih({ tc: value })} /><div className="border-t border-line pt-4"><AssistToggles hide={BANTUAN} /></div></div>} footer={<button type="button" className={`${KELAS_TOMBOL_UTAMA_PANEL} w-full`} onClick={() => mulai()}>{t("play.play")}</button>} /> : <GameSidePanel heading={<GameHeading title={playLabel} aside={tc.base > 0 ? <span className="tabular shrink-0 text-sm text-fg-3">{tc.label}</span> : undefined} />} card={<BotCard bot={bot} mood={mood} aside={<div className="flex shrink-0 items-center gap-1"><button ref={bantuanRef} type="button" className="btn btn-ghost btn-icon shrink-0" onClick={() => setBantuan(true)} aria-label={t("play.assist")} title={t("play.assist")} aria-haspopup="dialog" data-uji="play-bots-bantuan"><IkonBantuan size={20} /></button>{onPengaturan ? <button type="button" className="btn btn-ghost btn-icon -mr-1 shrink-0" onClick={onPengaturan} aria-label={t("nav.settings")} title={t("nav.settings")} data-uji="play-bots-pengaturan"><IkonPengaturan className="h-5 w-5" ariaLabel={undefined} /></button> : null}</div>}><BotTitle name={rivalName} elo={bot.elo} />{chat.chat ? <p className="mt-0.5 text-xs text-fg-2">{chat.chat.text}</p> : null}</BotCard>} moves={<GameMoves sans={game.sans} ply={game.ply} onSelect={game.goto} qualities={assist.feedback ? qualities : undefined} {...numbering} ordered />} nav={<GameNav ply={game.ply} total={game.sans.length} goto={game.goto} flip={flip} ordered typing={!end ? { fen: game.liveFen, disabled: !userTurn, onMove: (from, to, promotion) => jalan({ from, to, promotion }) } : undefined} />} alert={botTurn.failed && !end ? <BotFailedAlert onRetry={botTurn.retry} /> : null} actions={<ActionRow cols={4} ordered note={!end && canAbort ? t("play.abortNote") : undefined}>{end ? <EndActions savedId={savedId} onReview={tinjau} onRematch={rematch} onNew={baru} /> : <><HintButton onClick={petunjuk} yourTurn={game.turn === userColor} atLive={game.atLive} /><ActionButton icon={<Refresh className="h-5 w-5" />} label={t("play.undo")} onClick={takeback} disabled={game.sans.length < undo} reason={t("play.reasonUndo")} /><ActionButton icon={<Handshake size={22} weight="bold" />} label={t("play.draw")} onClick={offerDraw} disabled={thinking || offering || canAbort} reason={canAbort ? t("play.reasonDraw") : t("play.reasonWait", { name: rivalName })} />{canAbort ? <ActionButton icon={<IkonSilangKecil className="h-[18px] w-[18px]" strokeWidth={2} ariaLabel={undefined} />} label={t("play.abort")} onClick={abort} /> : <ActionButton icon={<Flag size={22} weight="bold" />} label={t("play.resign")} onClick={() => setConfirm(true)} />}</>}</ActionRow>} />}
           <Sheet open={bantuan && !!match} onClose={() => setBantuan(false)} title={t("play.assist")} returnFocus={() => bantuanRef.current}><AssistToggles hide={BANTUAN} /></Sheet>
           <ResignDialog open={confirm} onConfirm={() => { setConfirm(false); if (matchRef.current && !endRef.current) void finish({ result: matchRef.current.userColor === "w" ? "0-1" : "1-0", reason: "resign" }); }} onCancel={() => setConfirm(false)} />
           {end ? <GameOverDialog end={end} userColor={userColor} open={dialog} onClose={() => setDialog(false)} onReview={tinjau} reviewReady={!!savedId} onRematch={rematch} onNew={baru} /> : null}

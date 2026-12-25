@@ -96,6 +96,8 @@ test('Play Bots maps all standard portraits, preserves moods and rivals, and kee
   for (let i = 0; i < 12; i++) for (const mood of ['neutral', 'happy', 'sad']) assert.equal(botPortrait({ id: `rival-${i}`, name: 'Rival', hue: 0 }, mood), `/images/bots/rival-${i}-${mood}.svg`);
   assert.equal(botPortrait({ id: 'sf-fading', name: 'Meltfish', hue: 0, avatar: 'stockfish', challenge: 'drain' }), '/images/bots/Engine.png');
   assert.equal(botPortrait({ id: 'clone-1', name: 'Clone', hue: 0 }), undefined);
+  for (const mood of ['neutral', 'happy', 'sad']) assert.equal(botPortrait({ id: 'maia', name: 'Maia', hue: 160 }, mood), '/images/bots/maia/avatar.svg');
+  assert.match(read('public/images/bots/maia/avatar.svg'), /viewBox="0 0 64 64"/);
   let view;
   act(() => { view = TestRenderer.create(React.createElement(BotAvatar, { bot: STANDARD_BOTS[4], size: 62 })); });
   assert.equal(view.root.findByType('img').props.src, '/images/bots/BudiSantoso.png');
@@ -108,7 +110,7 @@ test('Play Bots maps all standard portraits, preserves moods and rivals, and kee
   for (const name of pngs) assertPng(name);
 });
 
-test('Play Bots setup remembers only standard bots, legal colors and known clocks', (t) => {
+test('Play Bots setup remembers known bots, legal colors and known clocks', (t) => {
   const { bacaPilihanBots, simpanPilihanBots, botBots, warnaBots, local } = module(t);
   assert.equal(bacaPilihanBots().bot.id, 'ivan');
   assert.deepEqual({ color: bacaPilihanBots().color, tc: bacaPilihanBots().tc }, { color: 'w', tc: 'none' });
@@ -125,7 +127,7 @@ test('Play Bots setup remembers only standard bots, legal colors and known clock
   assert.equal(bacaPilihanBots().bot.id, 'ivan');
 });
 
-test('Play Bots resumes only valid standard games in the same workspace tab', (t) => {
+test('Play Bots resumes only valid known games in the same workspace tab', (t) => {
   const { bacaPartaiBots, scopeBots, live } = module(t);
   const scope = scopeBots('tab-a');
   assert.equal(scope, 'play-bots:tab-a');
@@ -207,24 +209,25 @@ function globals(t) {
   t.after(() => { for (const [key, descriptor] of previous) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key]; } });
 }
 
-async function aplikasi(t, { color = 'w', tc = '3+2', bot = 'pip', saved, evalBar = false } = {}) {
+async function aplikasi(t, { color = 'w', tc = '3+2', bot = 'pip', elo, saved, evalBar = false } = {}) {
   globals(t);
   const config = React.createContext({ theme: ['dark'], haptics: [false] });
-  const calls = { native: [], legacy: [], clear: [], toasts: [], reviews: [] };
+  const calls = { native: [], legacy: [], clear: [], toasts: [], reviews: [], maia: [], stockfish: [], healthy: 0 };
   const native = deferred(), legacy = deferred(), offer = deferred();
-  let view, thinking = false, botOptions, hook, live, sesi;
+  let view, thinking = false, botOptions, autosaveOptions, hook, live, sesi;
   let assist = { eval: evalBar, threats: false, suggest: false, feedback: false, engine: false };
-  const Papan = () => null, SetupPanel = () => null, Empty = () => null, Icon = () => null;
+  const Papan = () => null, SetupPanel = ({ list }) => list, Empty = () => null, Icon = () => null;
   const ActionButton = () => null, ActionRow = ({ children }) => children, EndActions = () => null, GameOverDialog = () => null;
   const Sheet = ({ open, title, children }) => open ? React.createElement('section', { 'data-sheet': title }, children) : null;
   const GameSidePanel = ({ actions }) => actions;
   const ui = { KELAS_TOMBOL_SEKUNDER: '', KELAS_TOMBOL_UTAMA_PANEL: '', Sheet, Toaster: Empty, toast: (...args) => calls.toasts.push(args) };
-  const facade = { ActionButton, ActionRow, AssistToggles: Empty, BotCard: Empty, BotFailedAlert: Empty, BotGrid: Empty, BotTitle: Empty, botPortrait: noop, ColorPicker: Empty, EndActions, GameAnnouncer: Empty, GameHeading: Empty, GameMoves: Empty, GameNav: Empty, GameOverDialog, GameSidePanel, HintButton: Empty, SetupPanel, TimeControlPicker: Empty, useBoardKeys: noop, useBotChat: () => ({ say: noop, react: noop, reset: noop }), useBotTurn: (options) => { botOptions = options; return { thinking, failed: false, retry: noop, dismiss: noop, reset: noop }; }, useFreshMoves: () => ({ reset: noop }), get useGameEnd() { return hook; }, useLiveGameAutosave: () => ({ forget: noop }) };
+  const facade = { ActionButton, ActionRow, AssistToggles: Empty, BotCard: Empty, BotFailedAlert: Empty, BotGrid: Empty, BotTitle: Empty, botPortrait: noop, ColorPicker: Empty, EndActions, GameAnnouncer: Empty, GameHeading: Empty, GameMoves: Empty, GameNav: Empty, GameOverDialog, GameSidePanel, HintButton: Empty, SetupPanel, TimeControlPicker: Empty, useBoardKeys: noop, useBotChat: () => ({ say: noop, react: noop, reset: noop }), useBotTurn: (options) => { botOptions = options; return { thinking, failed: false, retry: noop, dismiss: noop, reset: noop }; }, useFreshMoves: () => ({ reset: noop }), get useGameEnd() { return hook; }, useLiveGameAutosave: (_kind, options) => { autosaveOptions = options; return { forget: noop }; } };
   const core = buatPemuatJsx({ 'src/lib/suaraPermainan.ts': { useGameSound: sound, sanSound: () => 'move' } });
   const game = core('src/modul/permainan/useGame.ts'), clock = core('src/modul/permainan/useClock.ts');
   const result = core('src/modul/permainan/result.ts'), takeback = core('src/modul/permainan/takeback.ts'), time = core('src/modul/permainan/timeControl.ts');
   const load = buatPemuatJsx({
     'src/components/chess/permainan.js': facade,
+    'src/components/chess/BotAvatar.tsx': { BotAvatar: Empty },
     'src/components/ui/permainan.js': ui,
     'src/components/ui/kit.ts': { focusPageHeading: noop, toast: ui.toast },
     'src/components/svg/ikon/refresh.jsx': { default: Icon },
@@ -239,9 +242,10 @@ async function aplikasi(t, { color = 'w', tc = '3+2', bot = 'pip', saved, evalBa
     'src/lib/suaraPermainan.ts': { useGameSound: sound, GameSoundProvider: ({ children }) => children },
     'src/modul/sesi/preferensi.js': { ConfigContext: config },
     'src/modul/sesi/permainan.ts': { useGameAssist: () => [assist, (value) => { assist = value; }], useGameLanguage: () => 'en' },
-    'src/modul/permainan/index.js': { useGame: game.useGame, useClock: clock.useClock, userOutcome: result.userOutcome, botMood: result.botMood, takebackPlies: takeback.takebackPlies, timeControl: time.timeControl, botAcceptsDraw: () => false, botMove: noop, botName: (b) => b.name, PLAYER: { you: 'You' } },
+    'src/modul/permainan/index.js': { useGame: game.useGame, useClock: clock.useClock, userOutcome: result.userOutcome, botMood: result.botMood, takebackPlies: takeback.takebackPlies, timeControl: time.timeControl, botAcceptsDraw: () => false, botMove: (bot, ...args) => { calls.stockfish.push({ bot, args }); return 'e7e5'; }, botName: (b) => b.name, PLAYER: { you: 'You' } },
     'src/modul/analisis/permainan.js': { gradeBadge: noop, useAssist: ({ assist: settings }) => ({ lines: [], quality: noop, score: settings.eval ? { cp: 120 } : undefined }), winPercent: () => 50 },
-    'src/modul/analisis/uci/engine.ts': { healthyEngine: () => ({ search: () => offer.promise, stop: noop, destroy: noop }) },
+    'src/modul/analisis/uci/engine.ts': { healthyEngine: () => { calls.healthy++; return { search: () => offer.promise, stop: noop, destroy: noop }; } },
+    'src/modul/maia/index.js': { ambilMesinMaia: () => ({ cariLangkah: async (fen, options) => { calls.maia.push({ fen, options }); return { uci: 'e7e5' }; } }), RATING_MAKS: 2600 },
     'src/modul/papan/permainan.js': { isUciMove: (value) => !!value, parseUci: noop, moveNumbering: () => ({ startNumber: 1, blackFirst: false }), timeoutResult: (_chess, side) => ({ result: side === 'w' ? '0-1' : '1-0', reason: 'timeout' }) },
     'src/modul/koleksi/permainan.js': { clearLiveGame: (...args) => { calls.clear.push(args); live.clearLiveGame(...args); }, saveGame: (value) => { calls.legacy.push(value); return legacy.promise; } },
     'src/modul/koleksi/database.js': { simpanBanyakPartai: (value) => { calls.native.push(value); return native.promise; } },
@@ -249,8 +253,8 @@ async function aplikasi(t, { color = 'w', tc = '3+2', bot = 'pip', saved, evalBa
   hook = load('src/components/chess/useGameEnd.ts').useGameEnd;
   live = load('src/modul/koleksi/liveGame.ts');
   sesi = load('src/halaman/PlayBots/sesi.js');
-  sesi.simpanPilihanBots({ bot: sesi.botBots(bot), color, tc });
-  if (saved) live.saveLiveGame({ kind: 'bot', botId: bot, userColor: color, tc, fen: FEN, ...(Array.isArray(saved) ? { sans: saved } : saved), savedAt: Date.now() }, sesi.scopeBots('test'));
+  sesi.simpanPilihanBots({ bot: sesi.botBots(bot, elo), color, tc });
+  if (saved) live.saveLiveGame({ kind: 'bot', botId: bot, ...(bot === 'maia' && elo !== undefined ? { botElo: elo } : {}), userColor: color, tc, fen: FEN, ...(Array.isArray(saved) ? { sans: saved } : saved), savedAt: Date.now() }, sesi.scopeBots('test'));
   const PlayBots = load('src/halaman/PlayBots/PlayBots.jsx').default;
   const ResignDialog = load('src/halaman/PlayBots/ResignDialog.jsx').default;
   const props = { aktif: true, tabId: 'test', onAnalisa: (value) => calls.reviews.push(value) };
@@ -262,6 +266,11 @@ async function aplikasi(t, { color = 'w', tc = '3+2', bot = 'pip', saved, evalBa
   const action = (label) => view.root.findAllByType(ActionButton).find((node) => node.props.label === label)?.props;
   const row = () => view.root.findByType(ActionRow).props;
   const setup = () => view.root.findByType(SetupPanel).props;
+  const grid = () => setup().list.props.children[0].props;
+  const maia = () => view.root.findByProps({ 'data-uji': 'play-bots-maia' });
+  const slider = () => view.root.findByProps({ 'data-uji': 'play-bots-maia-elo' });
+  const changeElo = (value) => act(() => slider().props.onChange({ currentTarget: { value: String(value) } }));
+  const toggleMaia = () => act(() => maia().findByType('button').props.onClick());
   const dialog = () => view.root.findByType(ResignDialog).props;
   const over = () => view.root.findByType(GameOverDialog).props;
   const endActions = () => view.root.findByType(EndActions).props;
@@ -271,7 +280,7 @@ async function aplikasi(t, { color = 'w', tc = '3+2', bot = 'pip', saved, evalBa
   const botMove = (uci) => act(() => botOptions.onMove(uci));
   const setThinking = (value) => { thinking = value; act(refresh); };
   const setEval = (value) => { assist = { ...assist, eval: value }; act(refresh); };
-  return { calls, native, legacy, offer, live, sesi, view, phase, action, row, setup, dialog, over, endActions, button, start, move, botMove, board, setThinking, setEval };
+  return { calls, native, legacy, offer, live, sesi, view, phase, action, row, setup, grid, maia, slider, changeElo, toggleMaia, dialog, over, endActions, button, start, move, botMove, board, setThinking, setEval, think: (alive) => botOptions.think(alive), snapshot: () => autosaveOptions.snapshot() };
 }
 
 function timers(t) {
@@ -298,7 +307,7 @@ test('Play Bots shows each bot Elo beside its name in the native board profile w
   const app = await aplikasi(t, { bot: 'pip', color: 'w' });
   const bots = [['pip', 'Pip', 250], ['lola', 'Lola', 400], ['teo', 'Teo', 600], ['marga', 'Marga', 800], ['ivan', 'Iván', 1000], ['noa', 'Noa', 1200], ['rafa', 'Rafa', 1400], ['kira', 'Kira', 1600], ['oscar', 'Óscar', 1800], ['vera', 'Vera', 2000], ['boris', 'Boris', 2200], ['elena', 'Elena', 2500], ['stockfish', 'Stockfish', 3200]];
   for (const [id, name, elo] of bots) {
-    if (id !== 'pip') act(() => app.setup().list.props.onSelect(app.sesi.botBots(id)));
+    if (id !== 'pip') act(() => app.grid().onSelect(app.sesi.botBots(id)));
     assert.equal(app.board().engines[0].id, id);
     assert.deepEqual(labelPapan(app), { text: `${name} (${elo})`, name, rating: `(${elo})`, ratingClass: 'play-bots__board-rating' });
     assert.equal(app.board().setup.w.name, 'You');
@@ -542,4 +551,150 @@ test('Play Bots hides only the native evaluation UI when assistance is off, in s
   const css = read('src/halaman/PlayBots/play-bots.css');
   assert.match(css, /\.play-bots\[data-evaluasi="off"\] \.main-catur__board-frame > div:first-child\s*\{\s*visibility:\s*hidden;/);
   assert.doesNotMatch(css, /\.play-bots\[data-evaluasi="off"\][^{}]*\{[^}]*display:\s*none/);
+});
+
+const ELO_MAIA = [250, 400, 550, 700, 850, 1000, 1150, 1300, 1450, 1600, 1750, 1900, 2050, 2200, 2350, 2500];
+
+test('Play Bots Maia offers every 150-point Elo through 2500 and preserves it independently from standard bots', (t) => {
+  const { bacaPilihanBots, simpanPilihanBots, botBots, pemainBots, local } = module(t);
+  const load = buatPemuatJsx();
+  const { MAIA_ELO_VALUES, MAIA_ELO_TANDA, MAIA_ELO_MAKS, normalisasiEloMaia } = load('src/halaman/PlayBots/maia.js');
+  assert.deepEqual(MAIA_ELO_VALUES, ELO_MAIA);
+  assert.deepEqual(MAIA_ELO_TANDA, [250, 1450, 2500]);
+  assert.equal(MAIA_ELO_MAKS, 2500);
+  assert.equal(normalisasiEloMaia(399), 400);
+  assert.equal(normalisasiEloMaia(651), 700);
+  assert.equal(normalisasiEloMaia(2600), 2500);
+  assert.equal(normalisasiEloMaia(99999), 2500);
+  assert.equal(normalisasiEloMaia('invalid'), 250);
+  assert.equal(botBots('maia').elo, 250);
+  assert.equal(botBots('maia', 1450).name, 'Maia');
+  assert.deepEqual(pemainBots('w', botBots('maia', 1450), 'Anda', 'Maia'), { w: { type: 'human', name: 'Anda' }, b: { type: 'engine', engine: 'maia-play-bots' }, engines: [{ id: 'maia-play-bots', label: 'Maia' }] });
+  assert.deepEqual(pemainBots('b', botBots('maia', 1450), 'Anda', 'Maia'), { w: { type: 'engine', engine: 'maia-play-bots' }, b: { type: 'human', name: 'Anda' }, engines: [{ id: 'maia-play-bots', label: 'Maia' }] });
+  simpanPilihanBots({ bot: botBots('maia', 1450), color: 'b', tc: '5+0' });
+  assert.deepEqual(JSON.parse(local.getItem('maestro-play-bots:setup')), { bot: 'maia', color: 'b', tc: '5+0', maiaElo: 1450 });
+  assert.equal(bacaPilihanBots().bot.elo, 1450);
+  simpanPilihanBots({ bot: botBots('pip'), maiaElo: 1450, color: 'w', tc: '3+2' });
+  assert.equal(bacaPilihanBots().bot.id, 'pip');
+  assert.equal(bacaPilihanBots().maiaElo, 1450);
+  simpanPilihanBots({ bot: botBots('maia', 250), maiaElo: 1450, color: 'w', tc: '3+2' });
+  assert.equal(bacaPilihanBots().maiaElo, 250);
+  assert.equal(bacaPilihanBots().bot.elo, 250);
+});
+
+test('Play Bots Maia accordion selects and updates the bot preview and native board for every slider value', async (t) => {
+  const app = await aplikasi(t);
+  assert.equal(app.grid().selected.id, 'pip');
+  assert.equal(app.maia().props['data-selected'], false);
+  assert.equal(app.maia().findByType('button').props['aria-expanded'], false);
+  assert.equal(app.maia().findByProps({ id: app.maia().findByType('button').props['aria-controls'] }).props.hidden, true);
+  app.toggleMaia();
+  assert.equal(app.maia().props['data-selected'], true);
+  assert.equal(app.maia().findByType('button').props['aria-expanded'], true);
+  assert.equal(app.maia().findByProps({ id: app.maia().findByType('button').props['aria-controls'] }).props.hidden, false);
+  assert.equal(app.slider().props.min, 250);
+  assert.equal(app.slider().props.max, 2500);
+  assert.equal(app.slider().props.step, 150);
+  assert.equal(app.slider().props['aria-label'], 'Maia Elo');
+  assert.deepEqual(app.maia().findAllByProps({ className: 'play-bots__maia-ticks' })[0].findAllByType('span').map((span) => span.children.join('')), ['250', '1450', '2500']);
+  for (const elo of ELO_MAIA) {
+    app.changeElo(elo);
+    assert.equal(app.setup().bot.id, 'maia');
+    assert.equal(app.setup().bot.elo, elo);
+    assert.equal(app.slider().props.value, elo);
+    assert.equal(app.slider().props['aria-valuetext'], `${elo} Elo`);
+    assert.equal(app.maia().findByType('output').children.join(''), String(elo));
+    assert.equal(app.board().engines[0].id, 'maia-play-bots');
+    assert.equal(app.board().setup.b.engine, 'maia-play-bots');
+    assert.equal(app.board().setup.engines[0].label, 'Maia');
+    assert.equal(labelPapan(app).text, `Maia (${elo})`);
+  }
+  act(() => app.grid().onSelect(app.sesi.botBots('pip')));
+  assert.equal(app.maia().props['data-selected'], false);
+  assert.equal(app.maia().findByType('button').props['aria-expanded'], true);
+  assert.equal(app.slider().props.value, 2500);
+  app.toggleMaia();
+  assert.equal(app.setup().bot.id, 'maia');
+  assert.equal(app.setup().bot.elo, 2500);
+  assert.equal(app.maia().findByType('button').props['aria-expanded'], true);
+  app.toggleMaia();
+  assert.equal(app.maia().findByType('button').props['aria-expanded'], false);
+  assert.equal(app.setup().bot.id, 'maia');
+  const css = read('src/halaman/PlayBots/play-bots.css');
+  assert.match(css, /\.play-bots__maia \{[^}]*border-radius:\s*5px;[^}]*background:\s*rgba\(255,255,255,0\.05\);[^}]*padding:\s*16px/);
+  assert.match(css, /\.play-bots__maia-ticks span\[data-edge="start"\][^}]*transform:\s*none/);
+  assert.match(css, /\.play-bots__maia-ticks span\[data-edge="end"\][^}]*transform:\s*translateX\(-100%\)/);
+  assert.doesNotMatch(css, /\.play-bots__maia[^{}]*\{[^}]*gradient/);
+});
+
+test('Play Bots routes Maia turns to the Maia engine with the chosen Elo and no Stockfish search', async (t) => {
+  const app = await aplikasi(t, { bot: 'maia', elo: 1450 });
+  app.start();
+  app.move('e2', 'e4');
+  assert.equal(await app.think(), 'e7e5');
+  assert.deepEqual(app.calls.maia, [{ fen: app.board().fen, options: { rating: 1450, ratingLawan: 1450 } }]);
+  assert.deepEqual(app.calls.stockfish, []);
+  assert.equal(app.calls.healthy, 0);
+  assert.equal(app.snapshot().botId, 'maia');
+  assert.equal(app.snapshot().botElo, 1450);
+  assert.equal(await app.think(() => false), null);
+  assert.equal(app.calls.maia.length, 2);
+  app.botMove('e7e5');
+  assert.equal(app.board().game.sans.length, 2);
+});
+
+test('Play Bots keeps standard bots on Stockfish and never adds Maia Elo to their snapshots', async (t) => {
+  const app = await aplikasi(t, { bot: 'pip' });
+  app.start();
+  app.move('e2', 'e4');
+  assert.equal(await app.think(), 'e7e5');
+  assert.deepEqual(app.calls.maia, []);
+  assert.equal(app.calls.stockfish.length, 1);
+  assert.equal(app.calls.stockfish[0].bot.id, 'pip');
+  assert.equal(app.calls.healthy, 1);
+  assert.equal(Object.hasOwn(app.snapshot(), 'botElo'), false);
+});
+
+test('Play Bots Maia rematch swaps colors and New game retains the same Maia and Elo', async (t) => {
+  const app = await aplikasi(t, { bot: 'maia', elo: 1450, color: 'w', tc: '5+0', saved: ['e4', 'e5'] });
+  assert.equal(labelPapan(app).text, 'Maia (1450)');
+  act(() => app.action('Resign').onClick());
+  act(() => app.button('Resign').onClick());
+  await settle(() => { app.native.resolve({ tersimpan: 1 }); app.legacy.resolve({ id: 'maia-saved' }); });
+  act(() => app.endActions().onRematch());
+  assert.equal(app.phase(), 'playing');
+  assert.equal(app.board().orientasi, 'b');
+  assert.equal(app.board().match.w.engine, 'maia-play-bots');
+  assert.equal(app.board().match.b.name, 'You');
+  assert.equal(labelPapan(app).text, 'Maia (1450)');
+  assert.equal(app.sesi.bacaPilihanBots().color, 'b');
+  assert.equal(app.sesi.bacaPilihanBots().bot.elo, 1450);
+  assert.equal(app.sesi.bacaPilihanBots().tc, '5+0');
+  app.botMove('e2e4'); app.move('e7', 'e5');
+  act(() => app.action('Resign').onClick());
+  act(() => app.button('Resign').onClick());
+  act(() => app.endActions().onNew());
+  assert.equal(app.phase(), 'setup');
+  assert.equal(app.setup().bot.id, 'maia');
+  assert.equal(app.setup().bot.elo, 1450);
+  assert.equal(app.slider().props.value, 1450);
+  assert.equal(app.maia().findByType('button').props['aria-expanded'], true);
+});
+
+test('Play Bots resumes Maia Elo from the live game and returns to setup with that Elo', async (t) => {
+  const app = await aplikasi(t, { bot: 'pip', color: 'w', tc: '3+2', saved: { botId: 'maia', botElo: 700, userColor: 'b', tc: '5+0', sans: ['e4', 'e5'] } });
+  assert.equal(app.phase(), 'playing');
+  assert.equal(labelPapan(app).text, 'Maia (700)');
+  assert.equal(app.board().match.w.engine, 'maia-play-bots');
+  assert.equal(app.snapshot().botElo, 700);
+  assert.equal(app.sesi.bacaPartaiBots(app.sesi.scopeBots('test')).botElo, 700);
+  act(() => app.action('Resign').onClick());
+  act(() => app.button('Resign').onClick());
+  await settle(() => { app.native.resolve({ tersimpan: 1 }); app.legacy.resolve({ id: 'maia-resumed' }); });
+  act(() => app.endActions().onNew());
+  assert.equal(app.phase(), 'setup');
+  assert.equal(app.setup().bot.id, 'maia');
+  assert.equal(app.setup().bot.elo, 700);
+  assert.equal(app.slider().props.value, 700);
+  assert.equal(app.sesi.bacaPilihanBots().maiaElo, 700);
 });

@@ -28,20 +28,24 @@ test("encoding, pencerminan, promosi, dan pembatasan langkah legal", () => {
   const policy = dekodeKebijakan(logits, topeng, { hitam });
   assert.deepEqual(Object.keys(policy).sort(), [...uciSah].sort());
   assert.ok(Math.abs(Object.values(policy).reduce((a, b) => a + b, 0) - 1) < 1e-9);
-  assert.equal(batasRating(100), 600);
+  assert.equal(batasRating(100), 250);
   assert.equal(batasRating(3000), 2600);
-  const batch = susunBatch([fen], [1500], [1600]);
-  assert.equal(batch.token.length, 768);
-  assert.equal(uraiBatch(logits, new Float32Array([0, 0, 0]), batch.posisi).length, 1);
+  for (const rating of [250, 400, 550, 700, 1500, 2500, 2600]) assert.equal(batasRating(rating), rating);
+  const batch = susunBatch([fen, fen, fen], [250, 400, 550], [250, 400, 550]);
+  assert.deepEqual([...batch.self], [250, 400, 550]);
+  assert.deepEqual([...batch.oppo], [250, 400, 550]);
+  assert.equal(batch.token.length, 2304);
+  assert.equal(uraiBatch(logits, new Float32Array([0, 0, 0]), batch.posisi.slice(0, 1)).length, 1);
 });
 
 test("klien menyiapkan worker, mengirim tensor, melepas worker dan memakai path lokal", async (t) => {
   const lama = globalThis.Worker;
-  const pesan = [];
+  const pesan = [], inferensi = [];
   globalThis.Worker = class {
     constructor(url) { this.url = url; }
     postMessage(data) {
       pesan.push(data.jenis);
+      if (data.jenis === "inferensi") inferensi.push(data);
       if (data.jenis === "init") queueMicrotask(() => this.onmessage({ data: { jenis: "keadaan", status: "perluUnduh" } }));
       if (data.jenis === "unduh") queueMicrotask(() => this.onmessage({ data: { jenis: "keadaan", status: "siap" } }));
       if (data.jenis === "inferensi") queueMicrotask(() => this.onmessage({ data: { jenis: "inferensi", id: data.id, logitsLangkah: new Float32Array(4352), logitsNilai: new Float32Array(3) } }));
@@ -53,6 +57,10 @@ test("klien menyiapkan worker, mengirim tensor, melepas worker dan memakai path 
   const result = await mesin.cariLangkah(new Chess().fen(), { ambilTeratas: true });
   assert.match(result.uci, /^[a-h][1-8][a-h][1-8][qrbn]?$/);
   assert.deepEqual(pesan, ["init", "unduh", "inferensi"]);
+  const rated = await mesin.cariLangkah(new Chess().fen(), { rating: 550, ratingLawan: 700, ambilTeratas: true });
+  assert.equal(rated.rating, 550);
+  assert.equal(new Float32Array(inferensi[1].eloSelf)[0], 550);
+  assert.equal(new Float32Array(inferensi[1].eloOppo)[0], 700);
   const instance = mesin.pekerja;
   assert.equal(instance.url, URL_PEKERJA_MAIA);
   assert.equal(URL_MODEL_MAIA, "/engine/maia3/maia3_simplified.onnx");
