@@ -20,6 +20,14 @@ test("gesture threshold, tap ulang, gerak balik dan luar papan memakai kebijakan
   assert.equal(batalkanSeretPapan(null), null);
 });
 
+test("ambang inklusif Variants mempertahankan batas 6px tanpa mengubah slop bersama", () => {
+  const bersama = mulaiSeretPapan({ dari: "e2", x: 100, y: 100, ambang: 6 });
+  assert.equal(perbaruiSeretPapan(bersama, { x: 106, y: 100 }).pindah, false);
+  const varian = mulaiSeretPapan({ dari: "e2", x: 100, y: 100, ambang: 6, ambangInklusif: true });
+  assert.equal(perbaruiSeretPapan(varian, { x: 105.99, y: 100 }).pindah, false);
+  assert.equal(perbaruiSeretPapan(varian, { x: 106, y: 100 }).pindah, true);
+});
+
 test("gesture report mencatat perpindahan petak dan membatalkan seleksi secara kumulatif", () => {
   let state = mulaiSeretPapan({ dari: "e2", metode: "petak" });
   assert.equal(akhiriSeretPapan(state, { petak: "e2" }).batalPilihan, false);

@@ -5,7 +5,7 @@ import { BATAS_WAKTU_LANGKAH_MS, KARTU, LENCANA, TOMBOL_SEKUNDER, TOMBOL_UTAMA }
 const KARTU_STATISTIK = "rounded-[6px] border border-borderKartu bg-backgroundBox p-3";
 
 export default function TantanganSumber({ model }) {
-const { t, pp, setTampilan, keluarTantangan, fen, langkahAkhir, terpilih, sasaran, tantangan, setTantangan, detikTantangan, rekorTantangan, tanda, tandaPetak, tandaPanah, hapusSemuaTanda, cobaLagiTantangan, pilihPetakTantangan, jawabTantangan } = model;
+const { t, setTampilan, keluarTantangan, fen, langkahAkhir, tantangan, setTantangan, detikTantangan, rekorTantangan, cobaLagiTantangan, jawabTantangan } = model;
 const sisiTantangan = tantangan.warna === "w" ? t("papan.pvePutih") : t("papan.pveHitam");
 const jumlahSoal = tantangan.soal.length;
 const nomorSoal = Math.min(tantangan.indeks + 1, jumlahSoal);
@@ -35,25 +35,10 @@ return (<>
                 <PapanTekaTeki
                   fen={fen}
                   orientasi={tantangan.warna}
-                  terpilih={terpilih}
-                  sasaran={sasaran}
                   langkahAkhir={langkahAkhir}
                   terkunci={Boolean(hasil)}
-                  membeku={false}
-                  tanda={tanda}
-                  setBidak={pp.bidak}
-                  tema={pp.warnaPapan}
-                  tampilKoordinat={pp.tampilKoordinat ?? "tepi"}
-                  tampilTitikLangkah={pp.tampilTitikLangkah !== false}
-                  sorotLangkahAkhir={pp.sorotLangkahAkhir !== false}
-                  onKlik={(square) => {
-                    if (terpilih && sasaran.includes(square)) jawabTantangan(terpilih, square);
-                    else pilihPetakTantangan(square);
-                  }}
-                  onJatuh={jawabTantangan}
-                  onTandaPetak={tandaPetak}
-                  onTandaPanah={tandaPanah}
-                  onHapusTanda={hapusSemuaTanda}
+                  resetTanda={`${tantangan.lineId}:${tantangan.indeks}`}
+                  onLangkah={jawabTantangan}
                 />
               </div>
             </div>

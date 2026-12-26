@@ -7,7 +7,7 @@ export { default as PapanStatis } from "./PapanStatis.jsx";
 export { SimpulPohon } from "./SimpulPohon.jsx";
 export const KonteksRepertoarAktif = createContext(true);
 
-export function PapanTekaTeki({ fen, orientasi, langkahAkhir, terkunci, onJatuh }) {
+export function PapanTekaTeki({ orientasi, warna, ...props }) {
   const aktif = useContext(KonteksRepertoarAktif);
-  return <PapanRepertoar fen={fen} warna={orientasi} aktif={aktif} terkunci={terkunci} langkahAkhir={langkahAkhir} onLangkah={(m) => onJatuh?.(m.from, m.to)} />;
+  return <PapanRepertoar {...props} warna={warna ?? orientasi ?? "w"} aktif={aktif} />;
 }

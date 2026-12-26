@@ -194,6 +194,17 @@ test('keluar tantangan mengikuti asal dan tidak mencatat rekor atau mengubah jad
  await act(async()=>tree.unmount());
 });
 
+test('intent underpromotion Repertoar tidak dipaksa menjadi ratu oleh adapter',async()=>{
+ const kartuPromosi=[{id:'promo',lineId:'promo',eco:'A00',nama:'Promotion',warna:'w',ply:0,fen:'1r5k/P7/8/8/8/8/8/7K w - - 0 1',expectedUci:'a7a8q',expectedSan:'a8=Q',dueAt:0,intervalMs:0,repetitions:0,lastGrade:null,lastReviewedAt:null,createdAt:0,diperbarui:0}];
+ const h=preparasi();h.seed=kartuPromosi;let tree;
+ await act(async()=>{tree=TestRenderer.create(React.createElement(h.Harness));});
+ await act(async()=>h.model.mulaiLatihan('promo'));
+ await act(async()=>h.model.jawabLangkah({from:'a7',to:'b8',promotion:'n'}));
+ assert.equal(h.model.statusLatihan,'salah');
+ assert.equal(h.model.langkahSalah,'axb8=N');
+ await act(async()=>tree.unmount());
+});
+
 test('Buat repertoar langsung membuka detail repertoar tersimpan, bukan koleksi',async()=>{
  const h=preparasi();let tree;await act(async()=>{tree=TestRenderer.create(React.createElement(h.Harness,{view:true}));});
  h.fail=true;await act(async()=>{assert.equal(await h.model.buatRepertoar('Persiapan','b'),false);});

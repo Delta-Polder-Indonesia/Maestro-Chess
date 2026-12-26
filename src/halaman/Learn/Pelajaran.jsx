@@ -179,6 +179,7 @@ export default function Pelajaran({
             t={t}
             bahasa={bahasa}
             aktif={aktif}
+            resetTanda={`${pelajaran.id}:${model.indeks}:${model.attempt}`}
           />
         </div>
 

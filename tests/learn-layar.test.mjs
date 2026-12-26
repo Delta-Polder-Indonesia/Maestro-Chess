@@ -229,6 +229,49 @@ test("panel nonaktif mengunci papan dan seluruh aksi tanpa mengubah sesi", async
   await act(async () => renderer.unmount());
 });
 
+test("petak Learn terkunci tetap dapat difokuskan tetapi tidak mengirim langkah", async () => {
+  const env = lingkungan();
+  const PapanPelajaran = env.load("src/halaman/Learn/PapanPelajaran.jsx").default;
+  const calls = [];
+  const renderer = await render(React.createElement(PapanPelajaran, {
+    fen: PELAJARAN[0].steps[0].fen,
+    terkunci: true,
+    onLangkah: (intent) => calls.push(intent),
+    t: (key) => key,
+  }));
+  try {
+    const squares = renderer.root.findAll((node) => node.props["data-petak"]);
+    assert.equal(squares.length, 64);
+    assert.ok(squares.every((node) => node.props.disabled === false), "jangan matikan tombol yang sedang memegang fokus");
+    await click(byTest(renderer, "petak-e2"));
+    await click(byTest(renderer, "petak-e4"));
+    assert.deepEqual(calls, [], "controller bersama tetap menolak langkah saat terkunci");
+  } finally {
+    await act(async () => renderer.unmount());
+  }
+});
+
+test("atribut petak bersama dapat menonaktifkan tab stop pada papan statis", async () => {
+  const env = lingkungan();
+  const PapanTekaTeki = env.load("src/halaman/TekaTeki/papan/papanTekaTeki.jsx").default;
+  const { I18nContext } = env.load("src/lib/i18n.jsx");
+  const renderer = await render(React.createElement(
+    I18nContext.Provider,
+    { value: { bahasa: "id", setBahasa: () => {}, t: (key) => key } },
+    React.createElement(PapanTekaTeki, {
+      fen: PELAJARAN[0].steps[0].fen,
+      ukuran: 320,
+      terkunci: true,
+      atributPetak: () => ({ tabIndex: -1, disabled: true }),
+      atributPapan: { role: "img", "aria-label": "Pratinjau" },
+    }),
+  ));
+  const squares = renderer.root.findAll((node) => node.props["data-petak"]);
+  assert.equal(squares.length, 64);
+  assert.ok(squares.every((node) => node.props.tabIndex === -1 && node.props.disabled));
+  await act(async () => renderer.unmount());
+});
+
 test("tombol Settings Learn tersedia pada katalog dan pelajaran tanpa mengubah sesi", async () => {
   const env = lingkungan();
   const calls = [];

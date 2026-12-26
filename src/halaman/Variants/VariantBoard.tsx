@@ -11,12 +11,19 @@ import { reach } from '../../modul/papan/reach'
 import { useBoardPrefs } from '../../components/chess/useBoardPrefs'
 import type { GameEnd, Side } from '../../modul/permainan/types'
 import { movesByOrigin } from '../../modul/papan/util'
+import { buatControllerInteraksi, petakKeyboard, titikKePetak } from '../../modul/papan/index.js'
 import type { Quality } from '../../modul/analisis/review/classify'
 import type { FairyKind } from './catalog'
 import { COMPOSITE, STANDARD_PIECES, pieceKind, pieceNameKey, type BoardPiece, type Position, type VariantMove } from './fen'
 
 const STANDARD = STANDARD_PIECES
 export { iconLetter, pieceNameKey } from './fen'
+
+// Variants share the same single-gesture lifecycle as the V1 board. Their
+// rule validation and premove queue remain in this feature, not in the core.
+function makeInteractionController() {
+  return buatControllerInteraksi()
+}
 /** Promotion choices in the order of the standard board, with the variant's own pieces right after the queen. */
 const PROMOTION_ORDER = ['queen', '', 'knight', 'rook', 'bishop']
 const promotionRank = (kind: string) => {
@@ -84,9 +91,6 @@ export interface VariantBoardProps {
 }
 
 const NO_MOVES: VariantMove[] = []
-/** Column and row steps of the arrow keys, as the board is seen. */
-const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
-
 /** A move waiting for the user's turn. */
 interface Queued {
   from: string
@@ -192,6 +196,7 @@ export const VariantBoard = memo(function VariantBoard({
   }, [selected, premoving, byOrigin, shown, fairy, width, height])
   const root = useRef<HTMLDivElement>(null)
   const drag = useRef<{ from: string; x: number; y: number; el: HTMLElement | null; moved: boolean; wasSelected: boolean } | null>(null)
+  const interaction = useRef(makeInteractionController()).current
   // a piece dropped by hand is already where it goes: sliding it in again would look like a second move
   const dropped = useRef<string | null>(null)
   // arrows and circles drawn with the right button, and the one being drawn
@@ -247,10 +252,7 @@ export const VariantBoard = memo(function VariantBoard({
   const squareAt = (e: { clientX: number; clientY: number }): string | null => {
     const box = root.current?.getBoundingClientRect()
     if (!box) return null
-    const c = Math.floor(((e.clientX - box.left) / box.width) * width)
-    const r = Math.floor(((e.clientY - box.top) / box.height) * height)
-    if (c < 0 || c >= width || r < 0 || r >= height) return null
-    return squareName(flip ? width - 1 - c : c, flip ? r : height - 1 - r)
+    return titikKePetak(e.clientX, e.clientY, box, orientation, { width, height })
   }
 
   const move = (from: string, to: string, byDrag = false) => {
@@ -313,7 +315,7 @@ export const VariantBoard = memo(function VariantBoard({
     const wasSelected = selected === sq
     if (!press(sq)) return
     drag.current = { from: sq, x: e.clientX, y: e.clientY, el: root.current?.querySelector<HTMLElement>(`[data-sq="${sq}"] .vpiece`) ?? null, moved: false, wasSelected }
-    root.current?.setPointerCapture(e.pointerId)
+    if (!interaction.mulai({ dari: sq, pointerId: e.pointerId, x: e.clientX, y: e.clientY, terpilihSebelumnya: wasSelected, ambang: 6, ambangInklusif: true }, root.current)) drag.current = null
   }
   const dragMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (drawing) {
@@ -323,11 +325,11 @@ export const VariantBoard = memo(function VariantBoard({
       return
     }
     const d = drag.current
-    if (!d?.el) return
+    if (!d?.el || !interaction.gerak({ pointerId: e.pointerId, x: e.clientX, y: e.clientY })) return
+    if (!interaction.aktif?.pindah) return
+    d.moved = true
     const dx = e.clientX - d.x
     const dy = e.clientY - d.y
-    if (!d.moved && Math.hypot(dx, dy) < 6) return
-    d.moved = true
     d.el.classList.add('drag')
     d.el.style.transform = `translate(${dx}px, ${dy}px)`
   }
@@ -338,16 +340,20 @@ export const VariantBoard = memo(function VariantBoard({
       return
     }
     const d = drag.current
+    const dibatalkan = e.type === 'pointercancel'
+    if (dibatalkan) interaction.batal(e.pointerId)
+    const hasil = dibatalkan ? null : interaction.lepas({ pointerId: e.pointerId, petak: squareAt(e) })
     drag.current = null
     if (!d) return
     if (d.el) {
       d.el.classList.remove('drag')
       d.el.style.transform = ''
     }
-    const sq = e.type === 'pointercancel' ? null : squareAt(e)
-    if (d.moved && sq && sq !== d.from && selected === d.from && dests.has(sq)) commit(d.from, sq, true)
+    if (dibatalkan || !hasil) return
+    const sq = hasil.tujuan
+    if (hasil.pindah && sq && sq !== d.from && selected === d.from && dests.has(sq)) commit(d.from, sq, true)
     // a second tap on the selected piece puts it down
-    else if (!d.moved && d.wasSelected) setPicked(null)
+    else if (hasil.klikUlang) setPicked(null)
   }
 
   const lastKey = lastMove ? lastMove.join('') : ''
@@ -356,16 +362,13 @@ export const VariantBoard = memo(function VariantBoard({
   const pieceName = (letter: string) => t(pieceNameKey(letter, fairy))
 
   const keyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    const step = ARROWS[e.key]
     const sq = (e.target as HTMLElement).closest<HTMLElement>('[data-sq]')?.dataset.sq
-    if (!step || !sq || e.altKey || e.ctrlKey || e.metaKey) return
+    if (!sq || e.altKey || e.ctrlKey || e.metaKey) return
+    const next = petakKeyboard(sq, orientation, e.key, { width, height, clamp: true })
+    if (!next) return
     // inside the board the arrows move between squares, not through the game's moves
     e.preventDefault()
     e.stopPropagation()
-    const at = squareCoords(sq)
-    const c = Math.max(0, Math.min(width - 1, col(at.file) + step[0]))
-    const r = Math.max(0, Math.min(height - 1, row(at.rank) + step[1]))
-    const next = squareName(flip ? width - 1 - c : c, flip ? r : height - 1 - r)
     setCursor(next)
     root.current?.querySelector<HTMLElement>(`[data-sq="${next}"]`)?.focus()
   }

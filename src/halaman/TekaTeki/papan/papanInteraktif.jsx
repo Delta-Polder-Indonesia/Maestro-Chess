@@ -40,11 +40,14 @@ function BidakPapan({ kode, set }) {
   return PapanVisual.bidak({ piece: kode, set, size: "100%", className: "h-full w-full", adaptif: false, komponen: PieceSVG });
 }
 
+const ATRIBUT_PETAK_KOSONG = Object.freeze({});
+
 const Petak = memo(function Petak({
   sq, baris, kolom, bidak, bisaSeret, dipilih, jadiSasaran, jadiTangkap, jadiPetunjuk,
   jadiSalah, jadiSkak, jadiAkhir, sedangDiseret, warnaMark, warnaPapan, setBidak, tampilKoordinat,
   tampilkanBidak = true,
   chip = null,
+  atributTambahan = {},
   tabIndex = -1, onTekan, onKlik, onFokus, onTombol,
 }) {
   const { t } = useI18n();
@@ -53,7 +56,8 @@ const Petak = memo(function Petak({
   const tampilLajur = tampilKoordinat === "tepi" && baris === 7 || tampilKoordinat === "semua";
   const tampilBaris = tampilKoordinat === "tepi" && kolom === 0 || tampilKoordinat === "semua";
   return PapanVisual.petak("button", {
-    type: "button", tabIndex, "data-petak": sq,
+    ...atributTambahan,
+    type: "button", tabIndex: atributTambahan.tabIndex ?? tabIndex, "data-petak": sq,
     "aria-pressed": dipilih || undefined,
     "aria-label": t(bidak ? "tekaTeki.ariaPetakBidak" : "tekaTeki.ariaPetakKosong", {
       sq,
@@ -87,10 +91,10 @@ const Petak = memo(function Petak({
         </span>
       )}
       {tampilLajur && (
-        <span className="pointer-events-none absolute bottom-0.5 right-1 text-[9px] md:text-[10px] font-bold leading-none" style={{ color: terang ? warnaPapan.teksTerang : warnaPapan.teksGelap }}>{sq[0]}</span>
+        <span data-koordinat="file" className="pointer-events-none absolute bottom-0.5 right-1 text-[9px] md:text-[10px] font-bold leading-none" style={{ color: terang ? warnaPapan.teksTerang : warnaPapan.teksGelap }}>{sq[0]}</span>
       )}
       {tampilBaris && (
-        <span className="pointer-events-none absolute top-0.5 left-1 text-[9px] md:text-[10px] font-bold leading-none" style={{ color: terang ? warnaPapan.teksTerang : warnaPapan.teksGelap }}>{sq[1]}</span>
+        <span data-koordinat="rank" className="pointer-events-none absolute top-0.5 left-1 text-[9px] md:text-[10px] font-bold leading-none" style={{ color: terang ? warnaPapan.teksTerang : warnaPapan.teksGelap }}>{sq[1]}</span>
       )}
       {bidak && !sedangDiseret && tampilkanBidak && (
         <span data-bidak={bidak} className="relative z-10 flex h-[88%] w-[88%] items-center justify-center drop-shadow pointer-events-none">
@@ -126,6 +130,8 @@ export default function PapanInteraktif({
   chips = null,
   onHoverSasaran,
   tampilkanBidak = true,
+  atributPetak = null,
+  atributPapan = null,
   terkunci = false,
   membeku = false,
   modeEditor = false,
@@ -578,11 +584,22 @@ export default function PapanInteraktif({
       onContextMenu={(e) => { e.preventDefault(); if (controller.aktif) batalkanSeretInternal(); }}
       className={`relative w-full aspect-square select-none overflow-hidden rounded ring-1 ring-black/10 ${seret ? "cursor-grabbing" : ""}`}
     >
-      <PapanVisual className="grid grid-cols-8 grid-rows-8 w-full h-full" petak={petak.map((sq, i) => {
+      <PapanVisual {...(atributPapan ?? {})} className="grid grid-cols-8 grid-rows-8 w-full h-full" petak={petak.map((sq, i) => {
           const baris = Math.floor(i / 8);
           const kolom = i % 8;
           const bidak = petaTampilan[sq] || "";
           const warnaBidak = bidak ? (bidak === bidak.toUpperCase() ? "w" : "b") : null;
+          const infoPetak = {
+            bidak,
+            dipilih: terpilih === sq,
+            jadiSasaran: tampilTitikLangkah && setSasaran.has(sq),
+            jadiTangkap: setSasaranTangkap.has(sq),
+            jadiPetunjuk: !!petunjuk && (petunjuk.from === sq || petunjuk.to === sq),
+            jadiSalah: !!kesalahan && (kesalahan.from === sq || kesalahan.to === sq),
+            jadiSkak: petakSkak === sq,
+            jadiAkhir: sorotLangkahAkhir && !!langkahAkhir && (langkahAkhir.from === sq || langkahAkhir.to === sq),
+            terkunci,
+          };
           return (
             <Petak
               key={sq}
@@ -590,14 +607,15 @@ export default function PapanInteraktif({
               baris={baris}
               kolom={kolom}
               bidak={bidak}
+              atributTambahan={atributPetak?.(sq, infoPetak) ?? ATRIBUT_PETAK_KOSONG}
               bisaSeret={!!bidak && (modeEditor || warnaBidak === giliran) && !terkunci}
-              dipilih={terpilih === sq}
-              jadiSasaran={tampilTitikLangkah && setSasaran.has(sq)}
-              jadiTangkap={setSasaranTangkap.has(sq)}
-              jadiPetunjuk={!!petunjuk && (petunjuk.from === sq || petunjuk.to === sq)}
-              jadiSalah={!!kesalahan && (kesalahan.from === sq || kesalahan.to === sq)}
-              jadiSkak={petakSkak === sq}
-              jadiAkhir={sorotLangkahAkhir && !!langkahAkhir && (langkahAkhir.from === sq || langkahAkhir.to === sq)}
+              dipilih={infoPetak.dipilih}
+              jadiSasaran={infoPetak.jadiSasaran}
+              jadiTangkap={infoPetak.jadiTangkap}
+              jadiPetunjuk={infoPetak.jadiPetunjuk}
+              jadiSalah={infoPetak.jadiSalah}
+              jadiSkak={infoPetak.jadiSkak}
+              jadiAkhir={infoPetak.jadiAkhir}
               sedangDiseret={!!seret && seret.from === sq}
               warnaMark={tanda.petak[sq] || null}
               chip={chips?.[sq] ?? null}

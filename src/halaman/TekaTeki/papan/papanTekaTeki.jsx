@@ -27,6 +27,9 @@ export default function PapanTekaTeki({
   chips = null,
   onMulaiSeret,
   onHoverSasaran,
+  atributPetak = null,
+  atributPapan = null,
+  membeku = false,
   editor = null,
   palet = null,
   resetTanda = 0,
@@ -205,6 +208,9 @@ export default function PapanTekaTeki({
         langkahAkhir={langkahAkhir}
         langkahLuncur={langkahLuncur}
         terkunci={terkunci || !!promosi}
+        membeku={membeku}
+        atributPetak={atributPetak}
+        atributPapan={atributPapan}
         modeEditor={modeEditor}
         setBidak={pieceSet}
         tema={boardTheme}

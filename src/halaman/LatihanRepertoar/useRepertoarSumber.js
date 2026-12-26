@@ -445,14 +445,21 @@ function pilihPetak(square) {
     }
   }
 
-function jawabLangkah(from, to) {
+function jawabLangkah(from, to, promosi) {
+    // Fondasi papan mengirim satu intent; pemanggil lama tetap boleh memakai
+    // (from, to). Pilihan underpromotion tidak boleh dibuang oleh adapter.
+    if (from && typeof from === "object") {
+      promosi = from.promotion;
+      to = from.to;
+      from = from.from;
+    }
     if (!aktifRef.current || sibuk) return;
     if (statusLatihan !== "menunggu" || !kartuAktif) return;
     if (!POLA_PETAK.test(from) || !POLA_PETAK.test(to)) return;
     const game = new Chess(fen);
     let pindah;
     const piece = game.get(from);
-    const promotion = piece?.type === "p" && (to.endsWith("1") || to.endsWith("8")) ? "q" : undefined;
+    const promotion = piece?.type === "p" && (to.endsWith("1") || to.endsWith("8")) ? (promosi ?? "q") : undefined;
     try {
       pindah = game.move({ from, to, ...(promotion ? { promotion } : {}) });
     } catch {
@@ -634,7 +641,12 @@ function pilihPetakTantangan(square) {
     }
   }
 
-function jawabTantangan(from, to) {
+function jawabTantangan(from, to, promosi) {
+    if (from && typeof from === "object") {
+      promosi = from.promotion;
+      to = from.to;
+      from = from.from;
+    }
     if (!aktifRef.current || sibuk) return;
     if (!tantangan || tantangan.selesai || tantanganRef.current !== tantangan) return;
     if (!POLA_PETAK.test(from) || !POLA_PETAK.test(to)) return;
@@ -643,7 +655,7 @@ function jawabTantangan(from, to) {
 
     const game = new Chess(fen);
     const piece = game.get(from);
-    const promotion = piece?.type === "p" && (to.endsWith("1") || to.endsWith("8")) ? "q" : undefined;
+    const promotion = piece?.type === "p" && (to.endsWith("1") || to.endsWith("8")) ? (promosi ?? "q") : undefined;
     let pindah = null;
     try {
       pindah = game.move({ from, to, ...(promotion ? { promotion } : {}) });

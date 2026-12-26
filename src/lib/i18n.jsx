@@ -6,6 +6,9 @@ import { tekaTeki as tekaTekiId } from "./terjemahan/id/tekaTeki.js";
 import permainanId from "./terjemahan/id/permainan.json";
 
 const Context = createContext(null);
+// Context diekspor agar adapter fitur dengan kamus sendiri dapat memakai papan
+// bersama tanpa memaksa provider aplikasi global.
+export const I18nContext = Context;
 const KUNCI_BAHASA = "maestro-chess-bahasa";
 
 /** The standalone app only needs the analysis dictionaries from ChessClub. */
