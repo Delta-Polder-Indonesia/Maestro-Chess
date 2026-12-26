@@ -4,6 +4,7 @@ import useNamaPembukaan from "./logika/useNamaPembukaan.js";
 import PanelNotasi from "./komponen/notasi/PanelNotasi.jsx";
 import PanelEditorPosisi from "./komponen/editor/PanelEditorPosisi.jsx";
 import PanelReport from "./komponen/analisis/PanelReport.jsx";
+import PanelVideo from "./komponen/video/PanelVideo.jsx";
 import PanelPengaturanMesin from "./komponen/analisis/PanelPengaturanMesin.jsx";
 import PanelPengaturanPapan from "./komponen/analisis/PanelPengaturanPapan.jsx";
 import PanelEngine from "./komponen/analisis/PanelEngine.jsx";
@@ -112,7 +113,7 @@ export default function PanelAnalisis({
   analisa = { baris: [], kedalaman: 0, menghitung: false, galat: "" },
   multiPv = 3,
   orientasi = "w",
-  panah = [],
+  panah = [], panahBalasanArr = [],
   tampilPanah = true,
   onTampilPanah,
   tampilkanBidak = true,
@@ -123,6 +124,7 @@ export default function PanelAnalisis({
   onUbahLangkah,
   editor, onMulaiEditor, onTutupEditor, onTeksEditor, onDraftEditor, onPilihBidakEditor, onResetEditor, onMulaiDariEditor, onJatuhBidakEditor,
   onBukaPartaiDatabase, onLangkahDatabase, onLangkahAnalisis, onHoverBaris,
+  onNarrationVideo, onMusicVideo,
 }) {
   const [tab, setTab] = useState("analisis");
   const [sub, setSub] = useState("engine");
@@ -469,9 +471,43 @@ export default function PanelAnalisis({
                   />
                 )}
 
+                {sub === "video" && (
+                  <PanelVideo
+                    aktif={aktif}
+                    riwayat={riwayat}
+                    headers={headers}
+                    indeks={indeks}
+                    analisa={analisa}
+                    laporan={laporan}
+                    grafikLive={grafikLive}
+                    panah={tampilPanah ? panah : []}
+                    panahBalasan={panahBalasanArr}
+                    peraturan={peraturan}
+                    hasil={hasil?.skor ?? headers?.Result ?? "*"}
+                    orientasi={orientasi}
+                    temaPapan={temaPapan}
+                    daftarTemaPapan={boardThemes}
+                    setBidak={setBidak}
+                    tema={config?.theme?.[0] ?? "dark"}
+                    preferensiVideo={{
+                      highlightLangkah: config?.moveHighlight?.[0] ?? true,
+                      animasiBidak: config?.animateMoves?.[0] ?? true,
+                      evaluationBar: config?.showEvaluationBar?.[0] ?? true,
+                      lencanaLangkah: config?.showMoveBadge?.[0] ?? true,
+                      saranPanah: config?.showArrows?.[0] ?? true,
+                      panahBalasan: config?.panahBalasan?.[0] ?? true,
+                      audioLangkah: config?.boardSounds?.[0] ?? true,
+                    }}
+                    label={label}
+                    labelPenilaian={labelPenilaian}
+                    gaya={{ kartu, tombol }}
+                    onNarration={onNarrationVideo}
+                    onMusic={onMusicVideo}
+                  />
+                )}
 
               </div>
-              <Strip items={["engine", "report", "setting"]} nilai={sub} pilih={setSub} label={label} />
+              <Strip items={["engine", "report", "video", "setting"]} nilai={sub} pilih={setSub} label={label} />
             </div>
           )}
 

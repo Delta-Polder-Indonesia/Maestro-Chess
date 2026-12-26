@@ -26,7 +26,7 @@ import LencanaLangkah from "./komponen/analisis/LencanaLangkah.jsx";
 import { ratingLaporanCocok } from "./logika/lencanaLangkah.js";
 import { bacaInfoPgn } from "./logika/infoPartai.js";
 
-export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, onBukaPartaiDatabase }) {
+export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, onBukaPartaiDatabase, onNarrationVideo, onMusicVideo }) {
   const { t } = useI18n();
   const config = useContext(ConfigContext);
   const mesin = useContext(KonteksMesin);
@@ -336,10 +336,13 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
       multiPv={multiPv}
       orientasi={orientasiVisual}
       panah={panah}
+      panahBalasanArr={panahBalasanArr}
       tampilPanah={tampilPanah}
       onTampilPanah={setTampilPanah}
       tampilkanBidak={tampilkanBidak}
       onTampilkanBidak={setTampilkanBidak}
+      onNarrationVideo={onNarrationVideo}
+      onMusicVideo={onMusicVideo}
     />
   </div>
   </PanelLayar>;
