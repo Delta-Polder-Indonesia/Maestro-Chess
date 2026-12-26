@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Square, Video } from "lucide-react";
 import SakelarPengaturan from "../../../Pengaturan/komponen/sakelarPengaturan.jsx";
+import PilihRingkas from "../../../../components/ui/pilihRingkas.jsx";
 import { DAFTAR_SET_BIDAK } from "../../../../components/chess/setBidak.js";
 import { useKartuPemain } from "../../../../modul/profil/index.js";
 import {
@@ -18,8 +19,6 @@ import { gambarVideoFrame } from "../../logika/videoRenderer.js";
 import { buatKanalAudioVideo } from "../../logika/videoAudio.js";
 import { ekstensiVideo, pilihMimeVideo, rekamVideo, unduhVideo } from "../../logika/videoEncoder.js";
 
-const selectGaya = "min-w-0 w-full rounded border border-border bg-backgroundBoxBox px-2 py-1.5 text-xs text-foreground focus-visible:outline focus-visible:outline-1 focus-visible:outline-backgroundBoxBoxHighlighted disabled:cursor-not-allowed disabled:opacity-50";
-
 function Kelompok({ judul, children, kartu }) {
   return <section className={`${kartu} flex shrink-0 flex-col gap-2 p-3`}>
     <h3 className="border-b border-border pb-2 text-[11px] font-semibold uppercase tracking-wide text-foregroundGrey">{judul}</h3>
@@ -34,10 +33,56 @@ function BarisToggle({ label, checked, onChange, labelSwitch }) {
   </div>;
 }
 
-function Field({ label, children }) {
-  return <label className="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-foregroundGrey">
+function Field({ label, children, sebagai: Tag = "label", className = "" }) {
+  return <Tag className={`flex min-w-0 flex-col gap-1 text-[11px] font-medium text-foregroundGrey ${className}`}>
     <span>{label}</span>{children}
-  </label>;
+  </Tag>;
+}
+
+function PilihField({ label, nilai, pilihan, onChange }) {
+  return <Field label={label} sebagai="div">
+    <PilihRingkas
+      ariaLabel={label}
+      lebar="w-full"
+      nilai={String(nilai)}
+      pilihan={pilihan.map((opsi) => ({ ...opsi, id: String(opsi.id) }))}
+      onChange={onChange}
+    />
+  </Field>;
+}
+
+function ChevronAngka({ arah }) {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="size-3 [@media(pointer:coarse)]:size-4" aria-hidden="true">
+    {arah === "atas" ? <path d="m18 15-6-6-6 6" /> : <path d="m6 9 6 6 6-6" />}
+  </svg>;
+}
+
+function InputAngkaVideo({ nilai, min = 0, max, onChange, ariaLabel }) {
+  const kelasChevron = "flex w-6 [@media(pointer:coarse)]:w-9 flex-1 items-center justify-center text-foregroundGrey transition-colors hover:bg-backgroundBoxBox hover:text-foreground focus-visible:bg-backgroundBoxBox focus-visible:text-foreground focus-visible:outline-none";
+  const angka = Number(nilai);
+  const dasar = Number.isFinite(angka) ? angka : min;
+  const ubah = (baru) => onChange({ target: { value: String(baru) } });
+  return <div className="flex h-8 w-full [@media(pointer:coarse)]:h-14 items-stretch overflow-hidden rounded-borderRoundness border border-border bg-backgroundDropdown transition-colors hover:border-foregroundGrey focus-within:border-backgroundBoxBoxHighlightedHover">
+    <input
+      type="number"
+      min={min}
+      max={max}
+      step={1}
+      value={nilai}
+      aria-label={ariaLabel}
+      inputMode="numeric"
+      onChange={onChange}
+      className="angka-input min-w-0 flex-1 bg-transparent px-2.5 text-[13px] font-medium [@media(pointer:coarse)]:text-[15px] tabular-nums text-foreground outline-none"
+    />
+    <div className="m-px flex shrink-0 flex-col overflow-hidden rounded-[3px] border border-border bg-backgroundBoxBox">
+      <button type="button" data-stepper="true" aria-label={`${ariaLabel} +`} onClick={() => ubah(Math.min(max, dasar + 1))} className={`${kelasChevron} border-b border-border`}>
+        <ChevronAngka arah="atas" />
+      </button>
+      <button type="button" data-stepper="true" aria-label={`${ariaLabel} −`} onClick={() => ubah(Math.max(min, dasar - 1))} className={kelasChevron}>
+        <ChevronAngka arah="bawah" />
+      </button>
+    </div>
+  </div>;
 }
 
 function labelResolusi(nilai) {
@@ -261,19 +306,32 @@ export default function PanelVideo({
       />
     </div>
 
-    <fieldset disabled={proses} className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 border-0 p-0">
+    <fieldset disabled={proses} className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto border-0 p-0">
       <Kelompok judul={label("visualPapan")} kartu={kartu}>
         <div className="grid grid-cols-2 gap-2">
-          <Field label={label("setBidak")}><select aria-label={label("setBidak")} className={selectGaya} value={opsi.setBidak} onChange={(e) => ubah("setBidak", e.target.value)}>
-            {DAFTAR_SET_BIDAK.map((item) => <option key={item.id} value={item.id}>{item.nama}</option>)}
-          </select></Field>
-          <Field label={label("temaPapan")}><select aria-label={label("temaPapan")} className={selectGaya} value={opsi.temaPapan} onChange={(e) => ubah("temaPapan", Number(e.target.value))}>
-            {(Array.isArray(daftarTemaPapan) ? daftarTemaPapan : []).map((item, index) => <option key={item.kunci} value={index}>{item.label}</option>)}
-          </select></Field>
+          <PilihField
+            label={label("setBidak")}
+            nilai={opsi.setBidak}
+            pilihan={DAFTAR_SET_BIDAK.map((item) => ({ id: item.id, label: item.nama }))}
+            onChange={(nilai) => ubah("setBidak", nilai)}
+          />
+          <PilihField
+            label={label("temaPapan")}
+            nilai={opsi.temaPapan}
+            pilihan={(Array.isArray(daftarTemaPapan) ? daftarTemaPapan : []).map((item, index) => ({ id: index, label: item.label }))}
+            onChange={(nilai) => ubah("temaPapan", Number(nilai))}
+          />
         </div>
-        <Field label={label("temaAntarmuka")}><select aria-label={label("temaAntarmuka")} className={selectGaya} value={opsi.tema} onChange={(e) => ubah("tema", e.target.value)}>
-          <option value="dark">{label("gelap")}</option><option value="light">{label("terang")}</option><option value="auto">{label("otomatis")}</option>
-        </select></Field>
+        <PilihField
+          label={label("temaAntarmuka")}
+          nilai={opsi.tema}
+          pilihan={[
+            { id: "dark", label: label("gelap") },
+            { id: "light", label: label("terang") },
+            { id: "auto", label: label("otomatis") },
+          ]}
+          onChange={(nilai) => ubah("tema", nilai)}
+        />
         <BarisToggle label={label("hitamDiBawah")} checked={opsi.hitamDiBawah} onChange={(nilai) => ubah("hitamDiBawah", nilai)} />
         <BarisToggle label={label("highlightLangkah")} checked={opsi.highlightLangkah} onChange={(nilai) => ubah("highlightLangkah", nilai)} />
         <BarisToggle label={label("animasiBidak")} checked={opsi.animasiBidak} onChange={(nilai) => ubah("animasiBidak", nilai)} />
@@ -304,23 +362,51 @@ export default function PanelVideo({
 
       <Kelompok judul={label("output")} kartu={kartu}>
         <div className="grid grid-cols-2 gap-2">
-          <Field label={label("resolusi")}><select aria-label={label("resolusi")} className={selectGaya} value={opsi.resolusi} onChange={(e) => ubah("resolusi", e.target.value)}>
-            {RESOLUSI_VIDEO.map((nilai) => <option key={nilai} value={nilai}>{labelResolusi(nilai)}</option>)}
-          </select></Field>
-          <Field label={label("fps")}><select aria-label={label("fps")} className={selectGaya} value={opsi.fps} onChange={(e) => ubah("fps", Number(e.target.value))}>
-            {FPS_VIDEO.map((nilai) => <option key={nilai} value={nilai}>{nilai} FPS</option>)}
-          </select></Field>
-          <Field label={label("kecepatanPermainan")}><select aria-label={label("kecepatanPermainan")} className={selectGaya} value={opsi.kecepatan} onChange={(e) => ubah("kecepatan", Number(e.target.value))}>
-            {KECEPATAN_VIDEO.map((nilai) => <option key={nilai} value={nilai}>{nilai}×</option>)}
-          </select></Field>
-          <Field label={label("durasiLangkah")}><select aria-label={label("durasiLangkah")} className={selectGaya} value={opsi.durasiLangkah} onChange={(e) => ubah("durasiLangkah", Number(e.target.value))}>
-            {DURASI_LANGKAH_VIDEO.map((nilai) => <option key={nilai} value={nilai}>{nilai.toFixed(1)} {label("detik")}</option>)}
-          </select></Field>
+          <PilihField
+            label={label("resolusi")}
+            nilai={opsi.resolusi}
+            pilihan={RESOLUSI_VIDEO.map((nilai) => ({ id: nilai, label: labelResolusi(nilai) }))}
+            onChange={(nilai) => ubah("resolusi", nilai)}
+          />
+          <PilihField
+            label={label("fps")}
+            nilai={opsi.fps}
+            pilihan={FPS_VIDEO.map((nilai) => ({ id: nilai, label: `${nilai} FPS` }))}
+            onChange={(nilai) => ubah("fps", Number(nilai))}
+          />
+          <PilihField
+            label={label("kecepatanPermainan")}
+            nilai={opsi.kecepatan}
+            pilihan={KECEPATAN_VIDEO.map((nilai) => ({ id: nilai, label: `${nilai}×` }))}
+            onChange={(nilai) => ubah("kecepatan", Number(nilai))}
+          />
+          <PilihField
+            label={label("durasiLangkah")}
+            nilai={opsi.durasiLangkah}
+            pilihan={DURASI_LANGKAH_VIDEO.map((nilai) => ({ id: nilai, label: `${nilai.toFixed(1)} ${label("detik")}` }))}
+            onChange={(nilai) => ubah("durasiLangkah", Number(nilai))}
+          />
         </div>
         <div className="flex items-end gap-2">
-          <Field label={label("langkahMulai")}><input aria-label={label("langkahMulai")} type="number" min="0" max={jumlahLangkah} value={rentang.mulai} onChange={(e) => ubahRentang("mulai", e.target.value)} className={selectGaya} /></Field>
+          <Field label={label("langkahMulai")} sebagai="div" className="flex-1">
+            <InputAngkaVideo
+              ariaLabel={label("langkahMulai")}
+              min={0}
+              max={jumlahLangkah}
+              nilai={rentang.mulai}
+              onChange={(e) => ubahRentang("mulai", e.target.value)}
+            />
+          </Field>
           <span className="pb-2 text-foregroundGrey">–</span>
-          <Field label={label("langkahAkhir")}><input aria-label={label("langkahAkhir")} type="number" min="0" max={jumlahLangkah} value={rentang.akhir} onChange={(e) => ubahRentang("akhir", e.target.value)} className={selectGaya} /></Field>
+          <Field label={label("langkahAkhir")} sebagai="div" className="flex-1">
+            <InputAngkaVideo
+              ariaLabel={label("langkahAkhir")}
+              min={0}
+              max={jumlahLangkah}
+              nilai={rentang.akhir}
+              onChange={(e) => ubahRentang("akhir", e.target.value)}
+            />
+          </Field>
         </div>
         <p className="text-[11px] text-foregroundGrey">{label("rentangPetunjuk")}</p>
       </Kelompok>
