@@ -1,4 +1,6 @@
+import { Children } from "react";
 import { ArrowLeftRight, ChevronDown, Cpu, User } from "lucide-react";
+import PilihRingkas from "../../components/ui/pilihRingkas.jsx";
 import { batasBawaan, MAIA } from "./domain.js";
 
 const angka = (nilai) => Number(nilai.target.value);
@@ -7,7 +9,11 @@ function Segmen({ children, label }) {
   return <div className="main-catur__segmen" role="group" aria-label={label}>{children}</div>;
 }
 
-function Pilihan({ value, onChange, label, children }) {
+function Pilihan({ value, onChange, label, children, ringkas = false }) {
+  if (ringkas) {
+    const pilihan = Children.toArray(children).map((opsi) => ({ id: opsi.props.value, label: opsi.props.children }));
+    return <div className="main-catur__select main-catur__select--ringkas"><PilihRingkas nilai={value} pilihan={pilihan} onChange={(nilai) => onChange({ target: { value: nilai } })} ariaLabel={label} lebar="w-full" /></div>;
+  }
   return <div className="main-catur__select"><select value={value} onChange={onChange} aria-label={label}>{children}</select><ChevronDown size={13} aria-hidden="true" /></div>;
 }
 
@@ -22,7 +28,7 @@ function Pemain({ warna, pemain, engines, ubah, acak, t }) {
       <button type="button" aria-pressed={!mesin} onClick={() => ganti("type", "human")}><User size={14} aria-hidden="true" />{t("human")}</button>
       <button type="button" aria-pressed={mesin} onClick={() => ganti("type", "engine")}><Cpu size={14} aria-hidden="true" />{t("engine")}</button>
     </Segmen>
-    {mesin ? <Pilihan label={label("engine")} value={pemain.engine} onChange={(e) => ganti("engine", e.target.value)}>
+    {mesin ? <Pilihan ringkas={warna === "b"} label={label("engine")} value={pemain.engine} onChange={(e) => ganti("engine", e.target.value)}>
       {engines.map((item) => <option key={item.id} value={item.id}>{item.id === "stockfish-16.1-lite" ? "Stockfish 16.1" : item.label}</option>)}
       <option value={MAIA}>Maia 3</option>
     </Pilihan> : <input className="main-catur__nama" type="text" maxLength={60} value={pemain.name} onChange={(e) => ganti("name", e.target.value)} aria-label={label("name")} placeholder="Player" />}

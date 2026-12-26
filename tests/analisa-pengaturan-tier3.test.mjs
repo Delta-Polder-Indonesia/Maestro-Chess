@@ -50,6 +50,7 @@ function kompilasi(path, dependencies) {
     if (id === "./data/index.js" && filename.pathname.endsWith("/game/board.jsx")) return { HIGHLIGHT_COLORS, PIECES_VALUES };
     if (id === "./util/index.js" && filename.pathname.endsWith("/game/board.jsx")) return { adaptSquare, flipBoard, getCastleRookFromSquare, getCastleRookToSquare, getSquareId, isEven };
     if (id in dependencies) return dependencies[id];
+    if (id.endsWith("/modul/papan/geometri.js")) return geometriBersama;
     if (id === "./index.js" && ("./sakelarPengaturan.jsx" in dependencies || "./barisPengaturan.jsx" in dependencies)) return {
       SakelarPengaturan: dependencies["./sakelarPengaturan.jsx"]?.default,
       BarisPengaturan: dependencies["./barisPengaturan.jsx"]?.default,

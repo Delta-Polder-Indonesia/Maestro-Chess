@@ -525,6 +525,134 @@
       "tactics": "Taktik",
       "endgames": "Akhir permainan",
       "strategy": "Strategi"
+    },
+    "langkah-bidak": {
+      "title": "Langkah bidak",
+      "intro": "Bidak bergerak maju dan dapat melangkah dua petak dari posisi awal.",
+      "steps": [
+        "Gerakkan bidak putih dua petak ke depan.",
+        "Gerakkan bidak putih dua petak sesuai aturan."
+      ]
+    },
+    "penangkapan-gratis": {
+      "title": "Penangkapan gratis",
+      "intro": "Periksa bidak lawan yang tidak dilindungi.",
+      "steps": [
+        "Benteng dapat menangkap kuda pada c5.",
+        "Benteng dapat menangkap gajah pada f6."
+      ]
+    },
+    "rokade": {
+      "title": "Rokade",
+      "intro": "Rokade memindahkan raja dan benteng sekaligus dengan aman.",
+      "steps": [
+        "Lakukan rokade sisi raja dengan putih.",
+        "Lakukan rokade sisi ratu dengan hitam."
+      ]
+    },
+    "promosi-dasar": {
+      "title": "Promosi bidak",
+      "intro": "Bidak yang mencapai baris terakhir berubah menjadi bidak lain.",
+      "steps": [
+        "Promosikan bidak menjadi ratu.",
+        "Latihan: promosikan bidak melawan engine."
+      ]
+    },
+    "skakmat-baris": {
+      "title": "Skakmat baris belakang",
+      "intro": "Benteng dapat mengunci raja di baris belakang.",
+      "steps": [
+        "Temukan skakmat dengan benteng pada baris belakang.",
+        "Gunakan benteng untuk mengunci raja di pojok."
+      ]
+    },
+    "skakmat-dama": {
+      "title": "Skakmat dengan dama",
+      "intro": "Dama dan raja dapat bekerja sama menutup semua petak lari.",
+      "steps": [
+        "Berikan skakmat dengan dama.",
+        "Cari skakmat satu langkah dengan dama."
+      ]
+    },
+    "skakmat-kuda": {
+      "title": "Skakmat dengan kuda",
+      "intro": "Kuda dapat memberikan skakmat ketika raja terkurung bidak sendiri.",
+      "steps": [
+        "Loncatlah kuda untuk memberikan skakmat.",
+        "Cari petak lompatan kuda yang mengejutkan raja."
+      ]
+    },
+    "skakmat-arab": {
+      "title": "Skakmat Arab",
+      "intro": "Benteng dan kuda saling melindungi di dekat raja lawan.",
+      "steps": [
+        "Bawa benteng ke petak skakmat.",
+        "Temukan skakmat dengan benteng dan kuda."
+      ]
+    },
+    "garpu-kuda": {
+      "title": "Garpu kuda",
+      "intro": "Satu langkah kuda dapat menyerang raja dan bidak berharga sekaligus.",
+      "steps": [
+        "Berikan jaque sambil menyerang benteng.",
+        "Gunakan garpu kuda untuk menangkap benteng."
+      ]
+    },
+    "clavada": {
+      "title": "Clavada",
+      "intro": "Bidak yang terpaku pada garis tidak bebas meninggalkan garis itu.",
+      "steps": [
+        "Clavakan kuda pada raja lalu tangkap.",
+        "Clavakan dama pada raja lalu tangkap."
+      ]
+    },
+    "enfilada": {
+      "title": "Enfilada",
+      "intro": "Serang bidak depan agar bidak di belakangnya ikut terekspos.",
+      "steps": [
+        "Berikan jaque dan tangkap dama di belakang raja.",
+        "Gunakan enfilada untuk menangkap gajah."
+      ]
+    },
+    "serangan-terbuka": {
+      "title": "Serangan terbuka",
+      "intro": "Memindahkan satu bidak dapat membuka serangan bidak lain di belakangnya.",
+      "steps": [
+        "Pindahkan gajah sambil membuka jaque benteng.",
+        "Temukan serangan terbuka yang menangkap dama."
+      ]
+    },
+    "raja-dama": {
+      "title": "Raja dan dama",
+      "intro": "Gunakan dama untuk mempersempit ruang raja lawan.",
+      "steps": [
+        "Latih skakmat dengan raja dan dama melawan engine.",
+        "Lanjutkan teknik yang sama pada posisi kedua."
+      ]
+    },
+    "raja-torre": {
+      "title": "Raja dan benteng",
+      "intro": "Benteng memotong baris demi baris hingga raja terdesak.",
+      "steps": [
+        "Latih skakmat dengan raja dan benteng.",
+        "Gunakan benteng untuk mendorong raja ke tepi."
+      ]
+    },
+    "dua-torre": {
+      "title": "Skakmat tangga",
+      "intro": "Dua benteng bergantian mempersempit ruang raja lawan.",
+      "steps": [
+        "Latih skakmat dengan dua benteng.",
+        "Selesaikan posisi dengan dua benteng."
+      ]
+    },
+    "promosi-latihan": {
+      "title": "Latihan promosi",
+      "intro": "Bawa bidak ke baris terakhir dengan aman.",
+      "steps": [
+        "Promosikan bidak dan hindari balasan yang langsung menangkapnya.",
+        "Promosikan bidak pada posisi kedua."
+      ]
     }
   },
   "analysis": {
@@ -1035,5 +1163,28 @@
       "streak3": "3 hari berturut-turut",
       "streak7": "7 hari berturut-turut"
     }
+  },
+  "learn": {
+    "title": "Belajar catur",
+    "subtitle": "Pilih pelajaran dan lanjutkan dari progres Anda.",
+    "progress": "Progres pelajaran",
+    "progressCount": "{{done}} dari {{total}} pelajaran selesai",
+    "stepsCount": "{{count}} langkah",
+    "catalog": "Katalog pelajaran",
+    "allDone": "Semua pelajaran sudah selesai. Pilih salah satu untuk diulang.",
+    "papan": "Papan pelajaran catur",
+    "petakKosong": "Petak {{petak}}, kosong",
+    "petakBidak": "Petak {{petak}}, {{warna}} {{bidak}}",
+    "invalidFen": "Posisi papan tidak valid.",
+    "yourTurn": "Giliran Anda. Pilih bidak lalu petak tujuan.",
+    "correct": "Benar! Langkah selesai.",
+    "incorrect": "Langkah itu belum tepat. Gunakan Coba lagi.",
+    "failure": "Belum berhasil. Coba lagi.",
+    "thinking": "Engine sedang berpikir…",
+    "engineError": "Engine tidak dapat dihubungi. Coba lagi.",
+    "finished": "Pelajaran selesai!",
+    "finish": "Selesai",
+    "solutionShown": "Solusi yang ditampilkan:",
+    "saved": "Progres tersimpan di perangkat ini."
   }
 }

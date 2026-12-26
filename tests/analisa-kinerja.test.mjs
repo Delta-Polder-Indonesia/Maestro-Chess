@@ -43,6 +43,7 @@ function kompilasi(path, dependencies) {
     if (id === "./data/index.js" && filename.pathname.endsWith("/game/board.jsx")) return { HIGHLIGHT_COLORS, PIECES_VALUES };
     if (id === "./util/index.js" && filename.pathname.endsWith("/game/board.jsx")) return { adaptSquare, flipBoard, getCastleRookFromSquare, getCastleRookToSquare, getSquareId, isEven };
     if (id in dependencies) return dependencies[id];
+    if (id.endsWith("/modul/papan/geometri.js")) return geometriBersama;
     if (id === "react" || id === "react/jsx-runtime" || id === "chess.js") return require(id);
     throw new Error(`Unexpected dependency: ${id}`);
   }, result, result.exports);

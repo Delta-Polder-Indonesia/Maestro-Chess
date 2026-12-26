@@ -40,7 +40,7 @@ export default function PapanHandBrain({ papan, jenis, langkah, akhir, aktif, se
   }
   return <div ref={wadah} className="flex aspect-square w-full min-w-0 shrink-0 items-start justify-center lg:aspect-auto lg:min-h-0 lg:w-auto lg:flex-1" data-uji="hand-brain-papan">
     <div style={{ width: ukuran, height: ukuran }}>
-      <PapanInteraktif fen={fen} orientasi={orientasi} terpilih={terpilih}
+      <PapanInteraktif fen={fen} orientasi={orientasi} boardOrientation={config?.boardOrientation?.[0]} terpilih={terpilih}
         sasaran={sasaran.map((m) => m.to)} sasaranTangkap={sasaran.filter((m) => m.captured).map((m) => m.to)}
         langkahAkhir={akhir} petakSkak={petakSkak} terkunci={terkunci} membeku={terkunci}
         setBidak={config?.pieceSet?.[0] ?? "cburnett"} tema={config?.boardTheme?.[0] ?? 0}

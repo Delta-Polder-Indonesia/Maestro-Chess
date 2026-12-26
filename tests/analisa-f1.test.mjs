@@ -255,10 +255,10 @@ test("FormatEval falls back to mate text even in WDL mode (no WDL for mate)", as
 
 /* ------------------------------ Katalog & i18n & CSP ------------------------------ */
 
-test("catalog registers formatSkor, tablebase and the two analysis rows (32 general rows)", () => {
+test("catalog registers formatSkor, tablebase and the two analysis rows (36 general rows)", () => {
   // Katalog hanya memuat pengaturan UMUM. Preferensi latihan teka-teki bersifat
   // personal untuk fitur itu dan tinggal di dalam layarnya, bukan di sini.
-  assert.equal(BARIS_STATIS.length, 32);
+  assert.equal(BARIS_STATIS.length, 36);
   for (const kunci of ["puzzleRentangRating", "puzzleTema", "puzzleProgresif", "puzzleSembunyiRating", "puzzleLompatCepat", "puzzleCatatWaktu"]) {
     assert.equal(BARIS_STATIS.find((b) => b.kunci === kunci), undefined, `${kunci} tidak terdaftar di katalog umum`);
   }

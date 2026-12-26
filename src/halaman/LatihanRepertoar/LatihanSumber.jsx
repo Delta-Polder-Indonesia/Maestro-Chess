@@ -6,7 +6,7 @@ import { KARTU, LENCANA, TOMBOL_SEKUNDER, TOMBOL_UTAMA, WARNA_PETUNJUK } from ".
 const KARTU_STATISTIK = "rounded-[6px] border border-borderKartu bg-backgroundBox p-3";
 
 export default function LatihanSumber({ model }) {
-const { t, pp, kembaliSetelahLatihan, keluarLatihan, kartuAktif, fen, langkahAkhir, terpilih, sasaran, statusLatihan, langkahSalah, menyimpan, massalAktif, antreanMassal, tanda, tandaPetak, tandaPanah, hapusSemuaTanda, pilihPetak, jawabLangkah, nilaiKartu, sesiLatihan } = model;
+const { t, kembaliSetelahLatihan, keluarLatihan, kartuAktif, fen, langkahAkhir, statusLatihan, langkahSalah, menyimpan, massalAktif, antreanMassal, jawabLangkah, nilaiKartu, sesiLatihan } = model;
 const [tabAktif, setTabAktif] = useState("latihan");
 const idTab = useId();
 const daftarTab = ["latihan", "langkah", "progres"];
@@ -40,25 +40,10 @@ return (<>
                   <PapanTekaTeki
                     fen={fen}
                     orientasi={kartuAktif?.warna ?? sesiLatihan?.warna ?? "w"}
-                    terpilih={terpilih}
-                    sasaran={sasaran}
                     langkahAkhir={langkahAkhir}
                     terkunci={statusLatihan !== "menunggu"}
-                    membeku={false}
-                    tanda={tanda}
-                    setBidak={pp.bidak}
-                    tema={pp.warnaPapan}
-                    tampilKoordinat={pp.tampilKoordinat ?? "tepi"}
-                    tampilTitikLangkah={pp.tampilTitikLangkah !== false}
-                    sorotLangkahAkhir={pp.sorotLangkahAkhir !== false}
-                    onKlik={(square) => {
-                      if (terpilih && sasaran.includes(square)) jawabLangkah(terpilih, square);
-                      else pilihPetak(square);
-                    }}
-                    onJatuh={jawabLangkah}
-                    onTandaPetak={tandaPetak}
-                    onTandaPanah={tandaPanah}
-                    onHapusTanda={hapusSemuaTanda}
+                    resetTanda={kartuAktif?.id ?? fen}
+                    onLangkah={jawabLangkah}
                   />
                 </div>
               )}

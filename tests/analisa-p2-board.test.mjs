@@ -21,6 +21,11 @@ import { tekaTeki } from "../src/lib/terjemahan/id/tekaTeki.js";
 const require = createRequire(import.meta.url);
 const { act } = TestRenderer;
 const noop = () => {};
+const ArrowProbe = (props) => React.createElement("div", {
+  "data-arrow-probe": "1",
+  "data-arrow-move": JSON.stringify(props.move),
+  "data-arrow-white": String(props.white),
+});
 const translate = (key, args = {}) => {
   let value = key.split(".").reduce((node, part) => node?.[part], { analisa, tekaTeki }) ?? key;
   for (const [name, replacement] of Object.entries(args)) value = value.replaceAll(`{${name}}`, replacement);
@@ -37,7 +42,7 @@ const dependencies = {
   "../suaraPapan.js": { buatSuara: () => ({ play: noop }) },
   "../../../../modul/sesi/preferensi.js": { ...configContext, boardThemes },
   "../svg/piece.jsx": { default: () => React.createElement("span", { "data-piece": true }) },
-  "../../../../components/chess/index.js": { Arrow: () => null, PapanVisual },
+  "../../../../components/chess/index.js": { Arrow: ArrowProbe, PapanVisual },
     "../../../../modul/papan/index.js": geometriBersama,
   "../../../../components/svg/index.js": { PieceSVG: (p) => React.createElement("span", { "data-piece": true, "data-jenis": p.piece, "data-warna": p.color }), RatingSVG: () => null, ResultSVG: () => null },
   "../../../../components/ui/index.js": { Gambar: () => null },
@@ -53,7 +58,7 @@ runInThisContext(`(function (require, module, exports) {\n${compiled}\n})`)((id)
 }, compiledModule, compiledModule.exports);
 const Board = compiledModule.exports.default;
 
-function mount(t, { fen = new Chess().fen(), white = true, boardProps = {} } = {}) {
+function mount(t, { fen = new Chess().fen(), white = true, boardProps = {}, boardOrientation = "auto" } = {}) {
   const oldDocument = globalThis.document;
   const listeners = new Map();
   globalThis.document = {
@@ -66,6 +71,7 @@ function mount(t, { fen = new Chess().fen(), white = true, boardProps = {} } = {
   const focused = [];
   const animasi = [];
   const settings = {
+    boardOrientation: [boardOrientation, noop],
     usedRatings: [configContext.defaultUsedRatings, noop], highlightByRating: [true, noop],
     showArrows: [true, noop], arrowAfterMove: [true, noop], showLegalMoves: [true, noop],
     animateMoves: [true, noop], boardSounds: [false, noop], boardTheme: [0, noop],
@@ -237,6 +243,58 @@ test("board preserves the colors of all 64 squares in both orientations", (t) =>
         assert.equal(app.square(id).props.style.backgroundColor, expected, `${id}, orientasi putih ${white}`);
       }
     }
+    act(() => app.renderer.unmount());
+  }
+});
+
+test("global orientation flips Report geometry without changing moves or the position", (t) => {
+  for (const [white, boardOrientation, firstSquare] of [
+    [true, "b", "h1"],
+    [false, "w", "a8"],
+  ]) {
+    const app = mount(t, { white, boardOrientation });
+    const squares = app.renderer.root.findAll((node) => typeof node.props["data-square"] === "string");
+    assert.equal(squares[0].props["data-square"], firstSquare);
+    app.key("e2", "Enter");
+    app.key("e4", "Enter");
+    assert.equal(app.calls.length, 1);
+    assert.deepEqual(app.calls[0][1], { from: "e2", to: "e4" });
+    assert.equal(app.calls[0][0], new Chess().fen());
+    act(() => app.renderer.unmount());
+  }
+});
+
+test("last-move highlights follow the effective orientation", (t) => {
+  const highlight = "var(--highlightBest)";
+  for (const [white, boardOrientation] of [[true, "b"], [false, "w"]]) {
+    const app = mount(t, {
+      white,
+      boardOrientation,
+      boardProps: { move: [formatSquare("e2"), formatSquare("e4")], moveRating: "best" },
+    });
+    for (const square of ["e2", "e4"]) {
+      assert.ok(app.square(square).findAll((node) => node.props.style?.backgroundColor === highlight).length > 0, `${square} must be highlighted`);
+    }
+    assert.equal(app.square("a8").findAll((node) => node.props.style?.backgroundColor === highlight).length, 0);
+    act(() => app.renderer.unmount());
+  }
+});
+
+test("engine arrows keep algebraic coordinates and use the visual orientation", (t) => {
+  const move = [formatSquare("e2"), formatSquare("e4")];
+  for (const [white, boardOrientation] of [[true, "b"], [false, "w"]]) {
+    const app = mount(t, {
+      white,
+      boardOrientation,
+      boardProps: { bestMove: move, previousBestMove: move, moveRating: "best" },
+    });
+    const arrows = app.renderer.root.findAll((node) => node.props["data-arrow-probe"] === "1");
+    assert.equal(arrows.length, 1);
+    assert.equal(arrows[0].props["data-arrow-white"], String(boardOrientation === "w"));
+    assert.deepEqual(JSON.parse(arrows[0].props["data-arrow-move"]), [
+      { col: 4, row: 6 },
+      { col: 4, row: 4 },
+    ]);
     act(() => app.renderer.unmount());
   }
 });

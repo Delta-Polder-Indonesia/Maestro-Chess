@@ -83,7 +83,7 @@ test("the original Analyze context has three named exports and immutable screen 
   assert.deepEqual(asli.TAMPILAN_ANALISA, {
     PAPAN: "papan", MAIN_CATUR: "main-catur", PLAY_BOTS: "play-bots", PAPAN_ANALISIS: "papan-analisis", BERMAIN: "bermain", AKUN: "akun", DETEKSI_ENGINE: "deteksi-engine",
     WAWASAN: "wawasan", PENGATURAN: "pengaturan", BASIS_DATA: "database", ENGINE: "engine", IMPOR: "impor",
-    TEKA_TEKI: "teka-teki", KUIS_CATUR: "kuis-catur", REPERTOAR: "latihan-repertoar", HAND_BRAIN: "hand-brain", TURING_TEST: "turing-test", BANTUAN: "bantuan", VARIANTS: "variants",
+    TEKA_TEKI: "teka-teki", KUIS_CATUR: "kuis-catur", REPERTOAR: "latihan-repertoar", HAND_BRAIN: "hand-brain", TURING_TEST: "turing-test", BANTUAN: "bantuan", VARIANTS: "variants", LEARN: "learn",
   });
   assert.equal(Object.isFrozen(asli.TAMPILAN_ANALISA), true);
   assert.equal(Reflect.set(asli.TAMPILAN_ANALISA, "PAPAN", "lain"), false);

@@ -1,8 +1,8 @@
 import { gridKePetak, petakKeGrid } from "./geometri.js";
 
 /** State gesture saja; tidak membaca DOM, memeriksa legalitas, atau memutar animasi. */
-export function mulaiSeretPapan({ dari, x, y, pointerId, terpilihSebelumnya = false, metode = "jarak", ambang = 5 }) {
-  return { dari, x0: x, y0: y, pointerId, terpilihSebelumnya, metode, ambang, pindah: false };
+export function mulaiSeretPapan({ dari, x, y, pointerId, terpilihSebelumnya = false, metode = "jarak", ambang = 5, ambangInklusif = false }) {
+  return { dari, x0: x, y0: y, pointerId, terpilihSebelumnya, metode, ambang, ...(ambangInklusif ? { ambangInklusif: true } : {}), pindah: false };
 }
 
 /** Event dengan pointer lain tidak boleh menyelesaikan atau membatalkan gesture. */
@@ -13,7 +13,9 @@ export function pointerSeretCocok(seret, pointerId) {
 /** Perubahan kumulatif: melewati ambang/lari dari petak tetap tercatat saat kembali. */
 export function perbaruiSeretPapan(seret, { x, y, petak } = {}) {
   if (!seret) return null;
-  const pindah = seret.metode === "petak" ? petak !== seret.dari : Math.hypot(x - seret.x0, y - seret.y0) > seret.ambang;
+  const jarak = Math.hypot(x - seret.x0, y - seret.y0);
+  const melewati = seret.ambangInklusif ? jarak >= seret.ambang : jarak > seret.ambang;
+  const pindah = seret.metode === "petak" ? petak !== seret.dari : melewati;
   return pindah && !seret.pindah ? { ...seret, pindah: true } : seret;
 }
 
@@ -35,9 +37,17 @@ export function batalkanSeretPapan(seret) {
   return seret ? { jenis: "batal", dari: seret.dari, pointerId: seret.pointerId } : null;
 }
 
-/** Navigasi grid layar; Home/End opsional karena Report tidak memilikinya. */
-export function petakKeyboard(petak, orientasi, tombol, { homeEnd = false } = {}) {
-  const grid = petakKeGrid(petak, orientasi);
+/**
+ * Navigasi grid layar; Home/End opsional karena Report tidak memilikinya.
+ * Dimensi opsional hanya untuk papan varian; tanpa dimensi tetap 8×8.
+ * @param {string} petak
+ * @param {string} orientasi
+ * @param {string} tombol
+ * @param {{ homeEnd?: boolean, width?: number, height?: number, clamp?: boolean }} [options]
+ */
+export function petakKeyboard(petak, orientasi, tombol, { homeEnd = false, width, height, clamp = false } = {}) {
+  const dimensi = width !== undefined || height !== undefined ? { width, height } : undefined;
+  const grid = petakKeGrid(petak, orientasi, dimensi);
   if (!grid) return null;
   let { kolom, baris } = grid;
   if (tombol === "ArrowLeft") kolom--;
@@ -45,9 +55,14 @@ export function petakKeyboard(petak, orientasi, tombol, { homeEnd = false } = {}
   else if (tombol === "ArrowUp") baris--;
   else if (tombol === "ArrowDown") baris++;
   else if (homeEnd && tombol === "Home") kolom = 0;
-  else if (homeEnd && tombol === "End") kolom = 7;
+  else if (homeEnd && tombol === "End") kolom = (dimensi?.width ?? 8) - 1;
   else return null;
-  return gridKePetak(kolom, baris, orientasi);
+  if (clamp) {
+    const ukuran = dimensi ?? { width: 8, height: 8 };
+    kolom = Math.max(0, Math.min(ukuran.width - 1, kolom));
+    baris = Math.max(0, Math.min(ukuran.height - 1, baris));
+  }
+  return gridKePetak(kolom, baris, orientasi, dimensi);
 }
 
 /** Format intent yang sudah digunakan consumer; validasi langkah tetap di adapter. */

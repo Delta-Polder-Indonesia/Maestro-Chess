@@ -6,6 +6,7 @@ import { useI18n } from "../../lib/i18n.jsx";
 import { ConfigContext, tulis } from "../../modul/sesi/preferensi.js";
 import { KonteksMesin } from "../../modul/sesi/mesin.js";
 import { useBoard } from "../../modul/sesi/papan.js";
+import { orientasiEfektif } from "../../modul/papan/index.js";
 import useSuaraGameSiap from "../../lib/useSuaraGameSiap.js";
 import { mainkanSuara, mainkanSuaraLangkah, SUARA } from "../../lib/suara.js";
 import { PanelLayar } from "../../components/ui/index.js";
@@ -69,6 +70,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   }
   const [indeks, setIndeks] = useState(0);
   const [orientasi, setOrientasi] = useState("w");
+  const orientasiVisual = orientasiEfektif(config?.boardOrientation?.[0], orientasi);
   const [editor, setEditor] = useState(null);
   const [kedalaman] = useBoard().depth;
   const multiPv = mesin?.opsi?.multiPv ?? 3;
@@ -280,7 +282,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
               <div className="absolute right-full top-0 mr-2">
                 <Evaluation
                   size={ukuran}
-                  white={orientasi === "w"}
+                  white={orientasiVisual === "w"}
                   advantage={evaluasiBilah}
                   whiteMoving={giliran === "w"}
                 />
@@ -288,7 +290,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
             )}
             <PapanTekaTeki fen={editor ? fenDraft(editor.draft) : posisi.fen} pihak={orientasi} ukuran={ukuran} onLangkah={jalan} langkahAkhir={!editor && indeks ? posisi : null} langkahLuncur={!editor && indeks ? posisi : null} terkunci={!aktif} panahAnalisis={editor ? [] : panah} panahBalasan={editor ? [] : panahBalasanArr} onHoverSasaran={handleHoverSasaran} chips={editor || !tujuanBidak ? null : chipsPeta} tampilkanBidak={editor ? true : tampilkanBidak}
               editor={editor ? { bidak: editor.bidak, onLetak: (sq, bidak) => aturDraft(ubahPetak(editor.draft, null, sq, bidak)), onPindah: (from, to) => aturDraft(ubahPetak(editor.draft, from, to)) } : null} />
-            {!editor && tampilkanBidak && aktif && tampilLencana && <LencanaLangkah petak={posisi.to} rating={ratingLencana} orientasi={orientasi} ukuran={ukuran} label={ratingLencana ? t(`analisa.penilaian.${ratingLencana}`) : ""} />}
+            {!editor && tampilkanBidak && aktif && tampilLencana && <LencanaLangkah petak={posisi.to} rating={ratingLencana} orientasi={orientasiVisual} ukuran={ukuran} label={ratingLencana ? t(`analisa.penilaian.${ratingLencana}`) : ""} />}
           </div>
         </div>
       </div>
@@ -332,7 +334,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
       laporan={laporan}
       onUbahLangkah={ubahAnotasi}
       multiPv={multiPv}
-      orientasi={orientasi}
+      orientasi={orientasiVisual}
       panah={panah}
       tampilPanah={tampilPanah}
       onTampilPanah={setTampilPanah}

@@ -14,10 +14,11 @@
  * `src/halaman/TekaTeki/temaPapan.js`): terang `#ebecd0`, gelap `#779556`.
  * Tanda langkah terakhir memakai tint kuning datar ala lichess — bukan pendar.
  */
-import { useMemo } from "react";
+import { useContext, useMemo } from "react";
 import { Chess } from "chess.js";
 import { ChessPiece } from "../../components/chess/ChessPiece.jsx";
-import { boardThemes } from "../../modul/sesi/preferensi.js";
+import { ConfigContext, boardThemes } from "../../modul/sesi/preferensi.js";
+import { orientasiEfektif } from "../../modul/papan/geometri.js";
 
 const FILE = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const RANK = ["8", "7", "6", "5", "4", "3", "2", "1"];
@@ -57,6 +58,8 @@ export default function PapanStatis({
   sorotLangkahAkhir = true,
   className = "",
 }) {
+  const config = useContext(ConfigContext);
+  const orientasiVisual = orientasiEfektif(config?.boardOrientation?.[0], orientasi);
   const pilihan = boardThemes[tema] ?? boardThemes[0];
   const palet = { terang: pilihan.white, gelap: pilihan.black };
   const teksTerang = warnaTeksKoordinat(palet.terang, palet.gelap);
@@ -72,12 +75,12 @@ export default function PapanStatis({
   // `Chess().board()` selalu baris 8 → 1 dan lajur a → h. Untuk orientasi
   // hitam, keduanya dibalik supaya papan menghadap pihak yang melangkah.
   const barisUrut = useMemo(
-    () => (orientasi === "b" ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7]),
-    [orientasi]
+    () => (orientasiVisual === "b" ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7]),
+    [orientasiVisual]
   );
   const lajurUrut = useMemo(
-    () => (orientasi === "b" ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7]),
-    [orientasi]
+    () => (orientasiVisual === "b" ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7]),
+    [orientasiVisual]
   );
 
   if (!papan) return null;

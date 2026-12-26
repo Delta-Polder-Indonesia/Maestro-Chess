@@ -10,7 +10,7 @@ export default function PapanTuring({ fen, akhir, aktif }) {
   const { tanda, tandaPetak, tandaPanah, hapusSemuaTanda } = useTandaBantu();
   useEffect(() => { hapusSemuaTanda(); }, [fen, hapusSemuaTanda]);
   return <div ref={ref} className="flex aspect-square w-full min-w-0 shrink-0 items-start justify-center lg:aspect-auto lg:min-h-0 lg:w-auto lg:flex-1" data-uji="turing-papan"><div style={{ width: ukuran, height: ukuran }}>
-    <PapanInteraktif fen={fen} orientasi="w" langkahAkhir={akhir} terkunci membeku={!aktif}
+    <PapanInteraktif fen={fen} orientasi="w" boardOrientation={config?.boardOrientation?.[0]} langkahAkhir={akhir} terkunci membeku={!aktif}
       setBidak={config?.pieceSet?.[0] ?? "cburnett"} tema={config?.boardTheme?.[0] ?? 0}
       tampilKoordinat={KOORDINAT[config?.coordinates?.[0] ?? "edge"] ?? "tepi"}
       sorotLangkahAkhir={config?.moveHighlight?.[0] ?? true} animasi={(config?.animateMoves?.[0] ?? true) && config?.animationSpeed?.[0] !== "disabled"}
