@@ -90,6 +90,10 @@ export const ConfigContext = createContext({
   // promosi manual, dan klik kiri menghapus panah.
   coordinates: ["edge", () => {
   }],
+  // `auto` mempertahankan orientasi khusus setiap mode; w/b adalah override
+  // visual global yang diatur melalui layar Pengaturan yang sama.
+  boardOrientation: ["auto", () => {
+  }],
   moveHighlight: [true, () => {
   }],
   autoPromote: [false, () => {

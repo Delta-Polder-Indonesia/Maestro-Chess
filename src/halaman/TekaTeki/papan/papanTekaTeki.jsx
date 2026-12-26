@@ -13,7 +13,7 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { ConfigContext } from "../../../modul/sesi/preferensi.js";
-import { buatIntentLangkah, aksiPilihan, periksaIntentLangkah, petaBidak } from "../../../modul/papan/index.js";
+import { buatIntentLangkah, aksiPilihan, orientasiEfektif, periksaIntentLangkah, petaBidak } from "../../../modul/papan/index.js";
 import { mainkanSuara, SUARA } from "../../../lib/suara.js";
 import PapanInteraktif from "./papanInteraktif.jsx";
 import DialogPromosi from "./dialogPromosi.jsx";
@@ -41,6 +41,7 @@ export default function PapanTekaTeki({
   const animasi = (config?.animateMoves?.[0] ?? true) && config?.animationSpeed?.[0] !== "disabled";
   const promosiOtomatis = config?.autoPromote?.[0] ?? false;
   const hapusTandaSaatKlik = config?.eraseArrowsOnClick?.[0] ?? true;
+  const orientasiVisual = orientasiEfektif(config?.boardOrientation?.[0], pihak ?? "w");
   // Suara papan mengikuti preferensi bersama yang sama dengan papan Analisa
   // (ConfigContext.boardSounds); tidak ada sistem audio kedua di sini.
   const suaraPapan = config?.boardSounds?.[0] ?? true;
@@ -194,6 +195,7 @@ export default function PapanTekaTeki({
         fen={fen}
         pratinjauPromosi={promosi && promosi.fen === fen && !terkunci ? { from: promosi.from, to: promosi.to } : null}
         orientasi={pihak}
+        boardOrientation={config?.boardOrientation?.[0]}
         terpilih={terpilih}
         sasaran={sasaran}
         sasaranTangkap={sasaranTangkap}
@@ -245,7 +247,7 @@ export default function PapanTekaTeki({
         <DialogPromosi
           warna={(promosi || promosiKeluar).warna}
           tujuan={(promosi || promosiKeluar).to}
-          orientasi={pihak ?? "w"}
+          orientasi={orientasiVisual}
           setBidak={pieceSet}
           aktif={!!promosi}
           onPilih={(tipe) => {

@@ -5,6 +5,16 @@ function orientasiValid(orientasi) {
   return orientasi === "w" || orientasi === "b";
 }
 
+/**
+ * Orientasi visual bersama. Preferensi `auto` (atau nilai lama yang tidak
+ * dikenal) mempertahankan fallback milik mode; w/b hanya mengubah tampilan,
+ * bukan posisi, giliran, atau data partai.
+ */
+export function orientasiEfektif(preferensi, fallback = "w") {
+  const orientasi = orientasiValid(preferensi) ? preferensi : fallback;
+  return orientasi === "b" ? "b" : "w";
+}
+
 /** Petak aljabar ke koordinat layar, atau null bila input tidak valid. */
 export function petakKeGrid(petak, orientasi) {
   if (typeof petak !== "string" || !/^[a-h][1-8]$/.test(petak) || !orientasiValid(orientasi)) return null;

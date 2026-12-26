@@ -229,6 +229,27 @@ test("panel nonaktif mengunci papan dan seluruh aksi tanpa mengubah sesi", async
   await act(async () => renderer.unmount());
 });
 
+test("tombol Settings Learn tersedia pada katalog dan pelajaran tanpa mengubah sesi", async () => {
+  const env = lingkungan();
+  const calls = [];
+  const Learn = env.load("src/halaman/Learn/Learn.jsx").default;
+  const catalog = await render(React.createElement(Learn, { onPengaturan: () => calls.push("katalog") }));
+  await click(byTest(catalog, "learn-pengaturan"));
+  assert.deepEqual(calls, ["katalog"]);
+  await act(async () => catalog.unmount());
+
+  const Pelajaran = env.load("src/halaman/Learn/Pelajaran.jsx").default;
+  const practice = await render(React.createElement(Pelajaran, {
+    pelajaran: PELAJARAN[0],
+    onPengaturan: () => calls.push("pelajaran"),
+  }));
+  const fen = byTest(practice, "papan-pelajaran").props["data-fen"];
+  await click(byTest(practice, "learn-pengaturan"));
+  assert.deepEqual(calls, ["katalog", "pelajaran"]);
+  assert.equal(byTest(practice, "papan-pelajaran").props["data-fen"], fen);
+  await act(async () => practice.unmount());
+});
+
 test("progres lokal monoton dan tidak mundur saat simpan berulang", async () => {
   const env = lingkungan();
   const previous = globalThis.localStorage;

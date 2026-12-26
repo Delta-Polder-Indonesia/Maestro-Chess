@@ -22,8 +22,9 @@ import { useAnalisisPapan } from "./useAnalisisPapan.js";
 import { usePekerjaanLaporan } from "./usePekerjaanLaporan.js";
 import PendengarKeyboard from "./pendengarKeyboard.jsx";
 import { buatHandleWheel } from "./keyboardPapan.js";
+import { orientasiEfektif } from "../../../../modul/papan/geometri.js";
 
-const IsiGame = memo(function IsiGame({ wadah, ukuranWadah, boardSoundsRef, boardScrollRef, didukung, siapkan, ambilMesin, setErrors, mode, nodes, movetime, tablebase }) {
+const IsiGame = memo(function IsiGame({ wadah, ukuranWadah, boardSoundsRef, boardScrollRef, didukung, siapkan, ambilMesin, setErrors, mode, nodes, movetime, tablebase, boardOrientation }) {
   const [boardSize, setBoardSize] = useState(750);
   const [gameHeight, setGameHeight] = useState(850);
   const [arrows, setArrows] = useState({ 0: [] });
@@ -40,6 +41,7 @@ const IsiGame = memo(function IsiGame({ wadah, ukuranWadah, boardSoundsRef, boar
   const [forward, setForward] = analyzeContext.forward;
   const [animation, setAnimation] = analyzeContext.animation;
   const [white, setWhite] = analyzeContext.white;
+  const whiteVisual = orientasiEfektif(boardOrientation, white ? "w" : "b") === "w";
   const [playing, setPlaying] = analyzeContext.playing;
   const [materialAdvantage] = analyzeContext.materialAdvantage;
   const [result2, setResult] = analyzeContext.result;
@@ -342,12 +344,12 @@ const IsiGame = memo(function IsiGame({ wadah, ukuranWadah, boardSoundsRef, boar
         <PendengarKeyboard pageStateRef={pageStateRef} dragRef={dragRef} analyzingMoveRef={analyzingMoveRef} gameController={gameController} />
         <div ref={gameRef} tabIndex={0} style={{ gap }} className="h-full flex navTop:flex-row flex-col outline-none">
             <div style={{ [isNavTop ? "width" : "height"]: gameHeight }} className="flex navTop:flex-row flex-col items-center">
-                <Evaluation size={boardSize} navTop={isNavTop} white={white} advantage={analyzingMove ? previousMove?.previousStaticEvals?.[0] ?? ["cp", "0"] : move2?.previousStaticEvals?.[0] ?? ["cp", "0"]} whiteMoving={(analyzingMove ? previousMove?.color ?? WHITE : move2?.color ?? WHITE) === WHITE} />
+                <Evaluation size={boardSize} navTop={isNavTop} white={whiteVisual} advantage={analyzingMove ? previousMove?.previousStaticEvals?.[0] ?? ["cp", "0"] : move2?.previousStaticEvals?.[0] ?? ["cp", "0"]} whiteMoving={(analyzingMove ? previousMove?.color ?? WHITE : move2?.color ?? WHITE) === WHITE} />
             </div>
             <div ref={componentRef} data-papan-fen={memuatPartaiPapan ? posisiPratinjau ?? undefined : undefined} style={{ gap }} className="h-full flex flex-col justify-start">
                 <div style={{ width: boardSize }} className="flex flex-row justify-between">
-                    <Name materialAdvantage={materialAdvantage} captured={captured[white ? "black" : "white"]} white={!white} avatar={avatarPemain[white ? 1 : 0]} title={titlePemain[white ? 1 : 0]} flag={flagPemain[white ? 1 : 0]}>{playerLabels[white ? 1 : 0]}</Name>
-                    <Clock white={!white} colorMoving={move2?.color ?? game[moveNumber]?.color}>{formatTime(white ? currentBlackTime : currentWhiteTime, t)}</Clock>
+                    <Name materialAdvantage={materialAdvantage} captured={captured[whiteVisual ? "black" : "white"]} white={!whiteVisual} avatar={avatarPemain[whiteVisual ? 1 : 0]} title={titlePemain[whiteVisual ? 1 : 0]} flag={flagPemain[whiteVisual ? 1 : 0]}>{playerLabels[whiteVisual ? 1 : 0]}</Name>
+                    <Clock white={!whiteVisual} colorMoving={move2?.color ?? game[moveNumber]?.color}>{formatTime(whiteVisual ? currentBlackTime : currentWhiteTime, t)}</Clock>
                 </div>
                 {memuatPartaiPapan && !posisiPratinjau ? (
                   /*
@@ -383,6 +385,7 @@ const IsiGame = memo(function IsiGame({ wadah, ukuranWadah, boardSoundsRef, boar
     nextFen={nextMove?.fen}
     boardSize={boardSize}
     white={white}
+    orientasiVisual={whiteVisual ? "w" : "b"}
     animation={animation}
     gameEnded={moveNumber === game.length - 1 && customLine.moveNumber < 0 && !(game.length === 1 && customLine.moves.length > 0) || customLine.moveNumber >= 0 && Boolean(shownResult)}
     capture={move2?.capture}
@@ -404,8 +407,8 @@ const IsiGame = memo(function IsiGame({ wadah, ukuranWadah, boardSoundsRef, boar
   />
                 )}
                 <div style={{ width: boardSize }} className="flex flex-row justify-between">
-                    <Name materialAdvantage={materialAdvantage} captured={captured[white ? "white" : "black"]} white={white} avatar={avatarPemain[white ? 0 : 1]} title={titlePemain[white ? 0 : 1]} flag={flagPemain[white ? 0 : 1]}>{playerLabels[white ? 0 : 1]}</Name>
-                    <Clock white={white} colorMoving={move2?.color ?? game[moveNumber]?.color}>{formatTime(white ? currentWhiteTime : currentBlackTime, t)}</Clock>
+                    <Name materialAdvantage={materialAdvantage} captured={captured[whiteVisual ? "white" : "black"]} white={whiteVisual} avatar={avatarPemain[whiteVisual ? 0 : 1]} title={titlePemain[whiteVisual ? 0 : 1]} flag={flagPemain[whiteVisual ? 0 : 1]}>{playerLabels[whiteVisual ? 0 : 1]}</Name>
+                    <Clock white={whiteVisual} colorMoving={move2?.color ?? game[moveNumber]?.color}>{formatTime(whiteVisual ? currentWhiteTime : currentBlackTime, t)}</Clock>
                 </div>
                 {partaiDimuat && tablebase ? <div style={{ width: boardSize }} className="mt-1"><Tablebase fen={move2?.fen} turn={move2?.color} onMain={mainkanUci} /></div> : null}
             </div>
@@ -439,7 +442,7 @@ function Game({ wadah, ukuranWadah }) {
   const tablebase = config.tablebase?.[0] ?? false;
   const setErrors = useContext(ErrorsContext).errors[1];
   const { didukung, siapkan, ambilMesin, opsi } = useMesin();
-  return <IsiGame wadah={wadah} ukuranWadah={ukuranWadah} boardSoundsRef={boardSoundsRef} boardScrollRef={boardScrollRef} didukung={didukung} siapkan={siapkan} ambilMesin={ambilMesin} setErrors={setErrors} mode={opsi?.mode} nodes={opsi?.nodes} movetime={opsi?.movetime} tablebase={tablebase} />;
+  return <IsiGame wadah={wadah} ukuranWadah={ukuranWadah} boardSoundsRef={boardSoundsRef} boardScrollRef={boardScrollRef} didukung={didukung} siapkan={siapkan} ambilMesin={ambilMesin} setErrors={setErrors} mode={opsi?.mode} nodes={opsi?.nodes} movetime={opsi?.movetime} tablebase={tablebase} boardOrientation={config.boardOrientation?.[0]} />;
 }
 
 export default memo(Game);

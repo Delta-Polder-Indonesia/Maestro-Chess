@@ -4,6 +4,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import NamaPembukaan from "./namaPembukaan.jsx";
 import Comments, { FormatEval } from "./comments.jsx";
 import { ConfigContext, boardThemes } from "../../../../../../modul/sesi/preferensi.js";
+import { orientasiEfektif } from "../../../../../../modul/papan/geometri.js";
 import { notasiLangkah } from "./notasi.js";
 import PratinjauPapan from "./pratinjauPapan.jsx";
 import { WHITE } from "chess.js";
@@ -49,6 +50,7 @@ function Moves(props) {
   const pratinjauAktif = (config.previewBoardOnHover ?? BAWAAN_PRATINJAU)[0];
   const [pieceSet] = config.pieceSet ?? BAWAAN_SET_BIDAK;
   const [indeksTema] = config.boardTheme ?? BAWAAN_TEMA;
+  const orientasiVisual = orientasiEfektif(config.boardOrientation?.[0], props.white === false ? "b" : "w");
   const [pratinjau, setPratinjau] = useState(null);
   const { moves, overallGameComment, container, moveNumber, setMoveNumber, setAnimation, setForward, customLine, returnedToNormalGame, analyzingMove } = props;
   const [movesHeight, setMovesHeight] = useState(0);
@@ -174,7 +176,7 @@ function Moves(props) {
             <div ref={gameChartRef}>
                 <GameChart container={container} moves={moves} moveNumber={moveNumber} setMoveNumber={setMoveNumber} setAnimation={setAnimation} setForward={setForward} tooltipDiAtas />
             </div>
-            {pratinjauAktif && pratinjau ? <PratinjauPapan fen={pratinjau.fen} movement={pratinjau.movement} putih={props.white !== false} pieceSet={pieceSet} tema={boardThemes[indeksTema] ?? boardThemes[0]} top={pratinjau.top} left={pratinjau.left} /> : null}
+            {pratinjauAktif && pratinjau ? <PratinjauPapan fen={pratinjau.fen} movement={pratinjau.movement} putih={orientasiVisual === "w"} pieceSet={pieceSet} tema={boardThemes[indeksTema] ?? boardThemes[0]} top={pratinjau.top} left={pratinjau.left} /> : null}
         </div>;
 }
 export default Moves;

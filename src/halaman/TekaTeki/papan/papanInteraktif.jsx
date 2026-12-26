@@ -25,7 +25,7 @@ import { PieceSVG } from "../../../components/svg/index.js";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PapanVisual, urlBidak } from "../../../components/chess/index.js";
 import { boardThemes } from "../../../modul/sesi/preferensi.js";
-import { petakTerang, buatControllerInteraksi, buatControllerAnimasi, petakKeyboard, tangkapPointer, GESER_ISEPIC, durasiGeser, geseranDenganAsalEksplisit, petaBidak } from "../../../modul/papan/index.js";
+import { orientasiEfektif, petakTerang, buatControllerInteraksi, buatControllerAnimasi, petakKeyboard, tangkapPointer, GESER_ISEPIC, durasiGeser, geseranDenganAsalEksplisit, petaBidak } from "../../../modul/papan/index.js";
 import {
   daftarPetak,
   WARNA_PANAH,
@@ -110,7 +110,8 @@ const Petak = memo(function Petak({
 export default function PapanInteraktif({
   fen,
   pratinjauPromosi = null,
-  orientasi = "w",
+  orientasi: orientasiFallback = "w",
+  boardOrientation,
   terpilih = null,
   sasaran = [],
   sasaranTangkap = [],
@@ -148,6 +149,9 @@ export default function PapanInteraktif({
   onTandaPanah,
   onHapusTanda,
 }) {
+  // Orientasi adalah proyeksi visual; FEN, giliran, dan aturan soal tetap
+  // memakai nilai aslinya. `auto` mempertahankan fallback pihak/soal.
+  const orientasi = orientasiEfektif(boardOrientation, orientasiFallback);
   const peta = useMemo(() => petaBidak(fen), [fen]);
   // Panah balasan lawan saat hover langkah sah (gaya PeshkaChess): induk
   // (PapanAnalisis) yang tahu PV engine, papan hanya melaporkan petak sasaran.

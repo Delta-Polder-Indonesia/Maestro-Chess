@@ -1,4 +1,5 @@
 import { PanelLayar } from "../../components/ui/index.js";
+import { IkonPengaturan } from "../../components/svg/ikon/IkonKontrolPanel.jsx";
 import { cariPelajaran } from "./data.js";
 import PapanPelajaran from "./PapanPelajaran.jsx";
 import { useBahasaPelajaran, usePelajaran } from "./usePelajaran.js";
@@ -113,6 +114,7 @@ export default function Pelajaran({
   engine,
   penyimpanan,
   bahasa,
+  onPengaturan,
   aktif = true,
 }) {
   const pelajaran = pelajaranProp ?? cariPelajaran(pelajaranId ?? id);
@@ -197,7 +199,22 @@ export default function Pelajaran({
               </button>
               <h1 id="practiceTitle" className="panel-title m-0 min-w-0 truncate text-[16px] font-bold leading-[1.45] text-[#f0eee9]">{t(pelajaran.title)}</h1>
             </div>
-            <div id="stepLabel" className="step-label shrink-0 text-[13px] leading-[1.45] text-[#9e9b93]">{t("lessons.step", { n: model.indeks + 1, total })}</div>
+            <div className="flex shrink-0 items-center gap-2">
+              <div id="stepLabel" className="step-label shrink-0 text-[13px] leading-[1.45] text-[#9e9b93]">{t("lessons.step", { n: model.indeks + 1, total })}</div>
+              {onPengaturan ? (
+                <button
+                  type="button"
+                  data-uji="learn-pengaturan"
+                  className="flex h-8 w-8 items-center justify-center border-0 bg-transparent p-0 text-[#9e9b93] transition-colors hover:text-[#e6e4de] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7fa650] disabled:cursor-not-allowed disabled:opacity-50"
+                  aria-label={t("nav.settings")}
+                  title={t("nav.settings")}
+                  disabled={!aktif}
+                  onClick={onPengaturan}
+                >
+                  <IkonPengaturan className="h-[18px] w-[18px]" ariaLabel={undefined} />
+                </button>
+              ) : null}
+            </div>
           </div>
 
           <div id="stepBars" aria-hidden="true" className="step-bars mb-[22px] grid gap-1.5" style={{ gridTemplateColumns: `repeat(${total}, 1fr)` }}>

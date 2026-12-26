@@ -7,7 +7,7 @@ import { memo, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, u
 import { Chess, KING, PAWN, QUEEN, WHITE } from "chess.js";
 import { ConfigContext, boardThemes } from "../../../../modul/sesi/preferensi.js";
 import { Arrow, PapanVisual } from "../../../../components/chess/index.js";
-import { daftarGridPapan, petakTerang, titikKePetak, petakKeyboard, buatControllerInteraksi, buatControllerAnimasi, periksaIntentLangkah, aksiPilihan, buatIntentLangkah, GESER_ISEPIC, durasiAnimasiPapan } from "../../../../modul/papan/index.js";
+import { daftarGridPapan, orientasiEfektif, petakTerang, titikKePetak, petakKeyboard, buatControllerInteraksi, buatControllerAnimasi, periksaIntentLangkah, aksiPilihan, buatIntentLangkah, GESER_ISEPIC, durasiAnimasiPapan } from "../../../../modul/papan/index.js";
 import { RatingSVG, ResultSVG, PieceSVG } from "../../../../components/svg/index.js";
 // Kecepatan luncuran bidak: sumber bersama di modul/papan/gerak.js.
 // Nilai isepic-chess-ui: 300 ms, kurva `ease`.
@@ -274,14 +274,17 @@ function Board(props) {
   const kunciSuaraRef = useRef(null);
   useEffect(() => () => clearTimeout(dragTimerRef.current), []);
   const { drag, bestMoveSan, setDrag, pushArrow, cleanArrows, setMaterialAdvantage, setPlaying, analyzingMove, arrows, previousStaticEvals, kandidat, sacrifice, boardSize, bestMove, previousBestMove, moveRating: moveRating2, forward, white, animation, gameEnded, capture, nextCapture, castle, nextCastle, setAnimation, result: result2, analyzeMove } = props;
+  // `white` tetap milik logika mode; `whiteVisual` hanya menentukan geometri
+  // yang terlihat. Ini mencegah override global mengubah giliran atau suara.
+  const whiteVisual = (props.orientasiVisual ?? (white ? "w" : "b")) === "w";
   const fen = props.fen;
   const nextFen = props.nextFen;
-  const posisiAnimasiRef = useRef({ fen, white });
+  const posisiAnimasiRef = useRef({ fen, white: whiteVisual });
   useLayoutEffect(() => {
     const lama = posisiAnimasiRef.current;
-    posisiAnimasiRef.current = { fen, white };
-    if (lama.fen !== fen || lama.white !== white) animasiLangkahRef.current.batalSemua();
-  }, [fen, white]);
+    posisiAnimasiRef.current = { fen, white: whiteVisual };
+    if (lama.fen !== fen || lama.white !== whiteVisual) animasiLangkahRef.current.batalSemua();
+  }, [fen, whiteVisual]);
   useEffect(() => {
     setCoronation((lama) => lama.choosing && lama.fen !== fen ? { choosing: false, movement: [] } : lama);
     setCoronationKeluar((lama) => lama && lama.fen !== fen ? null : lama);
@@ -318,7 +321,7 @@ function Board(props) {
     const piece = props.editor.petak[square];
     return piece ? { square, type: piece.toLowerCase(), color: piece === piece.toUpperCase() ? "w" : "b" } : null;
   })) : chess.board();
-  if (!white) flipBoard(board);
+  if (!whiteVisual) flipBoard(board);
   const whiteMoving = !(chess.turn() === "w");
   const castleRookFrom = getCastleRookFromSquare(forward ? castle : nextCastle, forward ? whiteMoving : !whiteMoving);
   const castleRookTo = getCastleRookToSquare(forward ? castle : nextCastle, forward ? whiteMoving : !whiteMoving);
@@ -352,6 +355,8 @@ function Board(props) {
   }, [chess, forward, nextFen]);
   const soundCaptureInstance = forward ? capture : nextCapture;
   const soundCastleInstance = forward ? castle : nextCastle;
+  // Orientasi hanya memproyeksikan geometri. Pemilih bunyi sendiri/lawan tetap
+  // memakai sisi alami mode, sehingga override visual tidak mengubah partai.
   const selfTurn = !(soundChessInstance.turn() === "w" ? white : !white);
   useEffect(() => {
     if (modeEditor || drag.is) return;
@@ -447,22 +452,22 @@ function Board(props) {
     const kunci = `${fen}|${forward ? "f" : "b"}|${JSON.stringify(gerakanAnimasi)}`;
     if (kunciAnimasiRef.current === kunci) return;
     kunciAnimasiRef.current = kunci;
-    if (pieceRef.current) animateMove(pieceRef.current, gerakanAnimasi, 60, forward, white, squareSize);
-    if (castleRookRef.current) animateMove(castleRookRef.current, castleRookMove, 50, forward, white, squareSize);
-  }, [move, animation, animateMoves, animationSpeed, castleRookMove, forward, nextMove, squareSize, white, fen]);
+    if (pieceRef.current) animateMove(pieceRef.current, gerakanAnimasi, 60, forward, whiteVisual, squareSize);
+    if (castleRookRef.current) animateMove(castleRookRef.current, castleRookMove, 50, forward, whiteVisual, squareSize);
+  }, [move, animation, animateMoves, animationSpeed, castleRookMove, forward, nextMove, squareSize, whiteVisual, fen]);
   let newMaterialAdvantage = 0;
   useEffect(() => { setMaterialAdvantage(newMaterialAdvantage); }, [fen, newMaterialAdvantage, setMaterialAdvantage]);
   function startArrow(x, y, warna) {
     const rowNumber = Math.floor(y / squareSize);
     const colNumber = Math.floor(x / squareSize);
-    const square2 = { col: white ? colNumber : 7 - colNumber, row: white ? rowNumber : 7 - rowNumber };
+    const square2 = { col: whiteVisual ? colNumber : 7 - colNumber, row: whiteVisual ? rowNumber : 7 - rowNumber };
     currentArrowRef.current[0] = square2;
     warnaPanahRef.current = warna ?? null;
   }
   function endArrow(x, y) {
     const rowNumber = Math.floor(y / squareSize);
     const colNumber = Math.floor(x / squareSize);
-    const square2 = { col: white ? colNumber : 7 - colNumber, row: white ? rowNumber : 7 - rowNumber };
+    const square2 = { col: whiteVisual ? colNumber : 7 - colNumber, row: whiteVisual ? rowNumber : 7 - rowNumber };
     currentArrowRef.current[1] = square2;
     if (!currentArrowRef.current[0] || !currentArrowRef.current[1]) return;
     const panah = [...currentArrowRef.current];
@@ -486,7 +491,7 @@ function Board(props) {
     const rect = board.getBoundingClientRect();
     if (!rect.width || !rect.height) return "";
     // Ukuran efektif 8 petak mempertahankan pembulatan squareSize Report.
-    return titikKePetak(clientX, clientY, { left: rect.left, top: rect.top, width: squareSize * 8, height: squareSize * 8 }, white ? "w" : "b") || "";
+    return titikKePetak(clientX, clientY, { left: rect.left, top: rect.top, width: squareSize * 8, height: squareSize * 8 }, whiteVisual ? "w" : "b") || "";
   }
   function filterHighlightStyle(highlightStyle) {
     const filteredHighlightStyle2 = {};
@@ -605,7 +610,7 @@ function Board(props) {
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key) || (props.dataPetak && ["Home", "End"].includes(e.key))) {
       e.preventDefault();
       e.stopPropagation();
-      const tujuan = petakKeyboard(id, white ? "w" : "b", e.key, { homeEnd: !!props.dataPetak });
+      const tujuan = petakKeyboard(id, whiteVisual ? "w" : "b", e.key, { homeEnd: !!props.dataPetak });
       if (tujuan) boardRef.current?.querySelector(`[data-square="${tujuan}"]`)?.focus();
       return;
     }
@@ -631,9 +636,9 @@ function Board(props) {
     sebelum={<span id={idPetunjuk} className="sr-only">{t("analisa.papanKeyboard.petunjuk")}</span>}
     petak={(() => {
     const squares = [];
-    for (const { petak: squareId, kolom, baris } of daftarGridPapan(white ? "w" : "b")) {
-        const rowNumber = white ? baris : 7 - baris;
-        const columnNumber = white ? kolom : 7 - kolom;
+    for (const { petak: squareId, kolom, baris } of daftarGridPapan(whiteVisual ? "w" : "b")) {
+        const rowNumber = whiteVisual ? baris : 7 - baris;
+        const columnNumber = whiteVisual ? kolom : 7 - kolom;
         const square2 = board[baris][kolom];
         const terang = petakTerang(kolom, baris);
         const bgColor = boardColors[terang ? 0 : 1];
@@ -642,8 +647,8 @@ function Board(props) {
         // perilaku Maestro semula — file di baris terbawah, rank di kolom
         // terluar; "all" melabeli tiap petak; "no" menyembunyikan keduanya.
         let squareNumGuide, squareLetterGuide;
-        const tampilFile = coordinates === "all" || (coordinates === "edge" && rowNumber === (white ? 7 : 0));
-        const tampilRank = coordinates === "all" || (coordinates === "edge" && columnNumber === (white ? 0 : 7));
+        const tampilFile = coordinates === "all" || (coordinates === "edge" && rowNumber === (whiteVisual ? 7 : 0));
+        const tampilRank = coordinates === "all" || (coordinates === "edge" && columnNumber === (whiteVisual ? 0 : 7));
         if (tampilFile) {
           squareLetterGuide = <span aria-hidden="true" style={{ right: rightSize, color: guideColor }} className={`absolute bottom-0`}>{squareId[0]}</span>;
         }
@@ -651,12 +656,12 @@ function Board(props) {
           squareNumGuide = <span aria-hidden="true" style={{ left: leftSize, color: guideColor }} className={`absolute top-0`}>{squareId[1]}</span>;
         }
         let rounded = "";
-        if (rowNumber === 0 && columnNumber === 0) rounded = white ? "rounded-tl-borderRoundness" : "rounded-br-borderRoundness";
-        if (rowNumber === 7 && columnNumber === 0) rounded = white ? "rounded-bl-borderRoundness" : "rounded-tr-borderRoundness";
-        if (rowNumber === 0 && columnNumber === 7) rounded = white ? "rounded-tr-borderRoundness" : "rounded-bl-borderRoundness";
-        if (rowNumber === 7 && columnNumber === 7) rounded = white ? "rounded-br-borderRoundness" : "rounded-tl-borderRoundness";
-        const iconTranslateX = (white ? columnNumber === 7 : columnNumber === 0) ? -5 : 35;
-        const iconTranslateY = (white ? rowNumber === 0 : rowNumber === 7) ? 5 : -35;
+        if (rowNumber === 0 && columnNumber === 0) rounded = whiteVisual ? "rounded-tl-borderRoundness" : "rounded-br-borderRoundness";
+        if (rowNumber === 7 && columnNumber === 0) rounded = whiteVisual ? "rounded-bl-borderRoundness" : "rounded-tr-borderRoundness";
+        if (rowNumber === 0 && columnNumber === 7) rounded = whiteVisual ? "rounded-tr-borderRoundness" : "rounded-bl-borderRoundness";
+        if (rowNumber === 7 && columnNumber === 7) rounded = whiteVisual ? "rounded-br-borderRoundness" : "rounded-tl-borderRoundness";
+        const iconTranslateX = (whiteVisual ? columnNumber === 7 : columnNumber === 0) ? -5 : 35;
+        const iconTranslateY = (whiteVisual ? rowNumber === 0 : rowNumber === 7) ? 5 : -35;
         const iconSize = squareSize / 2.4;
         const sorot = PapanVisual.sorotReport({
           langkah: move, tampil: moveHighlight, adaptasi: adaptSquare, kolom: columnNumber, baris: rowNumber,
@@ -694,7 +699,7 @@ function Board(props) {
           piece = <Piece
             controller={controllerInteraksi}
             fen={fen}
-            white={white}
+            white={whiteVisual}
             setPlaying={setPlaying}
             squareSize={squareSize}
             drag={drag}
@@ -763,7 +768,7 @@ function Board(props) {
     sesudah={<>
             {PapanVisual.panahReport({
               tampil: showArrows, rating: highlightRating, sesudah: arrowAfterMove, terbaik: bestMove,
-              terbaikSebelum: previousBestMove, panah: arrows, adaptasi: adaptSquare, squareSize, white, komponen: Arrow,
+              terbaikSebelum: previousBestMove, panah: arrows, adaptasi: adaptSquare, squareSize, white: whiteVisual, komponen: Arrow,
             })}
             {(() => {
     const pilihan = promosiAktif ? coronation : coronationKeluar;
@@ -778,7 +783,7 @@ function Board(props) {
       tutup();
       analyzeMove(fen, buatIntentLangkah(from, to, piece), sacrifice ?? false, previousStaticEvals ?? [], pilihan.animasi ?? false, bestMoveSan, kandidat ?? []);
     }
-    return <Coronation white={white} tujuan={to} coroningWhite={pilihan.warna === WHITE} t={t} aktif={promosiAktif} clearCoronation={tutup} coronate={coronate} pieceSet={pieceSet} />;
+    return <Coronation white={whiteVisual} tujuan={to} coroningWhite={pilihan.warna === WHITE} t={t} aktif={promosiAktif} clearCoronation={tutup} coronate={coronate} pieceSet={pieceSet} />;
   })()}
     </>} />;
 }
@@ -801,8 +806,11 @@ function BoardDenganConfig(props) {
   // volume. Game juga menjaganya saat papan diganti kerangka pemuatan.
   const koleksiSuara = config.soundCollection?.[0] ?? "standard";
   useLayoutEffect(() => { aturKoleksiPengguna(koleksiSuara); }, [koleksiSuara]);
+  const fallbackOrientasi = props.orientasiVisual ?? (props.white ? "w" : "b");
+  const orientasiVisual = orientasiEfektif(config.boardOrientation?.[0], fallbackOrientasi);
   return <BoardMemo
     {...props}
+    orientasiVisual={orientasiVisual}
     boardTheme={config.boardTheme[0]}
     pieceSet={config.pieceSet?.[0] ?? "cburnett"}
     usedRatings={config.usedRatings[0]}

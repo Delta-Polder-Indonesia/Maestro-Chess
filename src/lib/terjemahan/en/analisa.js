@@ -1233,6 +1233,7 @@ export const analisa = {
       tablebase: "Endgame tablebase",
       klikEval: "Click to switch centipawn ↔ win/draw/loss probability",
       koordinatPapan: "Board coordinates",
+      orientasiPapan: "Board orientation",
       sorotLangkah: "Highlight last move",
       autoPromosi: "Auto-promote to queen",
       hapusPanahKlik: "Erase arrows on click",
@@ -1256,6 +1257,11 @@ export const analisa = {
         tanpa: "None",
         tepi: "Edge",
         semua: "All squares",
+      },
+      orientasi: {
+        auto: "Automatic per mode",
+        putih: "White at the bottom",
+        hitam: "Black at the bottom",
       },
       kecepatan: {
         cepat: "Fast",
@@ -1352,6 +1358,7 @@ export const analisa = {
         formatSkor: "Evaluation score display: centipawn (+1.5) or win/draw/loss probability. Click a score in the move list to switch.",
         tablebase: "Show the exact endgame result for ≤7 pieces from the Lichess tablebase. The position is sent to lichess.org; requires internet.",
         koordinatPapan: "File and rank labels on the board.",
+        orientasiPapan: "White or black at the bottom for every board mode. Automatic preserves each mode's orientation. This changes only the view, never the game.",
         sorotLangkah: "Highlight the squares of the last move played.",
         autoPromosi: "Automatically promote pawns to a queen without choosing.",
         hapusPanahKlik: "Clear drawn arrows when you left-click the board.",

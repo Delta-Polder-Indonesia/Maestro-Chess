@@ -871,7 +871,7 @@ function LapisanLayar({
                     {layar === TAMPILAN_ANALISA.REPERTOAR ? <LayarRepertoar aktif={aktif} onKembali={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PAPAN); }} onJelajah={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PAPAN_ANALISIS); }} /> : null}
                     {layar === TAMPILAN_ANALISA.KUIS_CATUR ? <LayarKuisCatur aktif={aktif} /> : null}
                     {layar === TAMPILAN_ANALISA.VARIANTS ? <LayarVariants aktif={aktif} tabId={tab.id} lokasi={tab.lokasiVarian} onNavigasi={navigasiVarian} onPengaturan={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PENGATURAN); }} /> : null}
-                    {layar === TAMPILAN_ANALISA.LEARN ? <LayarLearn aktif={aktif} bahasa={bahasa} onBeranda={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PAPAN); }} /> : null}
+                    {layar === TAMPILAN_ANALISA.LEARN ? <LayarLearn aktif={aktif} bahasa={bahasa} onBeranda={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PAPAN); }} onPengaturan={() => { if (masihAktif()) setTampilan(TAMPILAN_ANALISA.PENGATURAN); }} /> : null}
                     {layar === TAMPILAN_ANALISA.WAWASAN ? <LayarWawasan aktif={aktif} akunTab={akunTab} /> : null}
                     {layar === TAMPILAN_ANALISA.BASIS_DATA ? (
                       <LayarDatabase

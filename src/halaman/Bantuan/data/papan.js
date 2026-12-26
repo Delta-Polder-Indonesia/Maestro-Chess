@@ -264,8 +264,8 @@ const kelompok = {
           "Untuk bot, pilih bot dengan tingkat kekuatan (Elo) yang diinginkan; untuk dua pemain, pilih Dua pemain dan gunakan satu layar. Warna Putih, Hitam, atau Acak tersedia saat melawan bot; dua pemain dapat mengaktifkan Balik papan setiap giliran.",
           "Buka Opsi untuk memilih Tanpa jam (bawaan) atau waktu Bullet, Blitz, Rapid, serta bantuan yang tersedia: bar evaluasi, panah saran, dan umpan balik langkah. Kartu membuka #/variants/<slug>; Main membuka #/variants/<slug>/play. Di setelan, Kembali membawa Anda ke katalog.",
           "Di layar bermain, klik atau ketuk bidak lalu petak tujuan, atau seret bidak. Bot menjawab otomatis; daftar langkah dan pengumum langkah mengikuti partai. Panel evaluasi, bila diaktifkan, berupa bar di tepi papan pada desktop atau pita di atas papan pada layar kecil.",
-          "Pada baris promosi, pilih bidak bila beberapa pilihan muncul. Jika promosi otomatis diaktifkan di Pengaturan Maestro, pilihan pertama dipakai (biasanya menteri). F membalik papan aktif yang terlihat; pintasan tidak berlaku saat mengetik atau dialog terbuka.",
-          "Setelah partai selesai dan tersimpan, pilih Tinjauan partai untuk membuka #/review/<id>. Gunakan daftar langkah dan tombol navigasi untuk memutar ulang posisi; F juga dapat membalik papan tinjauan.",
+          "Pada baris promosi, pilih bidak bila beberapa pilihan muncul. Jika promosi otomatis diaktifkan di Pengaturan Maestro, pilihan pertama dipakai (biasanya menteri). F membalik papan aktif yang terlihat hanya saat orientasi Otomatis; override Putih/Hitam di Pengaturan tetap menentukan tampilan. Pintasan tidak berlaku saat mengetik atau dialog terbuka.",
+          "Setelah partai selesai dan tersimpan, pilih Tinjauan partai untuk membuka #/review/<id>. Gunakan daftar langkah dan tombol navigasi untuk memutar ulang posisi; saat orientasi Otomatis, F juga dapat membalik papan tinjauan.",
           "Jika ID kosong, partai atau varian tidak ditemukan, atau penyimpanan gagal, #/review menampilkan Partai tidak ditemukan dan tautan kembali ke Varian. Jika data atau aturan gagal dimuat, gunakan Coba lagi."
         ],
         "en": [
@@ -275,8 +275,8 @@ const kelompok = {
           "For a bot, choose a bot at the desired strength (Elo); for two players, choose Two players and share one screen. White, Black, or Random is available against a bot; two players can enable Flip the board every turn.",
           "Open Options to choose No clock (the default) or a Bullet, Blitz, or Rapid time, plus the available help: evaluation bar, suggestion arrows, and move feedback. A card opens #/variants/<slug>; Play opens #/variants/<slug>/play. On setup, Back returns to the catalog.",
           "On the play screen, click or tap a piece then its target square, or drag the piece. The bot replies automatically; the move list and move announcer follow the game. When enabled, the evaluation panel is a bar beside the board on desktop or a strip above it on small screens.",
-          "On a promotion rank, choose a piece if several options appear. If automatic promotion is enabled in Maestro Settings, the first choice is used (usually the queen). F flips the active, visible board; it does not act while typing or while a dialog is open.",
-          "After a game ends and is saved, choose Game review to open #/review/<id>. Use the move list and navigation buttons to replay positions; F also flips the review board.",
+          "On a promotion rank, choose a piece if several options appear. If automatic promotion is enabled in Maestro Settings, the first choice is used (usually the queen). F flips the active, visible board only with Automatic orientation; the White/Black override in Settings still controls the view. The shortcut does not act while typing or while a dialog is open.",
+          "After a game ends and is saved, choose Game review to open #/review/<id>. Use the move list and navigation buttons to replay positions; with Automatic orientation, F also flips the review board.",
           "If the ID is empty, the game or variant is missing, or saving failed, #/review shows Game not found and a link back to Variants. If the data or rules fail to load, choose Retry."
         ]
       },

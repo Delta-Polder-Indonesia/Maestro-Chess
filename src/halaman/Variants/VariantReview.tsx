@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BoardLayout, GameHeading, GameMoves, GameNav, GameSidePanel, PlayerBar, sideBar, useBoardKeys } from '../../components/chess/permainan.js'
+import { useBoardPrefs } from '../../components/chess/useBoardPrefs'
+import { orientasiEfektif } from '../../modul/papan/geometri.js'
 import { BoardScreenSkeleton, ErrorNotice, NotFound, PageHeader } from '../../components/ui/permainan.js'
 import { getGame } from '../../modul/analisis/review/analyze'
 import type { GameRow } from '../../modul/koleksi/db'
@@ -69,9 +71,11 @@ export default function VariantReview({ aktif = true, id, onNavigasi }: { aktif?
 
 function SavedReview({ saved, aktif, onNavigasi }: { saved: Saved; aktif: boolean; onNavigasi?: VariantNavigation }) {
   const { t } = useTranslation()
+  const boardPrefs = useBoardPrefs()
   const { row, variant, rules, parsed } = saved
   const [ply, setPly] = useState(0)
-  const [orientation, setOrientation] = useState<Side>(row.userColor ?? 'w')
+  const [orientationFallback, setOrientation] = useState<Side>(row.userColor ?? 'w')
+  const orientation = orientasiEfektif(boardPrefs.boardOrientation, orientationFallback) as Side
   const numbering = useMemo(() => moveNumbering(parsed.startFen), [parsed.startFen])
   const fen = parsed.fens[ply]
   const position = useMemo(() => parsePosition(fen), [fen])

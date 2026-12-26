@@ -5,6 +5,7 @@ import { PieceSprite } from '../../components/chess/PieceIcon'
 import { PromotionPicker } from '../../components/chess/PromotionPicker'
 import { OutcomeMarks } from '../../components/chess/OutcomeMarks'
 import { FILES, cornerPercent, squareCell, squareCoords, squareName } from '../../modul/papan/geometry'
+import { orientasiEfektif } from '../../modul/papan/geometri.js'
 import { QualityBadge } from '../../components/chess/QualityIcon'
 import { reach } from '../../modul/papan/reach'
 import { useBoardPrefs } from '../../components/chess/useBoardPrefs'
@@ -129,7 +130,7 @@ const drawnBrush = (e: ReactPointerEvent) => BRUSHES[(e.shiftKey || e.ctrlKey ? 
 export const VariantBoard = memo(function VariantBoard({
   position,
   fairy,
-  orientation = 'w',
+  orientation: orientationFallback = 'w',
   moves = NO_MOVES,
   lastMove,
   slide: slideIn = false,
@@ -147,6 +148,9 @@ export const VariantBoard = memo(function VariantBoard({
 }: VariantBoardProps) {
   const { t } = useTranslation()
   const settings = useBoardPrefs()
+  // auto mempertahankan orientasi fallback setiap layar Variants; w/b hanya
+  // mengubah geometri visual, bukan posisi atau giliran varian.
+  const orientation = orientasiEfektif(settings.boardOrientation, orientationFallback) as Side
   const { width, height, pieces } = position
   const byOrigin = useMemo(() => movesByOrigin(moves), [moves])
   const onMoveRef = useRef(onMove)

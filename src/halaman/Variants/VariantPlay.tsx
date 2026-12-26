@@ -11,6 +11,8 @@ import { isUciMove, moveNumbering, parseUci } from '../../modul/papan/permainan.
 import { clearLiveGame, loadLiveGame, saveGame } from '../../modul/koleksi/permainan.js'
 import { BoardScreenSkeleton, ConfirmSheet, NotFound, Sheet, toast } from '../../components/ui/permainan.js'
 import { useGameAssist, useGameLanguage } from '../../modul/sesi/permainan'
+import { useBoardPrefs } from '../../components/chess/useBoardPrefs'
+import { orientasiEfektif } from '../../modul/papan/geometri.js'
 import { gradeBadge, winPercent } from '../../modul/analisis/permainan.js'
 import { strengthFor, variantById, type Variant } from './catalog'
 import { FairyEngine } from './fairyEngine'
@@ -118,6 +120,7 @@ function Game({ variant, rules, scope, aktif, params, onNavigasi, onPengaturan }
   const autoFlip = twoPlayers && params.get('flip') === '1'
   const lang = useGameLanguage()
   const [assist] = useGameAssist()
+  const boardPrefs = useBoardPrefs()
   const play = useGameSound()
   const [assistOpen, setAssistOpen] = useState(false)
   const bantuanRef = useRef<HTMLButtonElement>(null)
@@ -537,7 +540,8 @@ function Game({ variant, rules, scope, aktif, params, onNavigasi, onPengaturan }
   }
   // two players may have the board turn to the side to move
   const base: Side = twoPlayers ? (autoFlip ? game.turn : 'w') : userColor
-  const orientation = flipped ? other(base) : base
+  const orientationFallback = flipped ? other(base) : base
+  const orientation = orientasiEfektif(boardPrefs.boardOrientation, orientationFallback) as Side
   const typing = !end
     ? {
         parse: (text: string) => {

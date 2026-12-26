@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { PanelLayar } from "../../components/ui/index.js";
+import { IkonPengaturan } from "../../components/svg/ikon/IkonKontrolPanel.jsx";
 import { KATEGORI, PELAJARAN, cariPelajaran } from "./data.js";
 import PapanPelajaran from "./PapanPelajaran.jsx";
 import Pelajaran from "./Pelajaran.jsx";
 import { useBahasaPelajaran, useProgresPelajaran } from "./usePelajaran.js";
 
-function Katalog({ onBuka, t, progres, aktif = true }) {
+function Katalog({ onBuka, onPengaturan, t, progres, aktif = true }) {
   const berikutnya = PELAJARAN.find((item) => !progres.olehId.get(item.id)?.completed) ?? PELAJARAN[0];
   return (
     <PanelLayar
@@ -13,12 +14,27 @@ function Katalog({ onBuka, t, progres, aktif = true }) {
       kelasKonten="min-h-0 flex-1 overflow-y-auto bg-[#1e1e1c] p-0"
     >
       <main id="listView" className="list-view mx-auto flex min-h-full w-full max-w-[1120px] shrink-0 flex-col px-6 pb-9 pt-3 text-[#e6e4de]">
-        <div
-          id="progressCounter"
-          className="top-counter mb-[18px] text-right text-[13px] leading-[1.45] tabular-nums text-[#9e9b93]"
-          data-uji="learn-progress-count"
-        >
-          {progres.selesai}/{progres.total}
+        <div className="mb-[18px] flex items-center justify-between gap-4">
+          <div
+            id="progressCounter"
+            className="top-counter text-right text-[13px] leading-[1.45] tabular-nums text-[#9e9b93]"
+            data-uji="learn-progress-count"
+          >
+            {progres.selesai}/{progres.total}
+          </div>
+          {onPengaturan ? (
+            <button
+              type="button"
+              data-uji="learn-pengaturan"
+              className="flex h-8 w-8 shrink-0 items-center justify-center border-0 bg-transparent p-0 text-[#9e9b93] transition-colors hover:text-[#e6e4de] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7fa650] disabled:cursor-not-allowed disabled:opacity-50"
+              aria-label={t("nav.settings")}
+              title={t("nav.settings")}
+              disabled={!aktif}
+              onClick={onPengaturan}
+            >
+              <IkonPengaturan className="h-[18px] w-[18px]" ariaLabel={undefined} />
+            </button>
+          ) : null}
         </div>
 
         <section className="hero mb-[38px] flex items-start gap-7 max-[960px]:flex-col" aria-labelledby="heroTitle" data-uji="learn-next-card">
@@ -89,6 +105,7 @@ export default function Learn({
   engine,
   penyimpanan,
   bahasa,
+  onPengaturan,
   aktif = true,
 }) {
   const controlled = pelajaranId !== undefined ? pelajaranId : id;
@@ -108,7 +125,7 @@ export default function Learn({
   };
 
   if (selectedId && !selected) {
-    return <Pelajaran id={selectedId} onKembali={() => navigasi(null)} bahasa={bahasa} aktif={aktif} />;
+    return <Pelajaran id={selectedId} onKembali={() => navigasi(null)} bahasa={bahasa} onPengaturan={onPengaturan} aktif={aktif} />;
   }
   if (selected) {
     return (
@@ -121,9 +138,10 @@ export default function Learn({
         engine={engine}
         penyimpanan={penyimpanan}
         bahasa={bahasa}
+        onPengaturan={onPengaturan}
         aktif={aktif}
       />
     );
   }
-  return <Katalog onBuka={navigasi} t={t} progres={progres} aktif={aktif} />;
+  return <Katalog onBuka={navigasi} onPengaturan={onPengaturan} t={t} progres={progres} aktif={aktif} />;
 }

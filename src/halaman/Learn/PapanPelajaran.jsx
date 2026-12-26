@@ -2,6 +2,7 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import { Chess } from "chess.js";
 import { PieceSVG } from "../../components/svg/index.js";
 import { ConfigContext, boardThemes } from "../../modul/sesi/preferensi.js";
+import { orientasiEfektif } from "../../modul/papan/geometri.js";
 import { useBahasaPelajaran } from "./usePelajaran.js";
 
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
@@ -53,6 +54,12 @@ export default function PapanPelajaran({
   const setBidak = config?.pieceSet?.[0] ?? "cburnett";
   const tema = boardThemes[config?.boardTheme?.[0] ?? 0] ?? boardThemes[0];
   const autoPromote = config?.autoPromote?.[0] ?? false;
+  const coordinates = config?.coordinates?.[0] ?? "edge";
+  const showLegalMoves = config?.showLegalMoves?.[0] ?? true;
+  const moveHighlight = config?.moveHighlight?.[0] ?? true;
+  // `auto` tetap mengikuti giliran/langkah pelajaran. Pilihan global hanya
+  // mengubah geometri visual; FEN dan sesi pelajaran tidak ikut dibalik.
+  const orientasiVisual = orientasiEfektif(config?.boardOrientation?.[0], orientasi);
 
   const game = useMemo(() => {
     try {
@@ -80,7 +87,7 @@ export default function PapanPelajaran({
     return <div role="alert" className="border border-border bg-backgroundBox p-4 text-sm text-foregroundGrey">{t("learn.invalidFen")}</div>;
   }
 
-  const petak = petakDariPapan(game, orientasi);
+  const petak = petakDariPapan(game, orientasiVisual);
   const kirim = (from, to, promotion) => {
     if (!aktif || terkunci) return;
     setTerpilih(null);
@@ -118,7 +125,7 @@ export default function PapanPelajaran({
   };
 
   return (
-    <div className="relative mx-auto w-full max-w-[560px]" data-uji="papan-pelajaran" data-fen={fen}>
+    <div className="relative mx-auto w-full max-w-[560px]" data-uji="papan-pelajaran" data-fen={fen} data-orientasi={orientasiVisual}>
       <div
         role="grid"
         aria-label={t("learn.papan")}
@@ -136,7 +143,7 @@ export default function PapanPelajaran({
           const light = (rowIndex + columnIndex) % 2 === 0;
           const Petak = preview ? "div" : "button";
           let backgroundColor = light ? tema.white : tema.black;
-          if (isLast) backgroundColor = "rgba(205, 210, 106, 0.48)";
+          if (isLast && moveHighlight) backgroundColor = "rgba(205, 210, 106, 0.48)";
           if (isHint) backgroundColor = "rgba(0, 150, 80, 0.42)";
           if (isRight) backgroundColor = "rgba(0, 150, 80, 0.52)";
           if (selected) backgroundColor = tema.highlight;
@@ -152,6 +159,8 @@ export default function PapanPelajaran({
               data-petunjuk={isHint ? "true" : undefined}
               data-sorot-benar={isRight ? "true" : undefined}
               data-kesalahan={isWrong ? "true" : undefined}
+              data-langkah-akhir={moveHighlight && isLast ? "true" : undefined}
+              data-legal={showLegalMoves && legal ? "true" : undefined}
               aria-label={labelPetak(square, piece)}
               aria-selected={selected || undefined}
               disabled={preview ? undefined : terkunci || !aktif || Boolean(promosi)}
@@ -164,10 +173,10 @@ export default function PapanPelajaran({
                   <Bidak kode={piece.color === "w" ? piece.type.toUpperCase() : piece.type} set={setBidak} />
                 </span>
               ) : null}
-              {legal && !piece ? <span aria-hidden="true" className="pointer-events-none absolute z-20 h-[22%] w-[22%] rounded-full bg-black/25" /> : null}
-              {legal && piece ? <span aria-hidden="true" className="pointer-events-none absolute inset-[5%] z-20 rounded-full border-4 border-black/25" /> : null}
-              {rowIndex === 7 ? <span aria-hidden="true" className="pointer-events-none absolute bottom-0.5 right-1 z-30 text-[9px] font-semibold text-black/60">{square[0]}</span> : null}
-              {columnIndex === 0 ? <span aria-hidden="true" className="pointer-events-none absolute left-1 top-0.5 z-30 text-[9px] font-semibold text-black/60">{square[1]}</span> : null}
+              {showLegalMoves && legal && !piece ? <span aria-hidden="true" className="pointer-events-none absolute z-20 h-[22%] w-[22%] rounded-full bg-black/25" /> : null}
+              {showLegalMoves && legal && piece ? <span aria-hidden="true" className="pointer-events-none absolute inset-[5%] z-20 rounded-full border-4 border-black/25" /> : null}
+              {coordinates === "all" || (coordinates === "edge" && rowIndex === 7) ? <span data-koordinat="file" aria-hidden="true" className="pointer-events-none absolute bottom-0.5 right-1 z-30 text-[9px] font-semibold text-black/60">{square[0]}</span> : null}
+              {coordinates === "all" || (coordinates === "edge" && columnIndex === 0) ? <span data-koordinat="rank" aria-hidden="true" className="pointer-events-none absolute left-1 top-0.5 z-30 text-[9px] font-semibold text-black/60">{square[1]}</span> : null}
             </Petak>
           );
         })}

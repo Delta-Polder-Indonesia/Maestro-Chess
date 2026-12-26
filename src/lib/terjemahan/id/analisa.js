@@ -1231,6 +1231,7 @@ export const analisa = {
       tablebase: "Tablebase endgame",
       klikEval: "Klik untuk berganti centipawn ↔ peluang menang/seri/kalah",
       koordinatPapan: "Koordinat papan",
+      orientasiPapan: "Orientasi papan",
       sorotLangkah: "Sorot langkah terakhir",
       autoPromosi: "Auto-promosi menteri",
       hapusPanahKlik: "Hapus panah saat klik",
@@ -1254,6 +1255,11 @@ export const analisa = {
         tanpa: "Tanpa",
         tepi: "Tepi",
         semua: "Semua petak",
+      },
+      orientasi: {
+        auto: "Otomatis per mode",
+        putih: "Putih di bawah",
+        hitam: "Hitam di bawah",
       },
       kecepatan: {
         cepat: "Cepat",
@@ -1350,6 +1356,7 @@ export const analisa = {
         formatSkor: "Tampilan skor evaluasi: centipawn (+1.5) atau peluang menang/seri/kalah. Klik skor di daftar langkah untuk berganti.",
         tablebase: "Tampilkan hasil pasti endgame ≤7 bidak dari tablebase Lichess. Posisi dikirim ke server lichess.org; butuh internet.",
         koordinatPapan: "Label file dan rank pada papan.",
+        orientasiPapan: "Putih/hitam di bawah untuk semua mode papan; Otomatis mempertahankan orientasi khusus tiap mode. Hanya mengubah tampilan, bukan partai.",
         sorotLangkah: "Warnai kotak langkah terakhir yang dimainkan.",
         autoPromosi: "Langsung promosikan pion menjadi menteri tanpa memilih.",
         hapusPanahKlik: "Hapus panah/coretan saat klik kiri pada papan.",

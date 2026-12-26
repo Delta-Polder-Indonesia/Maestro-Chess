@@ -18,6 +18,7 @@ export type Lang = (typeof LANGS)[number]
 export const LANG_NAMES: Record<Lang, string> = { id: 'Bahasa Indonesia', es: 'Español', en: 'English', fr: 'Français', it: 'Italiano', zh: '中文', ja: '日本語', pl: 'Polski', tr: 'Türkçe', pt: 'Português (Brasil)' }
 export type ThemeChoice = 'system' | 'dark' | 'light'
 export type Coordinates = 'no' | 'edge' | 'all'
+export type BoardOrientation = 'auto' | 'w' | 'b'
 
 /** The first browser language the app speaks; English for everyone else. Not used by Maestro's provider. */
 export function detectLang(prefs: readonly string[] = typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language])): Lang {
@@ -44,6 +45,7 @@ export interface Settings {
   sound: boolean
   soundSet: SoundSet
   coords: Coordinates
+  boardOrientation: BoardOrientation
   showDests: boolean
   autoQueen: boolean
   animation: boolean
@@ -59,6 +61,7 @@ type GameConfig = {
   assist?: [AssistSettings, (value: AssistSettings) => void]
   reviewDepth?: [number, unknown]
   coordinates?: [Coordinates, unknown]
+  boardOrientation?: [BoardOrientation, unknown]
   showLegalMoves?: [boolean, unknown]
   animateMoves?: [boolean, unknown]
   autoPromote?: [boolean, unknown]
@@ -117,8 +120,10 @@ export function useGameBoardPrefs() {
   const config = useGameConfig()
   const reduced = usePrefersReducedMotion()
   const coords = config.coordinates?.[0] ?? 'edge'
+  const boardOrientation = config.boardOrientation?.[0]
   return {
     coords: (coords === 'no' || coords === 'edge' || coords === 'all' ? coords : 'edge') as Coordinates,
+    boardOrientation: (boardOrientation === 'w' || boardOrientation === 'b' ? boardOrientation : 'auto') as BoardOrientation,
     showDests: config.showLegalMoves?.[0] ?? true,
     animation: (config.animateMoves?.[0] ?? true) && !reduced,
     autoQueen: config.autoPromote?.[0] ?? false,

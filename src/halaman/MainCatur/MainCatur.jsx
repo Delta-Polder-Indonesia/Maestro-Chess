@@ -8,7 +8,7 @@ import { muatGarisPembukaan } from "../../modul/analisis/garisPembukaan.js";
 import { latestOpening } from "../../modul/analisis/openings.ts";
 import { ambilMesinMaia } from "../../modul/maia/index.js";
 import { useClock, useGame } from "../../modul/permainan/index.js";
-import { durasiAnimasiPapan } from "../../modul/papan/index.js";
+import { durasiAnimasiPapan, orientasiEfektif } from "../../modul/papan/index.js";
 import { timeoutResult } from "../../modul/papan/util.ts";
 import { saveGame } from "../../modul/koleksi/games.ts";
 import { simpanBanyakPartai } from "../../modul/koleksi/database.js";
@@ -329,7 +329,8 @@ function IsiMain({ aktif, tabId, onAnalisa }) {
   }
   function pgn() { return partaiPgn(game.startFen, game.sans, match ?? setup, end, MESIN); }
   const tema = config?.boardTheme?.[0] ?? 0;
-  async function screenshot() { try { const gambar = await gambarPapan({ fen: game.fen, orientasi, tema, setBidak: config?.pieceSet?.[0] ?? "cburnett" }); await unduhKanvas(gambar, "main-catur.png"); } catch { /* optional download */ } }
+  const orientasiVisual = orientasiEfektif(config?.boardOrientation?.[0], orientasi);
+  async function screenshot() { try { const gambar = await gambarPapan({ fen: game.fen, orientasi: orientasiVisual, tema, setBidak: config?.pieceSet?.[0] ?? "cburnett" }); await unduhKanvas(gambar, "main-catur.png"); } catch { /* optional download */ } }
   const flip = () => { batalFlip(); setOrientasi((v) => v === "w" ? "b" : "w"); };
   const clear = () => setResetTanda((v) => v + 1);
   const analisa = () => onAnalisa?.(pgn());
@@ -340,7 +341,7 @@ function IsiMain({ aktif, tabId, onAnalisa }) {
   return <div ref={akar} className="main-catur main-catur--main" data-uji="main-catur" data-phase={phase}>
     <h1 className="main-catur__sr">{terjemah("analisa.papan.kartu.main.judul")}</h1>
     <div className="main-catur__layout">
-      <PapanMain aktif={aktif} papanRef={papanRef} fen={board} game={game} setup={setup} match={match} phase={phase} orientasi={orientasi} editor={editor} editorLetak={editorLetak} editorPindah={editorPindah} terkunci={!aktif || (!active && !editor)} onLangkah={jalan} animasiLangkah={animasiLangkah} onAnimasiSelesai={animasiSelesai} waktu={waktu} berpikir={berpikir} end={end} resetTanda={resetTanda} engines={MESIN} t={t} terjemah={terjemah} />
+      <PapanMain aktif={aktif} papanRef={papanRef} fen={board} game={game} setup={setup} match={match} phase={phase} orientasi={orientasi} boardOrientation={config?.boardOrientation?.[0]} editor={editor} editorLetak={editorLetak} editorPindah={editorPindah} terkunci={!aktif || (!active && !editor)} onLangkah={jalan} animasiLangkah={animasiLangkah} onAnimasiSelesai={animasiSelesai} waktu={waktu} berpikir={berpikir} end={end} resetTanda={resetTanda} engines={MESIN} t={t} terjemah={terjemah} />
       <div className="main-catur__samping">
         {phase === "setup" ? <SetupPanel setup={setup} engines={MESIN} ubah={(warna, perubahan) => setSetup((s) => ubahPemain(s, warna, perubahan))} tukar={() => setSetup(tukarWarna)} samaWaktu={(aktif) => setSetup((s) => samakanWaktu(s, aktif))} buku={(aktif) => setSetup((s) => ({ ...s, openingBook: aktif }))} autoFlip={(aktif) => setSetup((s) => ({ ...s, autoFlip: aktif }))} mulai={mulai} t={t} /> : <MatchPanel match={match} end={end} berpikir={berpikir} galat={galat} cobaLagi={() => setRetry((n) => n + 1)} menyerah={() => selesai(hasilAkhir(match, game.turn))} baru={baru} analisa={analisa} t={t} />}
         {simpanGalat ? <span className="main-catur__galat" role="alert">{t("saveFailed")}</span> : null}
