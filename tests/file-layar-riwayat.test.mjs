@@ -492,44 +492,64 @@ test("style File tetap ter-scope di bawah .file-layar", () => {
     .filter((potong) => Boolean(potong) && !potong.startsWith("@") && !potong.includes("}"));
   assert.ok(selektor.length > 20);
   assert.deepEqual(selektor.filter((s) => !s.startsWith(".file-layar")), [], "semua aturan di bawah .file-layar");
-  assert.match(css, /\.file-layar \{[\s\S]*--file-bg: #18191d/);
+  assert.match(css, /\.file-layar \{[\s\S]*--file-bg: #1a1b1e/);
+  assert.match(css, /--file-notasi-bg: #16171a/);
+  assert.match(css, /--file-terpilih: #282a30/);
+  assert.match(css, /--file-aksen-lencana: #1971c2/);
+  assert.match(css, /--file-aksen: #228be6/);
   /*
-   * UKURAN DIKUNCI mengikuti mock (struktur.html): layar setinggi area kerja
-   * dan tidak pernah tumbuh karena isi, jadi daftar panjang dapat gulung
-   * sendiri, bukan mendorong panel ke bawah (offscreen).
+   * UKURAN DIKUNCI mengikuti mock: dua panel sama lebar dengan gap 16px,
+   * layar setinggi area kerja dan tidak pernah tumbuh karena isi, jadi
+   * daftar panjang dapat gulung sendiri, bukan mendorong panel ke bawah
+   * (offscreen).
    */
-  assert.match(css, /\.file-layar \{[\s\S]*?grid-template-rows: minmax\(0, 1fr\);[\s\S]*?height: 100%;[\s\S]*?overflow: hidden/);
+  assert.match(css, /\.file-layar \{[\s\S]*?grid-template-columns: 1fr 1fr;[\s\S]*?grid-template-rows: 32px minmax\(0, 1fr\);[\s\S]*?gap: 16px;[\s\S]*?height: 100%;[\s\S]*?overflow: hidden/);
   assert.match(css, /\.file-layar \.file-panel \{[^}]*height: 100%;[^}]*min-height: 0;[^}]*overflow: hidden/);
-  /* Bagian tetap panel kiri: cari + tab tidak menyusut, daftar berkas punya
-     batas tinggi tetap, riwayat mengisi sisanya dengan gulung sendiri. */
+  assert.match(css, /\.file-layar \.file-kepala-layar \{[^}]*flex: 0 0 auto/);
+  assert.match(css, /\.file-layar \.file-judul-layar \{[^}]*font-size: 24px/);
+  /* Bagian tetap panel kiri: blok atas + pill tidak menyusut, daftar berkas
+     punya batas tinggi tetap, riwayat mengisi sisanya dengan gulung sendiri. */
   assert.match(css, /\.file-layar \.file-kepala \{[^}]*flex: 0 0 auto/);
   assert.match(css, /\.file-layar \.file-filter \{[^}]*flex: 0 0 auto/);
+  assert.match(css, /\.file-layar \.file-pill \{[^}]*height: 26px;[^}]*border-radius: 13px/);
+  assert.match(css, /\.file-layar \.file-pill\[aria-pressed="true"\] \{[^}]*var\(--file-pill-aktif\)/);
   /* Blok berkas tidak boleh dipampatkan daftar partai: grow+shrink 0, ia hanya
      memotong dirinya sendiri lewat max-height lalu menggulung. */
-  assert.match(css, /\.file-layar \.file-daftar \{[^}]*flex: 0 0 auto;[\s\S]*?max-height: clamp\(120px, 34%, 240px\)/);
+  assert.match(css, /\.file-layar \.file-daftar \{[^}]*flex: 0 0 auto;[\s\S]*?max-height: clamp\(96px, 26%, 220px\)/);
   assert.match(css, /\.file-layar \.file-riwayat \{[^}]*flex: 1 1 0;[^}]*min-height: 0/);
   assert.match(css, /\.file-layar \.file-partai \{[^}]*overflow-y: auto/);
-  /* Preview mengisi sisa panel; papan persegi setinggi strip, kolom notasi
-     sama tinggi dengan papan (teknik GamePreview: height = tinggi papan). */
-  assert.match(css, /\.file-layar \.file-bawah \{[^}]*flex: 1 1 0;[^}]*min-height: 200px/);
-  assert.match(css, /\.file-layar \.file-papan \{[^}]*aspect-ratio: 1 \/ 1;[\s\S]*?align-self: center/);
+  /* Viewer mock: daerah papan min 260px; papan 280px persegi terkunci;
+     kolom notasi memakai rumus tinggi yang sama dengan papan. */
+  assert.match(css, /\.file-layar \.file-bawah \{[^}]*flex: 1 1 0;[^}]*min-height: 260px/);
+  assert.match(css, /\.file-layar \.file-papan \{[^}]*align-self: flex-start;[\s\S]*?aspect-ratio: 1 \/ 1/);
+  assert.match(css, /@supports \(container-type: size\) \{[\s\S]*?\.file-layar \.file-papan \{[^}]*width: min\(280px, 100cqh, calc\(100cqw - 210px\)\)/);
+  assert.doesNotMatch(css, /\.file-notasi-kolom \{[^}]*height: min\(280px/, "kolom notasi mengisi tinggi strip, bukan setinggi papan");
   assert.match(css, /\.file-layar \.file-notasi-kolom \{[\s\S]*?height: 100%/);
-  /* Kepala berkas + baris aksi + kotak notasi + tombol langkah (32px). */
-  assert.match(css, /\.file-layar \.file-rinci-kepala \{[^}]*flex: 0 0 auto;[\s\S]*?border-bottom: 1px solid var\(--file-garis\)/);
-  assert.match(css, /\.file-layar \.file-rinci-judul \{[^}]*white-space: nowrap/);
-  assert.match(css, /\.file-layar \.file-aksi-bar \{[^}]*flex: 0 0 auto/);
-  assert.match(css, /\.file-layar \.file-notasi \{[^}]*overflow: hidden auto/);
-  assert.match(css, /\.file-layar \.file-nav \{[^}]*height: 32px/);
-  /* Kerapatan baris seperti layar Files en-croissant: tinggi baris 32px dan
-     teks satu baris ber-ellipsis, bukan blok abu-abu penuh. */
+  /* Kepala berkas + baris alat + kotak notasi + tombol langkah. */
+  assert.match(css, /\.file-layar \.file-rinci-kepala \{[^}]*flex: 0 0 auto;[\s\S]*?padding: 18px 16px 16px;[\s\S]*?border-bottom: 1px solid var\(--file-garis\)/);
+  assert.match(css, /\.file-layar \.file-rinci-judul \{[^}]*font-size: 17px;[\s\S]*?white-space: nowrap/);
+  assert.match(css, /\.file-layar \.file-rinci-lencana \{[^}]*background-color: var\(--file-aksen-lencana\);[^}]*border-radius: 12px/);
+  assert.match(css, /\.file-layar \.file-aksi-bar \{[^}]*flex: 0 0 auto;[\s\S]*?min-height: 40px/);
+  assert.match(css, /\.file-layar \.file-notasi \{[^}]*background-color: var\(--file-notasi-bg\);[\s\S]*?overflow: hidden auto/);
+  assert.match(css, /\.file-layar \.file-nav \{[^}]*height: 30px/);
+  /* Kerapatan baris seperti mock: tinggi baris 32px, teks satu baris
+     ber-ellipsis, baris terpilih dasar #282a30 + garis aksen kiri. */
   assert.match(css, /\.file-layar \.file-baris \{[^}]*min-height: 32px/);
+  assert.match(css, /\.file-layar \.file-baris\[aria-pressed="true"\] \{[^}]*background-color: var\(--file-terpilih\);[^}]*border-left-color: var\(--file-aksen\)/);
   assert.match(css, /\.file-layar \.file-partai-baris \{[^}]*min-height: 32px;[\s\S]*?background-color: transparent/);
   assert.match(css, /\.file-layar \.file-baris > span:not\(\.file-baris-jumlah\) \{[^}]*text-overflow: ellipsis/);
-  assert.match(css, /\.file-layar \.file-aksi-bar \{[^}]*flex: 0 0 auto/);
-  assert.match(css, /@media \(max-width: 768px\)/);
-  /* Ponsel juga dibatasi: daftar tidak tumbuh tanpa batas. */
-  assert.match(css, /@media \(max-width: 768px\)[\s\S]*\.file-layar \.file-riwayat \{[^}]*max-height: min\(56vh, 460px\)/);
+  assert.match(css, /@media \(max-width: 1300px\)/);
+  assert.match(css, /@media \(max-width: 900px\)/);
+  /* Ponsel juga dibatasi: daftar dan kotak notasi tidak tumbuh tanpa batas. */
+  assert.match(css, /@media \(max-width: 900px\)[\s\S]*\.file-layar \.file-riwayat \{[^}]*max-height: min\(56vh, 460px\)/);
+  assert.match(css, /@media \(max-width: 900px\)[\s\S]*\.file-layar \.file-notasi \{[^}]*flex: 0 0 auto;[^}]*height: 220px/);
+  assert.match(css, /@media \(max-width: 900px\)[\s\S]*\.file-layar \.file-papan \{[^}]*width: min\(280px, 100%\)/);
   assert.doesNotMatch(css, /(^|\n)\s*(html|body|:root)\s*\{/, "tanpa aturan global");
+  /* Kepala layar terlihat (judul "File"), bukan sr-only seperti mock. */
+  const jsx = baca("../src/halaman/File/File.jsx");
+  assert.match(jsx, /className="file-kepala-layar"/);
+  assert.match(jsx, /className="file-judul-layar"/);
+  assert.doesNotMatch(jsx, /sr-only/, "tanpa judul tersembunyi");
 });
 
 test("kunci terjemahan layar File paritel di Indonesia dan Inggris", () => {

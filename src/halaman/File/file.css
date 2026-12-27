@@ -1,77 +1,114 @@
 /*
- * Gaya layar "File" — mock desain edisi dua keadaan (kosong / detail),
- * di-scope penuh di bawah `.file-layar`. Tidak ada selector global
+ * Gaya layar "File" — mock desain user (dua panel: peramban berkas + preview
+ * papan), di-scope penuh di bawah `.file-layar`. Tidak ada selector global
  * (html/body/:root) di sini, jadi token dan kelasnya tidak bocor ke halaman
  * Maestro lain; reset `.maestro-app` tetap bekerja di atasnya.
  *
- * Pembagian panel: KIRI = kepala cari, tab fitur, daftar berkas, dan daftar
- * riwayat pertandingan berkas terpilih (`.file-riwayat`). KANAN = detail
- * berkas: kepala (nama + lencana), baris aksi berkas + jumlah partai, papan
- * catur, notasi langkah, dan tombol navigasi. Tidak ada daftar partai
- * (`file-partai-baris`) di panel kanan.
+ * Mock user sendiri meniru struktur layar Files en-croissant
+ * (github.com/franciscoBSalgueiro/en-croissant, GPL-3.0). Yang ditiru
+ * HANYA angka struktur/proporsi tata letaknya (nol salinan kode, teks, atau
+ * aset — lisensinya tidak untuk itu): dua panel sama lebar, baris 32px,
+ * kepala kanan rata tengah dengan badge, toolbar alat 40px, daerah viewer
+ * 300px berisi papan 280px + kotak notasi gelap, dan tombol nav 30px.
+ *
+ * Pembagian panel (kontrak layar kerja Maestro, bukan mock):
+ *   KIRI  = kepala layar cari (search 32px + dua tombol ikon 32px), pill
+ *           filter 26px, daftar berkas (atap 26%), lalu blok riwayat
+ *           pertandingan berkas terpilih mengisi sisa tinggi.
+ *   KANAN = kepala berkas (nama 17px + badge uppercase, rata tengah), baris
+ *           alat 40px dengan "N partai" di tengah, lalu viewer: papan
+ *           terkunci 280px persegi + kolom notasi (`#16171a`) + nav 4 tombol.
+ *           Tidak ada daftar partai (`file-partai-baris`) di panel kanan.
  *
  * UKURAN DIKUNCI supaya data panjang tidak menggeser bentuk UI: layar =
- * tinggi area kerja (`height: 100%` + `overflow: hidden`, satu baris grid
- * `minmax(0, 1fr)`), tiap panel `height: 100%`, dan setiap daftar yang bisa
- * panjang menggulung di dirinya sendiri.
+ * tinggi area kerja (`height: 100%` + `overflow: hidden`, baris grid
+ * `minmax(0, 1fr)`), tiap panel mengisi barisnya, dan setiap daftar yang bisa
+ * panjang (berkas, partai, notasi) menggulung di dirinya sendiri.
  *
- * Acuan proporsi: layar Files en-croissant (github.com/franciscoBSalgueiro/
- * en-croissant, GPL-3.0). Yang ditiru HANYA struktur/proporsi tata letaknya
- * (bukan kode, bukan teks, bukan aset -- lisensinya tidak untuk itu):
- *   kiri  = satu kolom peramban: cari / Divider / chip penyaring / Divider /
- *           satu daerah gulung berisi daftar;
- *   kanan = kepala (nama + badge tipe), Divider, baris alat (ikon di kiri,
- *           "N Games" di tengah), lalu preview papan + notasi;
- *   baris daftar 32px, teks satu baris ber-ellipsis, baris terpilih ditandai
- *           garis aksen kiri, dan kolom notasi tingginya mengikuti papan.
- *   - kiri : kepala cari + tab (0 0 auto), daftar berkas
- *            `0 0 clamp(96px, 26%, 168px)` (tanpa shrink, jangan diubah ke
- *            `0 1 auto` - daftar partai panjang akan memampatkannya),
- *            riwayat `1 1 auto` dengan `ul.file-partai` yang digulung;
- *   - kanan: kepala berkas 92px, baris aksi tetap, strip papan
- *            `0 1 295px` (papan 270px persegi dari tinggi strip,
- *            `aspect-ratio: 1/1`), kotak notasi mengisi strip dan
- *            digulung `overflow: hidden auto`, tombol langkah 32px.
  * Saat kontrak data nyata dibuat, token warna ini yang pertama sekali ditukar
- * ke variabel tema aplikasi -- ukuran blok tidak boleh ikut berubah.
+ * ke variabel tema aplikasi — ukuran blok tidak boleh ikut berubah.
  */
 .file-layar {
-  --file-bg: #18191d;
+  --file-bg: #1a1b1e;
   --file-panel: #1a1b1e;
   --file-surface: #25262b;
-  --file-hover: #222327;
+  --file-hover: rgba(255, 255, 255, 0.03);
+  --file-terpilih: #282a30;
+  --file-notasi-bg: #16171a;
   --file-garis: #2c2e33;
   --file-garis-tebal: #373a40;
   --file-aksen: #228be6;
   --file-aksen-lencana: #1971c2;
+  --file-pill-aktif: rgba(25, 113, 194, 0.25);
   --file-teks: #c1c2c5;
   --file-teks-terang: #e9ecef;
-  --file-teks-remang: #909296;
+  --file-teks-judul: #f8f9fa;
+  --file-teks-remang: #868e96;
   --file-teks-pudar: #5c5f66;
   --file-ikon: #a6a7ab;
-  --file-aktif-garis: #495057;
   --file-merah: #f2555a;
   --file-kotak-terang: #dee3e6;
   --file-kotak-gelap: #8ca2ad;
 
   box-sizing: border-box;
   display: grid;
+  /* Dua panel SAMA LEBAR persis seperti mock (`grid-template-columns:
+     1fr 1fr; gap: 16px`); baris kepala layar 32px + baris panel yang dikunci
+     ke tinggi area kerja supaya isi tidak pernah mendorong panel keluar. */
   grid-template-columns: 1fr 1fr;
-  /* Baris dikunci ke tinggi area kerja: segede apa pun datanya, layar tidak
-     pernah tumbuh, jadi tidak ada yang meluber ke bawah (no offscreen). */
-  grid-template-rows: minmax(0, 1fr);
-  gap: 12px;
+  grid-template-rows: 32px minmax(0, 1fr);
+  gap: 16px;
   width: 100%;
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  padding: 12px;
+  padding: 16px 16px 16px 18px;
   background-color: var(--file-bg);
   color: var(--file-teks);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 14px;
+  font-size: 13px;
   user-select: none;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Gulir rampas yang sama untuk semua daerah gulung di layar ini. */
+.file-layar * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--file-garis-tebal) transparent;
+}
+
+.file-layar *::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.file-layar *::-webkit-scrollbar-thumb {
+  background-color: var(--file-garis-tebal);
+  border-radius: 999px;
+}
+
+.file-layar *::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---------- Kepala layar (page-header mock: h32, judul 24px/700) ---------- */
+.file-layar .file-kepala-layar {
+  display: flex;
+  grid-column: 1 / -1;
+  flex: 0 0 auto;
+  min-width: 0;
+  align-items: center;
+}
+
+.file-layar .file-judul-layar {
+  overflow: hidden;
+  color: var(--file-teks-judul);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  line-height: 32px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .file-layar .file-panel {
@@ -79,7 +116,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  /* Panel mengisi tinggi layar dan tidak pernah lebih: bagian dalam yang
+  /* Panel mengisi tinggi barisnya dan tidak pernah lebih: bagian dalam yang
      kepanjangan mendapat scroll sendiri. */
   height: 100%;
   min-height: 0;
@@ -89,14 +126,13 @@
   border-radius: 6px;
 }
 
-/* ---------- Panel kiri: kepala, filter, daftar ---------- */
+/* ---------- Panel kiri: blok atas (cari + filter), satu sekat ke daftar --- */
 .file-layar .file-kepala {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--file-garis);
+  gap: 12px;
+  padding: 12px 12px 0;
 }
 
 .file-layar .file-cari {
@@ -111,6 +147,11 @@
   border: 1px solid var(--file-garis-tebal);
   border-radius: 4px;
   color: var(--file-teks-pudar);
+  transition: border-color 0.15s ease;
+}
+
+.file-layar .file-cari:focus-within {
+  border-color: var(--file-aksen);
 }
 
 .file-layar .file-cari svg {
@@ -126,7 +167,7 @@
   background: transparent;
   border: 0;
   outline: none;
-  color: var(--file-teks);
+  color: var(--file-teks-terang);
   font-size: 13px;
 }
 
@@ -149,6 +190,7 @@
   cursor: pointer;
 }
 
+/* icon-action-btn mock: 32x32, radius 4, dasar elevated, border tegas. */
 .file-layar .file-ikon {
   box-sizing: border-box;
   flex-shrink: 0;
@@ -161,11 +203,13 @@
   background-color: var(--file-surface);
   border: 1px solid var(--file-garis-tebal);
   border-radius: 4px;
-  color: var(--file-teks);
+  color: var(--file-ikon);
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
 .file-layar .file-ikon:hover {
-  background-color: var(--file-garis);
+  background-color: var(--file-terpilih);
+  color: var(--file-teks-terang);
 }
 
 .file-layar .file-filter {
@@ -173,26 +217,29 @@
   flex: 0 0 auto;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--file-garis);
+  gap: 8px;
+  padding: 12px;
 }
 
+/* Pill mock: h26, px14, radius 13, 12px/500; aktif = biru 25% + border aksen. */
 .file-layar .file-pill {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 12px;
-  background-color: var(--file-panel);
+  height: 26px;
+  padding: 0 14px;
+  background-color: var(--file-surface);
   border: 1px solid var(--file-garis-tebal);
-  border-radius: 999px;
+  border-radius: 13px;
   color: var(--file-teks-remang);
   font-size: 12px;
   font-weight: 500;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
 .file-layar .file-pill:hover {
-  background-color: var(--file-surface);
+  background-color: var(--file-terpilih);
   color: var(--file-teks);
 }
 
@@ -203,9 +250,9 @@
 }
 
 .file-layar .file-pill[aria-pressed="true"] {
-  background-color: var(--file-surface);
-  border-color: var(--file-aktif-garis);
-  color: var(--file-teks-terang);
+  background-color: var(--file-pill-aktif);
+  border-color: var(--file-aksen);
+  color: var(--file-teks-judul);
 }
 
 /* Jumlah partai di tab: angka, bukan bagian nama fitur. */
@@ -215,22 +262,25 @@
 }
 
 .file-layar .file-pill[aria-pressed="true"] .file-pill-jumlah {
-  color: var(--file-teks);
+  color: var(--file-teks-terang);
 }
 
+/* file-row mock: h32, px14, border-left 2px transparan, 13px. */
 .file-layar .file-daftar {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  /* Panel kiri dibagi dua seperti en-croissant: blok berkas seisi dirinya
-     (tanpa shrink, jadi tidak pernah dipampatkan daftar partai) dengan atap
-     34%, lalu blok riwayat yang mengambil seluruh sisa tinggi. */
+  /* Panel kiri dibagi dua seperti mock: blok berkas seisi dirinya (tanpa
+     shrink, jadi tidak pernah dipampatkan daftar partai) dengan atap 26%,
+     lalu blok riwayat yang mengambil seluruh sisa tinggi. Sekat atas =
+     pemisah blok atas mock (tetap ada walau pill tidak dipasang). */
   flex: 0 0 auto;
-  max-height: clamp(120px, 34%, 240px);
+  max-height: clamp(96px, 26%, 220px);
   min-height: 0;
-  padding: 6px 0;
+  padding: 4px 0;
   margin: 0;
   overflow-y: auto;
+  border-top: 1px solid var(--file-garis);
   list-style: none;
 }
 
@@ -241,7 +291,7 @@
   gap: 8px;
   width: 100%;
   min-height: 32px;
-  padding: 5px 16px;
+  padding: 0 14px;
   background: transparent;
   border: 0;
   border-left: 2px solid transparent;
@@ -249,9 +299,10 @@
   color: var(--file-teks);
   font-size: 13px;
   text-align: start;
+  transition: background-color 0.1s ease;
 }
 
-/* Nama berkas satu baris, sisanya dipotong titik-titik (label .tree). */
+/* Nama berkas satu baris, sisanya dipotong titik-titik. */
 .file-layar .file-baris > span:not(.file-baris-jumlah) {
   min-width: 0;
   overflow: hidden;
@@ -263,8 +314,9 @@
   background-color: var(--file-hover);
 }
 
+/* Baris terpilih mock: dasar #282a30 + garis aksen kiri + teks terang. */
 .file-layar .file-baris[aria-pressed="true"] {
-  background-color: var(--file-surface);
+  background-color: var(--file-terpilih);
   border-left-color: var(--file-aksen);
   color: #fff;
   font-weight: 500;
@@ -275,11 +327,10 @@
   color: var(--file-ikon);
 }
 
-/* Jumlah partai sebagai badge kecil rata kanan (Badge di baris pohon). */
+/* Jumlah partai sebagai badge kecil rata kanan. */
 .file-layar .file-baris-jumlah {
   flex: none;
   margin-inline-start: auto;
-  margin-inline-end: 8px;
   padding: 1px 8px;
   background-color: var(--file-surface);
   border: 1px solid var(--file-garis-tebal);
@@ -292,15 +343,16 @@
 
 /* Baris keterangan (daftar kosong / sedang memuat / galat). */
 .file-layar .file-daftar-kosong {
-  padding: 10px 18px;
+  padding: 8px 14px;
   color: var(--file-teks-remang);
   font-size: 12px;
 }
 
 /* ---------- Panel kiri: riwayat pertandingan berkas terpilih ----------
-   Daftar partai hidup di kiri (aturan layout layar kerja): panel kanan khusus
-   papan + notasi, sehingga riwayat dan papan terlihat bersamaan. Kepala berkas
-   dan baris aksinya ikut ke kanan karena keduanya menjelaskan detail berkas. */
+   Daftar partai hidup di kiri (aturan layout layar kerja Maestro): panel
+   kanan khusus papan + notasi, sehingga riwayat dan papan terlihat
+   bersamaan. Kepala berkas dan baris aksinya ikut ke kanan karena
+   keduanya menjelaskan detail berkas. */
 .file-layar .file-riwayat {
   box-sizing: border-box;
   display: flex;
@@ -317,126 +369,18 @@
   min-height: 0;
 }
 
-/* ---------- Panel kanan: keadaan kosong ---------- */
-.file-layar .file-kosong {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  color: var(--file-teks-remang);
-}
-
-.file-layar .file-kosong-ikon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 64px;
-  height: 64px;
-  background-color: var(--file-surface);
-  border-radius: 50%;
-  color: var(--file-ikon);
-}
-
-.file-layar .file-kosong-teks {
-  font-size: 14px;
-  font-weight: 500;
-}
-
-/* ---------- Panel kanan: keadaan detail ---------- */
-.file-layar .file-rinci {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-
-.file-layar .file-rinci-kepala {
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 16px 16px 12px;
-  border-bottom: 1px solid var(--file-garis);
-  overflow: hidden;
-}
-
-.file-layar .file-rinci-judul {
-  max-width: 100%;
-  color: #fff;
-  font-size: 20px;
-  font-weight: 700;
-  /* Nama berkas panjang tidak boleh menambah tinggi kepala. */
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.file-layar .file-rinci-lencana {
-  padding: 3px 10px;
-  background-color: var(--file-aksen-lencana);
-  border-radius: 999px;
-  color: #fff;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-}
-
-.file-layar .file-aksi-bar {
-  display: grid;
-  flex: 0 0 auto;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  min-height: 36px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--file-garis);
-}
-
-.file-layar .file-aksi-isi {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.file-layar .file-aksi-tipis {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px;
-  background: none;
-  border: 0;
-  border-radius: 4px;
-  color: var(--file-teks);
-}
-
-.file-layar .file-aksi-tipis:hover {
-  color: #fff;
-}
-
-.file-layar .file-jumlah {
-  color: var(--file-teks-remang);
-  font-size: 13px;
-  text-align: center;
-}
-
 .file-layar .file-partai {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  padding: 0;
+  padding: 4px 0;
   margin: 0;
   overflow-y: auto;
   list-style: none;
 }
 
+/* games-list row mock: h32, px12, gap10, indeks pudar, tanpa border per baris. */
 .file-layar .file-partai-baris {
   box-sizing: border-box;
   display: flex;
@@ -444,26 +388,26 @@
   gap: 10px;
   width: 100%;
   min-height: 32px;
-  padding: 5px 14px;
+  padding: 0 12px;
   background-color: transparent;
   border: 0;
-  border-bottom: 1px solid var(--file-garis);
-  border-left: 3px solid transparent;
+  border-left: 2px solid transparent;
   border-radius: 0;
   color: var(--file-teks);
   font-size: 13px;
   text-align: start;
+  transition: background-color 0.1s ease;
 }
 
 .file-layar .file-partai-baris:hover {
-  background-color: var(--file-garis);
+  background-color: var(--file-hover);
 }
 
-/* Partai yang sedang digambar papan+notasinya: garis aksen kiri + dasar
-   lebih terang, sama seperti baris terpilih di pohon berkas. */
+/* Partai yang sedang digambar papan+notasinya: dasar terpilih + garis aksen,
+   sama seperti baris berkas di atasnya. */
 .file-layar .file-partai-baris.aktif,
 .file-layar .file-partai-baris[aria-pressed="true"] {
-  background-color: var(--file-surface);
+  background-color: var(--file-terpilih);
   border-left-color: var(--file-aksen);
   color: #fff;
 }
@@ -472,6 +416,7 @@
   min-width: 10px;
   color: var(--file-teks-pudar);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 .file-layar .file-partai-nama {
@@ -489,19 +434,136 @@
   font-size: 12px;
 }
 
-/* ---------- Bawah: papan + notasi ---------- */
+/* ---------- Keadaan kosong / memuat (kedua panel) ---------- */
+.file-layar .file-kosong {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--file-teks-remang);
+}
+
+.file-layar .file-kosong-ikon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  background-color: var(--file-surface);
+  border-radius: 50%;
+  color: var(--file-ikon);
+}
+
+.file-layar .file-kosong-teks {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ---------- Panel kanan: keadaan detail ---------- */
+.file-layar .file-rinci {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* right-panel-header mock: kolom rata tengah, pad 18/16/16, gap 10. */
+.file-layar .file-rinci-kepala {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 18px 16px 16px;
+  border-bottom: 1px solid var(--file-garis);
+  overflow: hidden;
+}
+
+.file-layar .file-rinci-judul {
+  max-width: 100%;
+  color: var(--file-teks-judul);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  /* Nama berkas panjang tidak boleh menambah tinggi kepala. */
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Badge mock: #1971c2, 10px/700, ls .5px, pad 3px 11px, radius 12, caps. */
+.file-layar .file-rinci-lencana {
+  padding: 3px 11px;
+  background-color: var(--file-aksen-lencana);
+  border-radius: 12px;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+/* games-toolbar mock: h40, ikon kiri, "N partai" di tengah kolom. */
+.file-layar .file-aksi-bar {
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--file-garis);
+}
+
+.file-layar .file-aksi-isi {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.file-layar .file-aksi-tipis {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: var(--file-teks);
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.file-layar .file-aksi-tipis:hover {
+  background-color: var(--file-surface);
+  color: #fff;
+}
+
+.file-layar .file-jumlah {
+  color: var(--file-teks-remang);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* ---------- Viewer mock: 300px (min 260), pad 10, gap 10 ----------
+   Sisa tinggi panel = daerah viewer; papan 280px persegi terkunci, kolom
+   notasi setinggi papan, sisanya digulung di dalam kotak notasi. */
 .file-layar .file-bawah {
   box-sizing: border-box;
   display: flex;
-  /* Preview = sisa tinggi panel (seperti Box h=0 flex=1 pada FileCard),
-     bukan blok 295px yang menggantung: papan dan kolom notasi sama tinggi
-     dan tidak ada ruang kosong di bawahnya. */
   flex: 1 1 0;
-  align-items: stretch;
-  min-height: 200px;
-  height: auto;
-  gap: 12px;
-  padding: 12px;
+  align-items: center;
+  min-height: 260px;
+  gap: 10px;
+  padding: 10px;
 }
 
 .file-layar .file-papan {
@@ -509,16 +571,19 @@
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   grid-template-rows: repeat(8, 1fr);
-  /* Sisi papan = setinggi mungkin TAPI menyisakan tempat untuk kolom notasi
-     (>=212px) dan tidak pernah melebihi tinggi strip. Fallback tanpa
-     container query memakai atap 460px; ukuran tidak berubah saat isi
-     bertambah karena tidak ada satupun bagian ini yang ikut isi. */
+  /* Sisi papan diambil dari tinggi/lebar strip (container query di bawah):
+     maksimum 280px persis seperti mock, tidak pernah berubah saat isi
+     bertambah karena tidak ada satu pun bagian ini yang ikut isi. */
   flex: 0 0 auto;
-  width: min(max(200px, calc(100% - 224px)), 460px);
+  width: min(280px, calc(100% - 210px));
   height: auto;
-  align-self: center;
+  /* Sejajar tepi atas kotak notasi (mock viewer-section rata atas); di mode
+     kolom (<=1300px) align ini jadi rata-tengah horizontal. */
+  align-self: flex-start;
   aspect-ratio: 1 / 1;
-  border: 1px solid var(--file-garis-tebal);
+  border: 0;
+  border-radius: 2px;
+  overflow: hidden;
 }
 
 .file-layar .file-kotak {
@@ -547,80 +612,86 @@
   pointer-events: none;
 }
 
+/* moves-panel mock: flex 1; tinggi = strip penuh (panel kanan tidak punya
+   games-list, jadi kolom notasi yang mengisi ruang itu). */
 .file-layar .file-notasi-kolom {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   flex: 1;
   gap: 8px;
-  min-width: 0;
+  min-width: 200px;
+  align-self: center;
   height: 100%;
 }
 
+/* moves-box mock: dasar #16171a, radius 4, pad 14px 12px, gulir internal. */
 .file-layar .file-notasi {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  /* Kotak notasi mengisi tinggi yang sama dengan papan; langkah yang lebih
-     banyak digulung di dalamnya, tidak menambah tinggi panel. */
   flex: 1 1 auto;
   align-items: flex-start;
-  gap: 2px;
+  gap: 1px;
   min-height: 0;
-  overflow: hidden auto;
-  padding: 12px 14px;
-  background-color: var(--file-panel);
+  padding: 14px 12px;
+  background-color: var(--file-notasi-bg);
   border: 1px solid var(--file-garis);
-  border-radius: 6px;
-  font-size: 13px;
+  border-radius: 4px;
+  overflow: hidden auto;
+  font-size: 12.5px;
 }
 
 .file-layar .file-notasi-baris {
   display: grid;
-  grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  gap: 4px;
-  padding: 1px 4px;
-  border-radius: 4px;
-}
-
-/* Selang-seling halus, seperti tabel langkah di GameNotation. */
-.file-layar .file-notasi-baris:nth-child(even) {
-  background-color: rgba(255, 255, 255, 0.02);
+  gap: 6px;
+  padding: 0;
 }
 
 .file-layar .file-notasi-nomor {
-  color: var(--file-teks-remang);
+  color: var(--file-teks-pudar);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 .file-layar .file-notasi-kosong {
   color: var(--file-teks-remang);
+  font-size: 12.5px;
 }
 
+/* move-ply mock: pad 2px 6px, radius 4, 500; hover #25262b, aktif #373a40. */
 .file-layar .file-notasi-san {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  padding: 1px 4px;
+  padding: 2px 6px;
   background: transparent;
   border: 0;
-  border-radius: 3px;
-  color: #fff;
+  border-radius: 4px;
+  color: var(--file-teks-terang);
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.1s ease;
 }
 
-.file-layar .file-notasi-san:hover,
+.file-layar .file-notasi-san:hover {
+  background-color: var(--file-surface);
+}
+
 .file-layar .file-notasi-san.aktif {
-  background-color: var(--file-garis);
+  background-color: var(--file-garis-tebal);
+  color: #fff;
 }
 
+/* nav-controls mock: 4 kolom, gap 6, tinggi 30, tombol elevated. */
 .file-layar .file-nav {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  height: 32px;
+  gap: 6px;
+  height: 30px;
   flex-shrink: 0;
 }
 
@@ -632,13 +703,14 @@
   height: 100%;
   padding: 0;
   background-color: var(--file-surface);
-  border: 1px solid var(--file-garis);
+  border: 1px solid var(--file-garis-tebal);
   border-radius: 4px;
   color: var(--file-teks);
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
 .file-layar .file-nav-tombol:hover {
-  background-color: var(--file-garis);
+  background-color: var(--file-terpilih);
   color: #fff;
 }
 
@@ -659,32 +731,80 @@
   border-radius: 4px;
 }
 
-/* Kalau peramban mendukung container query, batas sisi papan diambil dari
-   tinggi strip supaya papan selalu utuh dan kolom notasi tetap punya tempat. */
+/* Kalau peramban mendukung container query, sisi papan = min(280px, tinggi
+   strip, lebar strip dikurangi tempat notasi 210px) dan kolom notasi
+   memakai angka yang sama supaya keduanya sama tinggi persis. */
 @supports (container-type: size) {
   .file-layar .file-bawah {
     container-type: size;
   }
 
   .file-layar .file-papan {
-    width: max(200px, min(max(200px, calc(100% - 224px)), 100cqh));
+    width: min(280px, 100cqh, calc(100cqw - 210px));
   }
 }
 
-@media (max-width: 768px) {
+/*
+  Di bawah lebar ini dua kolom berdampingan tidak lagi muat proporsinya
+  (mock memakai breakpoint yang sama): papan pindah ke atas, notasi ke
+  bawah, seperti `.viewer-section` versi kolom pada mock.
+*/
+@media (max-width: 1300px) {
+  .file-layar .file-bawah {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Fallback tanpa container query: lebar strip jadi batas papan. */
+  .file-layar .file-papan {
+    width: min(280px, 100%);
+    align-self: center;
+    max-width: 280px;
+  }
+
+  .file-layar .file-notasi-kolom {
+    width: 100%;
+    flex: 1 1 0;
+    align-self: stretch;
+    /* nav (30) + gap (8) + dasar kotak notasi yang masih berguna. */
+    min-height: 112px;
+    height: auto;
+  }
+
+  .file-layar .file-notasi {
+    min-height: 0;
+  }
+}
+
+@supports (container-type: size) {
+  @media (max-width: 1300px) {
+    /* 122px = jatah minimum kolom notasi (112) + gap strip (10). */
+    .file-layar .file-papan {
+      width: min(280px, 100cqw, calc(100cqh - 122px));
+    }
+  }
+}
+
+/* ---------- Ponsel/tablet: panel ditumpuk, layar boleh digulung ---------- */
+@media (max-width: 900px) {
   .file-layar {
     grid-template-columns: 1fr;
-    /* Di ponsel layar boleh digulung (seperti mock), tapi tiap daftar tetap
-     punya batas sendiri supaya tidak ada yang meluber tanpa batas. */
+    /* Di ponsel layar boleh digulung (mock menyetel body scroll), tapi tiap
+       daftar tetap punya batas sendiri supaya tidak ada yang meluber. */
     grid-template-rows: none;
     height: auto;
     min-height: 100%;
     overflow: visible;
+    padding: 12px;
+  }
+
+  .file-layar .file-kepala-layar {
+    grid-column: auto;
   }
 
   .file-layar .file-panel {
     height: auto;
-    min-height: 400px;
+    min-height: 360px;
   }
 
   .file-layar .file-daftar {
@@ -698,42 +818,48 @@
   }
 
   .file-layar .file-bawah {
-    flex-direction: column;
-    flex: 0 0 auto;
-    align-items: center;
     container-type: normal;
+    flex: 0 0 auto;
     min-height: 0;
+    align-items: center;
+  }
+
+  .file-layar .file-papan {
+    width: min(280px, 100%);
     height: auto;
-    margin: 0;
   }
 
   .file-layar .file-notasi-kolom {
-    height: auto;
     width: 100%;
+    min-height: 140px;
+    align-self: stretch;
+    height: auto;
+  }
+
+  /* Kotak notasi tingginya TETAP (data panjang digulung di dalamnya), bukan
+     ikut menyusut saat strip dihitung dari isi. */
+  .file-layar .file-notasi-kolom {
+    flex: 0 0 auto;
+    min-height: 0;
   }
 
   .file-layar .file-notasi {
     flex: 0 0 auto;
-    height: 168px;
-    min-height: 120px;
+    height: 220px;
+    min-height: 0;
   }
 
-  .file-layar .file-papan {
-    width: 100%;
-    max-width: 280px;
-    height: auto;
-    align-self: center;
-    margin: 0 auto;
+  .file-layar .file-rinci-kepala {
+    padding: 14px 14px 12px;
   }
-
 }
 
-/* ── Bagian migrasi partai varian lama (berkas baca-saja) ─────────────── */
+/* ---------- Bagian migrasi partai varian lama (berkas baca-saja) --------- */
 .file-layar .file-varian {
-  margin: 4px 10px 0;
+  margin: 4px 12px 10px;
   padding: 10px;
   border: 1px solid var(--file-garis);
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--file-surface);
   display: grid;
   gap: 8px;
@@ -751,7 +877,7 @@
 .file-layar .file-varian-judul {
   font-size: 12px;
   font-weight: 600;
-  color: var(--file-teks);
+  color: var(--file-teks-terang);
 }
 
 .file-layar .file-varian-keterangan,
@@ -770,8 +896,8 @@
 .file-layar .file-varian-tombol {
   flex: none;
   padding: 5px 10px;
-  border: 1px solid var(--file-garis);
-  border-radius: 8px;
+  border: 1px solid var(--file-garis-tebal);
+  border-radius: 4px;
   background: transparent;
   color: var(--file-teks);
   font-size: 11px;
@@ -779,15 +905,15 @@
   cursor: pointer;
 }
 
-.file-layar .file-varian-tombol:hover:not(:disabled) { background: var(--file-hover); }
+.file-layar .file-varian-tombol:hover:not(:disabled) { background: var(--file-terpilih); }
 
 .file-layar .file-varian-tombol:disabled { opacity: 0.5; cursor: default; }
 
 .file-layar .file-varian-tombol-utama {
   margin-top: 8px;
   border-color: transparent;
-  background: var(--file-aksen);
-  color: #16170c;
+  background: var(--file-aksen-lencana);
+  color: #fff;
 }
 
 .file-layar .file-varian-isi {
@@ -806,16 +932,25 @@
   color: var(--file-teks-remang);
 }
 
-.file-layar .file-varian-baris-nama { color: var(--file-teks); font-weight: 600; }
+.file-layar .file-varian-baris-nama { color: var(--file-teks-terang); font-weight: 600; }
 .file-layar .file-varian-baris-id { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40%; }
+.file-layar .file-varian-baris-status { color: var(--file-teks-remang); }
 .file-layar .file-varian-baris-alasan { color: var(--file-merah); }
 
 .file-layar .file-partai-varian {
   flex: none;
   padding: 1px 5px;
-  border-radius: 6px;
+  border-radius: 4px;
   background: var(--file-surface);
   color: var(--file-teks-remang);
   font-size: 10px;
   font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .file-layar *,
+  .file-layar *::before,
+  .file-layar *::after {
+    transition-duration: 0.01ms;
+  }
 }

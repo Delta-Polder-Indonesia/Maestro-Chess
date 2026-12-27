@@ -118,7 +118,11 @@ export default function File() {
 
   return (
     <section className="file-layar" data-uji="file-halaman" aria-label={label("judul")}>
-      <h1 className="sr-only">{label("judul")}</h1>
+      {/* Kepala layar terlihat: judul "File" setinggi 32px + jarak 16px ke
+          dua panel, seperti baris page-header pada desain acuan. */}
+      <div className="file-kepala-layar" data-uji="file-kepala-layar">
+        <h1 className="file-judul-layar">{label("judul")}</h1>
+      </div>
 
       <div className="file-panel" data-uji="file-panel-berkas">
         <div className="file-kepala">
