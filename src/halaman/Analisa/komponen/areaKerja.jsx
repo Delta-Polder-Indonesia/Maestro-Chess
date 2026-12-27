@@ -90,6 +90,7 @@ const LayarKuisCatur = lazy(() => import("../../KuisCatur/KuisCatur.jsx"));
 const LayarTekaTeki = lazy(() => import("../../TekaTeki/TekaTeki.jsx"));
 const LayarVariants = lazy(() => import("../../Variants/Variants.jsx"));
 const LayarLearn = lazy(() => import("../../Learn/Learn.jsx"));
+const LayarFile = lazy(() => import("../../File/File.jsx"));
 /**
  * Bilah tab tampil di beranda Papan, papan laporan, dan fitur yang dibuka dari
  * beranda Papan (Impor, Teka-Teki, Deteksi Engine, Wawasan). Nama fitur menjadi
@@ -103,6 +104,7 @@ const LayarLearn = lazy(() => import("../../Learn/Learn.jsx"));
  */
 const LAYAR_NAV_SAMPING = [
   TAMPILAN_ANALISA.AKUN,
+  TAMPILAN_ANALISA.FILE,
   TAMPILAN_ANALISA.BASIS_DATA,
   TAMPILAN_ANALISA.ENGINE,
   TAMPILAN_ANALISA.PENGATURAN,
@@ -858,6 +860,8 @@ function LapisanLayar({
                     {layar === TAMPILAN_ANALISA.AKUN ? (
                       <LayarAkun aktif={aktif} akunTab={akunTab} onAkunDihapus={hapusAkunTerpilih} />
                     ) : null}
+                    {/* Layar File masih statis: tidak butuh konteks tab/pekerjaan. */}
+                    {layar === TAMPILAN_ANALISA.FILE ? <LayarFile /> : null}
                     {layar === TAMPILAN_ANALISA.BANTUAN ? <LayarBantuan /> : null}
                     {layar === TAMPILAN_ANALISA.PENGATURAN ? <LayarPengaturan aktif={aktif} /> : null}
                     {layar === TAMPILAN_ANALISA.TEKA_TEKI ? (

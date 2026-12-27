@@ -2,9 +2,9 @@
  * Port dari Brilliant-Chess (MIT, © 2025 Delo) — src/components/nav/nav.tsx.
  *
  * Bilah navigasi kiri: logo + wordmark di atas, lalu menu area kerja
- * (Papan / Akun / Basis Data / Engine / Pengaturan). Tautan Kode Sumber dan
- * Atribusi kini berada di dalam Pengaturan → Dokumentasi, bukan lagi di dasar
- * bilah ini.
+ * (Papan / Akun / File / Basis Data / Engine / Pengaturan). Tautan Kode Sumber
+ * dan Atribusi kini berada di dalam Pengaturan → Dokumentasi, bukan lagi di
+ * dasar bilah ini.
  *
  * PERUBAHAN BESAR dari upstream (dan dari versi port sebelumnya):
  * menu-menu itu dulu membuka popup modal yang menutupi papan. Sekarang
@@ -46,7 +46,7 @@ import Link from "next/link";
 
 import { SelectDaftar } from "../../../../components/ui/index.js";
 import { Profile, IkonBahasa, IkonBantuan } from "../../../../components/svg/index.js";
-import { Settings } from "lucide-react";
+import { FileText, Settings } from "lucide-react";
 import { TAMPILAN_ANALISA } from "../../../../modul/sesi/analisa.js";
 import { useTampilan } from "../../../../modul/sesi/papan.js";
 import { useTabKerja } from "@/modul/sesi/index.js";
@@ -174,6 +174,17 @@ export default function Nav() {
       icon: (props) => <Profile width={18} height={18} class={props.className} />,
       tampilan: TAMPILAN_ANALISA.AKUN,
       kunci: "akun",
+    },
+    /*
+     * "File" duduk persis di bawah Akun (permintaan desain) dan ikut pola menu
+     * bilah samping: stroke icon seperti Settings/Pengaturan, layar nav samping
+     * yang dirender `areaKerja` — bukan fitur Papan.
+     */
+    {
+      label: t("analisa.nav.file"),
+      icon: () => <FileText className="h-[18px] w-[18px] shrink-0" />,
+      tampilan: TAMPILAN_ANALISA.FILE,
+      kunci: "file",
     },
     {
       label: t("analisa.nav.database"),
