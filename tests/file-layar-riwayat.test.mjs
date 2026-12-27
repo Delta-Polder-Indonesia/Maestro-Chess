@@ -504,22 +504,28 @@ test("style File tetap ter-scope di bawah .file-layar", () => {
      batas tinggi tetap, riwayat mengisi sisanya dengan gulung sendiri. */
   assert.match(css, /\.file-layar \.file-kepala \{[^}]*flex: 0 0 auto/);
   assert.match(css, /\.file-layar \.file-filter \{[^}]*flex: 0 0 auto/);
-  /* Batas daftar berkas = flex-basis tetap TANPA shrink, supaya daftar partai
-     yang panjang tidak memampatkannya (panel tidak bergoyang). */
-  assert.match(css, /\.file-layar \.file-daftar \{[^}]*flex: 0 0 clamp\(96px, 26%, 168px\)/);
-  assert.match(css, /\.file-layar \.file-riwayat \{[^}]*flex: 1 1 auto;[^}]*min-height: 0/);
+  /* Blok berkas tidak boleh dipampatkan daftar partai: grow+shrink 0, ia hanya
+     memotong dirinya sendiri lewat max-height lalu menggulung. */
+  assert.match(css, /\.file-layar \.file-daftar \{[^}]*flex: 0 0 auto;[\s\S]*?max-height: clamp\(120px, 34%, 240px\)/);
+  assert.match(css, /\.file-layar \.file-riwayat \{[^}]*flex: 1 1 0;[^}]*min-height: 0/);
   assert.match(css, /\.file-layar \.file-partai \{[^}]*overflow-y: auto/);
-  /* Strip papan: 295px seperti mock, papan diambil dari tingginya (271px). */
-  assert.match(css, /\.file-layar \.file-bawah \{[^}]*flex: 0 1 295px;[^}]*height: 295px/);
-  assert.match(css, /\.file-layar \.file-papan \{[^}]*height: 100%;[^}]*aspect-ratio: 1 \/ 1/);
-  /* Kepala berkas (92px) + baris aksi + kotak notasi + tombol langkah (32px). */
-  assert.match(css, /\.file-layar \.file-rinci-kepala \{[^}]*flex: 0 0 92px/);
+  /* Preview mengisi sisa panel; papan persegi setinggi strip, kolom notasi
+     sama tinggi dengan papan (teknik GamePreview: height = tinggi papan). */
+  assert.match(css, /\.file-layar \.file-bawah \{[^}]*flex: 1 1 0;[^}]*min-height: 200px/);
+  assert.match(css, /\.file-layar \.file-papan \{[^}]*aspect-ratio: 1 \/ 1;[\s\S]*?align-self: center/);
+  assert.match(css, /\.file-layar \.file-notasi-kolom \{[\s\S]*?height: 100%/);
+  /* Kepala berkas + baris aksi + kotak notasi + tombol langkah (32px). */
+  assert.match(css, /\.file-layar \.file-rinci-kepala \{[^}]*flex: 0 0 auto;[\s\S]*?border-bottom: 1px solid var\(--file-garis\)/);
   assert.match(css, /\.file-layar \.file-rinci-judul \{[^}]*white-space: nowrap/);
   assert.match(css, /\.file-layar \.file-aksi-bar \{[^}]*flex: 0 0 auto/);
   assert.match(css, /\.file-layar \.file-notasi \{[^}]*overflow: hidden auto/);
   assert.match(css, /\.file-layar \.file-nav \{[^}]*height: 32px/);
-  /* Kepala berkas + baris aksi tidak boleh dipangkas oleh papan. */
-  assert.match(css, /\.file-layar \.file-rinci-kepala,[\s\S]{0,80}\.file-aksi-bar \{[^}]*flex: none/);
+  /* Kerapatan baris seperti layar Files en-croissant: tinggi baris 32px dan
+     teks satu baris ber-ellipsis, bukan blok abu-abu penuh. */
+  assert.match(css, /\.file-layar \.file-baris \{[^}]*min-height: 32px/);
+  assert.match(css, /\.file-layar \.file-partai-baris \{[^}]*min-height: 32px;[\s\S]*?background-color: transparent/);
+  assert.match(css, /\.file-layar \.file-baris > span:not\(\.file-baris-jumlah\) \{[^}]*text-overflow: ellipsis/);
+  assert.match(css, /\.file-layar \.file-aksi-bar \{[^}]*flex: 0 0 auto/);
   assert.match(css, /@media \(max-width: 768px\)/);
   /* Ponsel juga dibatasi: daftar tidak tumbuh tanpa batas. */
   assert.match(css, /@media \(max-width: 768px\)[\s\S]*\.file-layar \.file-riwayat \{[^}]*max-height: min\(56vh, 460px\)/);

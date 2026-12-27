@@ -10,10 +10,20 @@
  * catur, notasi langkah, dan tombol navigasi. Tidak ada daftar partai
  * (`file-partai-baris`) di panel kanan.
  *
- * UKURAN DIKUNCI seperti mock (struktur acuan), supaya data panjang tidak
- * menggeser bentuk UI: layar = tinggi area kerja (`height: 100%` +
- * `overflow: hidden`, satu baris grid `minmax(0, 1fr)`), tiap panel
- * `height: 100%` dengan isi yang overflow digulung sendiri.
+ * UKURAN DIKUNCI supaya data panjang tidak menggeser bentuk UI: layar =
+ * tinggi area kerja (`height: 100%` + `overflow: hidden`, satu baris grid
+ * `minmax(0, 1fr)`), tiap panel `height: 100%`, dan setiap daftar yang bisa
+ * panjang menggulung di dirinya sendiri.
+ *
+ * Acuan proporsi: layar Files en-croissant (github.com/franciscoBSalgueiro/
+ * en-croissant, GPL-3.0). Yang ditiru HANYA struktur/proporsi tata letaknya
+ * (bukan kode, bukan teks, bukan aset -- lisensinya tidak untuk itu):
+ *   kiri  = satu kolom peramban: cari / Divider / chip penyaring / Divider /
+ *           satu daerah gulung berisi daftar;
+ *   kanan = kepala (nama + badge tipe), Divider, baris alat (ikon di kiri,
+ *           "N Games" di tengah), lalu preview papan + notasi;
+ *   baris daftar 32px, teks satu baris ber-ellipsis, baris terpilih ditandai
+ *           garis aksen kiri, dan kolom notasi tingginya mengikuti papan.
  *   - kiri : kepala cari + tab (0 0 auto), daftar berkas
  *            `0 0 clamp(96px, 26%, 168px)` (tanpa shrink, jangan diubah ke
  *            `0 1 auto` - daftar partai panjang akan memampatkannya),
@@ -163,8 +173,8 @@
   flex: 0 0 auto;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: 4px;
+  padding: 6px 10px;
   border-bottom: 1px solid var(--file-garis);
 }
 
@@ -212,11 +222,11 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  /* Panel kiri dibagi dua dengan batas TETAP (flex-basis, tanpa shrink):
-     96-168px untuk daftar berkas, sisanya untuk riwayat. Sengaja tidak
-     "0 1 auto" + max-height -- kalau tidak, daftar partai yang panjang akan
-     memampatkan daftar berkas (panel terlihat bergoyang saat data berubah). */
-  flex: 0 0 clamp(96px, 26%, 168px);
+  /* Panel kiri dibagi dua seperti en-croissant: blok berkas seisi dirinya
+     (tanpa shrink, jadi tidak pernah dipampatkan daftar partai) dengan atap
+     34%, lalu blok riwayat yang mengambil seluruh sisa tinggi. */
+  flex: 0 0 auto;
+  max-height: clamp(120px, 34%, 240px);
   min-height: 0;
   padding: 6px 0;
   margin: 0;
@@ -228,16 +238,25 @@
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  padding: 8px 18px;
+  min-height: 32px;
+  padding: 5px 16px;
   background: transparent;
   border: 0;
-  border-left: 3px solid transparent;
+  border-left: 2px solid transparent;
   border-radius: 0;
   color: var(--file-teks);
   font-size: 13px;
   text-align: start;
+}
+
+/* Nama berkas satu baris, sisanya dipotong titik-titik (label .tree). */
+.file-layar .file-baris > span:not(.file-baris-jumlah) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .file-layar .file-baris:hover {
@@ -248,6 +267,7 @@
   background-color: var(--file-surface);
   border-left-color: var(--file-aksen);
   color: #fff;
+  font-weight: 500;
 }
 
 .file-layar .file-baris svg {
@@ -255,11 +275,19 @@
   color: var(--file-ikon);
 }
 
-/* Jumlah partai berkas, rata kanan dan tidak memotong nama. */
+/* Jumlah partai sebagai badge kecil rata kanan (Badge di baris pohon). */
 .file-layar .file-baris-jumlah {
+  flex: none;
   margin-inline-start: auto;
+  margin-inline-end: 8px;
+  padding: 1px 8px;
+  background-color: var(--file-surface);
+  border: 1px solid var(--file-garis-tebal);
+  border-radius: 999px;
   color: var(--file-teks-remang);
-  font-size: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Baris keterangan (daftar kosong / sedang memuat / galat). */
@@ -277,7 +305,9 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
+  /* `1 1 0` (bukan auto): seluruh sisa tinggi panel adalah jatah daftar
+     partai, sehingga blok berkas di atasnya tidak pernah ikut menyusut. */
+  flex: 1 1 0;
   min-height: 0;
   border-top: 1px solid var(--file-garis);
 }
@@ -326,19 +356,20 @@
 
 .file-layar .file-rinci-kepala {
   display: flex;
-  flex: 0 0 92px;
+  flex: 0 0 auto;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 18px 16px 14px;
+  gap: 8px;
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--file-garis);
   overflow: hidden;
 }
 
 .file-layar .file-rinci-judul {
   max-width: 100%;
   color: #fff;
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 700;
   /* Nama berkas panjang tidak boleh menambah tinggi kepala. */
   overflow: hidden;
@@ -362,15 +393,9 @@
   flex: 0 0 auto;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding: 8px 14px;
+  min-height: 36px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--file-garis);
-}
-
-/* Kepala berkas + baris aksi adalah bagian tetap panel kanan (detail): papan
-   yang menyerah, bukan keduanya. */
-.file-layar .file-rinci-kepala,
-.file-layar .file-aksi-bar {
-  flex: none;
 }
 
 .file-layar .file-aksi-isi {
@@ -416,12 +441,14 @@
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  padding: 9px 14px;
-  background-color: var(--file-surface);
+  min-height: 32px;
+  padding: 5px 14px;
+  background-color: transparent;
   border: 0;
-  border-left: 3px solid var(--file-aksen);
+  border-bottom: 1px solid var(--file-garis);
+  border-left: 3px solid transparent;
   border-radius: 0;
   color: var(--file-teks);
   font-size: 13px;
@@ -432,10 +459,12 @@
   background-color: var(--file-garis);
 }
 
-/* Partai yang sedang digambar papan+notasinya. */
+/* Partai yang sedang digambar papan+notasinya: garis aksen kiri + dasar
+   lebih terang, sama seperti baris terpilih di pohon berkas. */
 .file-layar .file-partai-baris.aktif,
 .file-layar .file-partai-baris[aria-pressed="true"] {
-  background-color: var(--file-garis-tebal);
+  background-color: var(--file-surface);
+  border-left-color: var(--file-aksen);
   color: #fff;
 }
 
@@ -464,17 +493,15 @@
 .file-layar .file-bawah {
   box-sizing: border-box;
   display: flex;
-  /* Strip papan = bagian mock yang ukurannya dikunci: 295px tinggi (sisanya
-     ruang kosong di panel), turun hanya kalau panel benar-benar sempit.
-     Dipusatkan vertikal supaya letaknya tidak berubah saat isi bertambah. */
-  flex: 0 1 295px;
+  /* Preview = sisa tinggi panel (seperti Box h=0 flex=1 pada FileCard),
+     bukan blok 295px yang menggantung: papan dan kolom notasi sama tinggi
+     dan tidak ada ruang kosong di bawahnya. */
+  flex: 1 1 0;
   align-items: stretch;
   min-height: 200px;
-  height: 295px;
-  margin: auto 0;
+  height: auto;
   gap: 12px;
   padding: 12px;
-  border-top: 1px solid var(--file-garis);
 }
 
 .file-layar .file-papan {
@@ -482,12 +509,14 @@
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   grid-template-rows: repeat(8, 1fr);
-  /* Sisi papan = tinggi strip (295 - 2x12 padding = 271px), persis mock:
-     width-nya diikuti dari aspect-ratio, jadi papan tidak pernah berubah
-     ukuran walau notasi panjang atau partai banyak. */
+  /* Sisi papan = setinggi mungkin TAPI menyisakan tempat untuk kolom notasi
+     (>=212px) dan tidak pernah melebihi tinggi strip. Fallback tanpa
+     container query memakai atap 460px; ukuran tidak berubah saat isi
+     bertambah karena tidak ada satupun bagian ini yang ikut isi. */
   flex: 0 0 auto;
-  width: auto;
-  height: 100%;
+  width: min(max(200px, calc(100% - 224px)), 460px);
+  height: auto;
+  align-self: center;
   aspect-ratio: 1 / 1;
   border: 1px solid var(--file-garis-tebal);
 }
@@ -523,7 +552,7 @@
   display: flex;
   flex-direction: column;
   flex: 1;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
   height: 100%;
 }
@@ -532,8 +561,8 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  /* Kotak notasi mengunci dirinya ke tinggi strip; langkah yang lebih banyak
-     digulung di dalamnya, tidak menambah tinggi panel. */
+  /* Kotak notasi mengisi tinggi yang sama dengan papan; langkah yang lebih
+     banyak digulung di dalamnya, tidak menambah tinggi panel. */
   flex: 1 1 auto;
   align-items: flex-start;
   gap: 2px;
@@ -547,10 +576,17 @@
 }
 
 .file-layar .file-notasi-baris {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
+  gap: 4px;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+/* Selang-seling halus, seperti tabel langkah di GameNotation. */
+.file-layar .file-notasi-baris:nth-child(even) {
+  background-color: rgba(255, 255, 255, 0.02);
 }
 
 .file-layar .file-notasi-nomor {
@@ -562,6 +598,10 @@
 }
 
 .file-layar .file-notasi-san {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   padding: 1px 4px;
   background: transparent;
   border: 0;
@@ -619,6 +659,18 @@
   border-radius: 4px;
 }
 
+/* Kalau peramban mendukung container query, batas sisi papan diambil dari
+   tinggi strip supaya papan selalu utuh dan kolom notasi tetap punya tempat. */
+@supports (container-type: size) {
+  .file-layar .file-bawah {
+    container-type: size;
+  }
+
+  .file-layar .file-papan {
+    width: max(200px, min(max(200px, calc(100% - 224px)), 100cqh));
+  }
+}
+
 @media (max-width: 768px) {
   .file-layar {
     grid-template-columns: 1fr;
@@ -637,7 +689,7 @@
 
   .file-layar .file-daftar {
     flex: 0 0 auto;
-    height: 152px;
+    max-height: 168px;
   }
 
   .file-layar .file-riwayat {
@@ -649,6 +701,7 @@
     flex-direction: column;
     flex: 0 0 auto;
     align-items: center;
+    container-type: normal;
     min-height: 0;
     height: auto;
     margin: 0;
@@ -662,18 +715,17 @@
   .file-layar .file-notasi {
     flex: 0 0 auto;
     height: 168px;
+    min-height: 120px;
   }
 
   .file-layar .file-papan {
     width: 100%;
     max-width: 280px;
     height: auto;
+    align-self: center;
     margin: 0 auto;
   }
 
-  .file-layar .file-notasi {
-    min-height: 120px;
-  }
 }
 
 /* ── Bagian migrasi partai varian lama (berkas baca-saja) ─────────────── */
