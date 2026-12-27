@@ -448,6 +448,35 @@ test("kontrol yang belum punya sistem di belakangnya ditandai non-aktif", async 
   }
 });
 
+test("riwayat pertandingan ada di panel kiri, kanan khusus papan dan notasi", async (t) => {
+  const layar = await pasang();
+  t.after(layar.tutup);
+  await layar.tekan("file-baris-berkas:main-catur");
+
+  const isi = (uji) => {
+    const panel = layar.tombol(uji);
+    assert.ok(panel, `panel ${uji} ada`);
+    return (kelas) => panel.findAll((node) => typeof node.props.className === "string"
+      && node.props.className.split(" ").includes(kelas)).length;
+  };
+  const kiri = isi("file-panel-berkas");
+  const kanan = isi("file-panel-rinci");
+
+  // Panel kiri: daftar berkas + daftar riwayat partai + blok varian.
+  assert.ok(kiri("file-riwayat") >= 1, "blok riwayat ada di panel kiri");
+  assert.ok(kiri("file-partai-baris") >= 1, "daftar riwayat pertandingan ada di panel kiri");
+  assert.ok(kiri("file-daftar") >= 1, "daftar berkas tetap di panel kiri");
+  assert.ok(kiri("file-varian-kepala") >= 0, "blok varian dihitung di sisi kiri");
+
+  // Panel kanan: hanya papan + notasi, tidak ada daftar riwayat.
+  assert.ok(kanan("file-papan") >= 1, "papan ada di panel kanan");
+  assert.ok(kanan("file-notasi") >= 1, "notasi ada di panel kanan");
+  for (const kelas of ["file-riwayat", "file-partai-baris", "file-partai-daftar",
+    "file-daftar", "file-baris", "file-varian-kepala", "file-rinci-kepala"]) {
+    assert.equal(kanan(kelas), 0, `${kelas} tidak boleh muncul di panel kanan`);
+  }
+});
+
 test("style File tetap ter-scope di bawah .file-layar", () => {
   const css = baca("../src/halaman/File/file.css");
   const selektor = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{/g)]
@@ -457,8 +486,17 @@ test("style File tetap ter-scope di bawah .file-layar", () => {
   assert.ok(selektor.length > 20);
   assert.deepEqual(selektor.filter((s) => !s.startsWith(".file-layar")), [], "semua aturan di bawah .file-layar");
   assert.match(css, /\.file-layar \{[\s\S]*--file-bg: #18191d/);
-  assert.match(css, /\.file-layar \.file-bawah \{[^}]*height: 295px/);
+  /*
+   * Layout layar kerja: panel kanan mengisi ruang (bukan strip 295px lagi)
+   * supaya papan tidak terpotong, dan sisi papan diturunkan dari ukuran panel.
+   */
+  assert.match(css, /\.file-layar \.file-bawah \{[^}]*flex: 1 1 auto/);
   assert.match(css, /\.file-layar \.file-papan \{[\s\S]*?aspect-ratio: 1 \/ 1/);
+  assert.match(css, /\.file-layar \.file-papan \{[^}]*height: auto/);
+  /* Riwayat pertandingan tinggal di panel kiri dan boleh menyusut/scroll. */
+  assert.match(css, /\.file-layar \.file-riwayat \{[^}]*flex: 1;[\s\S]*?min-height: 0/);
+  assert.match(css, /\.file-layar \.file-daftar \{[^}]*max-height: 42%/);
+  assert.match(css, /@supports \(container-type: size\)/);
   assert.match(css, /@media \(max-width: 768px\)/);
   assert.doesNotMatch(css, /(^|\n)\s*(html|body|:root)\s*\{/, "tanpa aturan global");
 });

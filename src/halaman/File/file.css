@@ -4,6 +4,10 @@
  * (html/body/:root) di sini, jadi token dan kelasnya tidak bocor ke halaman
  * Maestro lain; reset `.maestro-app` tetap bekerja di atasnya.
  *
+ * Pembagian panel: KIRI = kepala (cari/aksi), tab fitur, daftar berkas, dan
+ * daftar riwayat pertandingan berkas terpilih (`.file-riwayat`). KANAN = papan
+ * catur + notasi langkah saja. Tidak ada daftar partai di panel kanan.
+ *
  * Nilai warna/ukuran dikunci seperti mock. Saat kontrak data nyata dibuat,
  * token ini yang pertama sekali ditukar ke variabel tema aplikasi.
  */
@@ -184,7 +188,10 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  flex: 1;
+  /* Panel kiri dibagi dua: daftar berkas di atas, riwayat pertandingan di
+     bawahnya. Daftar berkas boleh dipangkas, tidak mengambil seluruh tinggi. */
+  flex: 0 1 auto;
+  max-height: 42%;
   min-height: 0;
   padding: 6px 0;
   margin: 0;
@@ -235,6 +242,23 @@
   padding: 10px 18px;
   color: var(--file-teks-remang);
   font-size: 12px;
+}
+
+/* ---------- Panel kiri: riwayat pertandingan berkas terpilih ----------
+   Daftar partai hidup di kiri (aturan layout layar kerja): panel kanan khusus
+   papan + notasi, sehingga riwayat dan papan terlihat bersamaan. */
+.file-layar .file-riwayat {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  border-top: 1px solid var(--file-garis);
+}
+
+.file-layar .file-varian {
+  flex: 0 1 auto;
+  min-height: 0;
 }
 
 /* ---------- Panel kanan: keadaan kosong ---------- */
@@ -397,11 +421,13 @@
 .file-layar .file-bawah {
   box-sizing: border-box;
   display: flex;
-  flex-shrink: 0;
+  /* Mengisi tinggi panel kanan. Anak-anaknya direntangkan (bukan di tengah)
+     supaya kolom notasi selalu dapat sisanya; papan dipusatkan sendiri. */
+  flex: 1 1 auto;
+  min-height: 0;
   gap: 12px;
-  height: 295px;
+  height: auto;
   padding: 12px;
-  border-top: 1px solid var(--file-garis);
 }
 
 .file-layar .file-papan {
@@ -409,8 +435,12 @@
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   grid-template-rows: repeat(8, 1fr);
-  flex-shrink: 0;
-  height: 100%;
+  /* Sisi papan diambil dari lebarnya (aspect-ratio 1:1): sisa panel sesudah
+     kolom notasi dapat +/-288px, dibatasi 420px dan tidak pernah di bawah 56%.
+     Tidak pernah melebar keluar panel. */
+  flex: 0 1 auto;
+  width: min(420px, max(calc(100% - 288px), 56%));
+  height: auto;
   aspect-ratio: 1 / 1;
   border: 1px solid var(--file-garis-tebal);
 }
@@ -448,14 +478,25 @@
   flex: 1;
   gap: 10px;
   min-width: 0;
+  /* PANEL kanan bisa jauh lebih tinggi daripada isinya (riwayat sudah pindah
+     ke kiri). Grup notasi + tombol langkah dipusatkan supaya sejajar dengan
+     papan, bukan menggantung di atas dengan ruang kosong di bawah. */
+  justify-content: center;
 }
 
 .file-layar .file-notasi {
   box-sizing: border-box;
   display: flex;
-  flex: 1;
+  flex-direction: column;
+  /* Tinggi ikut isi; kalau lebih tinggi dari panel, menyusut lalu digulung. */
+  flex: 0 1 auto;
+  max-height: 100%;
   align-items: flex-start;
+  gap: 2px;
   min-height: 0;
+  /* Satu nomor langkah satu baris; kalau tidak muat, digulung ke bawah,
+     bukan meluber keluar panel. */
+  overflow: hidden auto;
   padding: 12px 14px;
   background-color: var(--file-panel);
   border: 1px solid var(--file-garis);
@@ -533,6 +574,27 @@
   outline: 2px solid var(--file-aksen);
   outline-offset: 1px;
   border-radius: 4px;
+}
+
+/* Bila container query didukung, sisi papan juga dibatasi tinggi panel supaya
+   papan tetap utuh di layar pendek. Di bawah ini hanya menambah, tidak
+   mengubah aturan dasar, dan tidak menyentuh tata letak ponsel. */
+@supports (container-type: size) {
+  @media (min-width: 769px) {
+    .file-layar .file-bawah {
+      container-type: size;
+    }
+
+    .file-layar .file-papan {
+      width: min(420px, max(calc(100% - 288px), 56%), 100cqh);
+    }
+  }
+}
+
+@media (min-width: 769px) {
+  .file-layar .file-papan {
+    align-self: center;
+  }
 }
 
 @media (max-width: 768px) {

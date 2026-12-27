@@ -11,6 +11,12 @@
  * Variants), masing-masing dengan nama fitur aslinya dari kamus. Fitur yang
  * tidak berisi tidak punya tab, dan satu tab tidak pernah mencampur dua fitur.
  *
+ * Pembagian panel (aturan layout layar kerja Maestro): daftar riwayat
+ * pertandingan SELALU hidup di panel kiri, bersama daftar berkas. Panel kanan
+ * hanya memuat papan catur + notasi langkah — tidak ada daftar partai, tab,
+ * atau alat berkas di situ. Jadi riwayat dan papan bisa dilihat sekaligus, dan
+ * memilih partai di kiri langsung mengubah papan di kanan.
+ *
  * Yang belum ada: bikin/ubah/hapus berkas, folder, ekspor, dan membuka partai ke
  * layar analisa — tombolnya ditandai `aria-disabled` supaya tidak berpura-pura
  * berfungsi.
@@ -184,9 +190,6 @@ export default function File() {
             </li>
           ) : null}
         </ul>
-      </div>
-
-      <div className="file-panel" data-uji="file-panel-rinci">
         {status === "memuat" ? (
           <div className="file-kosong" data-uji="file-keadaan-memuat">
             <span className="file-kosong-ikon" aria-hidden="true">
@@ -194,15 +197,10 @@ export default function File() {
             </span>
             <p className="file-kosong-teks" data-uji="file-memuat-teks">{label("memuat")}</p>
           </div>
-        ) : !berkas ? (
-          <div className="file-kosong" data-uji="file-keadaan-kosong">
-            <span className="file-kosong-ikon" aria-hidden="true">
-              <FileText size={28} strokeWidth={1.8} />
-            </span>
-            <p className="file-kosong-teks" data-uji="file-kosong-teks">{label("belumTerpilih")}</p>
-          </div>
-        ) : (
-          <div className="file-rinci" data-uji="file-keadaan-rinci">
+        ) : null}
+
+        {berkas ? (
+          <div className="file-riwayat" data-uji="file-riwayat">
             <div className="file-rinci-kepala">
               <p className="file-rinci-judul" data-uji="file-rinci-judul">{namaBerkas(berkas, t)}</p>
               <span className="file-rinci-lencana" data-uji="file-rinci-lencana">{labelKategori(t, berkas.kategori)}</span>
@@ -306,7 +304,20 @@ export default function File() {
                 ) : null}
               </div>
             ) : null}
+          </div>
+        ) : null}
+      </div>
 
+      <div className="file-panel" data-uji="file-panel-rinci">
+        {!berkas ? (
+          <div className="file-kosong" data-uji="file-keadaan-kosong">
+            <span className="file-kosong-ikon" aria-hidden="true">
+              <FileText size={28} strokeWidth={1.8} />
+            </span>
+            <p className="file-kosong-teks" data-uji="file-kosong-teks">{label("belumTerpilih")}</p>
+          </div>
+        ) : (
+          <div className="file-rinci" data-uji="file-keadaan-rinci">
             <div className="file-bawah">
               <PapanStatis posisi={grid} label={label("papan")} />
               <div className="file-notasi-kolom">
