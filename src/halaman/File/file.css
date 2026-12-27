@@ -4,9 +4,11 @@
  * (html/body/:root) di sini, jadi token dan kelasnya tidak bocor ke halaman
  * Maestro lain; reset `.maestro-app` tetap bekerja di atasnya.
  *
- * Pembagian panel: KIRI = kepala (cari/aksi), tab fitur, daftar berkas, dan
- * daftar riwayat pertandingan berkas terpilih (`.file-riwayat`). KANAN = papan
- * catur + notasi langkah saja. Tidak ada daftar partai di panel kanan.
+ * Pembagian panel: KIRI = kepala cari, tab fitur, daftar berkas, dan daftar
+ * riwayat pertandingan berkas terpilih (`.file-riwayat`). KANAN = detail
+ * berkas: kepala (nama + lencana), baris aksi berkas + jumlah partai, papan
+ * catur, notasi langkah, dan tombol navigasi. Tidak ada daftar partai
+ * (`file-partai-baris`) di panel kanan.
  *
  * Nilai warna/ukuran dikunci seperti mock. Saat kontrak data nyata dibuat,
  * token ini yang pertama sekali ditukar ke variabel tema aplikasi.
@@ -246,7 +248,8 @@
 
 /* ---------- Panel kiri: riwayat pertandingan berkas terpilih ----------
    Daftar partai hidup di kiri (aturan layout layar kerja): panel kanan khusus
-   papan + notasi, sehingga riwayat dan papan terlihat bersamaan. */
+   papan + notasi, sehingga riwayat dan papan terlihat bersamaan. Kepala berkas
+   dan baris aksinya ikut ke kanan karena keduanya menjelaskan detail berkas. */
 .file-layar .file-riwayat {
   box-sizing: border-box;
   display: flex;
@@ -328,6 +331,13 @@
   align-items: center;
   padding: 8px 14px;
   border-bottom: 1px solid var(--file-garis);
+}
+
+/* Kepala berkas + baris aksi adalah bagian tetap panel kanan (detail): papan
+   yang menyerah, bukan keduanya. */
+.file-layar .file-rinci-kepala,
+.file-layar .file-aksi-bar {
+  flex: none;
 }
 
 .file-layar .file-aksi-isi {
@@ -436,10 +446,10 @@
   grid-template-columns: repeat(8, 1fr);
   grid-template-rows: repeat(8, 1fr);
   /* Sisi papan diambil dari lebarnya (aspect-ratio 1:1): sisa panel sesudah
-     kolom notasi dapat +/-288px, dibatasi 420px dan tidak pernah di bawah 56%.
+     kolom notasi dapat +/-240px, dibatasi 460px dan tidak pernah di bawah 56%.
      Tidak pernah melebar keluar panel. */
   flex: 0 1 auto;
-  width: min(420px, max(calc(100% - 288px), 56%));
+  width: min(460px, max(calc(100% - 240px), 56%));
   height: auto;
   aspect-ratio: 1 / 1;
   border: 1px solid var(--file-garis-tebal);
@@ -586,7 +596,7 @@
     }
 
     .file-layar .file-papan {
-      width: min(420px, max(calc(100% - 288px), 56%), 100cqh);
+      width: min(460px, max(calc(100% - 240px), 56%), 100cqh);
     }
   }
 }

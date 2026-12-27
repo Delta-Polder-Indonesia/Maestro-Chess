@@ -448,7 +448,7 @@ test("kontrol yang belum punya sistem di belakangnya ditandai non-aktif", async 
   }
 });
 
-test("riwayat pertandingan ada di panel kiri, kanan khusus papan dan notasi", async (t) => {
+test("riwayat pertandingan di panel kiri, kepala berkas + papan + notasi di kanan", async (t) => {
   const layar = await pasang();
   t.after(layar.tutup);
   await layar.tekan("file-baris-berkas:main-catur");
@@ -468,11 +468,18 @@ test("riwayat pertandingan ada di panel kiri, kanan khusus papan dan notasi", as
   assert.ok(kiri("file-daftar") >= 1, "daftar berkas tetap di panel kiri");
   assert.ok(kiri("file-varian-kepala") >= 0, "blok varian dihitung di sisi kiri");
 
-  // Panel kanan: hanya papan + notasi, tidak ada daftar riwayat.
+  // Kepala berkas + baris aksi = penjelasan detail berkas, jadi hak panel kanan.
+  assert.ok(kanan("file-rinci-kepala") >= 1, "kepala berkas (nama + lencana) di panel kanan");
+  assert.ok(kanan("file-aksi-bar") >= 1, "baris aksi berkas + jumlah partai di panel kanan");
+  for (const kelas of ["file-rinci-kepala", "file-aksi-bar", "file-jumlah"]) {
+    assert.equal(kiri(kelas), 0, `${kelas} tidak boleh muncul di panel kiri`);
+  }
+
+  // Panel kanan: papan + notasi, tidak ada daftar riwayat.
   assert.ok(kanan("file-papan") >= 1, "papan ada di panel kanan");
   assert.ok(kanan("file-notasi") >= 1, "notasi ada di panel kanan");
   for (const kelas of ["file-riwayat", "file-partai-baris", "file-partai-daftar",
-    "file-daftar", "file-baris", "file-varian-kepala", "file-rinci-kepala"]) {
+    "file-daftar", "file-baris", "file-varian-kepala"]) {
     assert.equal(kanan(kelas), 0, `${kelas} tidak boleh muncul di panel kanan`);
   }
 });
@@ -497,6 +504,8 @@ test("style File tetap ter-scope di bawah .file-layar", () => {
   assert.match(css, /\.file-layar \.file-riwayat \{[^}]*flex: 1;[\s\S]*?min-height: 0/);
   assert.match(css, /\.file-layar \.file-daftar \{[^}]*max-height: 42%/);
   assert.match(css, /@supports \(container-type: size\)/);
+  /* Kepala berkas + baris aksi tidak boleh dipangkas oleh papan. */
+  assert.match(css, /\.file-layar \.file-rinci-kepala,[\s\S]{0,80}\.file-aksi-bar \{[^}]*flex: none/);
   assert.match(css, /@media \(max-width: 768px\)/);
   assert.doesNotMatch(css, /(^|\n)\s*(html|body|:root)\s*\{/, "tanpa aturan global");
 });

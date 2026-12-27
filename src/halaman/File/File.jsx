@@ -13,9 +13,10 @@
  *
  * Pembagian panel (aturan layout layar kerja Maestro): daftar riwayat
  * pertandingan SELALU hidup di panel kiri, bersama daftar berkas. Panel kanan
- * hanya memuat papan catur + notasi langkah — tidak ada daftar partai, tab,
- * atau alat berkas di situ. Jadi riwayat dan papan bisa dilihat sekaligus, dan
- * memilih partai di kiri langsung mengubah papan di kanan.
+ * adalah detail berkas terpilih — kepala berkas (nama + lencana), baris aksi
+ * berkas + jumlah partai, papan catur + notasi langkah, dan tombol navigasi —
+ * dan tidak pernah memuat daftar partai. Jadi riwayat dan papan bisa dilihat
+ * sekaligus, dan memilih partai di kiri langsung mengubah papan di kanan.
  *
  * Yang belum ada: bikin/ubah/hapus berkas, folder, ekspor, dan membuka partai ke
  * layar analisa — tombolnya ditandai `aria-disabled` supaya tidak berpura-pura
@@ -201,24 +202,6 @@ export default function File() {
 
         {berkas ? (
           <div className="file-riwayat" data-uji="file-riwayat">
-            <div className="file-rinci-kepala">
-              <p className="file-rinci-judul" data-uji="file-rinci-judul">{namaBerkas(berkas, t)}</p>
-              <span className="file-rinci-lencana" data-uji="file-rinci-lencana">{labelKategori(t, berkas.kategori)}</span>
-            </div>
-
-            <div className="file-aksi-bar">
-              <div className="file-aksi-isi">
-                <button type="button" className="file-aksi-tipis" aria-label={label("analisis")} aria-disabled="true" data-uji="file-aksi-analisis">
-                  <SearchCheck size={16} strokeWidth={1.8} aria-hidden="true" />
-                </button>
-                <button type="button" className="file-aksi-tipis" aria-label={label("ubah")} aria-disabled="true" data-uji="file-aksi-ubah">
-                  <Pencil size={16} strokeWidth={1.8} aria-hidden="true" />
-                </button>
-              </div>
-              <p className="file-jumlah" data-uji="file-jumlah-partai">{jumlahTeks}</p>
-              <span aria-hidden="true" />
-            </div>
-
             <ul className="file-partai" aria-label={label("partai")} data-uji="file-partai-daftar">
               {partai.map((item, indeks) => (
                 <li key={item.id}>
@@ -318,6 +301,24 @@ export default function File() {
           </div>
         ) : (
           <div className="file-rinci" data-uji="file-keadaan-rinci">
+            <div className="file-rinci-kepala">
+              <p className="file-rinci-judul" data-uji="file-rinci-judul">{namaBerkas(berkas, t)}</p>
+              <span className="file-rinci-lencana" data-uji="file-rinci-lencana">{labelKategori(t, berkas.kategori)}</span>
+            </div>
+
+            <div className="file-aksi-bar">
+              <div className="file-aksi-isi">
+                <button type="button" className="file-aksi-tipis" aria-label={label("analisis")} aria-disabled="true" data-uji="file-aksi-analisis">
+                  <SearchCheck size={16} strokeWidth={1.8} aria-hidden="true" />
+                </button>
+                <button type="button" className="file-aksi-tipis" aria-label={label("ubah")} aria-disabled="true" data-uji="file-aksi-ubah">
+                  <Pencil size={16} strokeWidth={1.8} aria-hidden="true" />
+                </button>
+              </div>
+              <p className="file-jumlah" data-uji="file-jumlah-partai">{jumlahTeks}</p>
+              <span aria-hidden="true" />
+            </div>
+
             <div className="file-bawah">
               <PapanStatis posisi={grid} label={label("papan")} />
               <div className="file-notasi-kolom">
