@@ -536,6 +536,8 @@ export const analisa = {
       sebelum: "Langkah sebelumnya",
       sesudah: "Langkah berikutnya",
       akhir: "Ke posisi akhir",
+      daftar: "Daftar berkas",
+      belumTerpilih: "Tidak ada berkas terpilih",
     },
     engine: {
       judul: "Engine",

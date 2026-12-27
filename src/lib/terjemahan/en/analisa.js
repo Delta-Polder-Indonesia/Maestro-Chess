@@ -536,6 +536,8 @@ export const analisa = {
       sebelum: "Previous move",
       sesudah: "Next move",
       akhir: "Go to end position",
+      daftar: "File list",
+      belumTerpilih: "No file selected",
     },
     engine: {
       judul: "Engines",

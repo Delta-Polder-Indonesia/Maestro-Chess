@@ -10,8 +10,10 @@ import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 
 /*
  * Kontrak layar "File" tahap desain: item bilah duduk persis di bawah Akun,
- * layar dipasang sebagai layar nav samping (bukan fitur Papan/tab), dan isinya
- * STATIS — tanpa penangan klik, input, atau sumber data nyata.
+ * layar dipasang sebagai layar nav samping (bukan fitur Papan/tab), dan panel
+ * kanan punya DUA KEADAAN seperti mock — kosong tanpa berkas terpilih, rincian
+ * saat berkas dipilih. Yang hidup hanya state lokal pratinjau: tanpa engine,
+ * penyimpanan, atau sumber data nyata.
  */
 const require = createRequire(import.meta.url);
 const muat = buatPemuatJsx(
@@ -22,19 +24,45 @@ const muat = buatPemuatJsx(
   { "lucide-react": require("lucide-react") },
 );
 const LayarFile = muat("src/halaman/File/File.jsx").default;
+const dataStatis = muat("src/halaman/File/dataStatis.js");
 const baca = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+const { BERKAS, KATEGORI_BERKAS, NOTASI, PARTAI_STATIS, PLY_AKHIR, PLY_AWAL, POSISI, REPETO_STATIS } = dataStatis;
+const { SET_BAWAAN, urlBidak } = muat("src/components/chess/setBidak.js");
+
+// Peta "petak -> src bidak" untuk satu posisi mock (baris 8→1, kolom a→h).
+const NAMA_KOLOM = "abcdefgh";
+const susunanDari = (posisi) => {
+  const hasil = {};
+  posisi.forEach((baris, i) => baris.forEach((kode, j) => {
+    if (kode) hasil[`${NAMA_KOLOM[j]}${8 - i}`] = urlBidak(SET_BAWAAN, kode);
+  }));
+  return hasil;
+};
 
 function pasang() {
   let view;
   TestRenderer.act(() => { view = TestRenderer.create(React.createElement(LayarFile)); });
-  return {
+  const layar = {
     view,
     elemen: (uji) => view.root.findAllByProps({ "data-uji": uji }),
     semua: (predikat) => view.root.findAll(predikat),
     kelas: (nama) => view.root.findAll((node) => typeof node.props.className === "string"
       && node.props.className.split(" ").includes(nama)),
     tombol: (uji) => view.root.findAllByProps({ "data-uji": uji })[0],
+    // Keadaan panel kanan berubah lewat klik, jadi setiap aksi dibungkus act().
+    tekan: (uji) => {
+      const node = layar.tombol(uji);
+      assert.ok(node, `kontrol ${uji} harus ada`);
+      TestRenderer.act(() => { node.props.onClick(); });
+    },
+    jumlahBidak: () => layar.semua((node) => node.type === "img").length,
+    susunan: () => Object.fromEntries(layar
+      .semua((node) => node.type === "img")
+      .map((node) => [node.props["data-petak"], node.props.src])),
+    baris: (id) => `file-baris-${id}`,
   };
+  return layar;
 }
 
 test("item nav File dipasang tepat di bawah Akun dan menunjuk layar file", () => {
@@ -61,7 +89,7 @@ test("File adalah layar nav samping: dipasang di area kerja dan tanpa bilah tab"
   assert.match(set, /\["akun", "file", "database", "engine", "pengaturan", "bantuan"\]/);
 });
 
-test("panel kiri menampung pencarian, aksi, filter, dan daftar berkas statis", (t) => {
+test("keadaan kosong: tanpa berkas terpilih panel kanan hanya menampilkan pesan", (t) => {
   const layar = pasang();
   t.after(() => TestRenderer.act(() => layar.view.unmount()));
 
@@ -71,49 +99,90 @@ test("panel kiri menampung pencarian, aksi, filter, dan daftar berkas statis", (
   assert.equal(layar.elemen("file-panel-berkas").length, 1);
   assert.equal(layar.elemen("file-panel-reperto").length, 1);
 
+  assert.equal(layar.elemen("file-keadaan-kosong").length, 1, "default layar adalah keadaan kosong");
+  assert.equal(layar.elemen("file-keadaan-rinci").length, 0, "rincian belum boleh tampil");
+  assert.equal(layar.tombol("file-kosong-teks").children.join(""), "analisa.file.belumTerpilih");
+  // Papan/notasi milik keadaan rinci, jadi belum ada satu pun saat kosong.
+  assert.equal(layar.elemen("file-papan").length, 0);
+  assert.equal(layar.elemen("file-nav").length, 0);
+  assert.equal(layar.jumlahBidak(), 0);
+});
+
+test("panel kiri menampung pencarian, aksi, filter, dan daftar berkas", (t) => {
+  const layar = pasang();
+  t.after(() => TestRenderer.act(() => layar.view.unmount()));
+
   const cari = layar.semua((node) => node.type === "input")[0];
   assert.equal(cari.props["aria-label"], "analisa.file.cari");
   assert.equal(cari.props.placeholder, "analisa.file.cari");
-  // Statis: mengetik belum punya efek, jadi kolom ditandai readOnly.
-  assert.equal(cari.props.readOnly, true);
-  assert.equal(cari.props.onChange, undefined);
+  assert.equal(cari.props.type, "search");
+  // Pencarian baru menyaring daftar lokal, jadi nilainya controlled.
+  assert.equal(cari.props.value, "");
+  assert.equal(typeof cari.props.onChange, "function");
 
   assert.equal(layar.tombol("file-aksi-berkas").props["aria-label"], "analisa.file.berkasBaru");
   assert.equal(layar.tombol("file-aksi-folder").props["aria-label"], "analisa.file.folderBaru");
+  // Aksi kepala panel belum punya sistem di belakangnya.
+  ["file-aksi-berkas", "file-aksi-folder"].forEach((uji) => {
+    assert.equal(layar.tombol(uji).props["aria-disabled"], "true", `${uji} ditandai non-aktif`);
+    assert.equal(layar.tombol(uji).props.onClick, undefined, `${uji} tidak boleh berpura-pura berfungsi`);
+  });
 
-  const pill = layar.kelas("file-pill");
-  assert.deepEqual(pill.map((node) => node.props["data-kategori"]),
-    ["partai", "repertoar", "turnamen", "tekaTeki", "lainnya"]);
-  assert.deepEqual(pill.map((node) => node.children.join("")), [
-    "analisa.file.kategoriPartai", "analisa.file.kategoriRepertoar",
-    "analisa.file.kategoriTurnamen", "analisa.file.kategoriTekaTeki",
-    "analisa.file.kategoriLainnya",
-  ]);
-  assert.deepEqual(pill.map((node) => node.props["data-aktif"]), pill.map(() => undefined));
-  assert.ok(pill.every((node) => node.props["aria-disabled"] === "true"));
+  const pil = layar.kelas("file-pill");
+  assert.deepEqual(pil.map((node) => node.props["data-kategori"]),
+    KATEGORI_BERKAS.map((item) => item.kunci));
+  assert.deepEqual(pil.map((node) => node.children.join("")),
+    KATEGORI_BERKAS.map((item) => `analisa.file.kategori${item.kunci[0].toUpperCase()}${item.kunci.slice(1)}`));
+  assert.deepEqual(pil.map((node) => node.props["aria-pressed"]), pil.map(() => false));
 
   const baris = layar.kelas("file-baris");
-  // Hanya "nanda" yang ditandai terpilih di mock; "a" tidak punya aria-current.
-  assert.deepEqual(baris.map((node) => node.props["aria-current"]), [undefined, "true"]);
-  assert.deepEqual(baris.map((node) => node.children.at(-1).children.join("")), ["a", "nanda"]);
+  assert.equal(baris.length, BERKAS.length);
+  assert.deepEqual(baris.map((node) => node.props["aria-pressed"]), baris.map(() => false), "awal: tak ada berkas terpilih");
+  assert.deepEqual(baris.map((node) => node.children.at(-1).children.join("")), BERKAS.map((item) => item.nama));
 });
 
-test("panel kanan menampilkan judul repertoar, lencana, jumlah partai, dan baris partai", (t) => {
+test("keadaan rinci: memilih berkas memunculkan judul, lencana, jumlah, dan baris partai", (t) => {
   const layar = pasang();
   t.after(() => TestRenderer.act(() => layar.view.unmount()));
-  assert.equal(layar.tombol("file-reperto-judul").children.join(""), "nanda");
-  assert.equal(layar.tombol("file-reperto-lencana").children.join(""), "analisa.file.repertoar");
-  // Mock memakai "1 Games"; bahasa Inggris yang benar adalah "1 Game".
-  assert.equal(layar.tombol("file-partai-jumlah").children.join(""), "analisa.file.satuPartai");
+
+  layar.tekan(layar.baris(BERKAS[1].id));
+
+  assert.equal(layar.elemen("file-keadaan-rinci").length, 1, "berkas terpilih memunculkan rincian");
+  assert.equal(layar.elemen("file-keadaan-kosong").length, 0, "keadaan kosong hilang saat rincian tampil");
+  assert.equal(layar.tombol("file-rinci-judul").children.join(""), BERKAS[1].nama, "judul ikut berkas terpilih");
+  assert.equal(layar.tombol("file-rinci-lencana").children.join(""), "analisa.file.repertoar");
+  assert.equal(layar.tombol("file-rinci-lencana").children.join(""), `analisa.file.${REPETO_STATIS.lencana}`);
+  // Mock Inggris menulis "1 Games"; bentuk yang benar secara tata bahasa "1 Game".
+  assert.equal(layar.tombol("file-jumlah-partai").children.join(""), "analisa.file.satuPartai");
   assert.equal(layar.elemen("file-partai-daftar").length, 1);
-  assert.deepEqual(layar.kelas("file-partai-baris").map((node) => node.children.map((span) => span.children.join("")).join(" ")), ["1 nanda"]);
+  assert.deepEqual(
+    layar.kelas("file-partai-baris").map((node) => node.children.map((span) => span.children.join("")).join(" ")),
+    PARTAI_STATIS.map((partai) => `${partai.indeks} ${BERKAS[1].nama}`),
+    "nama partai ikut berkas terpilih",
+  );
   assert.equal(layar.tombol("file-aksi-analisis").props["aria-label"], "analisa.file.analisis");
   assert.equal(layar.tombol("file-aksi-ubah").props["aria-label"], "analisa.file.ubah");
+  ["file-aksi-analisis", "file-aksi-ubah"].forEach((uji) => {
+    assert.equal(layar.tombol(uji).props["aria-disabled"], "true");
+    assert.equal(layar.tombol(uji).props.onClick, undefined);
+  });
+  assert.deepEqual(
+    layar.kelas("file-baris").map((node) => node.props["aria-pressed"]),
+    BERKAS.map((item) => item.id === BERKAS[1].id),
+    "hanya baris terpilih yang ditandai",
+  );
+
+  // Klik lagi berkas yang sama -> batal pilihan -> keadaan kosong lagi.
+  layar.tekan(layar.baris(BERKAS[1].id));
+  assert.equal(layar.elemen("file-keadaan-kosong").length, 1, "menekan berkas aktif mengembalikan keadaan kosong");
+  assert.equal(layar.elemen("file-keadaan-rinci").length, 0);
 });
 
-test("papan statis memakai posisi awal, warna petak benar, dan aset set bawaan", (t) => {
+test("keadaan rinci: papan memakai posisi awal, petak berselang-seling, aset set bawaan", (t) => {
   const layar = pasang();
   t.after(() => TestRenderer.act(() => layar.view.unmount()));
+  layar.tekan(layar.baris(BERKAS[0].id));
+
   const papan = layar.tombol("file-papan");
   assert.equal(papan.props.role, "img");
   assert.equal(papan.props["aria-label"], "analisa.file.papan");
@@ -122,8 +191,11 @@ test("papan statis memakai posisi awal, warna petak benar, dan aset set bawaan",
   assert.deepEqual(kotak.slice(0, 3).map((node) => node.props.className),
     ["file-kotak terang", "file-kotak gelap", "file-kotak terang"]);
   assert.equal(kotak[8].props.className, "file-kotak gelap", "b8 gelap: selang-seling per baris bergeser");
+  assert.equal(layar.kelas("terang").length, 32, "petak terang/gelap seimbang");
+
   const bidak = layar.semua((node) => node.type === "img");
-  assert.equal(bidak.length, 32, "posisi awal punya 32 bidak");
+  assert.equal(bidak.length, 32, "ply awal = posisi awal dengan 32 bidak");
+  assert.deepEqual(layar.susunan(), susunanDari(POSISI[PLY_AWAL]), "papan merujuk POSISI[ply]");
   assert.deepEqual(bidak.slice(0, 8).map((node) => node.props.src), [
     "/bidak/cburnett/bR.svg", "/bidak/cburnett/bN.svg", "/bidak/cburnett/bB.svg",
     "/bidak/cburnett/bQ.svg", "/bidak/cburnett/bK.svg", "/bidak/cburnett/bB.svg",
@@ -137,13 +209,16 @@ test("papan statis memakai posisi awal, warna petak benar, dan aset set bawaan",
   assert.ok(bidak.every((node) => node.props.alt === "" && node.props.draggable === false), "bidak hiasan, bukan tautan");
 });
 
-test("notasi dan kontrol navigasi ada tetapi sengaja belum punya perilaku", (t) => {
+test("notasi dan navigasi papan: klik memindahkan ply dan posisi bidak", (t) => {
   const layar = pasang();
   t.after(() => TestRenderer.act(() => layar.view.unmount()));
+  layar.tekan(layar.baris(BERKAS[0].id));
+
   const notasi = layar.tombol("file-notasi");
   assert.equal(notasi.props["aria-label"], "analisa.file.notasi");
-  assert.deepEqual(layar.kelas("file-notasi-ply").map((node) => node.children.join("")), ["e4", "e5"]);
-  assert.deepEqual(layar.kelas("file-notasi-nomor").map((node) => node.children.join("")), ["1."]);
+  assert.deepEqual(layar.kelas("file-notasi-nomor").map((node) => node.children.join("")), NOTASI.map((baris) => `${baris.nomor}.`));
+  assert.deepEqual(layar.kelas("file-notasi-san").map((node) => node.children.join("")), NOTASI.flatMap((baris) => baris.ply.map((p) => p.san)));
+  assert.deepEqual(layar.kelas("file-notasi-san").map((node) => node.props["aria-pressed"]), [false, false], "ply awal: belum ada langkah aktif");
 
   const nav = ["awal", "sebelum", "sesudah", "akhir"].map((kunci) => layar.tombol(`file-nav-${kunci}`));
   assert.equal(nav.length, 4);
@@ -151,11 +226,84 @@ test("notasi dan kontrol navigasi ada tetapi sengaja belum punya perilaku", (t) 
     "analisa.file.awal", "analisa.file.sebelum", "analisa.file.sesudah", "analisa.file.akhir",
   ]);
   assert.equal(layar.tombol("file-nav").props["aria-label"], "analisa.file.navigasi");
-  // "Statis" = tidak ada logika setengah jadi: tak satu pun kontrol punya onClick.
-  const kontrol = layar.semua((node) => node.type === "button");
-  assert.ok(kontrol.length > 0);
-  assert.deepEqual(kontrol.filter((node) => node.props.onClick !== undefined).map((node) => node.props["data-uji"] ?? "?"), []);
-  assert.ok(kontrol.every((node) => node.props["aria-disabled"] === "true"), "kontrol ditandai non-aktif");
+
+  layar.tekan("file-nav-sesudah");
+  assert.deepEqual(layar.susunan(), susunanDari(POSISI[1]), "1.e4 memindahkan bidak e2 ke e4");
+  assert.notDeepEqual(layar.susunan(), susunanDari(POSISI[0]), "tombol sesudah benar-benar mengubah papan");
+  layar.tekan("file-langkah-2");
+  assert.deepEqual(layar.susunan(), susunanDari(POSISI[2]), "1...e5 memakai posisi ply 2");
+  assert.deepEqual(layar.kelas("file-notasi-san").map((node) => node.props["aria-pressed"]), [false, true]);
+  assert.ok(layar.kelas("file-notasi-san").some((node) => node.props.className.includes("aktif")), "langkah aktif ditandai");
+
+  // Batas rentang tidak boleh keluar dari mock.
+  layar.tekan("file-nav-awal");
+  assert.deepEqual(layar.susunan(), susunanDari(POSISI[PLY_AWAL]), "tombol awal mengunci di ply pertama");
+  layar.tekan("file-nav-awal");
+  assert.deepEqual(layar.susunan(), susunanDari(POSISI[PLY_AWAL]), "tekan ulang di batas aman");
+  layar.tekan("file-nav-akhir");
+  layar.tekan("file-nav-akhir");
+  assert.deepEqual(layar.susunan(), susunanDari(POSISI[PLY_AKHIR]), "tombol akhir mengunci di ply terakhir");
+  assert.equal(PLY_AWAL, 0);
+  assert.equal(PLY_AKHIR, POSISI.length - 1);
+});
+
+test("pratinjau desain tidak menyentuh state global atau sumber data nyata", () => {
+  const sumber = baca("../src/halaman/File/File.jsx");
+  const impor = [...sumber.matchAll(/^import[\s\S]*?from "([^"]+)";/gm)].map((cocok) => cocok[1]);
+  assert.deepEqual(
+    impor.filter((jalur) => !jalur.startsWith("./") && !jalur.startsWith("../") && !jalur.endsWith(".css")),
+    ["react", "lucide-react"],
+    "File hanya boleh menarik ikon, react/i18n lokal, dan data mock-nya sendiri",
+  );
+  assert.ok(!/localStorage|sessionStorage|indexedDB|fetch\(|WebSocket/.test(sumber),
+    "tahap desain: tanpa penyimpanan, jaringan, atau engine");
+  const berbahaya = impor.filter((jalur) => /sesi|storage|penyimpanan|engine|basis[-_]?data|jaringan/i.test(jalur));
+  assert.deepEqual(berbahaya, [], "File tidak boleh menarik modul sesi, penyimpanan, atau engine");
+  const papanStatis = baca("../src/halaman/File/komponen/PapanStatis.jsx");
+  assert.match(papanStatis, /urlBidak\(SET_BAWAAN, kode\)/, "bidak memakai aset set bawaan aplikasi");
+});
+
+test("data mock konsisten: ply, posisi, notasi, dan pil saling cocok", () => {
+  assert.deepEqual([PLY_AWAL, PLY_AKHIR], [0, POSISI.length - 1]);
+  assert.equal(POSISI.length, 3, "mock punya posisi awal, 1.e4, dan 1...e5");
+  POSISI.forEach((posisi, indeks) => {
+    assert.equal(posisi.length, 8, `posisi ${indeks} harus 8 baris`);
+    posisi.forEach((baris) => assert.equal(baris.length, 8, `posisi ${indeks} harus 8 kolom`));
+    assert.ok(Object.isFrozen(posisi), `posisi ${indeks} beku`);
+  });
+  assert.ok(Object.isFrozen(POSISI), "daftar posisi beku");
+  POSISI.forEach((posisi) => assert.equal(posisi.flat().filter(Boolean).length, 32, "mock tidak ada capture"));
+  assert.equal(POSISI[0][6][4], "P", "pawn putih mulai di e2");
+  assert.equal(POSISI[0][4][4], null, "e4 masih kosong di posisi awal");
+  assert.equal(POSISI[1][6][4], null, "1.e4 mengosongkan e2");
+  assert.equal(POSISI[1][4][4], "P", "1.e4 menaruh bidak di e4");
+  assert.equal(POSISI[2][1][4], null, "1...e5 mengosongkan e7");
+  assert.equal(POSISI[2][3][4], "p", "1...e5 menaruh bidak hitam di e5");
+
+  assert.deepEqual(NOTASI.flatMap((baris) => baris.ply.map((langkah) => langkah.ply)), [1, 2]);
+  assert.deepEqual(NOTASI.flatMap((baris) => baris.ply.map((langkah) => langkah.san)), ["e4", "e5"]);
+
+  const pil = KATEGORI_BERKAS.map((item) => item.kunci);
+  assert.deepEqual(pil, ["partai", "repertoar", "turnamen", "tekaTeki", "lainnya"]);
+  BERKAS.forEach((item) => assert.ok(pil.includes(item.kategori), `kategori ${item.kategori} harus ada sebagai pil`));
+  assert.equal(REPETO_STATIS.lencana, "repertoar");
+  assert.equal(PARTAI_STATIS.length, 1);
+  assert.ok(Object.isFrozen(BERKAS) && Object.isFrozen(NOTASI) && Object.isFrozen(PARTAI_STATIS) && Object.isFrozen(REPETO_STATIS));
+});
+
+test("kunci terjemahan keadaan baru punya padanan Indonesia dan Inggris", () => {
+  const id = muat("src/lib/terjemahan/id/analisa.js").analisa.file;
+  const en = muat("src/lib/terjemahan/en/analisa.js").analisa.file;
+  const pakai = () => [...baca("../src/halaman/File/File.jsx").matchAll(/label\("([a-zA-Z]+)"\)/g)].map((cocok) => cocok[1]);
+  const kunciStatis = new Set([
+    ...pakai(), "repertoar", "partai",
+    ...KATEGORI_BERKAS.map((item) => `kategori${item.kunci[0].toUpperCase()}${item.kunci.slice(1)}`),
+  ]);
+  const hilang = [...kunciStatis].filter((kunci) => id[kunci] === undefined || en[kunci] === undefined);
+  assert.deepEqual(hilang, [], "setiap kunci yang dipakai harus ada di kedua katalog");
+  assert.deepEqual(Object.keys(id).sort(), Object.keys(en).sort(), "paritas jumlah kunci id/en");
+  assert.equal(typeof en.belumTerpilih, "string");
+  assert.notEqual(id.satuPartai, id.jumlahPartai, "bentuk tunggal dan jamak dibedakan");
 });
 
 test("style File di-scope di bawah .file-layar sehingga tidak bocor ke layar lain", () => {
@@ -167,9 +315,19 @@ test("style File di-scope di bawah .file-layar sehingga tidak bocor ke layar lai
   assert.ok(selektor.length > 20, "berkas gaya punya aturan untuk diperiksa");
   const lepas = selektor.filter((s) => !s.startsWith(".file-layar"));
   assert.deepEqual(lepas, [], "semua aturan harus berada di bawah .file-layar");
-  assert.match(css, /\.file-layar \{[\s\S]*--file-bg: #141519/);
-  assert.match(css, /@media \(max-width: 900px\)/);
-  assert.match(css, /@media \(max-width: 560px\)/);
+
+  // Token mock edisi dua keadaan.
+  assert.match(css, /\.file-layar \{[\s\S]*--file-bg: #18191d/);
+  assert.match(css, /--file-panel: #1a1b1e/);
+  assert.match(css, /--file-aksen: #228be6/);
+  assert.match(css, /--file-aksen-lencana: #1971c2/);
+  assert.match(css, /--file-kotak-terang: #dee3e6/);
+  assert.match(css, /--file-kotak-gelap: #8ca2ad/);
+  assert.match(css, /\.file-layar \.file-kosong-ikon \{[^}]*width: 64px/);
+  assert.match(css, /\.file-layar \.file-bawah \{[^}]*height: 295px/);
+  assert.match(css, /\.file-layar \.file-papan \{[\s\S]*?aspect-ratio: 1 \/ 1/);
+  assert.match(css, /@media \(max-width: 768px\)/);
+  assert.doesNotMatch(css, /(^|\n)\s*(html|body|:root)\s*\{/, "tanpa aturan global");
 });
 
 test("File dicatat sebagai layar samping: tab tidak berubah identitas dan pulih setelah muat ulang", () => {

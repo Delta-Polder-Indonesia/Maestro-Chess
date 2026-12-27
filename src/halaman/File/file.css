@@ -1,24 +1,27 @@
 /*
- * Gaya layar "File" — dipindahkan dari mock desain, lalu di-scope penuh di
- * bawah `.file-layar`. Tidak ada selector global (html/body/:root) di sini, jadi
- * token dan kelasnya tidak bocor ke halaman Maestro lain; reset `.maestro-app`
- * tetap bekerja di atasnya.
+ * Gaya layar "File" — mock desain edisi dua keadaan (kosong / detail),
+ * di-scope penuh di bawah `.file-layar`. Tidak ada selector global
+ * (html/body/:root) di sini, jadi token dan kelasnya tidak bocor ke halaman
+ * Maestro lain; reset `.maestro-app` tetap bekerja di atasnya.
  *
- * Nilai warna/ukuran dikunci seperti mock. Saat perilaku konten ditentukan,
+ * Nilai warna/ukuran dikunci seperti mock. Saat kontrak data nyata dibuat,
  * token ini yang pertama sekali ditukar ke variabel tema aplikasi.
  */
 .file-layar {
-  --file-bg: #141519;
-  --file-panel: #191a1e;
-  --file-surface: #1e1f24;
-  --file-hover: #25272d;
-  --file-selected: #252830;
-  --file-border: #2c2e35;
-  --file-border-subtle: #25272d;
-  --file-teks: #e8eaed;
-  --file-teks-sedang: #d4d7dd;
-  --file-teks-lemah: #8c919b;
-  --file-aksen: #1877f2;
+  --file-bg: #18191d;
+  --file-panel: #1a1b1e;
+  --file-surface: #25262b;
+  --file-hover: #222327;
+  --file-garis: #2c2e33;
+  --file-garis-tebal: #373a40;
+  --file-aksen: #228be6;
+  --file-aksen-lencana: #1971c2;
+  --file-teks: #c1c2c5;
+  --file-teks-terang: #e9ecef;
+  --file-teks-remang: #909296;
+  --file-teks-pudar: #5c5f66;
+  --file-ikon: #a6a7ab;
+  --file-aktif-garis: #495057;
   --file-kotak-terang: #dee3e6;
   --file-kotak-gelap: #8ca2ad;
 
@@ -33,6 +36,7 @@
   color: var(--file-teks);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   font-size: 14px;
+  user-select: none;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -41,9 +45,10 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 400px;
   overflow: hidden;
   background-color: var(--file-panel);
-  border: 1px solid var(--file-border);
+  border: 1px solid var(--file-garis);
   border-radius: 6px;
 }
 
@@ -52,7 +57,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 14px 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--file-garis);
 }
 
 .file-layar .file-cari {
@@ -60,13 +66,18 @@
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 11px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
   background-color: var(--file-surface);
-  border: 1px solid var(--file-border);
-  border-radius: 5px;
-  color: var(--file-teks-lemah);
+  border: 1px solid var(--file-garis-tebal);
+  border-radius: 4px;
+  color: var(--file-teks-pudar);
+}
+
+.file-layar .file-cari svg {
+  flex-shrink: 0;
+  margin-right: 8px;
 }
 
 .file-layar .file-cari input {
@@ -78,11 +89,25 @@
   border: 0;
   outline: none;
   color: var(--file-teks);
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .file-layar .file-cari input::placeholder {
-  color: var(--file-teks-lemah);
+  color: var(--file-teks-pudar);
+}
+
+.file-layar .file-cari input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.file-layar .file-ikon,
+.file-layar .file-pill,
+.file-layar .file-baris,
+.file-layar .file-aksi-tipis,
+.file-layar .file-nav-tombol,
+.file-layar .file-notasi-san {
+  cursor: pointer;
 }
 
 .file-layar .file-ikon {
@@ -91,64 +116,64 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   background-color: var(--file-surface);
-  border: 1px solid var(--file-border);
-  border-radius: 5px;
+  border: 1px solid var(--file-garis-tebal);
+  border-radius: 4px;
   color: var(--file-teks);
-  transition: background-color 0.15s ease;
 }
 
 .file-layar .file-ikon:hover {
-  background-color: var(--file-hover);
-}
-
-.file-layar .file-ikon:focus-visible,
-.file-layar .file-ikon-tipis:focus-visible,
-.file-layar .file-pill:focus-visible,
-.file-layar .file-baris:focus-visible,
-.file-layar .file-nav-tombol:focus-visible {
-  outline: 2px solid var(--file-aksen);
-  outline-offset: 1px;
+  background-color: var(--file-garis);
 }
 
 .file-layar .file-filter {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
-  padding: 2px 14px 12px;
-  border-bottom: 1px solid var(--file-border-subtle);
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--file-garis);
 }
 
 .file-layar .file-pill {
-  padding: 5px 15px;
-  background-color: var(--file-surface);
-  border: 1px solid var(--file-border);
+  padding: 4px 12px;
+  background-color: var(--file-panel);
+  border: 1px solid var(--file-garis-tebal);
   border-radius: 999px;
-  color: var(--file-teks-sedang);
-  font-size: 13px;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  color: var(--file-teks-remang);
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .file-layar .file-pill:hover {
-  background-color: var(--file-hover);
+  background-color: var(--file-surface);
+  color: var(--file-teks);
 }
 
-/* Status aktif pill dipakai oleh perilaku konten, bukan keadaan statis. */
-.file-layar .file-pill[data-aktif="true"] {
-  background-color: #2b2e38;
-  border-color: #464b59;
-  color: #fff;
+/* Kontrol yang belum punya perilaku: kursor tidak menjanjikan aksi. */
+.file-layar .file-ikon[aria-disabled="true"],
+.file-layar .file-aksi-tipis[aria-disabled="true"] {
+  cursor: default;
+}
+
+.file-layar .file-pill[aria-pressed="true"] {
+  background-color: var(--file-surface);
+  border-color: var(--file-aktif-garis);
+  color: var(--file-teks-terang);
 }
 
 .file-layar .file-daftar {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  padding: 4px 0;
+  flex: 1;
+  min-height: 0;
+  padding: 6px 0;
   margin: 0;
+  overflow-y: auto;
   list-style: none;
 }
 
@@ -158,115 +183,136 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: 36px;
-  padding: 0 18px;
+  padding: 8px 18px;
   background: transparent;
   border: 0;
   border-left: 3px solid transparent;
   border-radius: 0;
-  color: var(--file-teks-sedang);
-  font-size: 13.5px;
+  color: var(--file-teks);
+  font-size: 13px;
   text-align: start;
-  user-select: none;
 }
 
 .file-layar .file-baris:hover {
-  background-color: #ffffff08;
+  background-color: var(--file-hover);
 }
 
-.file-layar .file-baris[aria-current="true"] {
-  background-color: var(--file-selected);
+.file-layar .file-baris[aria-pressed="true"] {
+  background-color: var(--file-surface);
   border-left-color: var(--file-aksen);
   color: #fff;
-  font-weight: 500;
 }
 
 .file-layar .file-baris svg {
   flex-shrink: 0;
-  color: #c5c9d1;
+  color: var(--file-ikon);
 }
 
-/* ---------- Panel kanan: kepala repertoar ---------- */
-.file-layar .file-reperto-kepala {
+/* ---------- Panel kanan: keadaan kosong ---------- */
+.file-layar .file-kosong {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--file-teks-remang);
+}
+
+.file-layar .file-kosong-ikon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  background-color: var(--file-surface);
+  border-radius: 50%;
+  color: var(--file-ikon);
+}
+
+.file-layar .file-kosong-teks {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* ---------- Panel kanan: keadaan detail ---------- */
+.file-layar .file-rinci {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.file-layar .file-rinci-kepala {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 11px;
-  padding: 24px 16px 20px;
+  gap: 10px;
+  padding: 18px 16px 14px;
 }
 
-.file-layar .file-reperto-judul {
-  color: #f1f3f5;
-  font-size: 20px;
+.file-layar .file-rinci-judul {
+  color: #fff;
+  font-size: 19px;
   font-weight: 700;
-  letter-spacing: 0.2px;
 }
 
-.file-layar .file-reperto-lencana {
-  padding: 4px 13px;
-  background-color: var(--file-aksen);
+.file-layar .file-rinci-lencana {
+  padding: 3px 10px;
+  background-color: var(--file-aksen-lencana);
   border-radius: 999px;
   color: #fff;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.5px;
   text-transform: uppercase;
 }
 
-/* ---------- Sub-baris aksi + jumlah partai ---------- */
-.file-layar .file-partai-kepala {
-  position: relative;
-  display: flex;
+.file-layar .file-aksi-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  height: 40px;
-  padding: 0 14px;
-  border-top: 1px solid var(--file-border-subtle);
-  border-bottom: 1px solid var(--file-border-subtle);
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--file-garis);
 }
 
-.file-layar .file-partai-aksi {
-  position: relative;
-  z-index: 1;
+.file-layar .file-aksi-isi {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 
-.file-layar .file-ikon-tipis {
+.file-layar .file-aksi-tipis {
   box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px;
-  background: transparent;
+  padding: 2px;
+  background: none;
   border: 0;
   border-radius: 4px;
-  color: var(--file-teks-sedang);
+  color: var(--file-teks);
 }
 
-.file-layar .file-ikon-tipis:hover {
-  background-color: var(--file-hover);
+.file-layar .file-aksi-tipis:hover {
   color: #fff;
 }
 
-.file-layar .file-partai-jumlah {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  color: var(--file-teks-lemah);
-  font-size: 13.5px;
-  font-weight: 500;
-  pointer-events: none;
+.file-layar .file-jumlah {
+  color: var(--file-teks-remang);
+  font-size: 13px;
+  text-align: center;
 }
 
-.file-layar .file-partai-daftar {
+.file-layar .file-partai {
   display: flex;
   flex-direction: column;
   flex: 1;
-  min-height: 140px;
+  min-height: 0;
   padding: 0;
   margin: 0;
+  overflow-y: auto;
   list-style: none;
 }
 
@@ -274,30 +320,32 @@
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 36px;
-  padding: 0 12px;
-  background-color: var(--file-selected);
+  gap: 12px;
+  padding: 9px 14px;
+  background-color: var(--file-surface);
   border-left: 3px solid var(--file-aksen);
-  color: var(--file-teks);
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .file-layar .file-partai-indeks {
   min-width: 10px;
-  color: var(--file-teks-lemah);
-  font-size: 13px;
+  color: var(--file-teks-pudar);
+  font-size: 12px;
+}
+
+.file-layar .file-partai-nama {
+  color: var(--file-teks-terang);
 }
 
 /* ---------- Bawah: papan + notasi ---------- */
 .file-layar .file-bawah {
   box-sizing: border-box;
-  display: grid;
-  grid-template-columns: 272px 1fr;
-  gap: 14px;
-  align-items: stretch;
-  padding: 14px;
-  border-top: 1px solid var(--file-border-subtle);
+  display: flex;
+  flex-shrink: 0;
+  gap: 12px;
+  height: 295px;
+  padding: 12px;
+  border-top: 1px solid var(--file-garis);
 }
 
 .file-layar .file-papan {
@@ -306,20 +354,19 @@
   grid-template-columns: repeat(8, 1fr);
   grid-template-rows: repeat(8, 1fr);
   flex-shrink: 0;
-  width: 272px;
-  height: 272px;
-  border-radius: 2px;
-  overflow: hidden;
-  user-select: none;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--file-garis-tebal);
 }
 
 .file-layar .file-kotak {
   box-sizing: border-box;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 100%;
+  min-width: 0;
+  min-height: 0;
 }
 
 .file-layar .file-kotak.terang {
@@ -332,29 +379,32 @@
 
 .file-layar .file-kotak img {
   display: block;
-  width: 82%;
-  height: 82%;
+  width: 84%;
+  height: 84%;
   max-width: 100%;
+  pointer-events: none;
 }
 
 .file-layar .file-notasi-kolom {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  flex: 1;
   gap: 10px;
   min-width: 0;
 }
 
 .file-layar .file-notasi {
   box-sizing: border-box;
+  display: flex;
   flex: 1;
-  padding: 14px 16px;
-  background-color: #17181c;
-  border: 1px solid var(--file-border);
-  border-radius: 5px;
-  font-size: 13.5px;
-  line-height: 1.6;
+  align-items: flex-start;
+  min-height: 0;
+  padding: 12px 14px;
+  background-color: var(--file-panel);
+  border: 1px solid var(--file-garis);
+  border-radius: 6px;
+  font-size: 13px;
 }
 
 .file-layar .file-notasi-baris {
@@ -364,20 +414,30 @@
 }
 
 .file-layar .file-notasi-nomor {
-  color: var(--file-teks-lemah);
+  color: var(--file-teks-remang);
 }
 
-.file-layar .file-notasi-ply {
+.file-layar .file-notasi-san {
   padding: 1px 4px;
+  background: transparent;
+  border: 0;
   border-radius: 3px;
-  color: #f1f3f5;
-  font-weight: 700;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+}
+
+.file-layar .file-notasi-san:hover,
+.file-layar .file-notasi-san.aktif {
+  background-color: var(--file-garis);
 }
 
 .file-layar .file-nav {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 8px;
+  height: 32px;
+  flex-shrink: 0;
 }
 
 .file-layar .file-nav-tombol {
@@ -385,36 +445,53 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 34px;
+  height: 100%;
   padding: 0;
   background-color: var(--file-surface);
-  border: 1px solid var(--file-border);
-  border-radius: 5px;
-  color: var(--file-teks-sedang);
-  transition: background-color 0.15s ease;
+  border: 1px solid var(--file-garis);
+  border-radius: 4px;
+  color: var(--file-teks);
 }
 
 .file-layar .file-nav-tombol:hover {
-  background-color: var(--file-hover);
+  background-color: var(--file-garis);
   color: #fff;
 }
 
-@media (max-width: 900px) {
+.file-layar .file-ikon:focus-visible,
+.file-layar .file-pill:focus-visible,
+.file-layar .file-baris:focus-visible,
+.file-layar .file-aksi-tipis:focus-visible,
+.file-layar .file-nav-tombol:focus-visible,
+.file-layar .file-notasi-san:focus-visible {
+  outline: 2px solid var(--file-aksen);
+  outline-offset: 1px;
+}
+
+.file-layar .file-cari input:focus-visible {
+  outline: 2px solid var(--file-aksen);
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+
+@media (max-width: 768px) {
   .file-layar {
     grid-template-columns: 1fr;
   }
-}
 
-@media (max-width: 560px) {
   .file-layar .file-bawah {
-    grid-template-columns: 1fr;
+    flex-direction: column;
+    height: auto;
   }
 
   .file-layar .file-papan {
     width: 100%;
     max-width: 280px;
     height: auto;
-    aspect-ratio: 1 / 1;
     margin: 0 auto;
+  }
+
+  .file-layar .file-notasi {
+    min-height: 120px;
   }
 }
