@@ -20,13 +20,23 @@ import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 const require = createRequire(import.meta.url);
 const baca = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
+/*
+ * Nama fitur seperti di kamus (analisa.papan.kartu.*.judul). Tab dan baris
+ * berkas layar File harus memakai nama ini, bukan label karangan sendiri.
+ */
+const NAMA_FITUR = {
+  "analisa.papan.kartu.main.judul": "Main Catur",
+  "analisa.papan.kartu.playBots.judul": "Play Bots",
+  "analisa.papan.kartu.variants.judul": "Variants",
+};
+
 const PGN_BOTS = "[Event \"Play Bots\"]\n\n1. e4 e5 2. Nf3 *";
 const PGN_MAIN = "[Event \"Player Match\"]\n\n1. d4 d5 2. c4 e6 3. Nc3 *";
 
 const BERKAS = [
-  { id: "berkas:main-catur", nama: "Main Catur", kategori: "partai", jumlahPartai: 1, waktuTerakhir: 1_700_000_100_000 },
-  { id: "berkas:play-bots", nama: "Play Bots", kategori: "partai", jumlahPartai: 2, waktuTerakhir: 1_700_000_000_000 },
-  { id: "berkas:variants", nama: "Variants", kategori: "partai", jumlahPartai: 1, waktuTerakhir: 1_699_800_000_000, bacaSaja: true },
+  { id: "berkas:main-catur", nama: "Main Catur", kategori: "partai", fitur: "main", jumlahPartai: 1, waktuTerakhir: 1_700_000_100_000 },
+  { id: "berkas:play-bots", nama: "Play Bots", kategori: "partai", fitur: "playBots", jumlahPartai: 2, waktuTerakhir: 1_700_000_000_000 },
+  { id: "berkas:variants", nama: "Variants", kategori: "partai", fitur: "variants", jumlahPartai: 1, waktuTerakhir: 1_699_800_000_000, bacaSaja: true },
 ];
 const PARTAI = {
   "berkas:variants": [
@@ -52,7 +62,7 @@ function tiruan({ berkas = BERKAS, gagal = false, partaiGagal = false, statusVar
   const panggilan = { pindah: 0, daftarBerkas: 0, daftarPartai: [], ambilPgn: [], statusVarian: 0, pratinjauVarian: 0, impor: [] };
   const muat = buatPemuatJsx(
     {
-      "src/lib/i18n.jsx": { useI18n: () => ({ t: (kunci) => kunci, bahasa: "id" }) },
+      "src/lib/i18n.jsx": { useI18n: () => ({ t: (kunci) => NAMA_FITUR[kunci] ?? kunci, bahasa: "id" }) },
       "src/halaman/File/file.css": {},
       "src/modul/berkas/riwayatMain.js": {
         daftarBerkasRiwayat: async () => {
@@ -183,8 +193,23 @@ test("daftar kiri berisi berkas riwayat nyata dengan jumlah partainya", async (t
   assert.deepEqual(baris.map((node) => node.children[1].children.join("")), ["Main Catur", "Play Bots", "Variants"]);
   assert.deepEqual(baris.map((node) => node.children[2].children.join("")), ["1", "2", "1"], "jumlah partai per berkas");
   assert.deepEqual(baris.map((node) => node.props["aria-pressed"]), [false, false, false]);
-  assert.deepEqual(layar.kelas("file-pill").map((node) => node.props["data-kategori"]),
-    ["partai", "repertoar", "turnamen", "tekaTeki", "lainnya"]);
+  assert.deepEqual(baris.map((node) => node.props["data-uji"]),
+    ["file-baris-berkas:main-catur", "file-baris-berkas:play-bots", "file-baris-berkas:variants"]);
+
+  /*
+   * Tab penyaring: satu fitur satu tab, namanya nama fitur, dan angkanya jumlah
+   * partai fitur itu. Tidak ada lagi tab "Partai" yang menumpuk tiga fitur, dan
+   * tidak ada tab Repertoar/Turnamen/Teka-teki/Lainnya yang kosong.
+   */
+  const pill = layar.kelas("file-pill");
+  assert.deepEqual(pill.map((node) => node.props["data-fitur"]), ["main", "playBots", "variants"]);
+  assert.deepEqual(pill.map((node) => node.props["data-uji"]),
+    ["file-filter-main", "file-filter-playBots", "file-filter-variants"]);
+  assert.deepEqual(pill.map((node) => node.children.map((c) => c.children.join("")).join(" ")),
+    ["Main Catur 1", "Play Bots 2", "Variants 1"]);
+  assert.deepEqual(pill.map((node) => node.props["aria-pressed"]), [false, false, false]);
+  assert.equal(pill.map((node) => node.props["data-fitur"]).join(","), "main,playBots,variants",
+    "tab tanpa isi (Repertoar/Turnamen/Teka-teki/Lainnya) tidak boleh muncul");
 });
 
 test("keadaan rinci: judul, lencana, jumlah, daftar partai, papan, dan notasi nyata", async (t) => {
@@ -249,7 +274,7 @@ test("memilih partai lain memindahkan papan dan notasi ke partai itu", async (t)
   assert.equal(layar.bidak().length, 32, "PGN kosong jatuh ke posisi awal");
 });
 
-test("pencarian dan pil kategori menyaring daftar berkas", async (t) => {
+test("pencarian dan tab fitur menyaring daftar berkas", async (t) => {
   const layar = await pasang();
   t.after(layar.tutup);
 
@@ -257,12 +282,45 @@ test("pencarian dan pil kategori menyaring daftar berkas", async (t) => {
   assert.deepEqual(layar.kelas("file-baris").map((node) => node.children[1].children.join("")), ["Main Catur"]);
   await layar.ketik("");
 
-  await layar.tekan("file-filter-repertoar");
-  assert.equal(layar.tombol("file-filter-repertoar").props["aria-pressed"], true);
-  assert.equal(layar.kelas("file-baris").length, 0, "tidak ada berkas berkategori repertoar");
-  assert.equal(layar.tombol("file-daftar-kosong").children.join(""), "analisa.file.belumAdaBerkas");
-  await layar.tekan("file-filter-repertoar");
-  assert.equal(layar.kelas("file-baris").length, 3, "pil kedua kali melepas filter");
+  await layar.tekan("file-filter-variants");
+  assert.equal(layar.tombol("file-filter-variants").props["aria-pressed"], true);
+  assert.deepEqual(layar.kelas("file-baris").map((node) => node.children[1].children.join("")), ["Variants"],
+    "tab Varian hanya berisi berkas Varian");
+  await layar.tekan("file-filter-variants");
+  assert.equal(layar.kelas("file-baris").length, 3, "tab kedua kali melepas sekat");
+});
+
+test("tab fitur memindahkan panel kanan ke berkas fitur itu", async (t) => {
+  const layar = await pasang();
+  t.after(layar.tutup);
+
+  await layar.tekan("file-baris-berkas:main-catur");
+  assert.equal(layar.tombol("file-rinci-judul").children.join(""), "Main Catur");
+
+  await layar.tekan("file-filter-playBots");
+  assert.equal(layar.tombol("file-rinci-judul").children.join(""), "Play Bots",
+    "panel kanan tidak boleh tertinggal di berkas fitur lain");
+  assert.deepEqual(layar.kelas("file-baris").map((node) => node.children[1].children.join("")), ["Play Bots"]);
+  assert.deepEqual(layar.kelas("file-partai-baris").map((node) => node.props["data-uji"]),
+    ["file-partai-g-bots-2", "file-partai-g-bots-1"], "hanya partai bot yang tampil");
+  assert.deepEqual(layar.panggilan.daftarPartai.map(([id]) => id).filter((id) => id === "berkas:play-bots").length >= 1, true);
+});
+
+test("tab hanya dibuat untuk fitur yang benar-benar punya berkas", async (t) => {
+  const satu = await pasang({ berkas: [BERKAS[1]] });
+  t.after(satu.tutup);
+  assert.equal(satu.kelas("file-pill").length, 0, "satu fitur: tidak ada deretan tab yang tidak menawarkan apa-apa");
+  assert.equal(satu.elemen("file-filter-playBots").length, 0);
+  assert.deepEqual(satu.kelas("file-baris").map((node) => node.children[1].children.join("")), ["Play Bots"]);
+
+  const dua = await pasang({ berkas: [BERKAS[0], BERKAS[2]] });
+  t.after(dua.tutup);
+  assert.deepEqual(dua.kelas("file-pill").map((node) => node.props["data-fitur"]), ["main", "variants"]);
+
+  const kosong = await pasang({ berkas: [] });
+  t.after(kosong.tutup);
+  assert.equal(kosong.kelas("file-pill").length, 0, "tanpa riwayat: tidak ada tab sama sekali");
+  assert.equal(kosong.elemen("file-daftar-kosong").length, 1);
 });
 
 test("tanpa riwayat layar menjelaskan cara mengisinya, dan kegagalan tidak menutup layar", async (t) => {
@@ -413,10 +471,33 @@ test("kunci terjemahan layar File paritel di Indonesia dan Inggris", () => {
   const sumber = [baca("../src/halaman/File/File.jsx"), baca("../src/halaman/File/logika/useRiwayatMain.js")].join("\n");
   const dipakai = new Set([
     ...[...sumber.matchAll(/label\("([a-zA-Z]+)"\)/g)].map((cocok) => cocok[1]),
-    "kategoriPartai", "kategoriRepertoar", "kategoriTurnamen", "kategoriTekaTeki", "kategoriLainnya",
+    "kategoriPartai",
   ]);
   const hilang = [...dipakai].filter((kunci) => id[kunci] === undefined);
   assert.deepEqual(hilang, [], "setiap kunci yang dipakai ada di kamus");
+
+  /*
+   * Tab layar File meminjam nama fitur dari kartu layar Papan. Kalau kunci itu
+   * hilang atau berubah nama, tabnya jadi penyesat — jadi kunci-kunci ini ikut
+   * dikunci, termasuk nilainya di kedua bahasa.
+   */
+  const kelompok = muat("src/modul/berkas/kelompok.js");
+  assert.equal(kelompok.FITUR_BERKAS.length, kelompok.BERKAS_RIWAYAT.length,
+    "satu kelompok tab untuk satu berkas riwayat");
+  assert.deepEqual(kelompok.FITUR_BERKAS.map((item) => item.fitur), ["main", "playBots", "variants"],
+    "tab dikelompokkan per fitur, urut tetap");
+  const papanId = muat("src/lib/terjemahan/id/analisa.js").analisa.papan.kartu;
+  const papanEn = muat("src/lib/terjemahan/en/analisa.js").analisa.papan.kartu;
+  for (const { fitur, kunciJudul } of kelompok.FITUR_BERKAS) {
+    assert.match(kunciJudul, /^analisa\.papan\.kartu\.[a-zA-Z]+\.judul$/, `nama tab ${fitur} harus kunci nama fitur`);
+    const nama = kunciJudul.split(".")[3];
+    assert.ok(papanId[nama]?.judul, `nama fitur ${fitur} ada di kamus ID`);
+    assert.ok(papanEn[nama]?.judul, `nama fitur ${fitur} ada di kamus EN`);
+  }
+  // Tiap berkas riwayat menunjuk satu fitur yang dikenal, tanpa kembar.
+  const fitur = kelompok.BERKAS_RIWAYAT.map((berkas) => berkas.fitur);
+  assert.deepEqual([...new Set(fitur)].sort(), fitur.slice().sort(), "satu berkas = satu fitur");
+  for (const nilai of fitur) assert.ok(kelompok.kunciJudulFitur(nilai), `fitur ${nilai} punya nama`);
 });
 
 test("File dicatat sebagai layar samping: tab tidak berubah identitas dan pulih setelah muat ulang", () => {

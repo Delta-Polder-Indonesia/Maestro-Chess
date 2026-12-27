@@ -47,6 +47,9 @@ function keBerkas(berkas, milik) {
     id: berkas.id,
     nama: berkas.nama,
     kategori: berkas.kategori,
+    // Kelompok tab: satu berkas milik tepat satu fitur, jadi tab tidak pernah
+    // mencampur Main Catur / Play Bots / Variants.
+    fitur: berkas.fitur,
     jumlahPartai: milik.length,
     waktuTerakhir: milik.length ? (milik[0].date || 0) : 0,
     ...(berkas.bacaSaja ? { bacaSaja: true } : {}),

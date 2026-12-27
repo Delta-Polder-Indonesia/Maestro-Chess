@@ -12,12 +12,20 @@ import { PLATFORM_BUKAN_LAPORAN } from "../koleksi/platformLaporan.js";
  * hidup di file: tabel `games` (Dexie, DB `open-chess`) yang dibaca layar File.
  */
 
-/** Berkas bawaan yang disajikan layar File, urut seperti di daftar kiri. */
+/**
+ * Berkas bawaan yang disajikan layar File, urut seperti di daftar kiri.
+ *
+ * Tiap berkas punya `fitur`: penanda kelompok yang dipakai tab penyaring layar
+ * File. Satu tab = satu fitur, jadi daftar "Play Bots" tidak pernah bercampur
+ * dengan "Main Catur" atau "Variants". `nama` hanya cadangan tanpa kamus; label
+ * yang dilihat pengguna diambil dari nama fitur aslinya (lihat FITUR_BERKAS).
+ */
 export const BERKAS_MAIN = Object.freeze({
   id: "berkas:main-catur",
   nama: "Main Catur",
   kategori: "partai",
   konteks: "main-catur",
+  fitur: "main",
 });
 
 export const BERKAS_BOTS = Object.freeze({
@@ -25,6 +33,7 @@ export const BERKAS_BOTS = Object.freeze({
   nama: "Play Bots",
   kategori: "partai",
   konteks: "play-bots",
+  fitur: "playBots",
 });
 
 /**
@@ -37,10 +46,27 @@ export const BERKAS_VARIAN = Object.freeze({
   nama: "Variants",
   kategori: "partai",
   konteks: "variants",
+  fitur: "variants",
   bacaSaja: true,
 });
 
 export const BERKAS_RIWAYAT = Object.freeze([BERKAS_MAIN, BERKAS_BOTS, BERKAS_VARIAN]);
+
+/**
+ * Kelompok tab layar File, urut seperti yang dilihat pengguna. `kunciJudul`
+ * menunjuk ke nama fitur yang sama dengan kartu layar Papan (analisa.papan.
+ * kartu.*.judul) supaya tab tidak mengarang nama sendiri.
+ */
+export const FITUR_BERKAS = Object.freeze([
+  Object.freeze({ fitur: "main", kunciJudul: "analisa.papan.kartu.main.judul" }),
+  Object.freeze({ fitur: "playBots", kunciJudul: "analisa.papan.kartu.playBots.judul" }),
+  Object.freeze({ fitur: "variants", kunciJudul: "analisa.papan.kartu.variants.judul" }),
+]);
+
+/** Kunci kamus untuk nama satu fitur; `null` bila fitur itu tidak dikenal. */
+export function kunciJudulFitur(fitur) {
+  return FITUR_BERKAS.find((item) => item.fitur === fitur)?.kunciJudul ?? null;
+}
 
 /** Nilai `konteks` yang ditulis MainCatur.jsx / PlayBots.jsx ke baris permainan. */
 export const KONTEKS_BERKAS = Object.freeze({

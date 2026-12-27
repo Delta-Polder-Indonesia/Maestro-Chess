@@ -1,10 +1,15 @@
 /**
  * Layar "File" — pengelola berkas permainan + riwayat main.
  *
- * Status: DUA KEADAAN panel kanan seperti mock (kosong / rinci) dan datanya
- * NYATA dari penyimpanan file: berkas berasal dari riwayat permainan lokal
- * (tabel `games`, dibaca lewat `src/modul/berkas/riwayatMain.js`), bukan dari
- * basis data layar Database yang khusus report analisa Chess.com/Lichess.
+ * Status: DUA KEADAAN panel kanan (kosong / rinci) dan datanya NYATA dari
+ * penyimpanan file: berkas berasal dari riwayat permainan lokal (tabel `games`,
+ * dibaca lewat `src/modul/berkas/riwayatMain.js`), bukan dari basis data layar
+ * Database yang khusus report analisa Chess.com/Lichess.
+ *
+ * Tab penyaring di kepala panel kiri bukan daftar label tetap: isinya fitur
+ * yang benar-benar punya berkas di penyimpanan (Main Catur, Play Bots,
+ * Variants), masing-masing dengan nama fitur aslinya dari kamus. Fitur yang
+ * tidak berisi tidak punya tab, dan satu tab tidak pernah mencampur dua fitur.
  *
  * Yang belum ada: bikin/ubah/hapus berkas, folder, ekspor, dan membuka partai ke
  * layar analisa — tombolnya ditandai `aria-disabled` supaya tidak berpura-pura
@@ -25,13 +30,23 @@ import {
   SearchCheck,
 } from "lucide-react";
 import { useI18n } from "../../lib/i18n.jsx";
-import { KATEGORI_BERKAS } from "./dataStatis.js";
+import { FITUR_BERKAS, kunciJudulFitur } from "../../modul/berkas/kelompok.js";
 import { namaVarian } from "../../modul/berkas/varian.js";
 import { useRiwayatMain } from "./logika/useRiwayatMain.js";
 import PapanStatis from "./komponen/PapanStatis.jsx";
 import "./file.css";
 
 const labelKategori = (t, kunci) => t(`analisa.file.kategori${String(kunci || "").slice(0, 1).toUpperCase()}${String(kunci || "").slice(1)}`);
+
+/**
+ * Nama berkas = nama fiturnya, dari kamus yang sama dengan kartu fitur layar
+ * Papan. Tanpa kunci kamus (fitur baru yang belum diberi nama) `nama` berkas
+ * tetap dipakai supaya tidak ada baris berlabel kosong.
+ */
+const namaBerkas = (item, t) => {
+  const kunci = kunciJudulFitur(item?.fitur);
+  return kunci ? t(kunci) : (item?.nama || "");
+};
 const tanggal = (nilai, locale) => {
   if (!nilai) return "";
   try {
@@ -45,7 +60,7 @@ export default function File() {
   const { t, bahasa } = useI18n();
   const label = (kunci) => t(`analisa.file.${kunci}`);
   const [kueri, setKueri] = useState("");
-  const [kategori, setKategori] = useState(null);
+  const [fitur, setFitur] = useState(null);
   const {
     status, galat, daftar, terpilih, pilih,
     partai, statusPartai, aktifId, bukaPartai,
@@ -55,10 +70,41 @@ export default function File() {
 
   const berkas = daftar.find((item) => item.id === terpilih) ?? null;
   const saring = kueri.trim().toLowerCase();
+
+  /*
+   * Tab penyaring dibangun dari berkas yang benar-benar ada, bukan dari daftar
+   * statis: satu tab = satu fitur yang punya penyimpanan (Main Catur, Play Bots,
+   * Variants). Fitur yang tidak berisi tidak pernah ditawarkan, jadi tidak ada
+   * tab yang menipu; dan karena tiap berkas punya satu `fitur`, satu tab tidak
+   * pernah mencampur permainan dari fitur berbeda.
+   */
+  const tab = useMemo(() => {
+    const ada = [...new Set(daftar.map((item) => item.fitur).filter(Boolean))];
+    const dikenal = FITUR_BERKAS.filter((item) => ada.includes(item.fitur));
+    const lain = ada
+      .filter((nilai) => !FITUR_BERKAS.some((item) => item.fitur === nilai))
+      .map((nilai) => ({ fitur: nilai, kunciJudul: null }));
+    return [...dikenal, ...lain];
+  }, [daftar]);
+
   const tampil = useMemo(() => daftar.filter((item) => {
-    if (kategori && item.kategori !== kategori) return false;
-    return !saring || item.nama.toLowerCase().includes(saring);
-  }), [daftar, kategori, saring]);
+    if (fitur && item.fitur !== fitur) return false;
+    if (!saring) return true;
+    return namaBerkas(item, t).toLowerCase().includes(saring) || String(item.nama || "").toLowerCase().includes(saring);
+  }), [daftar, fitur, saring, t]);
+
+  /**
+   * Tekan tab: daftar tersekat ke fitur itu, dan panel kanan ikut pindah ke
+   * berkas fitur tersebut supaya tidak ada partai fitur lain yang tertinggal di
+   * papan. Tab aktif ditekan lagi = lepas sekat.
+   */
+  const pilihTab = (nilai) => {
+    const berikutnya = fitur === nilai ? null : nilai;
+    setFitur(berikutnya);
+    if (!berikutnya) return;
+    const milik = daftar.find((item) => item.fitur === berikutnya);
+    if (milik && milik.id !== terpilih) pilih(milik.id);
+  };
 
   const jumlah = berkas?.jumlahPartai ?? 0;
   const jumlahTeks = jumlah === 1 ? label("satuPartai") : label("jumlahPartai").replace("{jumlah}", String(jumlah));
@@ -87,21 +133,34 @@ export default function File() {
           </button>
         </div>
 
-        <div className="file-filter" role="group" aria-label={label("filter")}>
-          {KATEGORI_BERKAS.map((item) => (
-            <button
-              key={item.kunci}
-              type="button"
-              className="file-pill"
-              aria-pressed={kategori === item.kunci}
-              data-kategori={item.kunci}
-              onClick={() => setKategori((lama) => (lama === item.kunci ? null : item.kunci))}
-              data-uji={`file-filter-${item.kunci}`}
-            >
-              {labelKategori(t, item.kunci)}
-            </button>
-          ))}
-        </div>
+        {/*
+          Sekat tab dari jumlah baris: dengan satu fitur saja tabnya tidak
+          menawarkan apa-apa, jadi barisnya tidak dipasang. Tidak ada tab
+          mati yang membuat pengguna mengira ada fitur yang tersimpan.
+        */}
+        {tab.length > 1 ? (
+          <div className="file-filter" role="group" aria-label={label("filter")}>
+            {tab.map((item) => {
+              const partaiTab = daftar.reduce((jumlah, berkasItem) => (
+                berkasItem.fitur === item.fitur ? jumlah + (berkasItem.jumlahPartai || 0) : jumlah
+              ), 0);
+              return (
+                <button
+                  key={item.fitur}
+                  type="button"
+                  className="file-pill"
+                  aria-pressed={fitur === item.fitur}
+                  data-fitur={item.fitur}
+                  onClick={() => pilihTab(item.fitur)}
+                  data-uji={`file-filter-${item.fitur}`}
+                >
+                  <span className="file-pill-nama">{item.kunciJudul ? t(item.kunciJudul) : item.fitur}</span>
+                  <span className="file-pill-jumlah">{partaiTab}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
 
         <ul className="file-daftar" aria-label={label("daftar")} data-uji="file-daftar">
           {tampil.map((item) => (
@@ -114,7 +173,7 @@ export default function File() {
                 data-uji={`file-baris-${item.id}`}
               >
                 <BookOpen size={15} strokeWidth={1.8} aria-hidden="true" />
-                <span>{item.nama}</span>
+                <span>{namaBerkas(item, t)}</span>
                 <span className="file-baris-jumlah">{item.jumlahPartai}</span>
               </button>
             </li>
@@ -127,7 +186,7 @@ export default function File() {
         </ul>
       </div>
 
-      <div className="file-panel" data-uji="file-panel-reperto">
+      <div className="file-panel" data-uji="file-panel-rinci">
         {status === "memuat" ? (
           <div className="file-kosong" data-uji="file-keadaan-memuat">
             <span className="file-kosong-ikon" aria-hidden="true">
@@ -145,7 +204,7 @@ export default function File() {
         ) : (
           <div className="file-rinci" data-uji="file-keadaan-rinci">
             <div className="file-rinci-kepala">
-              <p className="file-rinci-judul" data-uji="file-rinci-judul">{berkas.nama}</p>
+              <p className="file-rinci-judul" data-uji="file-rinci-judul">{namaBerkas(berkas, t)}</p>
               <span className="file-rinci-lencana" data-uji="file-rinci-lencana">{labelKategori(t, berkas.kategori)}</span>
             </div>
 

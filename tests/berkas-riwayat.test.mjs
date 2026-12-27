@@ -219,3 +219,23 @@ test("daftar berkas File: Main Catur + Play Bots dari tabel games, Varian dari k
   assert.equal(await modul.ambilPgnPartai("g3"), null, "permainan unduhan akun bukan berkas File");
   assert.equal(await modul.ambilPgnPartai("g4"), null, "baris terhapus tidak dibaca");
 });
+
+test("satu berkas riwayat = satu fitur, dan tiap fitur punya nama tab sendiri", () => {
+  const { FITUR_BERKAS, BERKAS_RIWAYAT, BERKAS_VARIAN, kunciJudulFitur } = kelompok;
+
+  const fiturBerkas = BERKAS_RIWAYAT.map((berkas) => berkas.fitur);
+  assert.equal(new Set(fiturBerkas).size, BERKAS_RIWAYAT.length, "tidak ada dua berkas berbagi satu tab fitur");
+  assert.deepEqual(fiturBerkas, ["main", "playBots", "variants"]);
+  assert.deepEqual(FITUR_BERKAS.map((item) => item.fitur), fiturBerkas, "tab = berkas, bukan daftar lain");
+
+  for (const { fitur, kunciJudul } of FITUR_BERKAS) {
+    assert.match(kunciJudul, /^analisa\.papan\.kartu\.[a-zA-Z]+\.judul$/, `${fitur} pakai nama fitur asli`);
+    assert.equal(kunciJudulFitur(fitur), kunciJudul);
+  }
+  assert.equal(kunciJudulFitur("repertoar"), null, "fitur tanpa berkas riwayat tidak punya tab");
+  assert.equal(kunciJudulFitur(undefined), null);
+
+  // Berkas Varian tetap baca-saja dan tetap satu fitur.
+  assert.equal(BERKAS_VARIAN.bacaSaja, true);
+  assert.equal(BERKAS_VARIAN.fitur, "variants");
+});

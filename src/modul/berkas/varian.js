@@ -101,6 +101,7 @@ export async function bacaBerkasVarian() {
     id: BERKAS_VARIAN.id,
     nama: BERKAS_VARIAN.nama,
     kategori: BERKAS_VARIAN.kategori,
+    fitur: BERKAS_VARIAN.fitur,
     jumlahPartai: partai.length,
     waktuTerakhir: partai[0].waktu,
     bacaSaja: true,

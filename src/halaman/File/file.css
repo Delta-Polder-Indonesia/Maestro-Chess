@@ -141,6 +141,9 @@
 }
 
 .file-layar .file-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 4px 12px;
   background-color: var(--file-panel);
   border: 1px solid var(--file-garis-tebal);
@@ -165,6 +168,16 @@
   background-color: var(--file-surface);
   border-color: var(--file-aktif-garis);
   color: var(--file-teks-terang);
+}
+
+/* Jumlah partai di tab: angka, bukan bagian nama fitur. */
+.file-layar .file-pill-jumlah {
+  color: var(--file-teks-remang);
+  font-variant-numeric: tabular-nums;
+}
+
+.file-layar .file-pill[aria-pressed="true"] .file-pill-jumlah {
+  color: var(--file-teks);
 }
 
 .file-layar .file-daftar {
