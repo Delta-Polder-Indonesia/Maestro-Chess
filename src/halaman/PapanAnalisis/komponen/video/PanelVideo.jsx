@@ -388,7 +388,7 @@ export default function PanelVideo({
       ? `${label("statusSelesai")} ${unduhan.namaBerkas}${unduhan.extension === "webm" ? ` · ${label("videoWebm")}` : ""}`
       : progres.fase === "dibatalkan" ? label("statusDibatalkan") : label("videoSiap"));
 
-  return <div className="flex min-h-0 flex-1 flex-col gap-3" data-uji="panel-video">
+  return <div className="flex h-full min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain" data-uji="panel-video">
     {unduhan && <div
       className="toast-clip fixed right-4 top-4 z-[60] pointer-events-none"
       style={{
@@ -428,8 +428,8 @@ export default function PanelVideo({
       />
     </div>
 
-    {/* Pada panel pendek, tinggi minimum mencegah opsi collapse; kontainer luar menggulir overflow. */}
-    <fieldset disabled={proses} className="flex min-h-[120px] min-w-0 flex-1 flex-col gap-3 overflow-y-auto border-0 p-0">
+    {/* OUTPUT mengikuti alur dokumen agar satu scroll panel memuat seluruh isi. */}
+    <fieldset disabled={proses} className="flex shrink-0 min-w-0 flex-col gap-3 border-0 p-0">
       <Kelompok judul={label("output")} kartu={kartu}>
         <div className="grid grid-cols-2 gap-2">
           <PilihField

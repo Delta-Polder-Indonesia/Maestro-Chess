@@ -142,12 +142,17 @@ test("panel Video hanya menampilkan pengaturan Output tanpa grup pemain atau aud
   }
 });
 
-test("opsi video mempunyai scroll container agar penjelasan tidak menimpah aksi bawah", (t) => {
+test("seluruh isi video memakai satu scroll tanpa scroll internal OUTPUT", (t) => {
   denganDocument(t);
   const view = renderPanel();
   t.after(() => act(() => view.unmount()));
-  assert.match(view.root.findByType("fieldset").props.className, /overflow-y-auto/);
-  assert.match(view.root.findByType("fieldset").props.className, /min-h-\[120px\]/);
+  const panel = view.root.findByProps({ "data-uji": "panel-video" });
+  const output = view.root.findByType("fieldset");
+  assert.match(panel.props.className, /overflow-y-auto/);
+  assert.doesNotMatch(output.props.className, /overflow-y-auto/);
+  assert.doesNotMatch(output.props.className, /min-h-\[120px\]/);
+  assert.doesNotMatch(output.props.className, /flex-1/);
+  assert.match(output.props.className, /shrink-0/);
 });
 
 test("preferensi global dan grup pemain/audio tidak dirender sebagai kontrol mandiri", (t) => {
