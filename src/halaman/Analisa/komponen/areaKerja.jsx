@@ -890,10 +890,6 @@ function LapisanLayar({
                           if (masihAktif()) minta({ jenis: "muat", data: partai });
                           return false;
                         }}
-                        onTinjauVarian={(id) => {
-                          if (masihAktif() && id) minta({ jenis: "varian", id });
-                          return false;
-                        }}
                       />
                     ) : null}
                     {layar === TAMPILAN_ANALISA.ENGINE ? <LayarEngine aktif={aktif} /> : null}

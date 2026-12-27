@@ -14,6 +14,7 @@ import { hashPgn, pecahMultiPgn } from "../../../lib/pgnRingan.js";
 import { hasilChessCom, hasilDariPgn, normalisasiHasil } from "../../../lib/hasilPartai.js";
 import { pastikanTidakDibatalkan } from "../../../lib/pembatalan.js";
 import { daftarkanOperasiAkun, denganKunciAkun, periksaSinyalAkun } from "../koordinasi.js";
+import { adalahKoleksiLaporan } from "../platformLaporan.js";
 import {
   STORE_PARTAI,
   STORE_KOLEKSI,
@@ -375,7 +376,7 @@ function tanpaTeksPgn(partai) {
  * Penyaring sisi klien untuk hal-hal yang tidak bisa dilayani indeks:
  * koleksi, kata kunci, hasil, dan kelas waktu.
  */
-function buatPenyaring({ koleksiId, cari, hasil, timeClass, username, sejak }) {
+function buatPenyaring({ koleksiId, cari, hasil, timeClass, username, sejak, hanyaLaporan }) {
   const kata = cari && cari.trim() ? cari.trim().toLowerCase() : "";
   const kelas = timeClass && timeClass !== "all" ? timeClass.toLowerCase() : "";
   const nama = (username || "").toLowerCase();
@@ -383,6 +384,12 @@ function buatPenyaring({ koleksiId, cari, hasil, timeClass, username, sejak }) {
 
   return (p) => {
     if (!p) return false;
+    /*
+     * Layar Database (report analisa) membaca lewat `ambilDaftarPartaiLaporan`:
+     * baris yang ternyata koleksi fitur lain (riwayat main lama, Varian) tidak
+     * boleh ikut daftar maupun totalnya, meski tersimpan di store yang sama.
+     */
+    if (hanyaLaporan && !adalahKoleksiLaporan(p)) return false;
     if (koleksiId && p.koleksiId !== koleksiId) return false;
     if (kata) {
       const cocok = [p.id, p.legacyId, p.whiteName, p.blackName, p.event, p.site, p.url, p.pgn,
@@ -523,6 +530,7 @@ export async function ambilDaftarPartai(opsi = {}) {
     hasil = "", // "white" | "black" | "draw" | "win" | "loss"
     timeClass = "", // "blitz" | "rapid" | "bullet" | "classical"
     sejak = 0, // timestamp minimum untuk filter periode
+    hanyaLaporan = false, // hanya koleksi report analisa (lihat platformLaporan.js)
     urut = "tanggal", // "tanggal" | "pemain" | "putih" | "hitam" | "langkah" | "hasil"
     arah = "desc",
     limit = 0,
@@ -530,7 +538,7 @@ export async function ambilDaftarPartai(opsi = {}) {
     sertakanPgn = true,
   } = opsi;
 
-  const saringDasar = buatPenyaring({ koleksiId, cari, hasil, timeClass, username, sejak });
+  const saringDasar = buatPenyaring({ koleksiId, cari, hasil, timeClass, username, sejak, hanyaLaporan });
   const rapikan = (p) => (sertakanPgn ? p : tanpaTeksPgn(p));
   const db = await bukaDB();
 
@@ -562,9 +570,9 @@ export async function ambilDaftarPartai(opsi = {}) {
   // Bila indeksnya sudah dibatasi pada satu koleksi, penyaring koleksi tidak
   // perlu dijalankan lagi — dan itulah yang membuka jalur cepat.
   const saring = pemilikTerpenuhi
-    ? buatPenyaring({ koleksiId: "", cari, hasil, timeClass, username, sejak })
+    ? buatPenyaring({ koleksiId: "", cari, hasil, timeClass, username, sejak, hanyaLaporan })
     : saringDasar;
-  const adaSaringan = Boolean((koleksiId && !pemilikTerpenuhi) || cari || hasil || timeClass || sejak);
+  const adaSaringan = Boolean((koleksiId && !pemilikTerpenuhi) || cari || hasil || timeClass || sejak || hanyaLaporan);
   const arahKursor = arah === "asc" ? "next" : "prev";
   const bisaLompat = urutWaktu && !adaSaringan && urut === "tanggal";
 

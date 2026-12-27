@@ -26,8 +26,12 @@ const PGN_MAIN = "[Event \"Player Match\"]\n\n1. d4 d5 2. c4 e6 3. Nc3 *";
 const BERKAS = [
   { id: "berkas:main-catur", nama: "Main Catur", kategori: "partai", jumlahPartai: 1, waktuTerakhir: 1_700_000_100_000 },
   { id: "berkas:play-bots", nama: "Play Bots", kategori: "partai", jumlahPartai: 2, waktuTerakhir: 1_700_000_000_000 },
+  { id: "berkas:variants", nama: "Variants", kategori: "partai", jumlahPartai: 1, waktuTerakhir: 1_699_800_000_000, bacaSaja: true },
 ];
 const PARTAI = {
+  "berkas:variants": [
+    { id: "variant:open-chess:g9", berkasId: "berkas:variants", putih: "You", hitam: "Bot", hasil: "*", waktu: 1_699_800_000_000, timeControl: "", pembukaan: "", konteks: "variants", sumber: "local", varian: "gardner", bacaSaja: true },
+  ],
   "berkas:main-catur": [
     { id: "g-main-1", berkasId: "berkas:main-catur", putih: "Ann", hitam: "Bo", hasil: "1/2-1/2", waktu: 1_700_000_100_000, timeControl: "10+0", pembukaan: "", konteks: "main-catur", sumber: "local" },
   ],
@@ -36,10 +40,16 @@ const PARTAI = {
     { id: "g-bots-1", berkasId: "berkas:play-bots", putih: "You", hitam: "Capablanca", hasil: "0-1", waktu: 1_699_900_000_000, timeControl: "1+0", pembukaan: "", konteks: "play-bots", sumber: "bot" },
   ],
 };
-const PGN = { "g-main-1": PGN_MAIN, "g-bots-2": PGN_BOTS, "g-bots-1": "" };
+const PGN = { "g-main-1": PGN_MAIN, "g-bots-2": PGN_BOTS, "g-bots-1": "", "variant:open-chess:g9": "" };
 
-function tiruan({ berkas = BERKAS, gagal = false, partaiGagal = false } = {}) {
-  const panggilan = { pindah: 0, daftarBerkas: 0, daftarPartai: [], ambilPgn: [] };
+const PRATINJAU = [
+  { id: "variant:open-chess:lama-1", variant: "gardner", status: "siap" },
+  { id: "variant:open-chess:lama-2", variant: "threecheck", status: "sudah" },
+  { id: "variant:open-chess:lama-3", variant: "microchess", status: "konflik", alasan: "idAmbigu" },
+];
+
+function tiruan({ berkas = BERKAS, gagal = false, partaiGagal = false, statusVarian = null, pratinjau = PRATINJAU, pratinjauGagal = false } = {}) {
+  const panggilan = { pindah: 0, daftarBerkas: 0, daftarPartai: [], ambilPgn: [], statusVarian: 0, pratinjauVarian: 0, impor: [] };
   const muat = buatPemuatJsx(
     {
       "src/lib/i18n.jsx": { useI18n: () => ({ t: (kunci) => kunci, bahasa: "id" }) },
@@ -62,6 +72,19 @@ function tiruan({ berkas = BERKAS, gagal = false, partaiGagal = false } = {}) {
       },
       "src/modul/berkas/pindahkanLama.js": {
         pindahkanRiwayatLama: async () => { panggilan.pindah += 1; return { dipindahkan: 0 }; },
+      },
+      "src/modul/berkas/varian.js": {
+        namaVarian: (variant) => (typeof variant === "string" ? variant : variant?.id) || "",
+        bacaStatusMigrasi: async () => { panggilan.statusVarian += 1; return statusVarian; },
+        bacaPratinjauMigrasi: async () => {
+          panggilan.pratinjauVarian += 1;
+          if (pratinjauGagal) throw new Error("basis data tertutup");
+          return pratinjau;
+        },
+        imporPartaiVarianLamaDariLama: async ({ ids }) => {
+          panggilan.impor.push(ids);
+          return { status: "selesai", tersimpan: ids.length, sudah: 0, gagal: 0 };
+        },
       },
     },
     { "lucide-react": require("lucide-react") },
@@ -157,9 +180,9 @@ test("daftar kiri berisi berkas riwayat nyata dengan jumlah partainya", async (t
   t.after(layar.tutup);
 
   const baris = layar.kelas("file-baris");
-  assert.deepEqual(baris.map((node) => node.children[1].children.join("")), ["Main Catur", "Play Bots"]);
-  assert.deepEqual(baris.map((node) => node.children[2].children.join("")), ["1", "2"], "jumlah partai per berkas");
-  assert.deepEqual(baris.map((node) => node.props["aria-pressed"]), [false, false]);
+  assert.deepEqual(baris.map((node) => node.children[1].children.join("")), ["Main Catur", "Play Bots", "Variants"]);
+  assert.deepEqual(baris.map((node) => node.children[2].children.join("")), ["1", "2", "1"], "jumlah partai per berkas");
+  assert.deepEqual(baris.map((node) => node.props["aria-pressed"]), [false, false, false]);
   assert.deepEqual(layar.kelas("file-pill").map((node) => node.props["data-kategori"]),
     ["partai", "repertoar", "turnamen", "tekaTeki", "lainnya"]);
 });
@@ -239,7 +262,7 @@ test("pencarian dan pil kategori menyaring daftar berkas", async (t) => {
   assert.equal(layar.kelas("file-baris").length, 0, "tidak ada berkas berkategori repertoar");
   assert.equal(layar.tombol("file-daftar-kosong").children.join(""), "analisa.file.belumAdaBerkas");
   await layar.tekan("file-filter-repertoar");
-  assert.equal(layar.kelas("file-baris").length, 2, "pil kedua kali melepas filter");
+  assert.equal(layar.kelas("file-baris").length, 3, "pil kedua kali melepas filter");
 });
 
 test("tanpa riwayat layar menjelaskan cara mengisinya, dan kegagalan tidak menutup layar", async (t) => {
@@ -266,6 +289,94 @@ test("partai tanpa isi dan berkas yang gagal dimuat diberi keterangan, bukan pap
   t.after(gagal.tutup);
   await gagal.tekan("file-baris-berkas:play-bots");
   assert.equal(gagal.kelas("file-partai-baris").length, 0);
+});
+
+test("berkas Varian: bagian migrasi, pratinjau, dan impor berjalan di layar File", async (t) => {
+  const scene = tiruan({ statusVarian: { status: "tertunda" } });
+  let view;
+  TestRenderer.act(() => { view = TestRenderer.create(React.createElement(scene.LayarFile)); });
+  await TestRenderer.act(async () => { await new Promise((r) => setImmediate(r)); });
+  t.after(() => TestRenderer.act(() => view.unmount()));
+  const layar = {
+    ...scene, view,
+    elemen: (uji) => view.root.findAllByProps({ "data-uji": uji }),
+    tombol: (uji) => view.root.findAllByProps({ "data-uji": uji })[0],
+    tekan: async (uji) => {
+      const node = layar.tombol(uji);
+      assert.ok(node, `kontrol ${uji} harus ada`);
+      TestRenderer.act(() => node.props.onClick());
+      await TestRenderer.act(async () => { for (let i = 0; i < 4; i += 1) await new Promise((r) => setImmediate(r)); });
+    },
+  };
+
+  // Berkas report-only (Play Bots) tidak punya bagian varian sama sekali.
+  await layar.tekan("file-baris-berkas:play-bots");
+  assert.equal(layar.elemen("file-varian-bagian").length, 0, "hanya berkas baca-saja yang menawarkan migrasi");
+  assert.equal(scene.panggilan.statusVarian, 0, "status varian tidak dibaca untuk berkas lain");
+
+  await layar.tekan("file-baris-berkas:variants");
+  assert.equal(layar.elemen("file-varian-bagian").length, 1);
+  assert.equal(scene.panggilan.statusVarian, 1, "status migrasi dibaca saat berkas varian dibuka");
+  assert.equal(layar.tombol("file-varian-status").children.join(""), "analisa.file.imporVarianTertunda");
+  assert.equal(layar.elemen("file-varian-pratinjau-hasil").length, 0, "pratinjau hanya atas permintaan");
+
+  await layar.tekan("file-varian-pratinjau");
+  const baris = view.root.findAll((n) => n.props.className === "file-varian-baris");
+  assert.deepEqual(baris.map((n) => n.children.map((c) => c.children.join(""))),
+    [
+      ["gardner", "variant:open-chess:lama-1", "analisa.file.imporVarianStatus.siap"],
+      ["threecheck", "variant:open-chess:lama-2", "analisa.file.imporVarianStatus.sudah"],
+      ["microchess", "variant:open-chess:lama-3", "analisa.file.imporVarianStatus.konflik", "analisa.file.imporVarianAlasan.idAmbigu"],
+    ]);
+  assert.equal(layar.tombol("file-varian-impor").props.disabled, false, "ada partai siap -> tombol impor aktif");
+
+  await layar.tekan("file-varian-impor");
+  assert.deepEqual(scene.panggilan.impor, [["variant:open-chess:lama-1", "variant:open-chess:lama-3"]],
+    "partai yang sudah tersimpan tidak dikirim ulang");
+  assert.equal(layar.tombol("file-varian-status").children.join("").startsWith("analisa.file.imporVarianSelesai"), true);
+  assert.equal(layar.elemen("file-varian-pratinjau-hasil").length, 0, "pratinjau ditutup setelah impor");
+
+  // Badge nama varian pada baris partai.
+  assert.equal(layar.tombol("file-partai-varian-variant:open-chess:g9").children.join(""), "gardner");
+});
+
+test("migrasi varian yang gagal diberi keterangan, bukan layar diam", async (t) => {
+  const scene = tiruan({ pratinjauGagal: true });
+  let view;
+  TestRenderer.act(() => { view = TestRenderer.create(React.createElement(scene.LayarFile)); });
+  await TestRenderer.act(async () => { await new Promise((r) => setImmediate(r)); });
+  t.after(() => TestRenderer.act(() => view.unmount()));
+  const tombol = (uji) => view.root.findAllByProps({ "data-uji": uji })[0];
+  await TestRenderer.act(async () => {
+    tombol("file-baris-berkas:variants").props.onClick();
+    for (let i = 0; i < 4; i += 1) await new Promise((r) => setImmediate(r));
+  });
+  await TestRenderer.act(async () => {
+    tombol("file-varian-pratinjau").props.onClick();
+    for (let i = 0; i < 4; i += 1) await new Promise((r) => setImmediate(r));
+  });
+  assert.equal(tombol("file-varian-galat").children.join(""), "analisa.file.imporVarianGagal");
+  assert.equal(tombol("file-varian-pratinjau").props.disabled, false, "layar masih bisa dicoba lagi");
+});
+
+test("pratinjau kosong: tombol impor tidak aktif", async (t) => {
+  const scene = tiruan({ pratinjau: [] });
+  let view;
+  TestRenderer.act(() => { view = TestRenderer.create(React.createElement(scene.LayarFile)); });
+  await TestRenderer.act(async () => { await new Promise((r) => setImmediate(r)); });
+  t.after(() => TestRenderer.act(() => view.unmount()));
+  const tombol = (uji) => view.root.findAllByProps({ "data-uji": uji })[0];
+  await TestRenderer.act(async () => {
+    tombol("file-baris-berkas:variants").props.onClick();
+    for (let i = 0; i < 4; i += 1) await new Promise((r) => setImmediate(r));
+  });
+  await TestRenderer.act(async () => {
+    tombol("file-varian-pratinjau").props.onClick();
+    for (let i = 0; i < 4; i += 1) await new Promise((r) => setImmediate(r));
+  });
+  assert.equal(tombol("file-varian-kosong").children.join(""), "analisa.file.imporVarianKosong");
+  assert.equal(view.root.findAllByProps({ "data-uji": "file-varian-impor" }).length, 0,
+    "tidak ada partai yang bisa disalin -> tidak ada tombol impor");
 });
 
 test("kontrol yang belum punya sistem di belakangnya ditandai non-aktif", async (t) => {

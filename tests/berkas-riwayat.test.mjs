@@ -23,6 +23,9 @@ test("konteks menentukan berkas; tanpa konteks sumber lama yang jadi dasar", () 
   assert.equal(berkasDariPartai({ source: "bot" }), BERKAS_BOTS.id);
   // Unduhan akun bukan riwayat main.
   assert.equal(berkasDariPartai({ source: "chesscom" }), null);
+  // Varian lama punya berkasnya sendiri — jangan dihitung sebagai Main Catur.
+  assert.equal(berkasDariPartai({ source: "local", variant: "gardner" }), null);
+  assert.equal(berkasDariPartai({ konteks: "main-catur", variant: "gardner" }), null);
   assert.equal(berkasDariPartai({ source: "lichess" }), null);
   assert.equal(berkasDariPartai(null), null);
 });

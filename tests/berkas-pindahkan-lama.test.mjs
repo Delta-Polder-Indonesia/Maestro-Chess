@@ -66,7 +66,7 @@ function lingkungan({ barisGames, koleksi, partai, galatBaca, penanda: store, pa
   const basis = fakeBasisData({ koleksi, partai, galatBaca });
   const muat = buatPemuatJsx({
     "src/modul/koleksi/db.ts": { db: games.db, put: games.put },
-    "src/modul/koleksi/database.js": basis,
+    "src/modul/koleksi/repository/index.js": basis,
   });
   const modul = muat("src/modul/berkas/pindahkanLama.js");
   return { modul, games, basis, hasil: () => modul.pindahkanRiwayatLama({ penanda: store, paksa }) };

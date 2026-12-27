@@ -21,6 +21,7 @@ import { naikkanRevisi } from "./revisiBasis.js";
 import { akunSedangDihapus, daftarkanOperasiAkun, denganKunciAkun } from "../koordinasi.js";
 import { ambilDaftarPartai } from "./partai.js";
 import { tandaiTombstoneVarian } from "./partaiVarian.js";
+import { adalahKoleksiLaporan } from "../platformLaporan.js";
 
 /**
  * Pastikan sebuah koleksi akun ada di basis (meski belum ada partai).
@@ -152,6 +153,20 @@ export async function ambilSemuaKoleksi() {
 }
 
 /**
+ * Koleksi report analisa saja — inilah yang boleh dilihat layar Database.
+ *
+ * Fasad `database.js` mengekspor fungsi ini dengan nama `ambilSemuaKoleksi`,
+ * jadi layar Database (dan layar Akun, yang membaca lewat fasad yang sama) tidak
+ * pernah menerima koleksi penyimpanan fitur lain: riwayat main lama maupun
+ * koleksi Varian disaring di sumber datanya, bukan di tiap layar. Daftar mentah
+ * (`ambilSemuaKoleksi` dari barrel repository) tetap tersedia bagi pemindahan
+ * riwayat di layar File, yang justru mencari koleksi-koleksi itu.
+ */
+export async function ambilSemuaKoleksiLaporan() {
+  return (await ambilSemuaKoleksi()).filter(adalahKoleksiLaporan);
+}
+
+/**
  * Hapus seluruh partai dalam satu koleksi akun.
  */
 export async function hapusKoleksi(koleksiId) {
@@ -232,6 +247,29 @@ async function hapusKoleksiDenganDB(koleksiId, db) {
  * Ekspor semua partai (atau hasil filter) menjadi satu berkas string PGN multi-game.
  * Hasil kosong adalah string kosong; kegagalan baca menolak promise.
  */
+/**
+ * Kueri daftar partai khusus koleksi report analisa — inilah yang dipakai fasad
+ * `database.js` dengan nama lama `ambilDaftarPartai`.
+ *
+ * Penyaringan hanya dinyalakan bila basis data memang masih punya koleksi
+ * penyimpanan fitur lain (riwayat main lama / Varian). Tanpa itu jalur cepat
+ * indeks — lompat offset + hitungCepat — tetap dipakai, sehingga Database dengan
+ * ribuan partai report tidak melambat hanya karena pernah ada koleksi "Main
+ * Catur". Daftar mentah (`ambilDaftarPartai`) tetap utuh bagi pemanggil lain.
+ */
+export async function ambilDaftarPartaiLaporan(opsi = {}) {
+  const semua = await ambilSemuaKoleksi().catch(() => []);
+  const adaLain = Array.isArray(semua) && semua.some((koleksi) => !adalahKoleksiLaporan(koleksi));
+  return ambilDaftarPartai(adaLain ? { ...opsi, hanyaLaporan: true } : opsi);
+}
+
+/** Ekspor PGN hanya dari koleksi report analisa. */
+export async function eksporPgnKoleksiLaporan(opsi = {}) {
+  const { partai, galat } = await ambilDaftarPartaiLaporan({ ...opsi, limit: 0, sertakanPgn: true });
+  if (galat) throw new Error("Gagal membaca partai untuk ekspor PGN");
+  return partai.map((p) => (typeof p.pgn === "string" ? p.pgn.trim() : "")).filter(Boolean).join("\n\n");
+}
+
 export async function eksporPgnKoleksi(opsi = {}) {
   const { partai, galat } = await ambilDaftarPartai({ ...opsi, limit: 0, sertakanPgn: true });
   if (galat) throw new Error("Gagal membaca partai untuk ekspor PGN");

@@ -7,10 +7,12 @@
  * tersisa sebagai koleksi Database, lalu daftar berkas diambil dari tabel
  * `games`.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { daftarBerkasRiwayat, daftarPartaiBerkas, ambilPgnPartai } from "../../../modul/berkas/riwayatMain.js";
 import { pindahkanRiwayatLama } from "../../../modul/berkas/pindahkanLama.js";
 import { barisNotasi, fenKeGrid, riwayatDariPgn, posisiAwal } from "../../../modul/berkas/posisiPapan.js";
+import { BERKAS_VARIAN } from "../../../modul/berkas/kelompok.js";
+import { bacaPratinjauMigrasi, bacaStatusMigrasi, imporPartaiVarianLamaDariLama } from "../../../modul/berkas/varian.js";
 
 const JUMLAH_PARTAI = 50;
 
@@ -52,6 +54,12 @@ export function useRiwayatMain() {
   const [aktifId, setAktifId] = useState(null);
   const [riwayat, setRiwayat] = useState(() => bacaRiwayatPartai(null));
   const [galat, setGalat] = useState(false);
+  /*
+   * Migrasi partai varian lama. Fiturnya dulu menempel di layar Database; ia
+   * ikut dipindah ke sini karena yang dipertaruhkan adalah penyimpanan
+   * permainan, bukan report analisa. Hanya dimuat saat berkas Variants dibuka.
+   */
+  const [varian, setVarian] = useState({ status: null, pratinjau: null, memuat: false, mengimpor: false, galat: false });
 
   /* --- daftar berkas --- */
   useEffect(() => {
@@ -91,6 +99,16 @@ export function useRiwayatMain() {
     return () => { hidup = false; };
   }, [terpilih]);
 
+  /* --- status migrasi varian (hanya untuk berkas Variants) --- */
+  useEffect(() => {
+    if (terpilih !== BERKAS_VARIAN.id) return undefined;
+    let hidup = true;
+    void bacaStatusMigrasi().then((status) => {
+      if (hidup) setVarian((lama) => ({ ...lama, status }));
+    });
+    return () => { hidup = false; };
+  }, [terpilih]);
+
   /* --- papan + notasi partai aktif --- */
   useEffect(() => {
     if (!aktifId) { setRiwayat(bacaRiwayatPartai(null)); return undefined; }
@@ -111,14 +129,43 @@ export function useRiwayatMain() {
   const lompat = useCallback((tujuan) => {
     setRiwayat((lama) => ({ ...lama, ply: Math.max(0, Math.min(lama.san.length, tujuan)) }));
   }, []);
+  const pratinjauVarian = useCallback(async () => {
+    setVarian((lama) => ({ ...lama, memuat: true, galat: false }));
+    try {
+      const hasil = await bacaPratinjauMigrasi();
+      setVarian((lama) => ({ ...lama, pratinjau: hasil, memuat: false }));
+    } catch {
+      setVarian((lama) => ({ ...lama, pratinjau: null, memuat: false, galat: true }));
+    }
+  }, []);
+
+  const imporVarian = useCallback(async () => {
+    const siap = (varian.pratinjau ?? []).filter((p) => p.status !== "sudah" && p.status !== "terhapus").map((p) => p.id);
+    if (!siap.length) return;
+    setVarian((lama) => ({ ...lama, mengimpor: true, galat: false }));
+    try {
+      const hasil = await imporPartaiVarianLamaDariLama({ ids: siap });
+      setVarian({ status: hasil, pratinjau: null, memuat: false, mengimpor: false, galat: false });
+      await muatUlangRef.current?.();
+    } catch {
+      setVarian((lama) => ({ ...lama, mengimpor: false, galat: true }));
+    }
+  }, [varian.pratinjau]);
+
+  const tutupVarian = useCallback(() => setVarian((lama) => ({ ...lama, pratinjau: null })), []);
+
   const muatUlang = useCallback(async () => {
     const hasil = await daftarBerkasRiwayat().catch(() => []);
     setDaftar(hasil);
   }, []);
 
+  const muatUlangRef = useRef(null);
+  muatUlangRef.current = muatUlang;
+
   return {
     status, galat, daftar, terpilih, pilih,
     partai, statusPartai, aktifId, bukaPartai,
+    varian, pratinjauVarian, imporVarian, tutupVarian,
     barisNotasi: riwayat.baris, ply: riwayat.ply, batasPly, lompat,
     grid: riwayat.fen[Math.min(riwayat.ply, riwayat.fen.length - 1)] ?? posisiAwal(),
     muatUlang,

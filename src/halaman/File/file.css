@@ -22,6 +22,7 @@
   --file-teks-pudar: #5c5f66;
   --file-ikon: #a6a7ab;
   --file-aktif-garis: #495057;
+  --file-merah: #f2555a;
   --file-kotak-terang: #dee3e6;
   --file-kotak-gelap: #8ca2ad;
 
@@ -541,4 +542,96 @@
   .file-layar .file-notasi {
     min-height: 120px;
   }
+}
+
+/* ── Bagian migrasi partai varian lama (berkas baca-saja) ─────────────── */
+.file-layar .file-varian {
+  margin: 4px 10px 0;
+  padding: 10px;
+  border: 1px solid var(--file-garis);
+  border-radius: 10px;
+  background: var(--file-surface);
+  display: grid;
+  gap: 8px;
+}
+
+.file-layar .file-varian-kepala {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.file-layar .file-varian-teks { min-width: 0; }
+
+.file-layar .file-varian-judul {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--file-teks);
+}
+
+.file-layar .file-varian-keterangan,
+.file-layar .file-varian-status,
+.file-layar .file-varian-kosong {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--file-teks-remang);
+}
+
+.file-layar .file-varian-galat {
+  font-size: 11px;
+  color: var(--file-merah);
+}
+
+.file-layar .file-varian-tombol {
+  flex: none;
+  padding: 5px 10px;
+  border: 1px solid var(--file-garis);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--file-teks);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.file-layar .file-varian-tombol:hover:not(:disabled) { background: var(--file-hover); }
+
+.file-layar .file-varian-tombol:disabled { opacity: 0.5; cursor: default; }
+
+.file-layar .file-varian-tombol-utama {
+  margin-top: 8px;
+  border-color: transparent;
+  background: var(--file-aksen);
+  color: #16170c;
+}
+
+.file-layar .file-varian-isi {
+  margin-top: 8px;
+  max-height: 120px;
+  overflow-y: auto;
+  display: grid;
+  gap: 4px;
+}
+
+.file-layar .file-varian-baris {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--file-teks-remang);
+}
+
+.file-layar .file-varian-baris-nama { color: var(--file-teks); font-weight: 600; }
+.file-layar .file-varian-baris-id { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40%; }
+.file-layar .file-varian-baris-alasan { color: var(--file-merah); }
+
+.file-layar .file-partai-varian {
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--file-surface);
+  color: var(--file-teks-remang);
+  font-size: 10px;
+  font-weight: 600;
 }

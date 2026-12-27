@@ -242,27 +242,17 @@ export function HeaderTabel({ urut, ubahUrut, t }) {
 /* ── Komponen Baris Data Partai ─────────────────────────────────────── */
 
 
-function namaVarian(variant, t) {
-  const id = typeof variant === "string" ? variant : variant?.id;
-  if (!id) return "";
-  const kunci = `variants.v.${id}.name`;
-  const nama = t(kunci);
-  return nama && nama !== kunci ? nama : (variant?.name || variant?.engine || id);
-}
-
 export function BarisPartai({ game, locale, tanganiAnalisa, bukaDialogHapusPartai, perspectiveUser, t }) {
   const whiteWon = game.result === "white";
   const blackWon = game.result === "black";
   const status = statusHasil(game, perspectiveUser);
   const putih = game.whiteName || t("analisa.basisData.putih");
   const hitam = game.blackName || t("analisa.basisData.hitam");
-  const varian = namaVarian(game.variant, t);
 
   return (
     <tr
       tabIndex={0}
-      data-varian={typeof game.variant === "string" ? game.variant : game.variant?.id}
-      aria-label={`${t(game.variant ? "analisa.basisData.tinjauVarian" : "analisa.basisData.analisaSekarang")}: ${putih} – ${hitam}`}
+      aria-label={`${t("analisa.basisData.analisaSekarang")}: ${putih} – ${hitam}`}
       onClick={() => tanganiAnalisa(game)}
       onKeyDown={(e) => {
         if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
@@ -290,7 +280,6 @@ export function BarisPartai({ game, locale, tanganiAnalisa, bukaDialogHapusParta
                 </div>
               </div>
             </div>
-            {varian ? <span data-uji="database-varian" title={varian} className="block truncate text-[10px] font-semibold leading-3 text-foregroundHighlighted">{varian}</span> : null}
           </div>
           <TooltipLabel label={t("analisa.basisData.hapusPartai")}>
             <button

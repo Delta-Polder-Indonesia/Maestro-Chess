@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import React from 'react'
-import TestRenderer from 'react-test-renderer'
 import { indexedDB, IDBKeyRange } from 'fake-indexeddb'
 import { storageMemori } from './bantuStorage.mjs'
 import { buatPemuatJsx } from './bantuImporJsx.mjs'
@@ -14,9 +12,6 @@ globalThis.indexedDB = indexedDB
 globalThis.IDBKeyRange = IDBKeyRange
 const repo = await import('../src/modul/koleksi/repository/index.js')
 const facade = await import('../src/modul/koleksi/database.js')
-const { act } = TestRenderer
-const flush = () => new Promise((resolve) => setImmediate(resolve))
-const kosong = () => null
 
 const FEN = {
   gardner: 'rnbqk/ppppp/5/PPPPP/RNBQK w - - 0 1',
@@ -35,12 +30,6 @@ function game(id, variant = 'gardner', opsi = {}) {
 }
 
 async function native(id) { return facade.ambilPartai(id) }
-
-function browser() {
-  const lamaDocument = globalThis.document
-  globalThis.document = { querySelector: () => null }
-  return () => { if (lamaDocument === undefined) delete globalThis.document; else globalThis.document = lamaDocument }
-}
 
 test('native Variants rows keep catalog metadata, board geometry, FEN counters and zero plies', async () => {
   for (const [id, variant, board, moves] of [
@@ -66,13 +55,17 @@ test('native Variants rows keep catalog metadata, board geometry, FEN counters a
     assert.ok(row.disimpanPada > 0)
     assert.equal(row.termination, 'resign')
   }
-  const koleksi = (await facade.ambilSemuaKoleksi()).find((k) => k.id === 'variants:local')
+  // Koleksi Varian dibaca lewat repository. Fasad (kontrak layar Database,
+  // report analisa) sengaja tidak pernah menyerahkannya.
+  const koleksi = (await repo.ambilSemuaKoleksi()).find((k) => k.id === 'variants:local')
   assert.equal(koleksi.label, 'Variants')
   assert.equal(koleksi.jumlahPartai, 5)
-  assert.equal((await facade.ambilDaftarPartai({ koleksiId: 'variants:local' })).total, 5)
-  assert.equal((await facade.ambilDaftarPartai({})).total, 5)
-  assert.equal((await facade.ambilDaftarPartai({ cari: '3check' })).partai[0].id, 'db-three')
-  assert.equal((await facade.ambilDaftarPartai({ cari: 'threecheck' })).partai[0].id, 'db-three')
+  assert.equal((await repo.ambilDaftarPartai({ koleksiId: 'variants:local' })).total, 5)
+  assert.equal((await repo.ambilDaftarPartai({})).total, 5)
+  assert.equal((await repo.ambilDaftarPartai({ cari: '3check' })).partai[0].id, 'db-three')
+  assert.equal((await repo.ambilDaftarPartai({ cari: 'threecheck' })).partai[0].id, 'db-three')
+  assert.equal((await facade.ambilSemuaKoleksi()).some((k) => k.id === 'variants:local'), false)
+  assert.equal((await facade.ambilDaftarPartai({})).total, 0, 'report tidak menghitung partai Varian')
 })
 
 test('native results, original PGN, UCI and review survive lightweight queries and export', async () => {
@@ -91,17 +84,19 @@ test('native results, original PGN, UCI and review survive lightweight queries a
     assert.deepEqual(row.variantSans, ['a3'])
     assert.deepEqual(row.review, review)
   }
-  const ringan = await facade.ambilDaftarPartai({ koleksiId: 'variants:local', cari: 'db-result', sertakanPgn: false })
+  const ringan = await repo.ambilDaftarPartai({ koleksiId: 'variants:local', cari: 'db-result', sertakanPgn: false })
   assert.equal(ringan.total, 4)
-  const metadata = await facade.ambilDaftarPartai({ koleksiId: 'variants:local', hasil: 'unknown', sertakanPgn: false })
+  const metadata = await repo.ambilDaftarPartai({ koleksiId: 'variants:local', hasil: 'unknown', sertakanPgn: false })
   assert.ok(metadata.partai.some((p) => p.id === 'db-result-3'))
   assert.ok(metadata.partai.every((p) => !Object.hasOwn(p, 'pgn')))
   assert.deepEqual(metadata.partai.find((p) => p.id === 'db-result-3').variantMoves, ['a2a3'])
   assert.deepEqual(metadata.partai.find((p) => p.id === 'db-result-3').review, review)
-  const exported = await facade.eksporPgnKoleksi({ koleksiId: 'variants:local', cari: 'Variants test', sertakanPgn: false })
+  const exported = await repo.eksporPgnKoleksi({ koleksiId: 'variants:local', cari: 'Variants test', sertakanPgn: false })
   assert.ok(exported.includes('[Variant "gardner"]'))
   assert.ok(exported.includes('[Result "*"]'))
-  assert.equal((await facade.hitungStatistikBasisData()).platformCounts.variants, 9)
+  const statistik = await facade.hitungStatistikBasisData()
+  assert.equal(statistik.platformCounts.variants, undefined, 'statistik report tidak menghitung partai Varian')
+  assert.equal((await repo.ambilDaftarPartai({ koleksiId: 'variants:local' })).total, 9)
 })
 
 test('native review updates do not replace metadata and revision follows committed writes', async () => {
@@ -282,41 +277,22 @@ test('getGame prefers native, respects tombstones and reads canonical legacy IDs
   assert.deepEqual(calls, [['legacy', 'variant:open-chess:old'], ['legacy', 'variant:open-chess:deleted'], ['dexie', 'standard']])
 })
 
-test('Database previews opt-in and routes variant rows to review without standard PGN analysis', async (t) => {
-  const restore = browser(); t.after(restore)
-  const calls = []
-  const wrapper = ({ children }) => React.createElement(React.Fragment, null, children)
-  const muat = buatPemuatJsx({
-    'src/components/ui/index.js': { PanelLayar: wrapper },
-    'src/components/ui/Notifikasi.jsx': { default: kosong },
-    'src/components/koleksi/index.js': { StatusPemulihan: kosong },
-    'src/components/svg/index.js': { Back: kosong, IkonJelajahi: kosong },
-    'src/components/ui/tooltip.jsx': { TooltipLabel: wrapper },
-    'src/lib/i18n.jsx': { useI18n: () => ({ t: (k) => k === 'variants.v.gardner.name' ? 'Gardner' : k, bahasa: 'id' }) },
-    'src/lib/clipboard.js': { salinTeks: async () => true },
-    'src/modul/koleksi/database.js': { bacaRevisiBasis: () => 0, langgananRevisi: () => () => {}, ambilSemuaKoleksi: async () => [], hitungStatistikBasisData: async () => ({}), ambilDaftarPartai: async () => ({ partai: [], total: 0 }), hitungStatistikKoleksiRingan: async () => ({}), pastikanKoleksi: async () => null, ambilPartai: async () => { throw new Error('must not read PGN for variant') } },
-    'src/modul/koleksi/index.js': { cobaBacaDaftarAkun: () => ({ berhasil: true, daftar: [] }) },
-    'src/modul/koleksi/repository/partaiVarian.js': { statusMigrasiVarian: async () => ({ status: 'belum' }), pratinjauMigrasiVarian: async () => { calls.push('preview'); return [{ id: 'old', variant: 'gardner', status: 'siap' }] }, imporPartaiVarianLama: async (opsi) => { calls.push(['import', opsi]); return { status: 'selesai', tersimpan: 1, sudah: 0, gagal: 0 } } },
-    'src/halaman/Database/komponen/formatDatabase.js': { BARIS_PER_HALAMAN: 20 },
-    'src/halaman/Database/komponen/toolbarTabel.jsx': { default: kosong },
-    'src/halaman/Database/komponen/kolomKoleksi.jsx': { default: kosong },
-    'src/halaman/Database/komponen/panelRingkasanDatabase.jsx': { default: (props) => React.createElement('button', { 'data-uji': 'review', onClick: () => props.tanganiAnalisa({ id: 'native', variant: { id: 'gardner' } }) }) },
-    'src/halaman/Database/komponen/ToolbarJelajahi.jsx': { default: kosong },
-    'src/halaman/Database/komponen/panelTabelData.jsx': { default: kosong },
-    'src/halaman/Database/komponen/dialogDatabase.jsx': { default: kosong },
-  })
-  const Database = muat('src/halaman/Database/Database.jsx').default
-  let view
-  await act(async () => { view = TestRenderer.create(React.createElement(Database, { aktif: true, onAnalisa: () => calls.push('standard'), onTinjauVarian: (id) => calls.push(['review', id]), onTutup() {} })); await flush() })
-  await act(async () => { view.root.findByProps({ 'data-uji': 'database-impor-varian' }).props.onClick(); await flush() })
-  assert.ok(calls.includes('preview'))
-  assert.equal(view.root.findByProps({ 'data-uji': 'database-pratinjau-varian' }).findAllByType('li').length, 1)
-  await act(async () => { view.root.findByProps({ 'data-uji': 'database-mulai-impor-varian' }).props.onClick(); await flush() })
-  assert.deepEqual(calls.find((c) => Array.isArray(c) && c[0] === 'import'), ['import', { ids: ['old'] }])
-  await act(async () => { view.root.findByProps({ 'data-uji': 'review' }).props.onClick(); await flush() })
-  assert.deepEqual(calls.find((c) => Array.isArray(c) && c[0] === 'review'), ['review', 'native'])
-  assert.ok(!calls.includes('standard'))
-  act(() => view.unmount())
+test('variant games are owned by the File screen, never the Database report', () => {
+  const database = readFileSync(new URL('../src/halaman/Database/Database.jsx', import.meta.url), 'utf8')
+  assert.ok(!/impor-varian|pratinjau-varian|onTinjauVarian|namaVarian/i.test(database),
+    'Database tidak lagi punya dialog impor maupun peninjauan varian')
+
+  const layarFile = readFileSync(new URL('../src/halaman/File/File.jsx', import.meta.url), 'utf8')
+  const pengait = readFileSync(new URL('../src/halaman/File/logika/useRiwayatMain.js', import.meta.url), 'utf8')
+  assert.match(layarFile, /data-uji="file-varian-pratinjau"/)
+  assert.match(layarFile, /data-uji="file-varian-impor"/)
+  assert.match(pengait, /bacaPratinjauMigrasi|pratinjauVarian/)
+  assert.match(pengait, /imporPartaiVarianLamaDariLama/)
+
+  // Membuka partai varian untuk dianalisis tetap milik layar Variants.
+  const maestro = readFileSync(new URL('../src/halaman/Variants/LayarMaestro.jsx', import.meta.url), 'utf8')
+  assert.match(maestro, /rute\.kind === "review"/)
+  assert.match(maestro, /VariantReview/)
 })
 
 test('variant indicator and ID/EN labels use the existing translation keys', async () => {
@@ -324,16 +300,21 @@ test('variant indicator and ID/EN labels use the existing translation keys', asy
   const en = JSON.parse(readFileSync(new URL('../src/lib/terjemahan/en/permainan.json', import.meta.url), 'utf8'))
   assert.equal(id.variants.v.threecheck.name, 'Tiga skak')
   assert.equal(en.variants.v.threecheck.name, 'Three-check')
-  const source = readFileSync(new URL('../src/halaman/Database/komponen/tabelPartai.jsx', import.meta.url), 'utf8')
-  assert.match(source, /variants\.v\.\$\{id\}\.name/)
+  const sumberVarian = readFileSync(new URL('../src/modul/berkas/varian.js', import.meta.url), 'utf8')
+  assert.match(sumberVarian, /variants\.v\.\$\{id\}\.name/, 'nama varian dipakai layar File')
   const { analisa: idAnalisa } = await import('../src/lib/terjemahan/id/analisa.js')
   const { analisa: enAnalisa } = await import('../src/lib/terjemahan/en/analisa.js')
-  assert.ok(idAnalisa.basisData.imporVarianAlasan.idAmbigu)
-  assert.ok(idAnalisa.basisData.imporVarianAlasan.nativeBerbeda)
-  assert.ok(enAnalisa.basisData.imporVarianAlasan.idAmbigu)
-  assert.ok(enAnalisa.basisData.imporVarianAlasan.nativeBerbeda)
+  assert.ok(idAnalisa.file.imporVarianAlasan.idAmbigu)
+  assert.ok(idAnalisa.file.imporVarianAlasan.nativeBerbeda)
+  assert.ok(enAnalisa.file.imporVarianAlasan.idAmbigu)
+  assert.ok(enAnalisa.file.imporVarianAlasan.nativeBerbeda)
+  assert.ok(!idAnalisa.basisData.imporVarianLama, 'kunci impor varian bukan milik layar Database')
+  assert.ok(!enAnalisa.basisData.imporVarianLama)
+  assert.ok(!idAnalisa.basisData.tinjauVarian && !enAnalisa.basisData.tinjauVarian)
+  // Perspektif "local" dulu dipakai baris varian; kini statusHasil hanya tahu
+  // report, jadi sudut pandang pemain berlaku seperti biasa.
   const { statusHasil } = await import('../src/halaman/Database/komponen/formatDatabase.js')
-  assert.equal(statusHasil({ variant: { id: 'gardner' }, result: 'white', whiteName: 'White' }, 'local'), 'win')
-  assert.equal(statusHasil({ variant: { id: 'gardner' }, result: 'black', blackName: 'Black' }, 'local'), 'loss')
-  assert.equal(statusHasil({ variant: { id: 'gardner' }, result: 'unknown' }, 'local'), 'unknown')
+  assert.equal(statusHasil({ result: 'white', whiteName: 'You', blackName: 'Bot' }, 'you'), 'win')
+  assert.equal(statusHasil({ result: 'black', whiteName: 'You', blackName: 'Bot' }, 'you'), 'loss')
+  assert.equal(statusHasil({ result: 'unknown' }, 'you'), 'unknown')
 })

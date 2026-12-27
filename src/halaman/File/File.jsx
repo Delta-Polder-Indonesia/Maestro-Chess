@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "../../lib/i18n.jsx";
 import { KATEGORI_BERKAS } from "./dataStatis.js";
+import { namaVarian } from "../../modul/berkas/varian.js";
 import { useRiwayatMain } from "./logika/useRiwayatMain.js";
 import PapanStatis from "./komponen/PapanStatis.jsx";
 import "./file.css";
@@ -49,6 +50,7 @@ export default function File() {
     status, galat, daftar, terpilih, pilih,
     partai, statusPartai, aktifId, bukaPartai,
     barisNotasi, ply, lompat, grid,
+    varian, pratinjauVarian, imporVarian,
   } = useRiwayatMain();
 
   const berkas = daftar.find((item) => item.id === terpilih) ?? null;
@@ -174,6 +176,11 @@ export default function File() {
                     <span className="file-partai-nama">
                       {label("berhadapan").replace("{putih}", item.putih).replace("{hitam}", item.hitam)}
                     </span>
+                    {item.varian ? (
+                      <span className="file-partai-varian" data-uji={`file-partai-varian-${item.id}`}>
+                        {namaVarian(item.varian, t)}
+                      </span>
+                    ) : null}
                     <span className="file-partai-tanggal">{tanggal(item.waktu, bahasa)}</span>
                   </button>
                 </li>
@@ -182,6 +189,64 @@ export default function File() {
               {statusPartai === "galat" ? <li className="file-daftar-kosong">{label("galatMuat")}</li> : null}
               {statusPartai === "siap" && !partai.length ? <li className="file-daftar-kosong" data-uji="file-partai-kosong">{label("belumAdaPartai")}</li> : null}
             </ul>
+
+            {berkas.bacaSaja ? (
+              <div className="file-varian" data-uji="file-varian-bagian">
+                <div className="file-varian-kepala">
+                  <div className="file-varian-teks">
+                    <p className="file-varian-judul">{label("imporVarianLama")}</p>
+                    <p className="file-varian-keterangan">{label("imporVarianKeterangan")}</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="file-varian-tombol"
+                    data-uji="file-varian-pratinjau"
+                    disabled={varian.memuat || varian.mengimpor}
+                    onClick={() => void pratinjauVarian()}
+                  >
+                    {varian.memuat ? label("imporVarianMemuat") : label("imporVarianPratinjau")}
+                  </button>
+                </div>
+                {varian.galat ? <p className="file-varian-galat" role="alert" data-uji="file-varian-galat">{label("imporVarianGagal")}</p> : null}
+                {varian.status && varian.status.status !== "belum" ? (
+                  <p className="file-varian-status" role="status" data-uji="file-varian-status">
+                    {varian.status.status === "tertunda"
+                      ? label("imporVarianTertunda")
+                      : label("imporVarianSelesai")
+                        .replace("{jumlah}", varian.status.tersimpan || 0)
+                        .replace("{sudah}", varian.status.sudah || 0)
+                        .replace("{gagal}", (varian.status.gagal || 0) + (varian.status.konflik || 0))}
+                  </p>
+                ) : null}
+                {varian.pratinjau ? (
+                  <div className="file-varian-daftar" data-uji="file-varian-pratinjau-hasil">
+                    {varian.pratinjau.length ? (
+                      <>
+                        <ul className="file-varian-isi">
+                          {varian.pratinjau.map((butir, indeks) => (
+                            <li key={butir.id || indeks} className="file-varian-baris">
+                              <span className="file-varian-baris-nama">{namaVarian(butir.variant, t) || butir.id}</span>
+                              <span className="file-varian-baris-id">{butir.id}</span>
+                              <span className="file-varian-baris-status">{t(`analisa.file.imporVarianStatus.${butir.status}`)}</span>
+                              {butir.alasan ? <span className="file-varian-baris-alasan">{t(`analisa.file.imporVarianAlasan.${butir.alasan}`)}</span> : null}
+                            </li>
+                          ))}
+                        </ul>
+                        <button
+                          type="button"
+                          className="file-varian-tombol file-varian-tombol-utama"
+                          data-uji="file-varian-impor"
+                          disabled={varian.mengimpor || !varian.pratinjau.some((butir) => butir.status !== "sudah" && butir.status !== "terhapus")}
+                          onClick={() => void imporVarian()}
+                        >
+                          {varian.mengimpor ? label("imporVarianMengimpor") : label("imporVarianMulai")}
+                        </button>
+                      </>
+                    ) : <p className="file-varian-kosong" data-uji="file-varian-kosong">{label("imporVarianKosong")}</p>}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
 
             <div className="file-bawah">
               <PapanStatis posisi={grid} label={label("papan")} />

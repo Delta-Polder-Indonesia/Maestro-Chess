@@ -9,7 +9,52 @@
  * layar File tidak boleh ikut gagal hanya karena basis data report tertutup.
  */
 import { BERKAS_VARIAN } from "./kelompok.js";
-import { ambilPartaiVarian, daftarPartaiVarianNative } from "../koleksi/repository/partaiVarian.js";
+import {
+  ambilPartaiVarian,
+  daftarPartaiVarianNative,
+  imporPartaiVarianLama,
+  pratinjauMigrasiVarian,
+  statusMigrasiVarian,
+} from "../koleksi/repository/partaiVarian.js";
+
+/**
+ * Nama varian yang bisa dibaca orang.
+ *
+ * Dulu fungsi ini diduplikasi di tiga komponen layar Database. Karena varian
+ * bukan report analisa, namanya sekarang dipakai layar File saja.
+ */
+export function namaVarian(variant, t) {
+  const id = typeof variant === "string" ? variant : variant?.id;
+  if (!id) return "";
+  const kunci = `variants.v.${id}.name`;
+  const nama = t(kunci);
+  return nama && nama !== kunci ? nama : (variant?.name || variant?.engine || id);
+}
+
+/** Status migrasi partai varian lama; `null` bila basis data tidak terbaca. */
+export async function bacaStatusMigrasi() {
+  try {
+    return await statusMigrasiVarian();
+  } catch {
+    return null;
+  }
+}
+
+/** Daftar partai varian lama + apakah bisa/Perlu disalin; `[]` bila gagal dibaca. */
+export async function bacaPratinjauMigrasi() {
+  try {
+    const hasil = await pratinjauMigrasiVarian();
+    return Array.isArray(hasil) ? hasil : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Salin pilihan partai varian lama ke penyimpanan layar File. */
+export async function imporPartaiVarianLamaDariLama({ ids } = {}) {
+  const hasil = await imporPartaiVarianLama({ ids });
+  return hasil;
+}
 
 /** Baris varian (bentuk GameRow) → butir daftar partai layar File. */
 export function butirVarian(row) {

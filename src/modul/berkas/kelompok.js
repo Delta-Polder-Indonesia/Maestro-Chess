@@ -1,3 +1,5 @@
+import { PLATFORM_BUKAN_LAPORAN } from "../koleksi/platformLaporan.js";
+
 /**
  * Aturan kelompok layar "File" — MURNI, tanpa IndexedDB supaya bisa diuji
  * langsung dan dipakai baik oleh pembaca riwayat maupun oleh layar Database.
@@ -52,7 +54,7 @@ export const KONTEKS_BERKAS = Object.freeze({
  * Dipakai untuk membersihkan layar Database dan untuk memastikan layar File
  * yang menampilkan riwayat ini.
  */
-export const PLATFORM_BERKAS_LAMA = Object.freeze(["main catur", "play bots", "variants"]);
+export const PLATFORM_BERKAS_LAMA = PLATFORM_BUKAN_LAPORAN;
 
 /** `source` warisan: tanpa `konteks`, "local" = dua manusia (Main Catur). */
 const BERKAS_KARENA_SOURCE = Object.freeze({ local: BERKAS_MAIN.id, bot: BERKAS_BOTS.id });
@@ -60,24 +62,20 @@ const BERKAS_KARENA_SOURCE = Object.freeze({ local: BERKAS_MAIN.id, bot: BERKAS_
 /** Id berkas tempat satu baris `games` ditampilkan; `null` bila bukan permainan lokal. */
 export function berkasDariPartai(baris) {
   if (!baris) return null;
+  // Baris varian bukan permainan utama meski `source`-nya "local": ia punya
+  // berkasnya sendiri ("Variants", baca-saja) dan dipindah lewat migrasi
+  // terpisah. Tanpa penjaga ini riwayat Varian lama menumpuk di Main Catur.
+  if (baris.variant) return null;
   const dariKonteks = KONTEKS_BERKAS[baris.konteks];
   if (dariKonteks) return dariKonteks;
   return BERKAS_KARENA_SOURCE[baris.source] ?? null;
 }
 
-/** Koleksi yang memang bukan report analisa (warisan permainan lokal). */
-export function adalahKoleksiPermainanLama(koleksi) {
-  const platform = String(koleksi?.platform ?? "").trim().toLowerCase();
-  return PLATFORM_BERKAS_LAMA.includes(platform);
-}
-
-/**
- * Kontrak layar Database: hanya koleksi report analisa (akun Chess.com /
- * Lichess.org dan impor PGN) yang boleh disaring/ditampilkan di sana.
- */
-export function adalahKoleksiLaporan(koleksi) {
-  return !adalahKoleksiPermainanLama(koleksi);
-}
+/** Koleksi yang memang bukan report analisa (warisan permainan lokal / varian). */
+export {
+  adalahKoleksiPenyimpananLain as adalahKoleksiPermainanLama,
+  adalahKoleksiLaporan,
+} from "../koleksi/platformLaporan.js";
 
 /** Kunci penyimpanan-satu-kali untuk pemindahan riwayat lama. */
 export const KUNCI_PINDAH = "maestro-chess:berkas:pindah-riwayat:v1";

@@ -19,7 +19,12 @@
  * hilang karena pembersihan.
  */
 import { db, put } from "../koleksi/db.ts";
-import { ambilDaftarPartai, ambilSemuaKoleksi, hapusKoleksi, hapusPartai } from "../koleksi/database.js";
+/*
+ * Fasad `database.js` (kontrak layar Database) sengaja hanya menyerahkan
+ * koleksi report. Pemindahan riwayat justru butuh koleksi penyimpanan lain,
+ * jadi dibaca dari barrel repository.
+ */
+import { ambilDaftarPartai, ambilSemuaKoleksi, hapusKoleksi, hapusPartai } from "../koleksi/repository/index.js";
 import { riwayatDariPgn } from "./posisiPapan.js";
 
 /** Penanda "sudah dijalankan", supaya tiap buka layar tidak memindai basis data. */

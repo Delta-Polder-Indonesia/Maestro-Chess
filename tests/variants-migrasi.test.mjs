@@ -92,7 +92,7 @@ async function bacaNative(id) {
   })
 }
 async function koleksiVariants() {
-  return (await facade.ambilSemuaKoleksi()).find((k) => k.id === 'variants:local')
+  return (await repo.ambilSemuaKoleksi()).find((k) => k.id === 'variants:local')
 }
 
 // The first test deliberately runs before any legacy DB is created.
@@ -154,7 +154,7 @@ test('migration is per ID, atomic, idempotent and never deletes legacy rows', as
   assert.equal((await repo.ambilPartaiVarian('old/a ?')).id, target)
   assert.equal((await repo.ambilPartaiVarian(target)).id, target)
   assert.equal((await facade.ambilPartai('old/a ?')).id, target)
-  assert.equal((await facade.ambilSemuaKoleksi()).find((k) => k.id === 'variants:local').jumlahPartai, 2)
+  assert.equal((await repo.ambilSemuaKoleksi()).find((k) => k.id === 'variants:local').jumlahPartai, 2)
   assert.ok(await bacaLegacy('old/a ?'))
   const ulang = await repo.imporPartaiVarianLama()
   assert.equal(ulang.tersimpan, 0)
@@ -275,7 +275,7 @@ test('cross-tab reruns serialize and never duplicate a successful ID', async () 
   const hasil = await Promise.all([repo.imporPartaiVarianLama({ ids: [id] }), repo.imporPartaiVarianLama({ ids: [id] })])
   assert.equal(hasil.reduce((n, h) => n + h.tersimpan, 0), 1)
   assert.equal(hasil.reduce((n, h) => n + h.sudah, 0), 1)
-  assert.equal((await facade.ambilDaftarPartai({ koleksiId: 'variants:local', cari: id })).total, 1)
+  assert.equal((await repo.ambilDaftarPartai({ koleksiId: 'variants:local', cari: id })).total, 1)
 })
 
 test('collection deletion and clearing preserve migration tombstones', async () => {
