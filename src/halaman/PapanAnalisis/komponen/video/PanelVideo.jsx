@@ -428,7 +428,8 @@ export default function PanelVideo({
       />
     </div>
 
-    <fieldset disabled={proses} className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto border-0 p-0">
+    {/* Pada panel pendek, tinggi minimum mencegah opsi collapse; kontainer luar menggulir overflow. */}
+    <fieldset disabled={proses} className="flex min-h-[120px] min-w-0 flex-1 flex-col gap-3 overflow-y-auto border-0 p-0">
       <Kelompok judul={label("visualPapan")} kartu={kartu}>
         <div className="grid grid-cols-2 gap-2">
           <PilihField

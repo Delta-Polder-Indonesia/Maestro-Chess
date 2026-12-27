@@ -153,6 +153,7 @@ test("opsi video mempunyai scroll container agar penjelasan tidak menimpah aksi 
   const view = renderPanel();
   t.after(() => act(() => view.unmount()));
   assert.match(view.root.findByType("fieldset").props.className, /overflow-y-auto/);
+  assert.match(view.root.findByType("fieldset").props.className, /min-h-\[120px\]/);
 });
 
 test("tema antarmuka memakai dropdown ringkas dan tetap dapat diubah", (t) => {
