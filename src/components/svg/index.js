@@ -14,6 +14,7 @@ export {
   IkonSilangKecil,
   IkonTambah,
 } from "./ikon/IkonKontrolPanel.jsx";
+export { default as IkonVideoSorotan } from "./ikon/IkonVideoSorotan.jsx";
 export {
   IkonApiRantai,
   IkonJamBertahan,

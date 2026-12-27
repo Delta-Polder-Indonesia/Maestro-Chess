@@ -132,7 +132,7 @@ function recorderPalsu(supported = ["video/webm"]) {
       this.state = "inactive";
       RecorderPalsu.instances.push(this);
     }
-    start() { this.state = "recording"; }
+    start() { this.state = "recording"; queueMicrotask(() => this.onstart?.()); }
     stop() {
       this.state = "inactive";
       this.ondataavailable?.({ data: new Blob(["video"], { type: this.mimeType }) });
@@ -190,9 +190,64 @@ test("encoder merekam frame canvas, memilih WebM dan melepaskan track", async ()
   assert.equal(hasil.namaBerkas, "maestro-chess.webm");
   assert.equal(hasil.blob.type, "video/webm");
   assert.ok(hasil.blob.size > 0);
-  assert.equal(rendered.length, hasil.frames);
+  // Frame pertama dirender sebelum capture dan diulangi setelah recorder.start.
+  assert.equal(rendered.length, hasil.frames + 1);
   assert.equal(kanvas.track.stopped, true);
   assert.equal(Recorder.instances.length, 1);
+});
+
+test("encoder meminta frame canvas pada capture track", async () => {
+  let requestFrame = 0;
+  const track = { requestFrame: () => { requestFrame += 1; }, stop() {} };
+  const stream = {
+    addTrack() {}, getVideoTracks: () => [track],
+    getAudioTracks: () => [], getTracks: () => [track],
+  };
+  const kanvas = { width: 320, height: 240, captureStream: () => stream };
+  const Recorder = recorderPalsu();
+  Recorder.instances = [];
+  const hasil = await rekamVideo({
+    kanvas, snapshot: snapshotMasukan(), opsi: { mulai: 0, akhir: 0 },
+    MediaRecorderClass: Recorder, renderFrame: async () => {}, tunggu: async () => {},
+  });
+  assert.equal(hasil.frames, 1);
+  assert.equal(requestFrame, 1);
+});
+
+test("encoder menunda stop sampai event start", async () => {
+  const events = [];
+  class RecorderTerlambat {
+    static isTypeSupported(mime) { return mime === "video/webm"; }
+    constructor(stream, { mimeType }) {
+      this.stream = stream;
+      this.mimeType = mimeType;
+      this.state = "inactive";
+    }
+    start() {
+      this.state = "recording";
+      events.push("start-call");
+      setTimeout(() => {
+        events.push("start-event");
+        this.onstart?.();
+      }, 0);
+    }
+    stop() {
+      events.push("stop-call");
+      this.state = "inactive";
+      this.ondataavailable?.({ data: new Blob(["video"], { type: this.mimeType }) });
+      this.onstop?.();
+    }
+  }
+  const hasil = await rekamVideo({
+    kanvas: kanvasPalsu(), snapshot: snapshotMasukan(),
+    opsi: { mulai: 0, akhir: 0 },
+    MediaRecorderClass: RecorderTerlambat,
+    renderFrame: async () => {}, tunggu: async () => { events.push("wait"); },
+    onFrameRekam: () => { events.push("frame"); },
+  });
+  assert.equal(hasil.frames, 1);
+  assert.ok(events.indexOf("frame") < events.indexOf("start-event"));
+  assert.ok(events.indexOf("start-event") < events.indexOf("stop-call"));
 });
 
 test("encoder membatalkan perekaman tanpa mengembalikan Blob", async () => {
@@ -268,7 +323,7 @@ test("encoder meneruskan kanal audio terpisah tanpa menggabungkan graph", async 
   class RecorderAudio {
     static isTypeSupported(mime) { return mime === "video/webm"; }
     constructor() { this.state = "inactive"; this.mimeType = "video/webm"; }
-    start() { this.state = "recording"; }
+    start() { this.state = "recording"; queueMicrotask(() => this.onstart?.()); }
     stop() {
       this.state = "inactive";
       this.ondataavailable?.({ data: new Blob(["video"], { type: this.mimeType }) });
@@ -294,7 +349,7 @@ test("encoder menormalisasi FPS dan memakai MIME aktual browser", async () => {
       this.mimeType = "video/webm";
       this.state = "inactive";
     }
-    start() { this.state = "recording"; }
+    start() { this.state = "recording"; queueMicrotask(() => this.onstart?.()); }
     stop() {
       this.state = "inactive";
       this.ondataavailable?.({ data: new Blob(["video"], { type: this.mimeType }) });

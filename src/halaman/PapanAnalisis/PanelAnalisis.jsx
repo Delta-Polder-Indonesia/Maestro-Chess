@@ -119,6 +119,7 @@ export default function PanelAnalisis({
   tampilkanBidak = true,
   onTampilkanBidak,
   laporan,
+  kunciPengaturan,
   grafikLive = [],
   akurasiLive,
   onUbahLangkah,
@@ -479,6 +480,7 @@ export default function PanelAnalisis({
                     indeks={indeks}
                     analisa={analisa}
                     laporan={laporan}
+                    kunciPengaturan={kunciPengaturan}
                     grafikLive={grafikLive}
                     panah={tampilPanah ? panah : []}
                     panahBalasan={panahBalasanArr}

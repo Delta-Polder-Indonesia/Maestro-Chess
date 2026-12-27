@@ -197,6 +197,31 @@ function deretReport(laporan) {
   return laporan?.keadaan?.data ?? laporan?.data ?? null;
 }
 
+/**
+ * Report ekspor harus cocok dengan jalur yang sedang divisualkan. Report
+ * parsial tanpa identitas tetap diterima untuk kompatibilitas pemanggil lama;
+ * report yang membawa kunci atau FEN wajib lolos validasi menyeluruh.
+ */
+function reportVideoCocok(riwayat, dataReport, kunciPengaturan) {
+  if (!dataReport || typeof dataReport !== "object") return null;
+  const daftar = Array.isArray(riwayat) ? riwayat : [];
+  const evaluasi = Array.isArray(dataReport.evaluasi) ? dataReport.evaluasi : [];
+  const langkah = Array.isArray(dataReport.langkah) ? dataReport.langkah : [];
+  const kunciJalur = daftar.map((entri) => `${entri?.fen ?? ""}:${Boolean(entri?.klaimDraw)}`).join("|");
+  if (dataReport.kunciJalur !== undefined && dataReport.kunciJalur !== kunciJalur) return null;
+  if (kunciPengaturan !== undefined || dataReport.kunciPengaturan !== undefined) {
+    if (dataReport.kunciPengaturan !== kunciPengaturan) return null;
+  }
+  const punyaFen = evaluasi.some((entri) => entri?.fen !== undefined)
+    || langkah.some((entri) => entri?.fen !== undefined);
+  if (punyaFen) {
+    const cocok = evaluasi.length === daftar.length
+      && daftar.every((entri, i) => evaluasi[i]?.fen === entri?.fen);
+    if (!cocok) return null;
+  }
+  return dataReport;
+}
+
 function panahDariUci(uci) {
   const teks = String(uci ?? "");
   if (teks.length < 4 || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(teks)) return null;
@@ -275,10 +300,12 @@ function pemainDariHeaders(headers = {}, profil = {}) {
 export function buatSnapshotVideo({
   riwayat = [], headers = {}, indeks = 0, grafikLive = [], laporan = null,
   analisa = null, panah = [], panahBalasan = [], peraturan = null, profil = {}, hasil: hasilMasukan,
+  kunciPengaturan,
 } = {}) {
   const daftar = Array.isArray(riwayat) ? riwayat.filter((entri) => entri && typeof entri.fen === "string") : [];
   const meta = headers && typeof headers === "object" ? headers : {};
-  const dataReport = deretReport(laporan);
+  const dataReport = reportVideoCocok(daftar, deretReport(laporan), kunciPengaturan);
+  const reportCocok = Boolean(dataReport);
   const deretLive = Array.isArray(grafikLive) ? grafikLive : [];
   const deretLaporan = Array.isArray(dataReport?.deret) ? dataReport.deret : [];
   const evaluasiReport = Array.isArray(dataReport?.evaluasi) ? dataReport.evaluasi : [];
@@ -290,18 +317,29 @@ export function buatSnapshotVideo({
     const reportInfo = evaluasiReport[i]?.fen === entri.fen ? evaluasiReport[i] : null;
     let evaluasi = evaluasiVideo(live, entri.fen, { sudutPutih: true }) ?? evaluasiVideo(reportDeret, entri.fen, { sudutPutih: true });
     if (!evaluasi && reportInfo) evaluasi = evaluasiVideo(reportInfo, entri.fen);
-    if (!evaluasi && i === indeks && analisa) {
+    const fenAnalisa = analisa?.fen ?? analisa?.fenStatistik;
+    const analisaCocok = !fenAnalisa || fenAnalisa === entri.fen;
+    if (!evaluasi && i === indeks && analisa && analisaCocok) {
       evaluasi = evaluasiVideo(analisa.evaluasi, entri.fen) ?? evaluasiVideo(analisa.statistik, entri.fen);
       if (!evaluasi && Array.isArray(analisa.baris) && analisa.baris[0]) evaluasi = evaluasiVideo(analisa.baris[0], entri.fen);
     }
-    const bestReport = langkahReport[i - 1] ?? evaluasiReport[i - 1] ?? null;
-    const liveBest = i === indeks ? analisa?.baris?.[0] : null;
+    const liveBest = i === indeks && analisaCocok ? analisa?.baris?.[0] : null;
+    const reportLangkah = langkahReport[i - 1];
+    const reportEvaluasi = evaluasiReport[i - 1];
+    // Jangan biarkan entri langkah tanpa bestMove/PV menghalangi PV dari
+    // evaluasi report yang sama-sama cocok dengan jalur.
+    const saranReport = panahDariBaris(liveBest ?? reportLangkah) ?? panahDariBaris(liveBest ?? reportEvaluasi);
+    const balasanReport = panahBalasanDariBaris(liveBest ?? reportLangkah) ?? panahBalasanDariBaris(liveBest ?? reportEvaluasi);
     const saran = i === indeks && Array.isArray(panah) && panah.length
       ? panah.map((p) => ({ from: p.from, to: p.to })).filter((p) => p.from && p.to)
-      : panahDariBaris(liveBest ?? bestReport) ? [panahDariBaris(liveBest ?? bestReport)] : [];
+      : saranReport ? [saranReport] : [];
     const balasan = i === indeks && Array.isArray(panahBalasan) && panahBalasan.length
       ? panahBalasan.map((p) => ({ from: p.from, to: p.to })).filter((p) => p.from && p.to)
-      : panahBalasanDariBaris(liveBest ?? bestReport) ? [panahBalasanDariBaris(liveBest ?? bestReport)] : [];
+      : balasanReport ? [balasanReport] : [];
+    const penilaianDariReport = reportCocok
+      ? entri.penilaianReport ?? penilaianReport[i - 1] ?? null
+      : null;
+    const penilaianLive = i === indeks && analisaCocok ? analisa?.ratingLangkah ?? null : null;
     return {
       indeks: i,
       fen: entri.fen,
@@ -314,7 +352,7 @@ export function buatSnapshotVideo({
       nag: entri.nag ?? "",
       komentar: entri.komentar ?? "",
       evaluasi,
-      penilaian: entri.penilaianReport ?? penilaianReport[i - 1] ?? null,
+      penilaian: penilaianDariReport ?? penilaianLive,
       panahSaran: saran,
       panahBalasan: balasan,
       dimakan: bidakDimakanVideo(daftar, i),

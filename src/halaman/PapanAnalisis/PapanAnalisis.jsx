@@ -23,7 +23,7 @@ import { gabungEvaluasi, ringkasAkurasiPapan, susunGrafik, useLaporanPapan } fro
 import Evaluation from "../Analisa/komponen/game/evaluation.jsx";
 import PanelAnalisis from "./PanelAnalisis.jsx";
 import LencanaLangkah from "./komponen/analisis/LencanaLangkah.jsx";
-import { ratingLaporanCocok } from "./logika/lencanaLangkah.js";
+import { laporanJalurCocok, ratingLaporanCocok } from "./logika/lencanaLangkah.js";
 import { bacaInfoPgn } from "./logika/infoPartai.js";
 
 export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, onBukaPartaiDatabase, onNarrationVideo, onMusicVideo }) {
@@ -156,9 +156,14 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   const evaluasiAkurasi = useMemo(() => gabungEvaluasi(riwayat, evaluasiStabil, laporan.keadaan.data?.evaluasi).map((skor, i) => terminal[i] ?? skor), [riwayat, terminal, evaluasiStabil, laporan.keadaan.data]);
   const ratingLencana = ratingLaporanCocok(riwayat, indeks, laporan.keadaan.data, kunciPengaturan) ?? analisa.ratingLangkah ?? null;
   const akurasiLive = useMemo(() => engineSiap ? ringkasAkurasiPapan(riwayat, evaluasiAkurasi) : null, [engineSiap, riwayat, evaluasiAkurasi]);
-  const riwayatTampil = useMemo(() => riwayat.map((entri, i) => ({
-    ...entri, penilaianReport: laporan.keadaan.data?.penilaian?.[i - 1] ?? null, nag: pilihanNag[`${i}|${entri.fen}`] ?? (entri.nag || laporan.keadaan.data?.langkah?.[i - 1]?.nag || ""),
-  })), [riwayat, laporan.keadaan.data, pilihanNag]);
+  const riwayatTampil = useMemo(() => {
+    const reportCocok = laporanJalurCocok(riwayat, laporan.keadaan.data, kunciPengaturan);
+    return riwayat.map((entri, i) => ({
+      ...entri,
+      penilaianReport: reportCocok ? laporan.keadaan.data?.penilaian?.[i - 1] ?? null : null,
+      nag: pilihanNag[`${i}|${entri.fen}`] ?? (entri.nag || (reportCocok ? laporan.keadaan.data?.langkah?.[i - 1]?.nag : "") || ""),
+    }));
+  }, [riwayat, laporan.keadaan.data, pilihanNag, kunciPengaturan]);
   const chipsPeta = useMemo(() => petaChip(penilaian.baris), [penilaian.baris]);
   const barisSemua = useMemo(() => barisUntukPanel(penilaian.baris, giliran), [penilaian.baris, giliran]);
   // Panel analisa menampilkan SEMUA langkah legal (tabel semua langkah ala
@@ -332,6 +337,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
       onIzinEngine={setEngineDiizinkan}
       analisa={analisaTampil}
       laporan={laporan}
+      kunciPengaturan={kunciPengaturan}
       onUbahLangkah={ubahAnotasi}
       multiPv={multiPv}
       orientasi={orientasiVisual}

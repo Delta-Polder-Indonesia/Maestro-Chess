@@ -1,6 +1,6 @@
 /** MediaRecorder untuk ekspor canvas video; browser/codec tetap menjadi batas. */
 import { buatLinimasaVideo, normalisasiOpsiVideo, parseResolusiVideo } from "./videoData.js";
-import { gambarVideoFrame, siapkanAsetVideo } from "./videoRenderer.js";
+import { gambarVideoFrame, paletVideo, siapkanAsetVideo } from "./videoRenderer.js";
 
 export const MIME_VIDEO = Object.freeze([
   "video/mp4;codecs=avc1",
@@ -29,6 +29,17 @@ function abortError() {
   const error = new Error("Ekspor video dibatalkan.");
   error.name = "AbortError";
   return error;
+}
+
+function waktuMonotonic() {
+  return globalThis.performance?.now?.() ?? Date.now();
+}
+
+function mintaFrameCanvas(stream) {
+  for (const track of stream?.getVideoTracks?.() ?? []) {
+    if (typeof track.requestFrame !== "function") continue;
+    try { track.requestFrame(); } catch { /* track sudah dihentikan */ }
+  }
 }
 
 function tungguDefault(ms, signal) {
@@ -81,6 +92,7 @@ export async function rekamVideo({
   onFrameRekam = null,
   daftarTemaPapan = [],
   tunggu = tungguDefault,
+  now = waktuMonotonic,
   onProgres = () => {},
   onAudioWarning = () => {},
 } = {}) {
@@ -90,17 +102,32 @@ export async function rekamVideo({
   const { frames } = buatLinimasaVideo(snapshot, opsi);
   if (!frames.length) throw new Error("Rentang video kosong. Pilih setidaknya satu posisi.");
   if (signal?.aborted) return { cancelled: true, frames: 0 };
+  const intervalMs = 1000 / opsi.fps;
+  const durasiNominalMs = frames.length * intervalMs;
 
   // captureStream menangkap ukuran canvas saat pembuatan stream. Atur dulu
   // geometri dan gambar frame pertama agar tidak merekam kanvas default 300×150.
   const { lebar, tinggi } = parseResolusiVideo(opsi.resolusi);
   kanvas.width = lebar;
   kanvas.height = tinggi;
-  const render = renderFrame ?? (async (frame) => {
+  let paletEkspor = null;
+  const dapatkanPalet = () => {
+    if (!paletEkspor) {
+      paletEkspor = paletVideo({ tema: opsi.tema, temaPapan: opsi.temaPapan, daftarTemaPapan, document: globalThis.document });
+    }
+    return paletEkspor;
+  };
+  const render = renderFrame ?? (async (frame, palet) => {
     await siapkanAsetVideo(snapshot, opsi);
-    return gambarVideoFrame({ kanvas, snapshot, opsi, frame, daftarTemaPapan });
+    return gambarVideoFrame({ kanvas, snapshot, opsi, frame, daftarTemaPapan, palet });
   });
-  await render(frames[0]);
+  const gambar = (frame) => render(frame, dapatkanPalet());
+  try {
+    await gambar(frames[0]);
+  } catch (error) {
+    if (signal?.aborted || error?.name === "AbortError") return { cancelled: true, frames: 0 };
+    throw error;
+  }
   if (signal?.aborted) return { cancelled: true, frames: 0 };
 
   const stream = kanvas.captureStream(opsi.fps);
@@ -126,6 +153,7 @@ export async function rekamVideo({
   let recorderError = null;
   let selesai;
   let gagal;
+  let recorderSudahMulai = false;
   const stopped = new Promise((resolve, reject) => { selesai = resolve; gagal = reject; });
   // Selalu miliki handler rejection supaya error event tidak menjadi unhandled.
   stopped.catch(() => {});
@@ -137,29 +165,63 @@ export async function rekamVideo({
     gagal(recorderError);
     try { if (recorder.state !== "inactive") recorder.stop(); } catch { /* cleanup di bawah */ }
   };
-  recorder.onstop = () => selesai();
-  recorder.onstart = () => {};
+  recorder.onstop = () => {
+    if (!recorderSudahMulai && !recorderError) {
+      recorderError = new Error("MediaRecorder berhenti sebelum event start.");
+      gagal(recorderError);
+    }
+    selesai();
+  };
+  recorder.onstart = () => {
+    recorderSudahMulai = true;
+  };
 
+  const waktuMulaiRekam = now();
   try {
     if (signal?.aborted) return { cancelled: true, frames: 0, mimeType };
+    // Mulai linimasa setelah recorder.start(), bukan menunggu event start.
+    // Frame pertama sudah digambar sebelum capture; setiap frame berikutnya
+    // tetap diminta ke track agar encoder tidak kehilangan frame pendek.
     recorder.start(250);
+    if (recorderError) throw recorderError;
+
     for (let i = 0; i < frames.length; i += 1) {
       if (recorderError) throw recorderError;
       if (signal?.aborted) throw abortError();
       const frame = frames[i];
-      if (i > 0) await render(frame);
+      const mulaiRender = now();
+      await gambar(frame);
+      const renderMs = Math.max(0, now() - mulaiRender);
+      // Abort dapat terjadi selama render yang asinkron. Jangan pernah
+      // memanggil callback frame/progres untuk frame yang sudah dibatalkan.
+      if (signal?.aborted) throw abortError();
+      // requestFrame memaksa encoder menerima frame kanvas meski browser tidak
+      // menghasilkan capture otomatis saat rekaman sangat singkat.
+      mintaFrameCanvas(stream);
       if (typeof onFrameRekam === "function") {
-        Promise.resolve().then(() => onFrameRekam(frame)).catch(onAudioWarning);
+        Promise.resolve().then(() => {
+          if (!signal?.aborted) onFrameRekam(frame);
+        }).catch(onAudioWarning);
       }
       onProgres({
         fase: "merekam", frame: i + 1, total: frames.length,
         persen: Math.round(((i + 1) / frames.length) * 100), mimeType,
       });
-      // Tahan frame terakhir juga agar durasi output sesuai linimasa.
-      await tunggu(1000 / opsi.fps, signal);
+      // Render terjadi di dalam slot frame, bukan ditambahkan setelah interval.
+      await tunggu(Math.max(0, intervalMs - renderMs), signal);
     }
     if (signal?.aborted) throw abortError();
     if (recorderError) throw recorderError;
+    // Linimasa sudah selesai. Jika event start masih tertunda, tunda hanya
+    // stop agar muxer tidak menerima stop sebelum track benar-benar aktif.
+    const batasMulai = Date.now() + 5000;
+    while (!recorderSudahMulai) {
+      if (recorderError) throw recorderError;
+      if (signal?.aborted) throw abortError();
+      if (Date.now() >= batasMulai) throw new Error("MediaRecorder tidak mengirim event start.");
+      mintaFrameCanvas(stream);
+      await tungguDefault(intervalMs, signal);
+    }
     if (recorder.state !== "inactive") recorder.stop();
     await stopped;
     if (recorderError) throw recorderError;
@@ -167,12 +229,18 @@ export async function rekamVideo({
     if (!blob.size) throw new Error("Browser menghasilkan video kosong.");
     return {
       blob, mimeType, extension: ekstensiVideo(mimeType), namaBerkas: namaBerkasVideo(mimeType),
-      frames: frames.length, durationMs: Math.round((frames.length / opsi.fps) * 1000),
+      frames: frames.length,
+      // Clock fake yang tidak advancing tetap mendapat durasi linimasa; pada
+      // browser, elapsed aktual mencegah durasi dilaporkan lebih pendek bila
+      // render melewati slot interval.
+      durationMs: Math.round(Math.max(durasiNominalMs, now() - waktuMulaiRekam)),
     };
   } catch (error) {
     if (error?.name === "AbortError" || signal?.aborted) {
       try { if (recorder.state !== "inactive") recorder.stop(); } catch { /* already stopped */ }
-      try { await stopped; } catch { /* error recorder saat cancel diabaikan */ }
+      if (recorderSudahMulai) {
+        try { await stopped; } catch { /* error recorder saat cancel diabaikan */ }
+      }
       return { cancelled: true, frames: 0, mimeType };
     }
     try { if (recorder.state !== "inactive") recorder.stop(); } catch { /* recorder sudah berhenti */ }
@@ -182,13 +250,19 @@ export async function rekamVideo({
   }
 }
 
-/** Unduhan browser; false berarti dispatch tidak dapat dilakukan. */
-export function unduhVideo(blob, nama = namaBerkasVideo(blob?.type)) {
+/**
+ * Unduhan browser; false berarti dispatch tidak dapat dilakukan.
+ * Bila pemanggil menyerahkan object URL, URL tersebut tetap menjadi milik
+ * pemanggil dan tidak direvoke di sini. Ini dipakai banner ekspor video.
+ */
+export function unduhVideo(blob, nama = namaBerkasVideo(blob?.type), urlMasukan = null) {
   const apiUrl = globalThis.URL;
-  if (typeof document === "undefined" || typeof apiUrl?.createObjectURL !== "function" || !blob) return false;
+  const urlDisediakan = typeof urlMasukan === "string" && urlMasukan.length > 0;
+  if (typeof document === "undefined" || !blob
+    || (!urlDisediakan && typeof apiUrl?.createObjectURL !== "function")) return false;
   let url;
   try {
-    url = apiUrl.createObjectURL(blob);
+    url = urlDisediakan ? urlMasukan : apiUrl.createObjectURL(blob);
     const tautan = document.createElement("a");
     tautan.href = url;
     tautan.download = nama;
@@ -196,10 +270,10 @@ export function unduhVideo(blob, nama = namaBerkasVideo(blob?.type)) {
     document.body?.appendChild?.(tautan);
     tautan.click();
     tautan.remove?.();
-    setTimeout(() => apiUrl.revokeObjectURL(url), 1000);
+    if (!urlDisediakan) setTimeout(() => apiUrl.revokeObjectURL?.(url), 1000);
     return true;
   } catch {
-    if (url) apiUrl.revokeObjectURL(url);
+    if (url && !urlDisediakan) apiUrl.revokeObjectURL?.(url);
     return false;
   }
 }

@@ -233,6 +233,8 @@ function LapisanLayar({
   kePapan,
   keAkun,
   keImpor,
+  onNarrationVideo,
+  onMusicVideo,
   children,
 }) {
   const muatPartai = useMuatPartai();
@@ -849,6 +851,8 @@ function LapisanLayar({
                         onKelolaEngine={() => {
                           if (masihAktif()) setTampilan(TAMPILAN_ANALISA.ENGINE);
                         }}
+                        onNarrationVideo={onNarrationVideo}
+                        onMusicVideo={onMusicVideo}
                       />
                     ) : null}
                     {layar === TAMPILAN_ANALISA.AKUN ? (
@@ -943,7 +947,7 @@ const IsiPapan = memo(function IsiPapan({ wadahRef }) {
   );
 });
 
-export default function AreaKerja() {
+export default function AreaKerja({ onNarrationVideo, onMusicVideo } = {}) {
   const { t } = useI18n();
   const [tampilan, setTampilan] = useTampilan();
   const { bukaImpor, aktifId, perluPulih } = useTabKerja();
@@ -1009,6 +1013,8 @@ export default function AreaKerja() {
         kePapan={kePapan}
         keAkun={keAkun}
         keImpor={keImpor}
+        onNarrationVideo={onNarrationVideo}
+        onMusicVideo={onMusicVideo}
       >
         <div
           ref={wadahRef}

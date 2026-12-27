@@ -101,3 +101,69 @@ test("error hook dicatat dan dikirim ke status UI", async () => {
   assert.ok(kanal.catatan.some((catatan) => catatan.includes("hook narration gagal")));
   kanal.hentikan();
 });
+
+test("fetch suara yang resolve setelah stop tidak decode atau mengubah status", async () => {
+  const mock = konteksPalsu();
+  let resolveFetch;
+  let decode = 0;
+  class ContextPalsu extends mock.ContextPalsu {
+    decodeAudioData(data) { decode += 1; return super.decodeAudioData(data); }
+  }
+  const kanal = buatKanalAudioVideo({
+    audioLangkah: true, AudioContextClass: ContextPalsu,
+    fetchImpl: () => new Promise((resolve) => { resolveFetch = resolve; }),
+  });
+  kanal.mulai();
+  const putar = kanal.putarLangkah({ sebelumnya: "fen w" });
+  await flush();
+  kanal.hentikan();
+  resolveFetch({ ok: true, arrayBuffer: async () => new ArrayBuffer(1) });
+  assert.equal(await putar, false);
+  await flush();
+  assert.equal(decode, 0);
+  assert.equal(kanal.status, "dihentikan");
+});
+
+test("hook narration yang resolve setelah stop membersihkan node tanpa audio-gagal", async () => {
+  const mock = konteksPalsu();
+  let resolveHook;
+  const node = { connect() {}, disconnect() { this.disconnected = true; } };
+  const kanal = buatKanalAudioVideo({
+    audioLangkah: false, narration: true, AudioContextClass: mock.ContextPalsu,
+    onNarration: () => new Promise((resolve) => { resolveHook = resolve; }),
+  });
+  kanal.mulai();
+  await flush();
+  kanal.hentikan();
+  resolveHook({ node });
+  await flush();
+  assert.equal(node.disconnected, true);
+  assert.equal(kanal.status, "dihentikan");
+  assert.ok(!kanal.catatan.some((catatan) => catatan.includes("audio-gagal")));
+});
+
+test("graph audio diam tetap aktif tanpa suara dan dibersihkan saat berhenti", () => {
+  const mock = konteksPalsu();
+  const sumberDiam = [];
+  class ContextPalsu extends mock.ContextPalsu {
+    createConstantSource() {
+      const source = {
+        offset: { value: 1 },
+        connect(target) { this.target = target; },
+        start() { this.started = true; },
+        stop() { this.stopped = true; },
+        disconnect() { this.disconnected = true; },
+      };
+      sumberDiam.push(source);
+      return source;
+    }
+  }
+  const kanal = buatKanalAudioVideo({ audioLangkah: true, AudioContextClass: ContextPalsu });
+  kanal.mulai();
+  assert.equal(sumberDiam.length, 1);
+  assert.equal(sumberDiam[0].offset.value, 0);
+  assert.equal(sumberDiam[0].started, true);
+  assert.equal(sumberDiam[0].target, mock.destinations[0]);
+  kanal.hentikan();
+  assert.equal(sumberDiam[0].stopped, true);
+});

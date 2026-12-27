@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Banner Video Sorotan</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: #050505;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif;
+    padding: 20px;
+    overflow-x: hidden;
+  }
+
+  /* Ruang clip agar tombol X yang menjorok keluar tetap utuh saat tampil, tetapi tersembunyi saat slide keluar */
+  .toast-clip {
+    width: 100%;
+    max-width: 652px;
+    padding: 18px 16px 8px 16px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /* Wrapper utama untuk menampung tombol Close X yang keluar sedikit dari bingkai */
+  .banner-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 620px;
+    aspect-ratio: 620 / 214;
+    user-select: none;
+    pointer-events: auto;
+    opacity: 0;
+    transform: translateX(calc(100% + 48px));
+    visibility: hidden;
+    will-change: transform, opacity;
+    transition:
+      transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.24s ease,
+      visibility 0s linear 0.36s;
+  }
+
+  .banner-wrapper.is-open {
+    opacity: 1;
+    transform: translateX(0);
+    visibility: visible;
+    transition:
+      transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.24s ease,
+      visibility 0s linear 0s;
+  }
+
+  /* Tombol Close (X) di pojok kanan atas */
+  .close-btn {
+    position: absolute;
+    top: -12px;
+    right: -10px;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background-color: #111111;
+    border: 1px solid #333333;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    z-index: 10;
+    transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .close-btn:hover {
+    background-color: #1c1c1c;
+    border-color: #555555;
+  }
+
+  .close-btn:active {
+    transform: scale(0.94);
+  }
+
+  .close-btn svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* Kotak Banner Utama dengan Bingkai Film Strip */
+  .banner-box {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background-color: #0a0a0a;
+    border: 1px solid #2b2b2b;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Watermark ikon clapperboard samar di latar kanan atas */
+  .bg-watermark {
+    position: absolute;
+    top: 12px;
+    right: 45px;
+    width: 72px;
+    height: 72px;
+    opacity: 0.06;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Baris Lubang Film Strip Atas dan Bawah */
+  .film-strip {
+    position: relative;
+    z-index: 3;
+    height: 15px;
+    width: 100%;
+    background-color: #101010;
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    gap: 7px;
+    overflow: hidden;
+  }
+
+  .film-strip.top {
+    border-bottom: 1px solid #232323;
+  }
+
+  .film-strip.bottom {
+    border-top: 1px solid #232323;
+  }
+
+  .film-hole {
+    flex: 0 0 13px;
+    height: 8px;
+    background-color: #050505;
+    border-radius: 1.5px;
+    border: 1px solid #1c1c1c;
+  }
+
+  /* Area Konten Utama di antara film strip */
+  .banner-inner {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 0 2px;
+  }
+
+  /* Header gelap: "Gratis untuk pertandingan ini." */
+  .banner-header {
+    background-color: #0e0e0e;
+    padding: 7px 18px 8px 18px;
+    border-bottom: 1px solid #222222;
+  }
+
+  .banner-header-text {
+    color: #e5e5e5;
+    font-size: clamp(13px, 2.7vw, 17.5px);
+    font-weight: 400;
+    letter-spacing: 0.2px;
+  }
+
+  /* Bagian Bawah (Thumbnail kiri + Teks kanan + Tombol Buat) */
+  .banner-body {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    padding: 11px 16px 12px 16px;
+    gap: 16px;
+  }
+
+  /* Kotak Thumbnail Hitam di Kiri */
+  .thumb-box {
+    position: relative;
+    width: 34.5%;
+    height: 100%;
+    border: 1px solid #2f2f2f;
+    background-color: #121212;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .thumb-box svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Kolom Kanan (Judul + Baris Bawah Templat & Tombol Buat) */
+  .content-right {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-top: 1px;
+  }
+
+  .main-title {
+    color: #e0e0e0;
+    font-size: clamp(14px, 3vw, 19.5px);
+    line-height: 1.24;
+    font-weight: 400;
+    letter-spacing: 0.1px;
+  }
+
+  /* Baris Kontrol Bawah: Checkbox Templat + Tombol Buat */
+  .controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    gap: 10px;
+  }
+
+  /* Checkbox Kustom berbentuk Diamond (Belah Ketupat) */
+  .template-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 11px;
+    cursor: pointer;
+    padding: 4px 0;
+  }
+
+  .diamond-checkbox {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    transform: rotate(45deg);
+    background-color: #141414;
+    border: 1px solid #4a4a4a;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+    flex-shrink: 0;
+    margin-left: 4px;
+  }
+
+  .template-label.checked .diamond-checkbox {
+    background-color: #1d2b10;
+    border-color: #81b64c;
+  }
+
+  .diamond-checkbox svg {
+    transform: rotate(-45deg);
+    width: 17px;
+    height: 17px;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  .template-label.checked .diamond-checkbox svg {
+    opacity: 1;
+  }
+
+  .template-text {
+    color: #b8b8b8;
+    font-size: clamp(13px, 2.6vw, 17px);
+    font-weight: 400;
+  }
+
+  /* Tombol "Unduh" hijau flat */
+  .btn-buat {
+    position: relative;
+    width: 45%;
+    max-width: 162px;
+    height: 44px;
+    background-color: #81b64c;
+    border: 1px solid #6fa13e;
+    color: #11180b;
+    font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif;
+    font-size: clamp(15px, 3vw, 20px);
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+  }
+
+  .btn-buat:hover {
+    background-color: #95cf5a;
+  }
+
+  .btn-buat:active {
+    background-color: #6f9f3e;
+    transform: scale(0.97);
+  }
+
+  /* Notifikasi toast halus saat tombol diklik */
+  .toast-msg {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background-color: #111111;
+    border: 1px solid #333333;
+    color: #e5e5e5;
+    padding: 10px 20px;
+    border-radius: 4px;
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .toast-msg.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .banner-wrapper,
+    .banner-wrapper.is-open,
+    .btn-buat,
+    .toast-msg {
+      transition: none;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .film-strip {
+      height: 11px;
+      gap: 5px;
+    }
+    .film-hole {
+      flex: 0 0 9px;
+      height: 6px;
+    }
+    .banner-header {
+      padding: 4px 12px;
+    }
+    .banner-body {
+      padding: 7px 10px;
+      gap: 10px;
+    }
+    .diamond-checkbox {
+      width: 18px;
+      height: 18px;
+    }
+    .diamond-checkbox svg {
+      width: 13px;
+      height: 13px;
+    }
+    .btn-buat {
+      height: 32px;
+    }
+    .close-btn {
+      width: 28px;
+      height: 28px;
+      top: -8px;
+      right: -6px;
+    }
+    .close-btn svg {
+      width: 13px;
+      height: 13px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="toast-clip">
+  <div class="banner-wrapper" id="highlightBanner">
+    <!-- Tombol Close (X) di kanan atas -->
+    <button class="close-btn" id="closeBtn" aria-label="Tutup">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M5 5L19 19M19 5L5 19" stroke="#e5e5e5" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>
+    </button>
+
+    <div class="banner-box">
+      <!-- Watermark ikon clapperboard samar di latar kanan atas -->
+      <svg class="bg-watermark" viewBox="0 0 100 100" fill="none">
+        <circle cx="50" cy="50" r="44" stroke="#d4d4d4" stroke-width="4"/>
+        <rect x="28" y="34" width="44" height="34" rx="4" fill="#d4d4d4"/>
+        <polygon points="45,44 45,60 59,52" fill="#0a0a0a"/>
+      </svg>
+
+      <!-- Strip Film Atas -->
+      <div class="film-strip top" id="filmTop"></div>
+
+      <!-- Konten Tengah -->
+      <div class="banner-inner">
+        <div class="banner-header">
+          <div class="banner-header-text">Gratis untuk pertandingan ini.</div>
+        </div>
+
+        <div class="banner-body">
+          <!-- Thumbnail Ilustrasi Video Sorotan (Hitam + Aksen Hijau) -->
+          <div class="thumb-box">
+            <svg viewBox="0 0 210 118" preserveAspectRatio="none">
+              <rect width="210" height="118" fill="#121212"/>
+
+              <!-- Siluet Pita Film Melengkung di Latar -->
+              <g opacity="0.25" transform="rotate(-7 105 35)">
+                <rect x="-15" y="14" width="240" height="32" fill="#070707"/>
+                <g fill="#525252">
+                  <rect x="0" y="17" width="8" height="5" rx="1"/>
+                  <rect x="16" y="17" width="8" height="5" rx="1"/>
+                  <rect x="32" y="17" width="8" height="5" rx="1"/>
+                  <rect x="48" y="17" width="8" height="5" rx="1"/>
+                  <rect x="64" y="17" width="8" height="5" rx="1"/>
+                  <rect x="80" y="17" width="8" height="5" rx="1"/>
+                  <rect x="96" y="17" width="8" height="5" rx="1"/>
+                  <rect x="112" y="17" width="8" height="5" rx="1"/>
+                  <rect x="128" y="17" width="8" height="5" rx="1"/>
+                  <rect x="144" y="17" width="8" height="5" rx="1"/>
+                  <rect x="160" y="17" width="8" height="5" rx="1"/>
+                  <rect x="176" y="17" width="8" height="5" rx="1"/>
+                  <rect x="192" y="17" width="8" height="5" rx="1"/>
+                </g>
+              </g>
+
+              <!-- Gelombang Flat Netral di Bagian Bawah -->
+              <path d="M-10,96 Q45,74 105,94 T220,86 L220,122 L-10,122 Z" fill="#1b1b1b"/>
+              <path d="M-10,104 Q60,82 125,102 T220,95 L220,122 L-10,122 Z" fill="#232323"/>
+
+              <!-- Garis Kilau Melengkung -->
+              <path d="M25,84 Q75,55 182,42" stroke="#81b64c" stroke-width="1.6" fill="none" opacity="0.65"/>
+              <path d="M132,39 Q162,36 186,43" stroke="#95cf5a" stroke-width="2" fill="none" stroke-linecap="round"/>
+
+              <!-- Bintang Kilau (Sparkles) -->
+              <path d="M31,42 L33,48 L39,50 L33,52 L31,58 L29,52 L23,50 L29,48 Z" fill="#81b64c" opacity="0.75"/>
+              <path d="M186,25 L189,35 L199,38 L189,41 L186,51 L183,41 L173,38 L183,35 Z" fill="#e5e5e5"/>
+              <path d="M196,47 L197.5,51.5 L202,53 L197.5,54.5 L196,59 L194.5,54.5 L190,53 L194.5,51.5 Z" fill="#95cf5a"/>
+
+              <!-- Ikon Utama Clapperboard Play di Tengah -->
+              <g transform="translate(77, 26)">
+                <g transform="rotate(-7 27 8)">
+                  <rect x="1" y="1" width="52" height="10" rx="2" fill="#e5e5e5"/>
+                  <polygon points="10,1 16,1 12,11 6,11" fill="#181818"/>
+                  <polygon points="24,1 30,1 26,11 20,11" fill="#181818"/>
+                  <polygon points="38,1 44,1 40,11 34,11" fill="#181818"/>
+                </g>
+                <rect x="1" y="14" width="53" height="39" rx="4" fill="#e5e5e5"/>
+                <polygon points="22,23 22,44 39,33.5" fill="#81b64c"/>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Teks Kanan & Kontrol -->
+          <div class="content-right">
+            <div class="main-title">
+              Kamu memiliki Video<br>
+              Sorotan yang siap diunduh!
+            </div>
+
+            <div class="controls-row">
+              <!-- Checkbox Templat -->
+              <div class="template-label checked" id="templateToggle" role="checkbox" aria-checked="true" tabindex="0">
+                <div class="diamond-checkbox">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M4.5 12.5L9.5 17.5L19.5 6.5" stroke="#95cf5a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+                <span class="template-text">Tanpa Mark</span>
+              </div>
+
+              <!-- Tombol Unduh -->
+              <button class="btn-buat" id="buatBtn">Unduh</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Strip Film Bawah -->
+      <div class="film-strip bottom" id="filmBottom"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-msg" id="toastMsg"></div>
+
+<script>
+  function populateFilmStrips() {
+    const topStrip = document.getElementById('filmTop');
+    const bottomStrip = document.getElementById('filmBottom');
+    topStrip.innerHTML = '';
+    bottomStrip.innerHTML = '';
+
+    const holeCount = 36;
+    for (let i = 0; i < holeCount; i++) {
+      const holeTop = document.createElement('div');
+      holeTop.className = 'film-hole';
+      topStrip.appendChild(holeTop);
+
+      const holeBottom = document.createElement('div');
+      holeBottom.className = 'film-hole';
+      bottomStrip.appendChild(holeBottom);
+    }
+  }
+
+  populateFilmStrips();
+
+  const banner = document.getElementById('highlightBanner');
+
+  function openBanner() {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        banner.classList.add('is-open');
+      });
+    });
+  }
+
+  function closeBanner() {
+    banner.classList.remove('is-open');
+  }
+
+  openBanner();
+
+  let toastTimeout;
+  function showToast(text) {
+    const toast = document.getElementById('toastMsg');
+    toast.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+      toast.classList.remove('show');
+    }, 2200);
+  }
+
+  const templateToggle = document.getElementById('templateToggle');
+  templateToggle.addEventListener('click', () => {
+    const isChecked = templateToggle.classList.toggle('checked');
+    templateToggle.setAttribute('aria-checked', isChecked);
+  });
+
+  templateToggle.addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      templateToggle.click();
+    }
+  });
+
+  const buatBtn = document.getElementById('buatBtn');
+  buatBtn.addEventListener('click', () => {
+    const useTemplate = templateToggle.classList.contains('checked');
+    showToast(useTemplate ? 'Mengunduh Video Sorotan tanpa mark...' : 'Mengunduh Video Sorotan dengan mark...');
+  });
+
+  const closeBtn = document.getElementById('closeBtn');
+  let reopenTimer;
+  closeBtn.addEventListener('click', () => {
+    clearTimeout(reopenTimer);
+    closeBanner();
+    reopenTimer = setTimeout(() => {
+      openBanner();
+    }, 1200);
+  });
+</script>
+
+</body>
+</html>

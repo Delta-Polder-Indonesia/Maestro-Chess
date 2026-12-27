@@ -37,6 +37,13 @@ function muatGambar(url, { timeoutMs = 4000 } = {}) {
     }
   });
   cacheGambar.set(url, janji);
+  // Jangan menyimpan kegagalan/timeout selamanya: frame berikutnya boleh
+  // mencoba lagi. Periksa identitas agar cleanup tidak menghapus retry baru.
+  janji.then((gambar) => {
+    if (!gambar && cacheGambar.get(url) === janji) cacheGambar.delete(url);
+  }).catch(() => {
+    if (cacheGambar.get(url) === janji) cacheGambar.delete(url);
+  });
   return janji;
 }
 
@@ -127,11 +134,13 @@ export function geometriVideo(lebarMasukan, tinggiMasukan, opsiMasukan = {}) {
   const boardY = pad + playerH + (playerH ? gap : 0) + Math.max(0, (areaH - size) / 2);
   const board = { x: boardX, y: boardY, size, square: size / 8 };
   const playerW = size;
-  const blackPlayer = { x: boardX, y: pad, w: playerW, h: playerH };
-  const whitePlayer = { x: boardX, y: boardY + size + gap, w: playerW, h: playerH };
+  const playerTop = { x: boardX, y: pad, w: playerW, h: playerH };
+  const playerBottom = { x: boardX, y: boardY + size + gap, w: playerW, h: playerH };
+  const whitePlayer = opsi.hitamDiBawah ? playerTop : playerBottom;
+  const blackPlayer = opsi.hitamDiBawah ? playerBottom : playerTop;
   const notation = side
     ? { x: lebar - pad - sideW, y: pad, w: sideW, h: tinggi - pad * 2 }
-    : { x: boardX, y: whitePlayer.y + playerH + gap, w: playerW, h: notationH };
+    : { x: boardX, y: playerBottom.y + playerH + gap, w: playerW, h: notationH };
   return {
     lebar, tinggi, pad, gap, side, board,
     evaluation: { x: pad, y: boardY, w: evalW, h: size },
@@ -213,7 +222,10 @@ const LENCANA = {
 };
 
 function gambarLencana(ctx, frame, geometri, orientasi, palet, labelPenilaian) {
-  if (!frame.penilaian || !frame.to) return;
+  const penilaian = typeof frame.penilaian === "object" && frame.penilaian !== null
+    ? frame.penilaian.moveRating ?? frame.penilaian.rating ?? null
+    : frame.penilaian;
+  if (!penilaian || !frame.to) return;
   const posisi = posisiPetak(frame.to, orientasi, geometri);
   if (!posisi) return;
   const sq = geometri.board.square;
@@ -225,9 +237,9 @@ function gambarLencana(ctx, frame, geometri, orientasi, palet, labelPenilaian) {
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.fill();
-  const label = labelPenilaian?.(frame.penilaian) || frame.penilaian;
+  const label = labelPenilaian?.(penilaian) || penilaian;
   ctx.title = label;
-  teks(ctx, LENCANA[frame.penilaian] ?? String(label).slice(0, 2), x, y, {
+  teks(ctx, LENCANA[penilaian] ?? String(label).slice(0, 2), x, y, {
     size: radius * 0.85, color: palet.background, align: "center", font: palet.font,
   });
   ctx.restore();
@@ -282,7 +294,11 @@ function gambarPapan(ctx, frame, opsi, geometri, palet, aset) {
     }
     const dari = posisiPetak(frame.from, orientasi, geometri);
     const ke = posisiPetak(frame.to, orientasi, geometri);
-    const kode = sesudah[frame.to] ?? sebelum[frame.from];
+    // Selama interpolasi promosi pion bergerak dahulu; bidak promosi baru
+    // menggantikannya pada posisi akhir (frame progres = 1 ditangani di atas).
+    const kode = frame.promotion && frame.progres < 1
+      ? sebelum[frame.from]
+      : sesudah[frame.to] ?? sebelum[frame.from];
     if (dari && ke && kode) {
       const p = Math.max(0, Math.min(1, frame.progres));
       const eased = p * p * (3 - 2 * p);
@@ -421,7 +437,7 @@ export async function siapkanAsetVideo(snapshot, opsiMasukan = {}) {
 }
 
 /** Gambar satu frame ke kanvas. Dipanggil juga oleh pratinjau React. */
-export async function gambarVideoFrame({ kanvas, snapshot, opsi: opsiMasukan = {}, frame = null, labelPenilaian, daftarTemaPapan = [] }) {
+export async function gambarVideoFrame({ kanvas, snapshot, opsi: opsiMasukan = {}, frame = null, labelPenilaian, daftarTemaPapan = [], palet: paletMasukan = null }) {
   if (!kanvas || typeof kanvas.getContext !== "function") throw new Error("Kanvas video tidak tersedia.");
   const opsi = { ...normalisasiOpsiVideo(opsiMasukan), labelPenilaian };
   const { lebar, tinggi } = parseResolusiVideo(opsi.resolusi);
@@ -435,7 +451,7 @@ export async function gambarVideoFrame({ kanvas, snapshot, opsi: opsiMasukan = {
     from: null, to: null, panahSaran: [], panahBalasan: [], dimakan: { putih: [], hitam: [] }, material: { selisih: 0 },
   };
   const aset = await siapkanAsetVideo(snapshot, opsi);
-  const palet = paletVideo({ tema: opsi.tema, temaPapan: opsi.temaPapan, daftarTemaPapan, document: globalThis.document });
+  const palet = paletMasukan ?? paletVideo({ tema: opsi.tema, temaPapan: opsi.temaPapan, daftarTemaPapan, document: globalThis.document });
   const geometri = geometriVideo(lebar, tinggi, opsi);
   ctx.clearRect(0, 0, lebar, tinggi);
   persegi(ctx, 0, 0, lebar, tinggi, palet.background);

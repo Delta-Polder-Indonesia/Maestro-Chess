@@ -18,6 +18,7 @@ import {
 import { gambarVideoFrame } from "../../logika/videoRenderer.js";
 import { buatKanalAudioVideo } from "../../logika/videoAudio.js";
 import { ekstensiVideo, pilihMimeVideo, rekamVideo, unduhVideo } from "../../logika/videoEncoder.js";
+import VideoSorotanBanner from "./VideoSorotanBanner.jsx";
 
 function Kelompok({ judul, children, kartu }) {
   return <section className={`${kartu} flex shrink-0 flex-col gap-2 p-3`}>
@@ -103,13 +104,19 @@ function profilDariKartu(kartu, headers, sisi) {
   };
 }
 
+function lepaskanUrlVideo(unduhan) {
+  const url = unduhan?.url;
+  if (!url || typeof globalThis.URL?.revokeObjectURL !== "function") return;
+  try { globalThis.URL.revokeObjectURL(url); } catch { /* URL sudah dilepas browser */ }
+}
+
 /**
  * Controlled data owner tetap di PapanAnalisis. Semua opsi di sini adalah state
  * ekspor lokal dan tidak ditulis kembali ke ConfigContext papan.
  */
 export default function PanelVideo({
   aktif = true,
-  riwayat = [], headers = {}, indeks = 0, analisa = null, laporan = null,
+  riwayat = [], headers = {}, indeks = 0, analisa = null, laporan = null, kunciPengaturan,
   grafikLive = [], panah = [], panahBalasan = [], peraturan = null, hasil = "*",
   orientasi = "w", temaPapan = 0, setBidak = "cburnett", tema = "dark", daftarTemaPapan = [],
   preferensiVideo = {}, label = (kunci) => kunci, labelPenilaian = (kunci) => kunci,
@@ -128,6 +135,8 @@ export default function PanelVideo({
   const [progres, setProgres] = useState({ fase: "siap", persen: 0 });
   const [galat, setGalat] = useState("");
   const [unduhan, setUnduhan] = useState(null);
+  const [bannerMasuk, setBannerMasuk] = useState(false);
+  const unduhanRef = useRef(null);
   const [catatanAudio, setCatatanAudio] = useState([]);
   const [formatBrowser, setFormatBrowser] = useState(null);
   const canvasRef = useRef(null);
@@ -136,6 +145,17 @@ export default function PanelVideo({
   const mountedRef = useRef(true);
   const labelPenilaianRef = useRef(labelPenilaian);
   labelPenilaianRef.current = labelPenilaian;
+
+  function aturUnduhan(nilai) {
+    unduhanRef.current = nilai;
+    setUnduhan(nilai);
+  }
+
+  function lepaskanUnduhan() {
+    lepaskanUrlVideo(unduhanRef.current);
+    unduhanRef.current = null;
+    setUnduhan(null);
+  }
 
   const namaPutih = headers?.White ?? "";
   const namaHitam = headers?.Black ?? "";
@@ -148,9 +168,9 @@ export default function PanelVideo({
   }), [kartuPutih, kartuHitam, headers]);
 
   const snapshot = useMemo(() => buatSnapshotVideo({
-    riwayat, headers, indeks, analisa, laporan, grafikLive, panah, panahBalasan,
+    riwayat, headers, indeks, analisa, laporan, kunciPengaturan, grafikLive, panah, panahBalasan,
     peraturan, profil, hasil,
-  }), [riwayat, headers, indeks, analisa, laporan, grafikLive, panah, panahBalasan, peraturan, profil, hasil]);
+  }), [riwayat, headers, indeks, analisa, laporan, kunciPengaturan, grafikLive, panah, panahBalasan, peraturan, profil, hasil]);
   const framePratinjau = snapshot.langkah.find((entri) => entri.indeks === indeks) ?? snapshot.langkah.at(-1) ?? null;
   const resolusi = parseResolusiVideo(opsi.resolusi);
 
@@ -160,8 +180,30 @@ export default function PanelVideo({
       mountedRef.current = false;
       controllerRef.current?.abort();
       kanalRef.current?.hentikan();
+      lepaskanUrlVideo(unduhanRef.current);
+      unduhanRef.current = null;
     };
   }, []);
+  useEffect(() => {
+    if (!unduhan) {
+      setBannerMasuk(false);
+      return undefined;
+    }
+    let hidup = true;
+    let frame = null;
+    const buka = () => { if (hidup) setBannerMasuk(true); };
+    if (typeof globalThis.requestAnimationFrame === "function") {
+      frame = globalThis.requestAnimationFrame(buka);
+    } else {
+      buka();
+    }
+    return () => {
+      hidup = false;
+      if (frame !== null && typeof globalThis.cancelAnimationFrame === "function") {
+        globalThis.cancelAnimationFrame(frame);
+      }
+    };
+  }, [unduhan]);
   useEffect(() => {
     if (!aktif && proses) controllerRef.current?.abort();
   }, [aktif, proses]);
@@ -188,7 +230,7 @@ export default function PanelVideo({
   function ubah(kunci, nilai) {
     setOpsi((sebelum) => normalisasiOpsiVideo({ ...sebelum, [kunci]: nilai }));
     setGalat("");
-    setUnduhan(null);
+    lepaskanUnduhan();
   }
   function ubahRentang(kunci, nilai) {
     setRentang((sebelum) => {
@@ -197,15 +239,15 @@ export default function PanelVideo({
       if (kunci === "mulai") return { ...sebelum, mulai: Math.min(aman, sebelum.akhir) };
       return { ...sebelum, akhir: Math.max(aman, sebelum.mulai) };
     });
-    setUnduhan(null);
+    lepaskanUnduhan();
   }
 
   async function mulaiEkspor() {
     if (proses) return;
     setGalat("");
-    setUnduhan(null);
+    lepaskanUnduhan();
     const snapshotEkspor = buatSnapshotVideo({
-      riwayat, headers, indeks, analisa, laporan, grafikLive, panah, panahBalasan,
+      riwayat, headers, indeks, analisa, laporan, kunciPengaturan, grafikLive, panah, panahBalasan,
       peraturan, profil, hasil,
     });
     const opsiEkspor = { ...normalisasiOpsiVideo(opsi), mulai: rentang.mulai, akhir: rentang.akhir };
@@ -223,6 +265,7 @@ export default function PanelVideo({
     setProgres({ fase: "menyiapkan", persen: 0 });
     setCatatanAudio([]);
     let kanal;
+    let kanvasEkspor = null;
     try {
       kanal = buatKanalAudioVideo({
         audioLangkah: opsiEkspor.audioLangkah,
@@ -234,11 +277,36 @@ export default function PanelVideo({
       kanalRef.current = kanal;
       const audio = kanal.mulai();
       if (audio.catatan.length && mountedRef.current) setCatatanAudio(audio.catatan);
-      const kanvas = document.createElement("canvas");
+      kanvasEkspor = document.createElement("canvas");
+      const { lebar, tinggi } = parseResolusiVideo(opsiEkspor.resolusi);
+      // Chromium hanya merekam kanvas detached dengan andal bila kanvas juga
+      // ikut compositor. Simpan offscreen agar tidak terlihat oleh pengguna.
+      if (kanvasEkspor.style?.setProperty) {
+        const gayaKanvas = {
+          position: "fixed", left: "-10000px", top: "0",
+          width: `${lebar}px`, height: `${tinggi}px`,
+          "pointer-events": "none", "z-index": "-1",
+        };
+        for (const [properti, nilai] of Object.entries(gayaKanvas)) {
+          kanvasEkspor.style.setProperty(properti, nilai);
+        }
+      }
+      kanvasEkspor.setAttribute?.("aria-hidden", "true");
+      document.body?.appendChild?.(kanvasEkspor);
+      const kanvas = kanvasEkspor;
+      const kanvasRender = document.createElement("canvas");
+      const konteksKanvas = typeof kanvas.getContext === "function" ? kanvas.getContext("2d") : null;
       const hasilRekam = await rekamVideo({
         kanvas, snapshot: snapshotEkspor, opsi: opsiEkspor, daftarTemaPapan,
         audioStream: audio.stream, audioStreams: Object.values(audio.streams ?? {}), signal: controller.signal,
-        onProgres: (nilai) => { if (mountedRef.current) setProgres(nilai); },
+        onProgres: (nilai) => {
+          if (!mountedRef.current) return;
+          // Jangan memaksa layout React pada setiap frame canvas; recorder
+          // tetap menerima seluruh frame meski progres UI di-throttle.
+          if (nilai.fase !== "merekam" || nilai.frame === nilai.total || nilai.frame % 10 === 0) {
+            setProgres(nilai);
+          }
+        },
         onFrameRekam: (frame) => {
           if (frame.indeks > 0 && frame.frameDalamLangkah === 0) {
             Promise.resolve(kanal.putarLangkah(frame)).catch((error) => console.error("Efek audio video gagal", error));
@@ -251,20 +319,35 @@ export default function PanelVideo({
             `Audio: ${error?.message ?? String(error)}`,
           ]);
         },
-        renderFrame: (frame) => {
-          return gambarVideoFrame({
-            kanvas, snapshot: snapshotEkspor, opsi: opsiEkspor, frame, daftarTemaPapan,
+        renderFrame: async (frame, palet) => {
+          const hasil = await gambarVideoFrame({
+            kanvas: kanvasRender, snapshot: snapshotEkspor, opsi: opsiEkspor, frame, daftarTemaPapan, palet,
             labelPenilaian: (kunci) => labelPenilaianRef.current?.(kunci),
           });
+          if (konteksKanvas && typeof kanvasRender.getContext === "function") {
+            konteksKanvas.clearRect(0, 0, kanvas.width, kanvas.height);
+            konteksKanvas.drawImage(kanvasRender, 0, 0, kanvas.width, kanvas.height);
+          }
+          return hasil;
         },
       });
       if (hasilRekam.cancelled) {
         if (mountedRef.current) setProgres({ fase: "dibatalkan", persen: 0 });
         return;
       }
-      if (!unduhVideo(hasilRekam.blob, hasilRekam.namaBerkas)) throw new Error(label("unduhanGagal"));
+      if (!hasilRekam.blob) throw new Error(label("unduhanGagal"));
       if (mountedRef.current) {
-        setUnduhan(hasilRekam);
+        let url = null;
+        try {
+          if (typeof globalThis.URL?.createObjectURL === "function") {
+            url = globalThis.URL.createObjectURL(hasilRekam.blob);
+          }
+        } catch {
+          // unduhVideo dapat memakai fallback ketika object URL tidak tersedia.
+        }
+        const namaBerkas = hasilRekam.namaBerkas
+          ?? `maestro-chess.${ekstensiVideo(hasilRekam.mimeType)}`;
+        aturUnduhan({ ...hasilRekam, namaBerkas, url });
         setProgres({ fase: "selesai", persen: 100, mimeType: hasilRekam.mimeType });
       }
     } catch (error) {
@@ -274,11 +357,25 @@ export default function PanelVideo({
         setProgres({ fase: "gagal", persen: 0 });
       }
     } finally {
+      kanvasEkspor?.remove?.();
       kanal?.hentikan();
       kanalRef.current = null;
       controllerRef.current = null;
       if (mountedRef.current) setProses(false);
     }
+  }
+
+  function unduhBannerVideo() {
+    const nilai = unduhanRef.current;
+    if (!nilai) return;
+    if (!unduhVideo(nilai.blob, nilai.namaBerkas, nilai.url)) {
+      setGalat(label("unduhanGagal"));
+    }
+  }
+
+  function tutupBannerVideo() {
+    lepaskanUnduhan();
+    setProgres({ fase: "siap", persen: 0 });
   }
 
   function batalEkspor() {
@@ -292,6 +389,31 @@ export default function PanelVideo({
       : progres.fase === "dibatalkan" ? label("statusDibatalkan") : label("videoSiap"));
 
   return <div className="flex min-h-0 flex-1 flex-col gap-3" data-uji="panel-video">
+    {unduhan && <div
+      className="toast-clip fixed right-4 top-4 z-[60] pointer-events-none"
+      style={{
+        position: "fixed", top: "16px", right: "16px", zIndex: 60, pointerEvents: "none",
+        width: "calc(100% - 32px)", maxWidth: 620, padding: 8, overflow: "hidden",
+      }}
+      data-uji="toast-clip-video"
+      aria-live="polite"
+    >
+      <div
+        className={`banner-wrapper pointer-events-auto relative w-full transition-all duration-300 ease-out motion-reduce:transition-none ${bannerMasuk ? "translate-x-0 opacity-100 visible" : "translate-x-full opacity-0 invisible"}`}
+        style={{ pointerEvents: "auto" }}
+        data-uji="banner-video-sorotan"
+        role="region"
+        aria-label={label("videoSorotan")}
+      >
+        <VideoSorotanBanner
+          onUnduh={unduhBannerVideo}
+          onTutup={tutupBannerVideo}
+          namaBerkas={unduhan.namaBerkas}
+          format={unduhan.extension ?? ekstensiVideo(unduhan.mimeType)}
+          label={label}
+        />
+      </div>
+    </div>}
     <div className="flex shrink-0 items-center justify-between gap-2">
       <h3 className="text-xs font-semibold uppercase tracking-wide text-foregroundGrey">{label("videoPratinjau")}</h3>
       <span className="font-mono text-[10px] text-foregroundGrey">{resolusi.lebar} × {resolusi.tinggi} · {opsi.fps} FPS</span>
@@ -357,6 +479,9 @@ export default function PanelVideo({
         <BarisToggle label={label("narration")} checked={opsi.narration} onChange={(nilai) => ubah("narration", nilai)} />
         <BarisToggle label={label("musikLatar")} checked={opsi.musik} onChange={(nilai) => ubah("musik", nilai)} />
         <p className="text-[11px] leading-relaxed text-foregroundGrey">{label("audioCatatan")}</p>
+        {((opsi.narration && typeof onNarration !== "function") || (opsi.musik && typeof onMusic !== "function")) && (
+          <p className="text-[11px] leading-relaxed text-foregroundGrey">{label("audioHookBelumAktif")}</p>
+        )}
         {catatanAudio.length > 0 && <ul className="flex flex-col gap-1 text-[11px] text-foregroundGrey">{catatanAudio.map((catatan, index) => <li key={`${index}-${catatan}`}>{catatan}</li>)}</ul>}
       </Kelompok>
 
