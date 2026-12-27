@@ -4,11 +4,11 @@ import { readFileSync } from "node:fs";
 import React from "react";
 import TestRenderer from "react-test-renderer";
 import { riwayatDariPgn } from "../src/halaman/PapanAnalisis/posisi.js";
-import { DAFTAR_SET_BIDAK } from "../src/components/chess/setBidak.js";
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 
 const { act } = TestRenderer;
 const downloads = [];
+const opsiPratinjau = [];
 let mode = "success";
 const encoder = {
   pilihMimeVideo: () => "video/webm",
@@ -33,7 +33,7 @@ const encoder = {
 const muat = buatPemuatJsx({
   "src/modul/profil/index.js": { useKartuPemain: () => null },
   "src/halaman/PapanAnalisis/logika/videoRenderer.js": {
-    gambarVideoFrame: async () => {}, siapkanAsetVideo: async () => ({}),
+    gambarVideoFrame: async (args) => { opsiPratinjau.push(args.opsi); }, siapkanAsetVideo: async () => ({}),
   },
   "src/halaman/PapanAnalisis/logika/videoAudio.js": {
     buatKanalAudioVideo: () => ({
@@ -119,19 +119,19 @@ test("rail menempatkan Video tepat setelah Report dengan gaya strip yang sama", 
   assert.match(source, /const stripTombol/);
 });
 
-test("panel Video memiliki lima grup, 15 toggle, dan seluruh pilihan output", (t) => {
+test("panel Video hanya memiliki grup khusus ekspor, 7 toggle, dan pilihan output", (t) => {
   denganDocument(t);
-  const view = renderPanel({ daftarTemaPapan: [
-    { kunci: "satu", label: "Tema Satu" }, { kunci: "dua", label: "Tema Dua" },
-  ] });
+  const view = renderPanel();
   t.after(() => act(() => view.unmount()));
   assert.equal(view.root.findAllByProps({ "data-uji": "panel-video" }).length, 1);
-  assert.equal(view.root.findAll((node) => node.props.role === "switch").length, 15);
+  const toggle = view.root.findAll((node) => node.props.role === "switch");
+  assert.equal(toggle.length, 7);
   const prefiks = "analisa.papanAnalisis.";
+  assert.deepEqual(toggle.map((node) => node.props["aria-label"]), [
+    "namaPemain", "avatarProfil", "gelar", "benderaNegara", "bidakDimakan",
+    "narration", "musikLatar",
+  ].map((kunci) => `${prefiks}${kunci}`));
   const kasus = [
-    ["setBidak", DAFTAR_SET_BIDAK.map((item) => item.nama)],
-    ["temaPapan", ["Tema Satu", "Tema Dua"]],
-    ["temaAntarmuka", ["gelap", "terang", "otomatis"].map((kunci) => `${prefiks}${kunci}`)],
     ["resolusi", ["1:1 · 720 × 720", "1:1 · 1080 × 1080", "9:16 · 720 × 1280", "16:9 · 1280 × 720"]],
     ["fps", ["24 FPS", "30 FPS", "60 FPS"]],
     ["kecepatanPermainan", ["0.75×", "1×", "1.5×", "2×"]],
@@ -142,9 +142,8 @@ test("panel Video memiliki lima grup, 15 toggle, dan seluruh pilihan output", (t
     assert.deepEqual(opsi.map(teks), expected, kunci);
     tutupDropdown(view, `${prefiks}${kunci}`);
   }
-  const toggle = view.root.findAll((node) => node.props.role === "switch")[0];
-  const sebelum = toggle.props["aria-checked"];
-  act(() => toggle.props.onClick());
+  const sebelum = toggle[0].props["aria-checked"];
+  act(() => toggle[0].props.onClick());
   assert.notEqual(view.root.findAll((node) => node.props.role === "switch")[0].props["aria-checked"], sebelum);
 });
 
@@ -156,23 +155,56 @@ test("opsi video mempunyai scroll container agar penjelasan tidak menimpah aksi 
   assert.match(view.root.findByType("fieldset").props.className, /min-h-\[120px\]/);
 });
 
-test("tema antarmuka memakai dropdown ringkas dan tetap dapat diubah", (t) => {
+test("preferensi papan dan suara global tidak dirender sebagai kontrol mandiri", (t) => {
   denganDocument(t);
   const view = renderPanel();
   t.after(() => act(() => view.unmount()));
-  const kunci = "analisa.papanAnalisis.temaAntarmuka";
-  const pemicu = () => view.root.findAllByType("button").find((node) => (
-    node.props["aria-label"] === kunci && node.props["aria-haspopup"] === "listbox"
-  ));
-  assert.equal(pemicu().props["aria-expanded"], false);
-  assert.equal(pemicu().findByType("span").children.join(""), "analisa.papanAnalisis.gelap");
-  act(() => pemicu().props.onClick());
-  const opsi = view.root.findAll((node) => node.props.role === "option");
-  assert.equal(opsi.length, 3);
-  assert.deepEqual(opsi.map((node) => node.props["aria-selected"]), [true, false, false]);
-  act(() => opsi[1].props.onClick());
-  assert.equal(pemicu().props["aria-expanded"], false);
-  assert.equal(pemicu().findByType("span").children.join(""), "analisa.papanAnalisis.terang");
+  const prefiks = "analisa.papanAnalisis.";
+  for (const kunci of [
+    "setBidak", "temaPapan", "temaAntarmuka", "hitamDiBawah", "highlightLangkah",
+    "animasiBidak", "evaluationBar", "lencanaLangkah", "saranPanah", "panahBalasan",
+    "suaraLangkah",
+  ]) {
+    assert.equal(pemicuDropdown(view, `${prefiks}${kunci}`), undefined, kunci);
+    assert.equal(view.root.findAllByProps({ "aria-label": `${prefiks}${kunci}` }).length, 0, kunci);
+  }
+});
+
+test("perubahan preferensi global langsung ikut ke opsi pratinjau dan ekspor", async (t) => {
+  denganDocument(t);
+  opsiPratinjau.length = 0;
+  const preferensi = {
+    highlightLangkah: true, animasiBidak: true, evaluationBar: true,
+    lencanaLangkah: true, saranPanah: true, panahBalasan: true, audioLangkah: true,
+  };
+  const view = renderPanel({
+    setBidak: "cburnett", temaPapan: 0, tema: "dark", orientasi: "w",
+    preferensiVideo: preferensi,
+  });
+  t.after(() => act(() => view.unmount()));
+  assert.equal(opsiPratinjau.at(-1)?.setBidak, "cburnett");
+  assert.equal(opsiPratinjau.at(-1)?.hitamDiBawah, false);
+
+  await act(async () => {
+    view.update(React.createElement(PanelVideo, {
+      ...props,
+      setBidak: "set-baru", temaPapan: 1, tema: "light", orientasi: "b",
+      preferensiVideo: {
+        highlightLangkah: false, animasiBidak: false, evaluationBar: false,
+        lencanaLangkah: false, saranPanah: false, panahBalasan: false, audioLangkah: false,
+      },
+    }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  const opsi = opsiPratinjau.at(-1);
+  assert.equal(opsi?.setBidak, "set-baru");
+  assert.equal(opsi?.temaPapan, 1);
+  assert.equal(opsi?.tema, "light");
+  assert.equal(opsi?.hitamDiBawah, true);
+  for (const kunci of [
+    "highlightLangkah", "animasiBidak", "evaluationBar", "lencanaLangkah",
+    "saranPanah", "panahBalasan", "audioLangkah",
+  ]) assert.equal(opsi?.[kunci], false, kunci);
 });
 
 test("ekspor menampilkan banner WebM tanpa unduhan otomatis dan melepaskan URL saat ditutup", async (t) => {

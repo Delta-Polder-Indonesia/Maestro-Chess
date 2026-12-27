@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Square, Video } from "lucide-react";
 import SakelarPengaturan from "../../../Pengaturan/komponen/sakelarPengaturan.jsx";
 import PilihRingkas from "../../../../components/ui/pilihRingkas.jsx";
-import { DAFTAR_SET_BIDAK } from "../../../../components/chess/setBidak.js";
 import { useKartuPemain } from "../../../../modul/profil/index.js";
 import {
   DURASI_LANGKAH_VIDEO,
@@ -111,8 +110,9 @@ function lepaskanUrlVideo(unduhan) {
 }
 
 /**
- * Controlled data owner tetap di PapanAnalisis. Semua opsi di sini adalah state
- * ekspor lokal dan tidak ditulis kembali ke ConfigContext papan.
+ * Controlled data owner tetap di PapanAnalisis. State lokal hanya untuk opsi
+ * khusus ekspor; preferensi papan/audio selalu berasal dari ConfigContext
+ * melalui props sehingga tidak ada sumber nilai yang bertentangan.
  */
 export default function PanelVideo({
   aktif = true,
@@ -125,11 +125,27 @@ export default function PanelVideo({
   const { kartu = "overflow-hidden rounded border border-border bg-backgroundBox", tombol = "flex h-9 items-center justify-center rounded border border-border bg-backgroundBoxBox px-3 text-xs text-foreground" } = gaya;
   const jumlahLangkah = Math.max(0, (Array.isArray(riwayat) ? riwayat.length : 0) - 1);
   const preferensiAwal = preferensiVideo && typeof preferensiVideo === "object" ? preferensiVideo : {};
-  const [opsi, setOpsi] = useState(() => normalisasiOpsiVideo({
-    ...preferensiAwal,
+  const [opsiLokal, setOpsiLokal] = useState(() => normalisasiOpsiVideo(preferensiAwal));
+  const opsi = useMemo(() => normalisasiOpsiVideo({
+    ...opsiLokal,
+    // Nilai global dibaca ulang pada setiap perubahan props, bukan hanya saat
+    // panel pertama dibuka. Pengguna mengubahnya dari layar Pengaturan.
     setBidak, temaPapan, tema,
-    hitamDiBawah: preferensiAwal.hitamDiBawah ?? orientasi === "b",
-  }));
+    hitamDiBawah: orientasi === "b",
+    highlightLangkah: preferensiAwal.highlightLangkah,
+    animasiBidak: preferensiAwal.animasiBidak,
+    evaluationBar: preferensiAwal.evaluationBar,
+    lencanaLangkah: preferensiAwal.lencanaLangkah,
+    saranPanah: preferensiAwal.saranPanah,
+    panahBalasan: preferensiAwal.panahBalasan,
+    audioLangkah: preferensiAwal.audioLangkah,
+  }), [
+    opsiLokal, setBidak, temaPapan, tema, orientasi,
+    preferensiAwal.highlightLangkah, preferensiAwal.animasiBidak,
+    preferensiAwal.evaluationBar, preferensiAwal.lencanaLangkah,
+    preferensiAwal.saranPanah, preferensiAwal.panahBalasan,
+    preferensiAwal.audioLangkah,
+  ]);
   const [rentang, setRentang] = useState(() => normalisasiRentangVideo(1, jumlahLangkah, jumlahLangkah));
   const [proses, setProses] = useState(false);
   const [progres, setProgres] = useState({ fase: "siap", persen: 0 });
@@ -228,7 +244,7 @@ export default function PanelVideo({
   }, [aktif, snapshot, opsi, framePratinjau, proses, daftarTemaPapan]);
 
   function ubah(kunci, nilai) {
-    setOpsi((sebelum) => normalisasiOpsiVideo({ ...sebelum, [kunci]: nilai }));
+    setOpsiLokal((sebelum) => normalisasiOpsiVideo({ ...sebelum, [kunci]: nilai }));
     setGalat("");
     lepaskanUnduhan();
   }
@@ -250,7 +266,7 @@ export default function PanelVideo({
       riwayat, headers, indeks, analisa, laporan, kunciPengaturan, grafikLive, panah, panahBalasan,
       peraturan, profil, hasil,
     });
-    const opsiEkspor = { ...normalisasiOpsiVideo(opsi), mulai: rentang.mulai, akhir: rentang.akhir };
+    const opsiEkspor = { ...opsi, mulai: rentang.mulai, akhir: rentang.akhir };
     if (!buatLinimasaVideo(snapshotEkspor, opsiEkspor).frames.length) {
       setGalat(label("videoTanpaLangkah"));
       return;
@@ -430,43 +446,6 @@ export default function PanelVideo({
 
     {/* Pada panel pendek, tinggi minimum mencegah opsi collapse; kontainer luar menggulir overflow. */}
     <fieldset disabled={proses} className="flex min-h-[120px] min-w-0 flex-1 flex-col gap-3 overflow-y-auto border-0 p-0">
-      <Kelompok judul={label("visualPapan")} kartu={kartu}>
-        <div className="grid grid-cols-2 gap-2">
-          <PilihField
-            label={label("setBidak")}
-            nilai={opsi.setBidak}
-            pilihan={DAFTAR_SET_BIDAK.map((item) => ({ id: item.id, label: item.nama }))}
-            onChange={(nilai) => ubah("setBidak", nilai)}
-          />
-          <PilihField
-            label={label("temaPapan")}
-            nilai={opsi.temaPapan}
-            pilihan={(Array.isArray(daftarTemaPapan) ? daftarTemaPapan : []).map((item, index) => ({ id: index, label: item.label }))}
-            onChange={(nilai) => ubah("temaPapan", Number(nilai))}
-          />
-        </div>
-        <PilihField
-          label={label("temaAntarmuka")}
-          nilai={opsi.tema}
-          pilihan={[
-            { id: "dark", label: label("gelap") },
-            { id: "light", label: label("terang") },
-            { id: "auto", label: label("otomatis") },
-          ]}
-          onChange={(nilai) => ubah("tema", nilai)}
-        />
-        <BarisToggle label={label("hitamDiBawah")} checked={opsi.hitamDiBawah} onChange={(nilai) => ubah("hitamDiBawah", nilai)} />
-        <BarisToggle label={label("highlightLangkah")} checked={opsi.highlightLangkah} onChange={(nilai) => ubah("highlightLangkah", nilai)} />
-        <BarisToggle label={label("animasiBidak")} checked={opsi.animasiBidak} onChange={(nilai) => ubah("animasiBidak", nilai)} />
-      </Kelompok>
-
-      <Kelompok judul={label("visualAnalisis")} kartu={kartu}>
-        <BarisToggle label={label("evaluationBar")} checked={opsi.evaluationBar} onChange={(nilai) => ubah("evaluationBar", nilai)} />
-        <BarisToggle label={label("lencanaLangkah")} checked={opsi.lencanaLangkah} onChange={(nilai) => ubah("lencanaLangkah", nilai)} />
-        <BarisToggle label={label("saranPanah")} checked={opsi.saranPanah} onChange={(nilai) => ubah("saranPanah", nilai)} />
-        <BarisToggle label={label("panahBalasan")} checked={opsi.panahBalasan} onChange={(nilai) => ubah("panahBalasan", nilai)} />
-      </Kelompok>
-
       <Kelompok judul={label("informasiPemain")} kartu={kartu}>
         <BarisToggle label={label("namaPemain")} checked={opsi.nama} onChange={(nilai) => ubah("nama", nilai)} />
         <BarisToggle label={label("avatarProfil")} checked={opsi.avatar} onChange={(nilai) => ubah("avatar", nilai)} />
@@ -476,7 +455,6 @@ export default function PanelVideo({
       </Kelompok>
 
       <Kelompok judul={label("audio")} kartu={kartu}>
-        <BarisToggle label={label("suaraLangkah")} checked={opsi.audioLangkah} onChange={(nilai) => ubah("audioLangkah", nilai)} />
         <BarisToggle label={label("narration")} checked={opsi.narration} onChange={(nilai) => ubah("narration", nilai)} />
         <BarisToggle label={label("musikLatar")} checked={opsi.musik} onChange={(nilai) => ubah("musik", nilai)} />
         <p className="text-[11px] leading-relaxed text-foregroundGrey">{label("audioCatatan")}</p>
