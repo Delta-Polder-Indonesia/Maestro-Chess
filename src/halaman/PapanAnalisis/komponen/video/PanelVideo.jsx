@@ -319,9 +319,9 @@ export default function PanelVideo({
         onAudioWarning: (error) => {
           console.error("Kanal audio video gagal", error);
         },
-        renderFrame: async (frame, palet) => {
+        renderFrame: async (frame, palet, aset) => {
           const hasil = await gambarVideoFrame({
-            kanvas: kanvasRender, snapshot: snapshotEkspor, opsi: opsiEkspor, frame, daftarTemaPapan, palet,
+            kanvas: kanvasRender, snapshot: snapshotEkspor, opsi: opsiEkspor, frame, daftarTemaPapan, palet, aset,
             labelPenilaian: (kunci) => labelPenilaianRef.current?.(kunci),
           });
           if (konteksKanvas && typeof kanvasRender.getContext === "function") {

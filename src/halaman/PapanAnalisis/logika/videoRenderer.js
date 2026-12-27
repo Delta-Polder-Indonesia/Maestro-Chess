@@ -17,11 +17,18 @@ function muatGambar(url, { timeoutMs = 4000 } = {}) {
     let gambar;
     let timer = null;
     let selesai = false;
-    const tutup = (nilai) => {
+    const tutup = async (nilai) => {
       if (selesai) return;
       selesai = true;
       if (timer) clearTimeout(timer);
-      resolve(nilai);
+      let hasil = nilai;
+      // SVG yang sama dapat dirasterisasi ulang pada setiap drawImage ketika
+      // kanvas sedang direkam. ImageBitmap memindahkan pekerjaan itu ke saat
+      // aset dimuat; browser tanpa dukungan tetap memakai HTMLImageElement.
+      if (nilai && typeof globalThis.createImageBitmap === "function") {
+        try { hasil = await globalThis.createImageBitmap(nilai); } catch { /* fallback image */ }
+      }
+      resolve(hasil);
     };
     try {
       gambar = new Image();
@@ -437,7 +444,7 @@ export async function siapkanAsetVideo(snapshot, opsiMasukan = {}) {
 }
 
 /** Gambar satu frame ke kanvas. Dipanggil juga oleh pratinjau React. */
-export async function gambarVideoFrame({ kanvas, snapshot, opsi: opsiMasukan = {}, frame = null, labelPenilaian, daftarTemaPapan = [], palet: paletMasukan = null }) {
+export async function gambarVideoFrame({ kanvas, snapshot, opsi: opsiMasukan = {}, frame = null, labelPenilaian, daftarTemaPapan = [], palet: paletMasukan = null, aset: asetMasukan = null }) {
   if (!kanvas || typeof kanvas.getContext !== "function") throw new Error("Kanvas video tidak tersedia.");
   const opsi = { ...normalisasiOpsiVideo(opsiMasukan), labelPenilaian };
   const { lebar, tinggi } = parseResolusiVideo(opsi.resolusi);
@@ -450,10 +457,11 @@ export async function gambarVideoFrame({ kanvas, snapshot, opsi: opsiMasukan = {
     indeks: 0, fen: snapshot?.riwayat?.[0]?.fen ?? "", sebelumnya: snapshot?.riwayat?.[0]?.fen ?? "",
     from: null, to: null, panahSaran: [], panahBalasan: [], dimakan: { putih: [], hitam: [] }, material: { selisih: 0 },
   };
-  const aset = await siapkanAsetVideo(snapshot, opsi);
+  const aset = asetMasukan ?? await siapkanAsetVideo(snapshot, opsi);
   const palet = paletMasukan ?? paletVideo({ tema: opsi.tema, temaPapan: opsi.temaPapan, daftarTemaPapan, document: globalThis.document });
   const geometri = geometriVideo(lebar, tinggi, opsi);
-  ctx.clearRect(0, 0, lebar, tinggi);
+  // Latar penuh menimpa seluruh kanvas; clearRect tambahan dapat memicu
+  // readback/compositing yang mahal pada canvas yang sedang direkam.
   persegi(ctx, 0, 0, lebar, tinggi, palet.background);
   gambarPapan(ctx, aktif, opsi, geometri, palet, aset);
   gambarEvaluasi(ctx, aktif, opsi, geometri, palet);

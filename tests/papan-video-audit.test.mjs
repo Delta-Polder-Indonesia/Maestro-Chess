@@ -221,6 +221,88 @@ test("abort selama render memblokir callback frame dan progres untuk frame itu",
   assert.ok(!progres.includes(2));
 });
 
+test("aset SVG memakai bitmap dengan cache dan fallback image", async (t) => {
+  const ImageSebelum = globalThis.Image;
+  const BitmapSebelum = globalThis.createImageBitmap;
+  let dibuat = 0;
+  let diraster = 0;
+  globalThis.Image = class ImagePalsu {
+    constructor() { dibuat += 1; }
+    set src(value) { this._src = value; queueMicrotask(() => this.onload?.()); }
+  };
+  globalThis.createImageBitmap = async (gambar) => { diraster += 1; return { bitmap: gambar }; };
+  bersihkanCacheAsetVideo();
+  t.after(() => {
+    bersihkanCacheAsetVideo();
+    if (ImageSebelum === undefined) delete globalThis.Image;
+    else globalThis.Image = ImageSebelum;
+    if (BitmapSebelum === undefined) delete globalThis.createImageBitmap;
+    else globalThis.createImageBitmap = BitmapSebelum;
+  });
+  const fen = "8/8/8/8/8/8/4K3/8 w - - 0 1";
+  const snapshot = { langkah: [{ fen, sebelumnya: fen }], pemain: {} };
+  const opsi = { setBidak: "cburnett", nama: false, avatar: false, gelar: false, bendera: false };
+  const pertama = await siapkanAsetVideo(snapshot, opsi);
+  const kedua = await siapkanAsetVideo(snapshot, opsi);
+  assert.equal(dibuat, 1);
+  assert.equal(diraster, 1);
+  const [kunci] = pertama.bidak.keys();
+  assert.ok(pertama.bidak.get(kunci).bitmap);
+  assert.strictEqual(kedua.bidak.get(kunci), pertama.bidak.get(kunci));
+
+  globalThis.createImageBitmap = async () => { throw new Error("bitmap tidak didukung"); };
+  bersihkanCacheAsetVideo();
+  const fallback = await siapkanAsetVideo(snapshot, opsi);
+  assert.ok(fallback.bidak.get(kunci) instanceof globalThis.Image);
+  assert.equal(fallback.bidak.get(kunci).bitmap, undefined);
+});
+
+test("renderer memakai aset yang sudah disiapkan tanpa memuat ulang", async (t) => {
+  const ImageSebelum = globalThis.Image;
+  let dibuat = 0;
+  globalThis.Image = class ImagePalsu { constructor() { dibuat += 1; } };
+  bersihkanCacheAsetVideo();
+  t.after(() => {
+    bersihkanCacheAsetVideo();
+    if (ImageSebelum === undefined) delete globalThis.Image;
+    else globalThis.Image = ImageSebelum;
+  });
+  const fen = "8/8/8/8/8/8/4K3/8 w - - 0 1";
+  const frame = {
+    indeks: 0, fen, sebelumnya: fen, from: null, to: null,
+    panahSaran: [], panahBalasan: [], dimakan: { putih: [], hitam: [] }, material: { selisih: 0 },
+  };
+  const snapshot = { langkah: [frame], riwayat: [{ fen }], pemain: {} };
+  await gambarVideoFrame({
+    kanvas: kanvasPalsu(), snapshot, frame, opsi: { resolusi: "720x720" },
+    aset: { bidak: new Map(), avatar: {}, bendera: {} },
+  });
+  assert.equal(dibuat, 0);
+});
+
+test("abort selama warm-up browser tidak memanggil captureStream", async (t) => {
+  const RafSebelum = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = () => 1;
+  t.after(() => {
+    if (RafSebelum === undefined) delete globalThis.requestAnimationFrame;
+    else globalThis.requestAnimationFrame = RafSebelum;
+  });
+  const controller = new AbortController();
+  const kanvas = kanvasPalsu();
+  let captured = false;
+  const captureAsli = kanvas.captureStream;
+  kanvas.captureStream = (...args) => { captured = true; return captureAsli.apply(kanvas, args); };
+  const timer = setTimeout(() => controller.abort(), 0);
+  t.after(() => clearTimeout(timer));
+  const hasil = await rekamVideo({
+    kanvas, snapshot: buatSnapshotVideo({ riwayat }),
+    MediaRecorderClass: recorderPalsu(), signal: controller.signal,
+    renderFrame: async () => {},
+  });
+  assert.equal(hasil.cancelled, true);
+  assert.equal(captured, false);
+});
+
 test("unduhVideo memakai object URL banner tanpa melepasnya otomatis", (t) => {
   const documentAsli = globalThis.document;
   const apiUrl = globalThis.URL;

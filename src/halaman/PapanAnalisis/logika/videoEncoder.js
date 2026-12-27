@@ -117,16 +117,31 @@ export async function rekamVideo({
     }
     return paletEkspor;
   };
-  const render = renderFrame ?? (async (frame, palet) => {
-    await siapkanAsetVideo(snapshot, opsi);
-    return gambarVideoFrame({ kanvas, snapshot, opsi, frame, daftarTemaPapan, palet });
-  });
-  const gambar = (frame) => render(frame, dapatkanPalet());
+  // Siapkan seluruh aset sekali sebelum capture; frame interpolasi hanya
+  // memakai cache tersebut dan tidak mengulang traversal snapshot per frame.
+  const asetEkspor = await siapkanAsetVideo(snapshot, opsi);
+  const render = renderFrame ?? ((frame, palet) => gambarVideoFrame({
+    kanvas, snapshot, opsi, frame, daftarTemaPapan, palet, aset: asetEkspor,
+  }));
+  const gambar = (frame) => render(frame, dapatkanPalet(), asetEkspor);
   try {
     await gambar(frames[0]);
   } catch (error) {
     if (signal?.aborted || error?.name === "AbortError") return { cancelled: true, frames: 0 };
     throw error;
+  }
+  if (signal?.aborted) return { cancelled: true, frames: 0 };
+  // Browser perlu waktu untuk menyelesaikan rasterisasi frame pertama dan
+  // inisialisasi capture/codec. Biarkan pekerjaan itu selesai sebelum timestamp
+  // rekaman dimulai; Node/test tidak memiliki requestAnimationFrame sehingga
+  // tidak menambahkan delay pada pengujian logika. Clock tetap dapat di-inject.
+  if (typeof globalThis.requestAnimationFrame === "function") {
+    try {
+      await tunggu(1500, signal);
+    } catch (error) {
+      if (error?.name === "AbortError" || signal?.aborted) return { cancelled: true, frames: 0 };
+      throw error;
+    }
   }
   if (signal?.aborted) return { cancelled: true, frames: 0 };
 
