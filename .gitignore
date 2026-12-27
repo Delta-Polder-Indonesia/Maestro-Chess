@@ -64,3 +64,4 @@ ssl/*
 dist
 # Runtime Maia dibuat dari dependensi saat dev/build.
 /public/engine/maia3/ort/
+bukti/
