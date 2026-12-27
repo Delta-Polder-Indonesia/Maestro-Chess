@@ -119,18 +119,16 @@ test("rail menempatkan Video tepat setelah Report dengan gaya strip yang sama", 
   assert.match(source, /const stripTombol/);
 });
 
-test("panel Video hanya memiliki grup khusus ekspor, 7 toggle, dan pilihan output", (t) => {
+test("panel Video hanya menampilkan pengaturan Output tanpa grup pemain atau audio", (t) => {
   denganDocument(t);
   const view = renderPanel();
   t.after(() => act(() => view.unmount()));
   assert.equal(view.root.findAllByProps({ "data-uji": "panel-video" }).length, 1);
-  const toggle = view.root.findAll((node) => node.props.role === "switch");
-  assert.equal(toggle.length, 7);
+  assert.equal(view.root.findAll((node) => node.props.role === "switch").length, 0);
   const prefiks = "analisa.papanAnalisis.";
-  assert.deepEqual(toggle.map((node) => node.props["aria-label"]), [
-    "namaPemain", "avatarProfil", "gelar", "benderaNegara", "bidakDimakan",
-    "narration", "musikLatar",
-  ].map((kunci) => `${prefiks}${kunci}`));
+  assert.deepEqual(view.root.findAllByType("h3").map(teks), [
+    `${prefiks}videoPratinjau`, `${prefiks}output`,
+  ]);
   const kasus = [
     ["resolusi", ["1:1 · 720 × 720", "1:1 · 1080 × 1080", "9:16 · 720 × 1280", "16:9 · 1280 × 720"]],
     ["fps", ["24 FPS", "30 FPS", "60 FPS"]],
@@ -142,9 +140,6 @@ test("panel Video hanya memiliki grup khusus ekspor, 7 toggle, dan pilihan outpu
     assert.deepEqual(opsi.map(teks), expected, kunci);
     tutupDropdown(view, `${prefiks}${kunci}`);
   }
-  const sebelum = toggle[0].props["aria-checked"];
-  act(() => toggle[0].props.onClick());
-  assert.notEqual(view.root.findAll((node) => node.props.role === "switch")[0].props["aria-checked"], sebelum);
 });
 
 test("opsi video mempunyai scroll container agar penjelasan tidak menimpah aksi bawah", (t) => {
@@ -155,7 +150,7 @@ test("opsi video mempunyai scroll container agar penjelasan tidak menimpah aksi 
   assert.match(view.root.findByType("fieldset").props.className, /min-h-\[120px\]/);
 });
 
-test("preferensi papan dan suara global tidak dirender sebagai kontrol mandiri", (t) => {
+test("preferensi global dan grup pemain/audio tidak dirender sebagai kontrol mandiri", (t) => {
   denganDocument(t);
   const view = renderPanel();
   t.after(() => act(() => view.unmount()));
@@ -163,7 +158,8 @@ test("preferensi papan dan suara global tidak dirender sebagai kontrol mandiri",
   for (const kunci of [
     "setBidak", "temaPapan", "temaAntarmuka", "hitamDiBawah", "highlightLangkah",
     "animasiBidak", "evaluationBar", "lencanaLangkah", "saranPanah", "panahBalasan",
-    "suaraLangkah",
+    "suaraLangkah", "namaPemain", "avatarProfil", "gelar", "benderaNegara",
+    "bidakDimakan", "narration", "musikLatar",
   ]) {
     assert.equal(pemicuDropdown(view, `${prefiks}${kunci}`), undefined, kunci);
     assert.equal(view.root.findAllByProps({ "aria-label": `${prefiks}${kunci}` }).length, 0, kunci);
@@ -339,11 +335,12 @@ test("tombol batal menghentikan proses tanpa unduhan", async (t) => {
   assert.match(JSON.stringify(view.root.findByProps({ "data-uji": "status-video" }).children), /statusDibatalkan/);
 });
 
-test("narration atau musik tanpa hook menampilkan status kanal belum aktif", (t) => {
+test("grup Informasi Pemain dan Audio tidak menampilkan kontrol atau catatan", (t) => {
   denganDocument(t);
   const view = renderPanel({ preferensiVideo: { narration: true, musik: true } });
   t.after(() => act(() => view.unmount()));
   const paragraf = view.root.findAllByType("p").map(teks).join(" ");
-  assert.match(paragraf, /audioHookBelumAktif/);
-  assert.match(paragraf, /audioCatatan/);
+  assert.doesNotMatch(paragraf, /audioHookBelumAktif|audioCatatan/);
+  assert.equal(view.root.findAll((node) => node.props.role === "switch").length, 0);
+  assert.ok(view.root.findAllByType("h3").some((node) => teks(node).endsWith("output")));
 });

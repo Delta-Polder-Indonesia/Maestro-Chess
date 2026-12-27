@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Square, Video } from "lucide-react";
-import SakelarPengaturan from "../../../Pengaturan/komponen/sakelarPengaturan.jsx";
 import PilihRingkas from "../../../../components/ui/pilihRingkas.jsx";
 import { useKartuPemain } from "../../../../modul/profil/index.js";
 import {
@@ -24,13 +23,6 @@ function Kelompok({ judul, children, kartu }) {
     <h3 className="border-b border-border pb-2 text-[11px] font-semibold uppercase tracking-wide text-foregroundGrey">{judul}</h3>
     {children}
   </section>;
-}
-
-function BarisToggle({ label, checked, onChange, labelSwitch }) {
-  return <div className="flex min-w-0 items-center justify-between gap-3 py-1">
-    <span className="min-w-0 text-[12px] font-medium text-foreground">{label}</span>
-    <SakelarPengaturan checked={checked} onCheckedChange={onChange} aria-label={labelSwitch || label} />
-  </div>;
 }
 
 function Field({ label, children, sebagai: Tag = "label", className = "" }) {
@@ -153,7 +145,6 @@ export default function PanelVideo({
   const [unduhan, setUnduhan] = useState(null);
   const [bannerMasuk, setBannerMasuk] = useState(false);
   const unduhanRef = useRef(null);
-  const [catatanAudio, setCatatanAudio] = useState([]);
   const [formatBrowser, setFormatBrowser] = useState(null);
   const canvasRef = useRef(null);
   const controllerRef = useRef(null);
@@ -279,7 +270,6 @@ export default function PanelVideo({
     controllerRef.current = controller;
     setProses(true);
     setProgres({ fase: "menyiapkan", persen: 0 });
-    setCatatanAudio([]);
     let kanal;
     let kanvasEkspor = null;
     try {
@@ -288,11 +278,9 @@ export default function PanelVideo({
         narration: opsiEkspor.narration,
         musik: opsiEkspor.musik,
         onNarration, onMusic,
-        onStatus: ({ catatan }) => { if (mountedRef.current) setCatatanAudio(catatan); },
       });
       kanalRef.current = kanal;
       const audio = kanal.mulai();
-      if (audio.catatan.length && mountedRef.current) setCatatanAudio(audio.catatan);
       kanvasEkspor = document.createElement("canvas");
       const { lebar, tinggi } = parseResolusiVideo(opsiEkspor.resolusi);
       // Chromium hanya merekam kanvas detached dengan andal bila kanvas juga
@@ -330,10 +318,6 @@ export default function PanelVideo({
         },
         onAudioWarning: (error) => {
           console.error("Kanal audio video gagal", error);
-          if (mountedRef.current) setCatatanAudio((sebelum) => [
-            ...(Array.isArray(sebelum) ? sebelum : []),
-            `Audio: ${error?.message ?? String(error)}`,
-          ]);
         },
         renderFrame: async (frame, palet) => {
           const hasil = await gambarVideoFrame({
@@ -446,24 +430,6 @@ export default function PanelVideo({
 
     {/* Pada panel pendek, tinggi minimum mencegah opsi collapse; kontainer luar menggulir overflow. */}
     <fieldset disabled={proses} className="flex min-h-[120px] min-w-0 flex-1 flex-col gap-3 overflow-y-auto border-0 p-0">
-      <Kelompok judul={label("informasiPemain")} kartu={kartu}>
-        <BarisToggle label={label("namaPemain")} checked={opsi.nama} onChange={(nilai) => ubah("nama", nilai)} />
-        <BarisToggle label={label("avatarProfil")} checked={opsi.avatar} onChange={(nilai) => ubah("avatar", nilai)} />
-        <BarisToggle label={label("gelar")} checked={opsi.gelar} onChange={(nilai) => ubah("gelar", nilai)} />
-        <BarisToggle label={label("benderaNegara")} checked={opsi.bendera} onChange={(nilai) => ubah("bendera", nilai)} />
-        <BarisToggle label={label("bidakDimakan")} checked={opsi.bidakDimakan} onChange={(nilai) => ubah("bidakDimakan", nilai)} />
-      </Kelompok>
-
-      <Kelompok judul={label("audio")} kartu={kartu}>
-        <BarisToggle label={label("narration")} checked={opsi.narration} onChange={(nilai) => ubah("narration", nilai)} />
-        <BarisToggle label={label("musikLatar")} checked={opsi.musik} onChange={(nilai) => ubah("musik", nilai)} />
-        <p className="text-[11px] leading-relaxed text-foregroundGrey">{label("audioCatatan")}</p>
-        {((opsi.narration && typeof onNarration !== "function") || (opsi.musik && typeof onMusic !== "function")) && (
-          <p className="text-[11px] leading-relaxed text-foregroundGrey">{label("audioHookBelumAktif")}</p>
-        )}
-        {catatanAudio.length > 0 && <ul className="flex flex-col gap-1 text-[11px] text-foregroundGrey">{catatanAudio.map((catatan, index) => <li key={`${index}-${catatan}`}>{catatan}</li>)}</ul>}
-      </Kelompok>
-
       <Kelompok judul={label("output")} kartu={kartu}>
         <div className="grid grid-cols-2 gap-2">
           <PilihField
