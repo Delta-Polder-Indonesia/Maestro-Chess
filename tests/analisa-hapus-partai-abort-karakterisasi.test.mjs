@@ -16,6 +16,7 @@ globalThis.window = { indexedDB, setTimeout, clearTimeout };
 globalThis.document = { querySelector: () => null };
 globalThis.IDBKeyRange = IDBKeyRange;
 const basis = await import("../src/halaman/Analisa/basisData.js");
+const kelompok = await import("../src/modul/berkas/kelompok.js");
 const { bukaDB } = await import("../src/halaman/Analisa/database/migrasi.js");
 const pgn = '[Event "Synthetic"]\n[White "Alice"]\n[Black "Bob"]\n\n1. e4 e5 *';
 const game = (id) => ({ id, pgn, whiteName: "Alice", blackName: "Bob", timestamp: 1 });
@@ -174,6 +175,7 @@ function kompilasiDatabase(dependencies) {
     if (["react", "react/jsx-runtime", "lucide-react"].includes(id)) return require(id);
     if (id === "../../components/koleksi/index.js") return { StatusPemulihan: () => null };
     if (id === "../../lib/clipboard.js") return { salinTeks: async () => false };
+    if (id === "../../modul/berkas/kelompok.js") return kelompok;
     if (id in dependencies) return dependencies[id];
     throw new Error(`Unexpected dependency: ${id}`);
   }, modul, modul.exports);

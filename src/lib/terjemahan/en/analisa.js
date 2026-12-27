@@ -538,6 +538,13 @@ export const analisa = {
       akhir: "Go to end position",
       daftar: "File list",
       belumTerpilih: "No file selected",
+      memuat: "Loading your games…",
+      memuatPartai: "Loading games…",
+      galatMuat: "Local game history could not be read",
+      belumAdaBerkas: "No files yet — play a game to fill this",
+      belumAdaPartai: "This file has no games yet",
+      belumAdaLangkah: "No moves saved yet",
+      berhadapan: "{putih} vs {hitam}",
     },
     engine: {
       judul: "Engines",

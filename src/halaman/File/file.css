@@ -105,6 +105,7 @@
 .file-layar .file-pill,
 .file-layar .file-baris,
 .file-layar .file-aksi-tipis,
+.file-layar .file-partai-baris,
 .file-layar .file-nav-tombol,
 .file-layar .file-notasi-san {
   cursor: pointer;
@@ -206,6 +207,20 @@
 .file-layar .file-baris svg {
   flex-shrink: 0;
   color: var(--file-ikon);
+}
+
+/* Jumlah partai berkas, rata kanan dan tidak memotong nama. */
+.file-layar .file-baris-jumlah {
+  margin-inline-start: auto;
+  color: var(--file-teks-remang);
+  font-size: 12px;
+}
+
+/* Baris keterangan (daftar kosong / sedang memuat / galat). */
+.file-layar .file-daftar-kosong {
+  padding: 10px 18px;
+  color: var(--file-teks-remang);
+  font-size: 12px;
 }
 
 /* ---------- Panel kanan: keadaan kosong ---------- */
@@ -321,10 +336,26 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
   padding: 9px 14px;
   background-color: var(--file-surface);
+  border: 0;
   border-left: 3px solid var(--file-aksen);
+  border-radius: 0;
+  color: var(--file-teks);
   font-size: 13px;
+  text-align: start;
+}
+
+.file-layar .file-partai-baris:hover {
+  background-color: var(--file-garis);
+}
+
+/* Partai yang sedang digambar papan+notasinya. */
+.file-layar .file-partai-baris.aktif,
+.file-layar .file-partai-baris[aria-pressed="true"] {
+  background-color: var(--file-garis-tebal);
+  color: #fff;
 }
 
 .file-layar .file-partai-indeks {
@@ -334,7 +365,18 @@
 }
 
 .file-layar .file-partai-nama {
+  min-width: 0;
+  overflow: hidden;
   color: var(--file-teks-terang);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-layar .file-partai-tanggal {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  color: var(--file-teks-remang);
+  font-size: 12px;
 }
 
 /* ---------- Bawah: papan + notasi ---------- */
@@ -417,6 +459,10 @@
   color: var(--file-teks-remang);
 }
 
+.file-layar .file-notasi-kosong {
+  color: var(--file-teks-remang);
+}
+
 .file-layar .file-notasi-san {
   padding: 1px 4px;
   background: transparent;
@@ -461,6 +507,7 @@
 .file-layar .file-ikon:focus-visible,
 .file-layar .file-pill:focus-visible,
 .file-layar .file-baris:focus-visible,
+.file-layar .file-partai-baris:focus-visible,
 .file-layar .file-aksi-tipis:focus-visible,
 .file-layar .file-nav-tombol:focus-visible,
 .file-layar .file-notasi-san:focus-visible {

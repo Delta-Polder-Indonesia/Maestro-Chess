@@ -16,6 +16,7 @@ import { useI18n } from "../../lib/i18n.jsx";
 import { salinTeks } from "../../lib/clipboard.js";
 import { ambilDaftarPartai, ambilPartai, ambilSemuaKoleksi, bacaRevisiBasis, bersihkanBasisData, eksporPgnKoleksi, hapusKoleksi, hapusPartai, hitungStatistikBasisData, hitungStatistikKoleksiRingan, langgananRevisi, pastikanKoleksi } from "../../modul/koleksi/database.js";
 import { cobaBacaDaftarAkun } from "../../modul/koleksi/index.js";
+import { adalahKoleksiLaporan } from "../../modul/berkas/kelompok.js";
 import { BARIS_PER_HALAMAN } from "./komponen/formatDatabase.js";
 import ToolbarTabel from "./komponen/toolbarTabel.jsx";
 import KolomKoleksi from "./komponen/kolomKoleksi.jsx";
@@ -265,11 +266,20 @@ export default function LayarDatabase({
       // — versi lama membaca teks PGN penuh SETIAP koleksi, sehingga membuka
       // layar Database berulang kali menumpuk ribuan teks PGN di memori.
       // Dilakukan berurutan agar puncak memorinya kecil.
+      /*
+       * Layar ini khusus report analisa: koleksi akun Chess.com/Lichess.org dan
+       * impor PGN (sama seperti acuannya, ChessClub `src/halaman/Analisa/
+       * database/`). Koleksi penyimpanan tambahan yang sempat ditulis ke basis
+       * data ini — riwayat main ("Main Catur" / "Play Bots") dan "Variants" —
+       * disaring sebelum statistik apa pun dihitung; pemiliknya sekarang layar
+       * File (lihat `src/modul/berkas/*`).
+       */
+      const laporan = semuaKoleksi.filter(adalahKoleksiLaporan);
       const map = {};
-      for (const k of semuaKoleksi) {
+      for (const k of laporan) {
         map[k.id] = await hitungStatistikKoleksiRingan(k.id);
       }
-      return { revisi, koleksi: semuaKoleksi, stats: st, statMap: map };
+      return { revisi, koleksi: laporan, stats: st, statMap: map };
     })();
     janjiRingkasan.current = pekerjaan;
     let ulang = false;

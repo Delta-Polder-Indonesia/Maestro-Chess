@@ -11,7 +11,6 @@ import { useClock, useGame } from "../../modul/permainan/index.js";
 import { durasiAnimasiPapan, orientasiEfektif } from "../../modul/papan/index.js";
 import { timeoutResult } from "../../modul/papan/util.ts";
 import { saveGame } from "../../modul/koleksi/games.ts";
-import { simpanBanyakPartai } from "../../modul/koleksi/database.js";
 import { GameSoundProvider, useGameSound } from "../../lib/suaraPermainan.ts";
 import { salinTeks } from "../../lib/clipboard.js";
 import PapanMain from "./PapanMain.jsx";
@@ -100,20 +99,21 @@ function IsiMain({ aktif, tabId, onAnalisa }) {
     const m = matchRef.current;
     const g = gameRef.current;
     if (!m) return;
-    const pgn = partaiPgn(g.startFen, g.sans, m, hasil, MESIN);
-    const native = simpanBanyakPartai([{
-      id: `main-catur:${m.id}`, platform: "Main Catur", username: "", pgn, timestamp: m.date,
-      whiteName: namaPemain(m.w, MESIN), blackName: namaPemain(m.b, MESIN), result: hasil.result,
-      event: "Player Match", site: "Maestro Chess", timeClass: "local", plyCount: g.sans.length,
-    }], { platform: "Main Catur", username: "" });
     const c = new Chess(g.startFen || FEN_AWAL);
     for (const san of g.sans) c.move(san);
     const manusia = ["w", "b"].filter((warna) => m[warna].type === "human");
     const w = teksWaktu(m.w), b = teksWaktu(m.b);
-    const legacy = saveGame({ chess: c, source: manusia.length === 2 ? "local" : "bot", white: namaPemain(m.w, MESIN), black: namaPemain(m.b, MESIN), result: hasil.result, timeControl: w === b ? w : `${w}/${b}`, termination: hasil.reason, ...(manusia.length === 1 ? { userColor: manusia[0] } : {}), ...(manusia.length === 1 && m[lawan(manusia[0])].engine !== MAIA ? { botId: m[lawan(manusia[0])].engine } : {}) });
-    Promise.allSettled([native, legacy]).then(([n, l]) => {
+    /*
+     * Riwayat main disimpan di penyimpanan file — tabel `games` yang dibaca
+     * layar File. Sebelumnya partai juga ditulis sebagai koleksi layar
+     * Database (`simpanBanyakPartai`, platform "Main Catur"); itu mencampur
+     * riwayat main ke layar yang khusus report analisa Chess.com/Lichess,
+     * sehingga penulisannya dihapus. `konteks` menandai berkasnya.
+     */
+    const legacy = saveGame({ chess: c, konteks: "main-catur", source: manusia.length === 2 ? "local" : "bot", white: namaPemain(m.w, MESIN), black: namaPemain(m.b, MESIN), result: hasil.result, timeControl: w === b ? w : `${w}/${b}`, termination: hasil.reason, ...(manusia.length === 1 ? { userColor: manusia[0] } : {}), ...(manusia.length === 1 && m[lawan(manusia[0])].engine !== MAIA ? { botId: m[lawan(manusia[0])].engine } : {}) });
+    Promise.allSettled([legacy]).then(([l]) => {
       if (!mounted.current || m.id !== matchRef.current?.id) return;
-      setSimpanGalat(!(n.status === "fulfilled" && n.value?.tersimpan > 0) && l.status !== "fulfilled");
+      setSimpanGalat(l.status !== "fulfilled");
     });
   }, []);
 

@@ -538,6 +538,13 @@ export const analisa = {
       akhir: "Ke posisi akhir",
       daftar: "Daftar berkas",
       belumTerpilih: "Tidak ada berkas terpilih",
+      memuat: "Memuat riwayat main…",
+      memuatPartai: "Memuat partai…",
+      galatMuat: "Riwayat main tidak bisa dibaca",
+      belumAdaBerkas: "Belum ada berkas — mainkan satu partai untuk mengisinya",
+      belumAdaPartai: "Belum ada partai di berkas ini",
+      belumAdaLangkah: "Belum ada langkah tersimpan",
+      berhadapan: "{putih} vs {hitam}",
     },
     engine: {
       judul: "Engine",

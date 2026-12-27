@@ -10,6 +10,7 @@ import TestRenderer from "react-test-renderer";
 import ts from "typescript";
 import * as koordinasiAkun from "../src/halaman/Analisa/akun/koordinasiAkun.js";
 import { PanelAktifContext } from "../src/halaman/Analisa/konteks/panelAktif.js";
+const kelompok = await import("../src/modul/berkas/kelompok.js");
 import { useDropdown } from "../src/halaman/Analisa/komponen/nav/useDropdown.js";
 
 const require = createRequire(import.meta.url);
@@ -30,6 +31,7 @@ function kompilasi(path, dependencies, namaExport = "default") {
     if (["react", "react/jsx-runtime", "lucide-react"].includes(id)) return require(id);
     if (id === "../../components/koleksi/index.js") return { StatusPemulihan: () => null };
     if (id === "../../lib/clipboard.js") return { salinTeks: async () => false };
+    if (id === "../../modul/berkas/kelompok.js") return kelompok;
     if (id in dependencies) return dependencies[id];
     throw new Error(`Unexpected panel dependency: ${id}`);
   }, result, result.exports);
