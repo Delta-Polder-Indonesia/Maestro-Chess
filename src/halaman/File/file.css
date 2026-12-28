@@ -593,6 +593,45 @@
   min-height: 0;
 }
 
+/* Tema petak = `boardThemes` layar Pengaturan, dipasang sebagai `data-tema`
+   pada papan. Warnanya hidup di CSS lewat custom property (bukan atribut
+   `style` inline) karena ekspor statis dijaga `style-src-attr 'none'`.
+   Paritas angka dengan katalog dijaga `tests/file-layar-riwayat.test.mjs`. */
+.file-layar .file-papan[data-tema="hijau"] {
+  --file-kotak-terang: #ebecd0;
+  --file-kotak-gelap: #779556;
+}
+
+.file-layar .file-papan[data-tema="cokelat"] {
+  --file-kotak-terang: #f0d9b5;
+  --file-kotak-gelap: #b58863;
+}
+
+.file-layar .file-papan[data-tema="biru"] {
+  --file-kotak-terang: #ececd7;
+  --file-kotak-gelap: #4d6d92;
+}
+
+.file-layar .file-papan[data-tema="abu"] {
+  --file-kotak-terang: #e3e3e3;
+  --file-kotak-gelap: #4f4f4f;
+}
+
+.file-layar .file-papan[data-tema="merah"] {
+  --file-kotak-terang: #f0d8bf;
+  --file-kotak-gelap: #ba5546;
+}
+
+.file-layar .file-papan[data-tema="ungu"] {
+  --file-kotak-terang: #efefef;
+  --file-kotak-gelap: #8877b7;
+}
+
+.file-layar .file-papan[data-tema="oranye"] {
+  --file-kotak-terang: #fce4b2;
+  --file-kotak-gelap: #d08b18;
+}
+
 .file-layar .file-kotak.terang {
   background-color: var(--file-kotak-terang);
 }
@@ -623,32 +662,41 @@
   min-height: 0;
 }
 
-/* moves-box mock: dasar #16171a, radius 4, pad 14px 12px, gulir internal. */
+/* moves-box: dasar #16171a, radius 4, gulir internal, dan aliran NOTASI
+   HORIZONTAL. Satu kelompok langkah (nomor + SAN putih + SAN hitam) adalah
+   chip inline: ia menyambung ke kanan lalu turun sendiri saat lebar habis.
+   Alasannya, tingginya tetap: satu langkah per baris menyisakan kolom kosong
+   di kanan, sedangkan aliran horizontal memakai lebar panel penuh sehingga
+   partai 120 ply tetap terbaca dengan gulir minimal. */
 .file-layar .file-notasi {
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
+  display: block;
   flex: 1 1 auto;
-  align-items: flex-start;
-  gap: 1px;
   min-height: 0;
-  padding: 14px 12px;
+  padding: 12px 10px;
   background-color: var(--file-notasi-bg);
   border: 1px solid var(--file-garis);
   border-radius: 4px;
   overflow: hidden auto;
   font-size: 12.5px;
+  line-height: 22px;
+  text-align: start;
 }
 
 .file-layar .file-notasi-baris {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr);
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 3px;
+  /* Jarak antarkelompok lebih longgar daripada jarak di dalam kelompok
+     (nomor-SAN-SAN) supaya mata tidak menukar "2." milik baris lain. */
+  margin: 0 10px 0 0;
   padding: 0;
+  white-space: nowrap;
+  vertical-align: top;
 }
 
 .file-layar .file-notasi-nomor {
+  min-width: 18px;
   color: var(--file-teks-remang);
   font-size: 12px;
   font-variant-numeric: tabular-nums;

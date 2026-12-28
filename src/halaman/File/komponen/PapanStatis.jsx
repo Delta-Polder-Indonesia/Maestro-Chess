@@ -1,24 +1,52 @@
 /**
  * Papan 8×8 statis untuk layar File.
  *
- * Bidak diambil dari aset set bawaan aplikasi lewat `urlBidak()` (cburnett),
- * sama seperti papan interaktif — jadi tidak ada path SVG mock yang diduplikasi
- * dan tidak ada aset baru yang harus dilisensikan ulang. Petak murni visual:
- * tidak ada klik, drag, atau panah.
+ * Dua hal diikuti dari layar Pengaturan (sumber tunggal `ConfigContext`), sama
+ * seperti papan interaktif aplikasi:
+ *  - `boardTheme`  -> warna petak terang/gelap (kunci tema dipasang sebagai
+ *    `data-tema`; warnanya hidup di CSS lewat custom property, BUKAN atribut
+ *    `style` inline — ekspor statis dijaga `style-src-attr 'none'` oleh
+ *    `scripts/verify-static-export.mjs`), dan
+ *  - `pieceSet`    -> aset bidak lewat `urlBidak()`; id tak dikenal jatuh ke
+ *    set bawaan (`idSetBidak`).
+ *
+ * Petak murni visual: tidak ada klik, drag, atau panah.
  */
-import { SET_BAWAAN, urlBidak } from "../../../components/chess/setBidak.js";
+import { useContext } from "react";
+import {
+  SET_BAWAAN,
+  idSetBidak,
+  urlBidak,
+} from "../../../components/chess/setBidak.js";
+import { ConfigContext, boardThemes } from "../../../modul/sesi/preferensi.js";
+
+/** Indeks tema aman: apa pun di luar katalog jatuh ke tema pertama. */
+const kunciTema = (indeks) => {
+  const pilihan = Number.isInteger(indeks) ? boardThemes[indeks] : null;
+  return (pilihan ?? boardThemes[0]).kunci;
+};
 
 export default function PapanStatis({ posisi, label }) {
+  const config = useContext(ConfigContext);
+  const tema = kunciTema(config?.boardTheme?.[0]);
+  const set = idSetBidak(config?.pieceSet?.[0] ?? SET_BAWAAN);
   return (
-    <div className="file-papan" role="img" aria-label={label} data-uji="file-papan">
+    <div
+      className="file-papan"
+      role="img"
+      aria-label={label}
+      data-tema={tema}
+      data-set={set}
+      data-uji="file-papan"
+    >
       {posisi.map((baris, barisIndex) =>
         baris.map((kode, kolomIndex) => {
-          const sumber = kode ? urlBidak(SET_BAWAAN, kode) : null;
+          const sumber = kode ? urlBidak(set, kode) : null;
           const petak = `${"abcdefgh"[kolomIndex]}${8 - barisIndex}`;
           return (
             <div
               key={petak}
-              className={`file-kotak ${((barisIndex + kolomIndex) % 2 === 0) ? "terang" : "gelap"}`}
+              className={`file-kotak ${(barisIndex + kolomIndex) % 2 === 0 ? "terang" : "gelap"}`}
             >
               {/*
                 `next/image` menyuntik gaya inline yang ditolak CSP
@@ -26,7 +54,9 @@ export default function PapanStatis({ posisi, label }) {
                 `<img>` native — sama seperti papan aplikasi. Ukuran dikunci CSS.
               */}
               {/* eslint-disable-next-line @next/next/no-img-element -- aset SVG statis lokal, tanpa optimizer. */}
-              {sumber ? <img src={sumber} alt="" draggable={false} data-petak={petak} /> : null}
+              {sumber ? (
+                <img src={sumber} alt="" draggable={false} data-petak={petak} />
+              ) : null}
             </div>
           );
         }),

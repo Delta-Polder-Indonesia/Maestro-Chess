@@ -1107,6 +1107,95 @@ test("riwayat kiri adalah pemilih permainan: baris, penanda, papan, ply sinkron"
   );
 });
 
+test("papan File mengikuti tema petak dan set bidak dari Pengaturan", () => {
+  const scene = tiruan();
+  const PapanStatis = scene.muat(
+    "src/halaman/File/komponen/PapanStatis.jsx",
+  ).default;
+  const { ConfigContext } = scene.muat("src/modul/sesi/preferensi.js");
+  const { boardThemes } = scene.muat("src/modul/sesi/boardThemes.js");
+
+  const posisi = Array.from({ length: 8 }, () => Array(8).fill(""));
+  posisi[7][0] = "K";
+  posisi[0][4] = "k";
+  const gambar = (nilai) => {
+    let view;
+    TestRenderer.act(() => {
+      view = TestRenderer.create(
+        React.createElement(
+          ConfigContext.Provider,
+          { value: nilai },
+          React.createElement(PapanStatis, { posisi, label: "Papan berkas" }),
+        ),
+      );
+    });
+    const papan = view.root.findAll(
+      (n) => n.props["data-uji"] === "file-papan",
+    )[0];
+    const hasil = {
+      tema: papan.props["data-tema"],
+      set: papan.props["data-set"],
+      sumber: view.root
+        .findAll((n) => n.type === "img")
+        .map((n) => n.props.src),
+    };
+    TestRenderer.act(() => view.unmount());
+    return hasil;
+  };
+
+  // Nilai ConfigContext seperti yang dikirim layar Pengaturan: [indeks, setter].
+  const biru = gambar({
+    boardTheme: [2, () => {}],
+    pieceSet: ["merida", () => {}],
+  });
+  assert.equal(biru.tema, "biru", "data-tema = kunci boardThemes[indeks]");
+  assert.equal(biru.tema, boardThemes[2].kunci);
+  assert.equal(biru.set, "merida");
+  assert.equal(biru.sumber.length, 2, "dua bidak digambar");
+  assert.ok(
+    biru.sumber.every((src) => src.includes("/bidak/merida/")),
+    `set bidak dipakai apa adanya: ${biru.sumber[0]}`,
+  );
+
+  // Pilihan rusak/tidak dikenal tidak boleh menghasilkan aset kosong.
+  const jatuh = gambar({
+    boardTheme: [99, () => {}],
+    pieceSet: ["tidak-ada", () => {}],
+  });
+  assert.equal(
+    jatuh.tema,
+    boardThemes[0].kunci,
+    "indeks tema di luar katalog -> tema pertama",
+  );
+  assert.equal(jatuh.set, "cburnett", "set tak dikenal -> set bawaan");
+  assert.ok(jatuh.sumber.every((src) => src.includes("/bidak/cburnett/")));
+
+  // Provider tanpa nilai eksplisit (bawaan konteks) tetap menghasilkan papan.
+  const polos = gambar({});
+  assert.equal(polos.tema, boardThemes[0].kunci);
+  assert.equal(polos.set, "cburnett");
+
+  /* Warna tema tidak boleh lewat atribut `style` (ekspor statis menolak
+     style-src-attr), jadi setiap kunci tema wajib punya blok CSS sendiri. */
+  const css = baca("../src/halaman/File/file.css");
+  for (const tema of boardThemes) {
+    assert.match(
+      css,
+      new RegExp(
+        '\\.file-layar \\.file-papan\\[data-tema="' +
+          tema.kunci +
+          '"\\] \\{[^}]*--file-kotak-terang: ' +
+          tema.white +
+          ";[^}]*--file-kotak-gelap: " +
+          tema.black,
+      ),
+      `tema ${tema.kunci} terpasang di CSS dengan warna persis dari katalog`,
+    );
+  }
+  const jsxPapan = baca("../src/halaman/File/komponen/PapanStatis.jsx");
+  assert.doesNotMatch(jsxPapan, /style=\{\{/, "tanpa style inline pada papan");
+});
+
 test("papan + notasi dipaksa ke dasar panel kanan, tidak naik saat atas kosong", () => {
   const css = baca("../src/halaman/File/file.css");
 
@@ -1155,6 +1244,43 @@ test("papan + notasi dipaksa ke dasar panel kanan, tidak naik saat atas kosong",
     css,
     /@media \(max-width: 900px\)[\s\S]*?\.file-layar \.file-bawah \{[^}]*margin-top: 0/,
   );
+});
+
+test("notasi File mengalir horizontal: satu langkah per baris dilarang", () => {
+  const css = baca("../src/halaman/File/file.css");
+
+  /* Kotak notasi adalah blok aliran, BUKAN kolom flex: kalau kolom, setiap
+     kelompok langkah dipaksa ke barisnya sendiri dan sisi kanan kotak kosong
+     sementara partai panjang kehabisan tempat. */
+  assert.match(css, /\.file-layar \.file-notasi \{[^}]*display: block/);
+  assert.doesNotMatch(
+    css,
+    /\.file-layar \.file-notasi \{[^}]*flex-direction: column/,
+    "moves-box tidak lagi menumpuk baris ke bawah",
+  );
+  /* Kelompok langkah = chip inline yang tidak boleh terbelah kolom. */
+  assert.match(
+    css,
+    /\.file-layar \.file-notasi-baris \{[^}]*display: inline-flex;[\s\S]*?white-space: nowrap;[\s\S]*?vertical-align: top/,
+  );
+  assert.match(
+    css,
+    /\.file-layar \.file-notasi-baris \{[^}]*margin: 0 10px 0 0/,
+    "jarak antarkelompok langkah lebih lebar daripada jarak dalam kelompok",
+  );
+  assert.doesNotMatch(
+    css,
+    /\.file-layar \.file-notasi-baris \{[^}]*grid-template-columns/,
+    "bukan grid tiga kolom per baris lagi",
+  );
+  /* Tingginya tetap, jadi aliran tetap menggulung di dirinya sendiri. */
+  assert.match(css, /\.file-layar \.file-notasi \{[^}]*overflow: hidden auto/);
+  assert.match(css, /\.file-layar \.file-notasi \{[^}]*line-height: 22px/);
+
+  /* Struktur DOM tidak berubah: nomor + SAN per kelompok, urutan sama. */
+  const jsx = baca("../src/halaman/File/File.jsx");
+  assert.match(jsx, /className="file-notasi-baris"/);
+  assert.match(jsx, /className="file-notasi-nomor"/);
 });
 
 test("style File tetap ter-scope di bawah .file-layar", () => {
