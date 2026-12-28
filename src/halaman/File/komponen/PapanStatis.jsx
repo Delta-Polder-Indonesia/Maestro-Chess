@@ -1,3 +1,9 @@
+/*
+`next/image` menyuntik atribut style yang ditolak CSP ekspor statis
+(`style-src-attr 'none'`, dijaga scripts/verify-static-export.mjs), jadi papan
+ini — seperti papan aplikasi — memakai <img> native untuk aset SVG/PNG lokal.
+*/
+/* eslint-disable @next/next/no-img-element -- aset bidak statis lokal, tanpa optimizer. */
 /**
  * Papan 8×8 statis untuk layar File.
  *
@@ -53,7 +59,6 @@ export default function PapanStatis({ posisi, label }) {
                 (`style-src-attr 'none'`) pada ekspor statis, jadi bidak memakai
                 `<img>` native — sama seperti papan aplikasi. Ukuran dikunci CSS.
               */}
-              {/* eslint-disable-next-line @next/next/no-img-element -- aset SVG statis lokal, tanpa optimizer. */}
               {sumber ? (
                 <img src={sumber} alt="" draggable={false} data-petak={petak} />
               ) : null}
