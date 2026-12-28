@@ -12,6 +12,7 @@ import {
   tabBaru,
 } from "../src/halaman/Analisa/tabKerja.js";
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
+import { NotifikasiUji } from "./bantuInteraksi.mjs";
 
 /*
  * Layar "File" menampilkan riwayat permainan LOKAL (Main Catur / Play Bots) dari
@@ -167,6 +168,8 @@ function tiruan({
         }),
       },
       "src/halaman/File/file.css": {},
+      // Kabar dialog memakai Notifikasi bersama; hanya portal DOM-nya ditiru.
+      "src/components/ui/Notifikasi.jsx": { default: NotifikasiUji },
       "src/modul/berkas/riwayatMain.js": {
         daftarBerkasRiwayat: async () => {
           panggilan.daftarBerkas += 1;
@@ -250,6 +253,18 @@ async function pasang(opsi) {
       assert.ok(node, `kontrol ${uji} harus ada`);
       TestRenderer.act(() => {
         node.props.onClick();
+      });
+      await TestRenderer.act(async () => {
+        await new Promise((resolve) => setImmediate(resolve));
+      });
+    },
+    ketikUji: async (uji, nilai) => {
+      const input = view.root.findAll(
+        (node) => node.props["data-uji"] === uji,
+      )[0];
+      assert.ok(input, `kolom ${uji} harus ada`);
+      TestRenderer.act(() => {
+        input.props.onChange({ target: { value: nilai } });
       });
       await TestRenderer.act(async () => {
         await new Promise((resolve) => setImmediate(resolve));
@@ -901,7 +916,6 @@ test("kontrol yang belum punya sistem di belakangnya ditandai non-aktif", async 
     "file-aksi-berkas",
     "file-aksi-folder",
     "file-aksi-analisis",
-    "file-aksi-ubah",
   ]) {
     const tombol = layar.tombol(uji);
     assert.equal(
@@ -915,6 +929,10 @@ test("kontrol yang belum punya sistem di belakangnya ditandai non-aktif", async 
       `${uji} tidak berpura-pura berfungsi`,
     );
   }
+  // Pensil ("Ubah berkas") sudah punya sistem di belakangnya: tidak disabled.
+  const ubah = layar.tombol("file-aksi-ubah");
+  assert.equal(ubah.props["aria-disabled"], undefined);
+  assert.equal(typeof ubah.props.onClick, "function");
 });
 
 test("riwayat + pill di panel kiri, penanda + viewer di panel kanan", async (t) => {
@@ -1196,6 +1214,239 @@ test("papan File mengikuti tema petak dan set bidak dari Pengaturan", () => {
   assert.doesNotMatch(jsxPapan, /style=\{\{/, "tanpa style inline pada papan");
 });
 
+test("penyimpanan nama kustom: bersih, tahan tanpa gudang, nama kosong = hapus", async (t) => {
+  const {
+    KUNCI_NAMA_BERKAS,
+    bacaNamaBerkas,
+    namaBerkasTersimpan,
+    simpanNamaBerkas,
+  } = await import(`../src/modul/berkas/gantiNama.js`);
+  const simpanan = new Map();
+  globalThis.localStorage = {
+    getItem: (kunci) => (simpanan.has(kunci) ? simpanan.get(kunci) : null),
+    setItem: (kunci, nilai) => simpanan.set(kunci, String(nilai)),
+    removeItem: (kunci) => simpanan.delete(kunci),
+  };
+  t.after(() => delete globalThis.localStorage);
+
+  assert.equal(KUNCI_NAMA_BERKAS, "maestro-chess:berkas:nama:v1");
+  assert.deepEqual(bacaNamaBerkas(), {}, "belum ada apa pun = peta kosong");
+
+  // Trim + batas 80 karakter; nama kosong menghapus entri.
+  assert.deepEqual(simpanNamaBerkas("berkas:main-catur", "  nanda  "), {
+    "berkas:main-catur": "nanda",
+  });
+  assert.equal(namaBerkasTersimpan("berkas:main-catur"), "nanda");
+  assert.equal(namaBerkasTersimpan("berkas:play-bots"), null);
+  const panjang = simpanNamaBerkas("berkas:play-bots", "x".repeat(120));
+  assert.equal(panjang["berkas:play-bots"].length, 80, "nama dipotong ke 80");
+  assert.deepEqual(
+    simpanNamaBerkas("berkas:main-catur", "   "),
+    { "berkas:play-bots": "x".repeat(80) },
+    "nama kosong = hapus entri itu saja",
+  );
+
+  // Kunci objek jahat tidak pernah masuk peta.
+  assert.equal(simpanNamaBerkas("__proto__", "jahat"), null);
+  assert.equal({}.jahat, undefined, "prototype tidak dicemari");
+
+  // JSON rusak tidak melempar; tanpa localStorage pun aman.
+  simpanan.set(KUNCI_NAMA_BERKAS, "{bukan json");
+  assert.deepEqual(bacaNamaBerkas(), {});
+  delete globalThis.localStorage;
+  assert.deepEqual(bacaNamaBerkas(), {});
+  assert.equal(simpanNamaBerkas("berkas:main-catur", "x"), null);
+  assert.equal(namaBerkasTersimpan("berkas:main-catur"), null);
+});
+
+test("tombol ubah membuka dialog rename persis spec mock", async (t) => {
+  // localStorage tiruan: modul gantiNama menulis peta id -> nama di sini.
+  const simpanan = new Map();
+  globalThis.localStorage = {
+    getItem: (kunci) => (simpanan.has(kunci) ? simpanan.get(kunci) : null),
+    setItem: (kunci, nilai) => simpanan.set(kunci, String(nilai)),
+    removeItem: (kunci) => simpanan.delete(kunci),
+  };
+  t.after(() => delete globalThis.localStorage);
+
+  const layar = await pasang();
+  t.after(layar.tutup);
+  await layar.tekan("file-filter-main");
+  assert.equal(layar.elemen("file-dialog").length, 0, "dialog tertutup awal");
+
+  await layar.tekan("file-aksi-ubah");
+  const dialog = layar.tombol("file-dialog");
+  assert.ok(dialog, "pensil membuka dialog");
+  assert.equal(dialog.props.role, "dialog");
+  assert.equal(String(dialog.props["aria-modal"]), "true");
+  assert.equal(dialog.props["aria-labelledby"], "file-dialog-judul");
+  assert.equal(
+    layar.tombol("file-dialog-judul").children.join(""),
+    "analisa.file.ubahJudul",
+  );
+
+  // Input terisi nama berkas yang sedang terpilih.
+  const kolom = layar.tombol("file-dialog-nama");
+  assert.equal(kolom.props.value, "Main Catur");
+  assert.equal(kolom.props.placeholder, "analisa.file.ubahNamaTahan");
+
+  // lima kartu tipe, satu terpilih (kategori berkas = partai).
+  const kartu = layar.kelas("file-dialog-kartu");
+  assert.deepEqual(
+    kartu.map((node) => node.props["data-uji"]),
+    [
+      "file-dialog-tipe-partai",
+      "file-dialog-tipe-repertoar",
+      "file-dialog-tipe-turnamen",
+      "file-dialog-tipe-tekaTeki",
+      "file-dialog-tipe-lainnya",
+    ],
+  );
+  assert.deepEqual(
+    kartu.map((node) => node.props["aria-pressed"]),
+    [true, false, false, false, false],
+  );
+
+  const form = () => layar.view.root.findAll((n) => n.type === "form")[0];
+  const kosong = { preventDefault: () => {} };
+  const raba = (node) =>
+    (node.children ?? [])
+      .map((anak) => (typeof anak === "string" ? anak : raba(anak)))
+      .join("");
+  const kabar = () => {
+    const node = layar.tombol("file-kabar-dialog");
+    return node ? raba(node) : "";
+  };
+
+  /*
+   * Nama kosong -> kabar "wajib diisi", dialog tetap terbuka, tidak ada tulis.
+   * Kabarnya lewat <Notifikasi> bersama (halaman tidak punya timer sendiri),
+   * jadi validasi ini tidak bisa diam-diam jadi toast karangan sendiri.
+   */
+  await layar.ketikUji("file-dialog-nama", "  ");
+  TestRenderer.act(() => form().props.onSubmit(kosong));
+  assert.match(kabar(), /analisa[.]file[.]ubahWajib/);
+  assert.equal(layar.elemen("file-dialog").length, 1);
+  assert.equal(simpanan.size, 0, "validasi gagal tidak menulis apa pun");
+
+  // Ganti tipe: kartu lain jadi terpilih (state visual seperti mock).
+  await layar.tekan("file-dialog-tipe-repertoar");
+  assert.deepEqual(
+    layar.kelas("file-dialog-kartu").map((n) => n.props["aria-pressed"]),
+    [false, true, false, false, false],
+  );
+
+  // Rename nyata: tersimpan + langsung terlihat di kepala kanan dan pill.
+  await layar.ketikUji("file-dialog-nama", "nanda");
+  TestRenderer.act(() => form().props.onSubmit(kosong));
+  assert.deepEqual(JSON.parse(simpanan.get("maestro-chess:berkas:nama:v1")), {
+    "berkas:main-catur": "nanda",
+  });
+  assert.equal(layar.tombol("file-rinci-judul").children.join(""), "nanda");
+  const pill = layar.kelas("file-pill")[0];
+  assert.ok(pill, "pill harus ada");
+  assert.equal(
+    pill
+      .findAll((n) => n.props.className === "file-pill-nama")[0]
+      .children.join(""),
+    "nanda",
+    "pill ikut memakai label kustom",
+  );
+  // Rename berhasil: dialog menutup, kabarnya tetap terbaca di layar.
+  assert.equal(
+    layar.elemen("file-dialog").length,
+    0,
+    "dialog menutup setelah simpan",
+  );
+  // (stub t hanya mengembalikan kunci, jadi isian {nama} tidak ikut terisi.)
+  assert.match(kabar(), /analisa[.]file[.]ubahTersimpan/);
+  // (stub t mengembalikan kunci, jadi isian {nama} tidak ikut terisi.)
+  assert.equal(layar.tombol("file-rinci-judul").children.join(""), "nanda");
+
+  // Eskalasi a11y: Esc + klik latar ikut menutup (tersambung di sumber).
+  const sumber = baca("../src/halaman/File/komponen/DialogUbahBerkas.jsx");
+  assert.match(sumber, /"Escape"/);
+  /*
+   * Escape layar kerja dipakai "kembali dari layar" (areaKerja.jsx) dan hanya
+   * menghormati event yang sudah dicegah; dialog harus mencegahnya lebih dulu
+   * lewat pendengar capture, kalau tidak menutup dialog = keluar dari File.
+   */
+  assert.match(sumber, /event\.preventDefault\(\)/);
+  assert.match(sumber, /addEventListener\("keydown", tangani, true\)/);
+  assert.match(sumber, /role="dialog"/);
+  assert.match(sumber, /aria-modal/);
+  assert.match(sumber, /aria-labelledby/);
+
+  // Dialog dibuka lagi memakai nama kustom, bukan label kamus.
+  await layar.tekan("file-aksi-ubah");
+  assert.equal(layar.tombol("file-dialog-nama").props.value, "nanda");
+  await layar.tekan("file-dialog-samar");
+  assert.equal(layar.elemen("file-dialog").length, 0, "klik latar menutup");
+  // X juga menutup (tanpa menulis apa pun).
+  await layar.tekan("file-aksi-ubah");
+  await layar.tekan("file-dialog-tutup");
+  assert.equal(layar.elemen("file-dialog").length, 0);
+  assert.deepEqual(
+    JSON.parse(simpanan.get("maestro-chess:berkas:nama:v1")),
+    { "berkas:main-catur": "nanda" },
+    "menutup dialog tidak mengubah nama",
+  );
+});
+
+test("gaya dialog mengunci angka mock", () => {
+  const css = baca("../src/halaman/File/file.css");
+  assert.match(
+    css,
+    /\.file-layar \.file-dialog \{[\s\S]*?max-width: 760px;[\s\S]*?padding: 24px 28px;[\s\S]*?background-color: #16181d;[\s\S]*?border: 1px solid #262930;[\s\S]*?border-radius: 10px/,
+  );
+  assert.match(
+    css,
+    /\.file-layar \.file-dialog-judul \{[\s\S]*?font-size: 20px;[\s\S]*?font-weight: 400/,
+  );
+  assert.match(
+    css,
+    /\.file-layar \.file-dialog-masukan \{[\s\S]*?padding: 12px 14px;[\s\S]*?background-color: #21242b;[\s\S]*?border: 1px solid #353942;[\s\S]*?border-radius: 6px;[\s\S]*?font-size: 15px/,
+  );
+  assert.match(
+    css,
+    /\.file-layar \.file-dialog-masukan:focus \{[\s\S]*?border-color: #81b64c;[\s\S]*?box-shadow: 0 0 0 2px rgba\(129, 182, 76, 0\.2\)/,
+  );
+  assert.match(
+    css,
+    /\.file-layar \.file-dialog-tipe \{[^}]*grid-template-columns: repeat\(3, 1fr\);[^}]*gap: 16px/,
+  );
+  assert.match(
+    css,
+    /\.file-layar \.file-dialog-kartu \{[\s\S]*?height: 68px;[\s\S]*?border: 1\.5px solid #353942;[\s\S]*?border-radius: 8px;[\s\S]*?font-size: 15px/,
+  );
+  assert.match(
+    css,
+    /\.file-layar \.file-dialog-kartu\.aktif \{[\s\S]*?border: 2px solid #81b64c;[\s\S]*?color: #fff;[\s\S]*?font-weight: 500/,
+  );
+  assert.match(
+    css,
+    /\.file-layar \.file-dialog-kirim \{[\s\S]*?width: 100%;[\s\S]*?padding: 13px;[\s\S]*?background-color: #81b64c;[\s\S]*?font-weight: 600/,
+  );
+  assert.match(
+    css,
+    /@media \(max-width: 600px\)[\s\S]*?\.file-layar \.file-dialog-tipe \{[^}]*grid-template-columns: repeat\(2, 1fr\)/,
+  );
+  /* CSP ekspor statis: dialog tidak boleh menulis atribut style. */
+  const sumber = baca("../src/halaman/File/komponen/DialogUbahBerkas.jsx");
+  assert.doesNotMatch(sumber, /style=\{\{/, "tanpa style inline pada dialog");
+  /*
+   * Kabar dialog bukan toast karangan sendiri: komponen ini hanya melepas
+   * objek {teks, jenis} ke layar, dan File.jsx yang memasang Notifikasi
+   * bersama (aturan src/components/ui/INTERAKSI.md).
+   */
+  assert.match(sumber, /onKabar[(]/);
+  assert.doesNotMatch(sumber, /setTimeout/, "dialog tidak menulis timer kabar");
+  assert.match(
+    baca("../src/halaman/File/File.jsx"),
+    /<Notifikasi[\s\S]*?pesan=\{kabar\}/,
+  );
+});
+
 test("papan + notasi dipaksa ke dasar panel kanan, tidak naik saat atas kosong", () => {
   const css = baca("../src/halaman/File/file.css");
 
@@ -1474,9 +1725,13 @@ test("kunci terjemahan layar File paritel di Indonesia dan Inggris", () => {
   const sumber = [
     baca("../src/halaman/File/File.jsx"),
     baca("../src/halaman/File/logika/useRiwayatMain.js"),
+    baca("../src/halaman/File/komponen/DialogUbahBerkas.jsx"),
   ].join("\n");
   const dipakai = new Set([
     ...[...sumber.matchAll(/label\("([a-zA-Z]+)"\)/g)].map((cocok) => cocok[1]),
+    ...[...sumber.matchAll(/"analisa\.file\.([a-zA-Z]+)"/g)].map(
+      (cocok) => cocok[1],
+    ),
     "kategoriPartai",
   ]);
   const hilang = [...dipakai].filter((kunci) => id[kunci] === undefined);

@@ -18,7 +18,12 @@
  * dan tidak pernah memuat daftar partai. Jadi riwayat dan papan bisa dilihat
  * sekaligus, dan memilih partai di kiri langsung mengubah papan di kanan.
  *
- * Yang belum ada: bikin/ubah/hapus berkas, folder, ekspor, dan membuka partai ke
+ * Yang sudah hidup: tombol pensil membuka dialog "Ubah berkas"
+ * (`./komponen/DialogUbahBerkas.jsx`) untuk menamai ulang berkas; label itu
+ * disimpan di localStorage (`../../modul/berkas/gantiNama.js`) karena berkas
+ * sini adalah kelompok tetap riwayat main, bukan baris yang bisa ditulis.
+ *
+ * Yang belum ada: bikin/hapus berkas, folder, ekspor, dan membuka partai ke
  * layar analisa — tombolnya ditandai `aria-disabled` supaya tidak berpura-pura
  * berfungsi.
  */
@@ -35,10 +40,16 @@ import {
   Search,
   SearchCheck,
 } from "lucide-react";
+import Notifikasi from "../../components/ui/Notifikasi.jsx";
 import { useI18n } from "../../lib/i18n.jsx";
 import { FITUR_BERKAS, kunciJudulFitur } from "../../modul/berkas/kelompok.js";
+import {
+  bacaNamaBerkas,
+  simpanNamaBerkas,
+} from "../../modul/berkas/gantiNama.js";
 import { namaVarian } from "../../modul/berkas/varian.js";
 import { useRiwayatMain } from "./logika/useRiwayatMain.js";
+import DialogUbahBerkas from "./komponen/DialogUbahBerkas.jsx";
 import PapanStatis from "./komponen/PapanStatis.jsx";
 import "./file.css";
 
@@ -98,6 +109,32 @@ export default function File() {
   const saring = kueri.trim().toLowerCase();
 
   /*
+   * Label kustom hasil dialog "Ubah berkas" (localStorage, bukan skema DB).
+   * Ditanggung sendiri di layar ini supaya penggantian nama tidak menunggu
+   * muat ulang data: daftar kiri, pill, dan kepala kanan membacanya dari sini.
+   */
+  const [namaSimpan, setNamaSimpan] = useState(() => bacaNamaBerkas());
+  const [dialogUbah, setDialogUbah] = useState(false);
+  /*
+   * Kabar dialog (validasi nama kosong / nama tersimpan). `{ teks, jenis }`
+   * dipakai `<Notifikasi>` bersama — halaman tidak menulis timer sendiri
+   * (src/components/ui/INTERAKSI.md), dan pesan tetap terbaca setelah
+   * dialognya menutup.
+   */
+  const [kabar, setKabar] = useState(null);
+
+  /** Nama berkas: label kustom > nama fitur dari kamus > nama data. */
+  const namaDariBerkas = (item) => {
+    if (!item) return "";
+    return namaSimpan[item.id] || namaBerkas(item, t);
+  };
+
+  const terapkanNama = (nilai) => {
+    const peta = simpanNamaBerkas(berkas?.id, nilai);
+    if (peta) setNamaSimpan(peta);
+  };
+
+  /*
    * Panah kiri/kanan (dan Home/End) memindahkan ply pada partai terpilih —
    * kontrak interaksi layar kerja. Fokus kolom ketik tidak dirampas, dan
    * listener hanya hidup selama layar File terpasang.
@@ -108,6 +145,7 @@ export default function File() {
       ? barisNotasi.at(-1).ply.at(-1).ply
       : 0;
     const tekan = (event) => {
+      if (dialogUbah) return;
       const target = event.target;
       if (
         target &&
@@ -126,7 +164,7 @@ export default function File() {
     };
     window.addEventListener("keydown", tekan);
     return () => window.removeEventListener("keydown", tekan);
-  }, [berkas, barisNotasi, ply, lompat]);
+  }, [berkas, barisNotasi, ply, lompat, dialogUbah]);
 
   /*
    * Tab penyaring dibangun dari berkas yang benar-benar ada, bukan dari daftar
@@ -251,6 +289,9 @@ export default function File() {
             aria-label={label("filter")}
           >
             {tab.map((item) => {
+              const indukTab = daftar.find(
+                (nilai) => nilai.fitur === item.fitur,
+              );
               const partaiTab = daftar.reduce(
                 (jumlah, berkasItem) =>
                   berkasItem.fitur === item.fitur
@@ -269,7 +310,8 @@ export default function File() {
                   data-uji={`file-filter-${item.fitur}`}
                 >
                   <span className="file-pill-nama">
-                    {item.kunciJudul ? t(item.kunciJudul) : item.fitur}
+                    {namaDariBerkas(indukTab) ||
+                      (item.kunciJudul ? t(item.kunciJudul) : item.fitur)}
                   </span>
                   <span className="file-pill-jumlah">{partaiTab}</span>
                 </button>
@@ -485,7 +527,7 @@ export default function File() {
           <div className="file-rinci" data-uji="file-keadaan-rinci">
             <div className="file-rinci-kepala">
               <p className="file-rinci-judul" data-uji="file-rinci-judul">
-                {namaBerkas(berkas, t)}
+                {namaDariBerkas(berkas)}
               </p>
               <span
                 className="file-rinci-lencana"
@@ -510,7 +552,7 @@ export default function File() {
                   type="button"
                   className="file-aksi-tipis"
                   aria-label={label("ubah")}
-                  aria-disabled="true"
+                  onClick={() => setDialogUbah(true)}
                   data-uji="file-aksi-ubah"
                 >
                   <Pencil size={16} strokeWidth={1.8} aria-hidden="true" />
@@ -639,6 +681,29 @@ export default function File() {
           </div>
         )}
       </div>
+
+      {/*
+        Dialog "Ubah berkas": dipasang sebagai anak terakhir section supaya
+        kelasnya tetap ter-scope `.file-layar` sambil `position: fixed`
+        berpusat ke viewport (tidak ada leluhur bertansform di jalur ini).
+      */}
+      {dialogUbah && berkas ? (
+        <DialogUbahBerkas
+          namaAwal={namaDariBerkas(berkas)}
+          kategori={berkas.kategori}
+          t={t}
+          onSimpan={terapkanNama}
+          onKabar={setKabar}
+          onTutup={() => setDialogUbah(false)}
+        />
+      ) : null}
+
+      <Notifikasi
+        pesan={kabar}
+        aktif
+        onTutup={() => setKabar(null)}
+        dataUji="file-kabar-dialog"
+      />
     </section>
   );
 }
