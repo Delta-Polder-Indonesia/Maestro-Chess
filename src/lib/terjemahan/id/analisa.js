@@ -498,6 +498,14 @@ export const analisa = {
     // Layar "File" masih tiruan statis mock: label di bawah dipakai murni untuk
     // tampilan, belum ada aksi nyata di baliknya.
     file: {
+    tempelJudul: "Tempel PGN ke berkas",
+    tempelNama: "Isi PGN untuk {nama}",
+    tempelTombol: "Tempel PGN",
+    tempelGanti: "Ganti isi PGN",
+    tempelSimpan: "Simpan isi",
+    tempelKeterangan: "Boleh lebih dari satu partai, pisahkan dengan baris kosong. Nama dan tipe berkas tidak ikut berubah.",
+    tempelTersimpan: "{jumlah} partai disimpan ke “{nama}”.",
+    tempelGalat: "Isi PGN tidak bisa dibaca sebagai partai.",
     ruasVarian: "Partai ini punya variasi; pratinjau hanya menampilkan jalur utama.",
     navJudul: "Berkas",
     navCari: "Cari berkas atau folder",

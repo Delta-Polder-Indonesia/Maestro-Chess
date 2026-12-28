@@ -23,16 +23,22 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import {
+  BookOpen,
   ChevronsDown,
   ChevronsLeft,
   ChevronsRight,
   ChevronsUp,
+  ClipboardPaste,
   FileText,
   Folder,
   Pencil,
+  Puzzle,
   SearchCheck,
+  Swords,
+  Trophy,
 } from "lucide-react";
 import DialogUbahBerkas from "./DialogUbahBerkas.jsx";
+import { DialogTempel } from "./DialogBuat.jsx";
 import PapanStatis from "./PapanStatis.jsx";
 import {
   barisNotasi,
@@ -51,6 +57,21 @@ import {
   kunciBelumTerverifikasi,
   tujuanBuka,
 } from "../../../modul/berkas/bukaAksi.js";
+import { isiBerkas } from "../../../modul/berkas/pohon.js";
+
+/*
+ * Ikon per tipe — `FileIcon.tsx` upstream (repertoire=Book, game=Chess,
+ * tournament=Trophy, puzzle=Puzzle, other=File). lucide-react tidak punya glyph
+ * catur, jadi "partai" dipadankan kepedang; yang penting tiap tipe tetap punya
+ * bentuk sendiri supaya pohon terbaca sekilas.
+ */
+const IKON_BERKAS = {
+  partai: Swords,
+  repertoar: BookOpen,
+  turnamen: Trophy,
+  tekaTeki: Puzzle,
+  lainnya: FileText,
+};
 
 const labelTipe = (t, id) =>
   t(
@@ -77,6 +98,12 @@ export default function LayarBerkas({
   const [nomor, setNomor] = useState(0);
   const [ply, setPly] = useState(0);
   const [sunting, setSunting] = useState(false);
+  /*
+   * Isi PGN berkas. Upstream tidak butuh tombol ini karena berkas `.pgn` benar-
+   * benar ada di disk dan papan menulis ke sana; di browser tidak ada berkas,
+   * jadi tulis isi dilakukan di kartu berkas (lihat `DialogTempel`).
+   */
+  const [tempel, setTempel] = useState(null);
 
   const daftar = useMemo(
     () => (berkas ? partaiDariBerkas(berkas) : []),
@@ -163,8 +190,16 @@ export default function LayarBerkas({
   return (
     <div className="file-ruas file-ruas-berkas" data-uji="file-ruas-berkas">
       <header className="file-ruas-kepala">
-        <span className="file-ruas-kepala-ikon" aria-hidden="true">
-          <FileText size={18} strokeWidth={1.8} />
+        <span
+          className="file-ruas-kepala-ikon"
+          aria-hidden="true"
+          data-uji="file-ruas-ikon"
+          data-tipe={berkas.metadata.tipe}
+        >
+          {(() => {
+            const Ikon = IKON_BERKAS[berkas.metadata.tipe] ?? FileText;
+            return <Ikon size={18} strokeWidth={1.8} />;
+          })()}
         </span>
         <div className="file-ruas-kepala-teks">
           <h1 className="file-ruas-judul" dir="auto" data-uji="file-ruas-judul">
@@ -189,7 +224,7 @@ export default function LayarBerkas({
                 : t("analisa.file.ruasBukaTahan")
             }
             disabled={!total}
-            onClick={() => onBuka({ ...berkas, jenis: "berkas" }, 0)}
+            onClick={() => onBuka({ ...berkas, jenis: "berkas" }, nomor)}
             data-uji="file-ruas-buka"
           >
             <SearchCheck size={16} strokeWidth={1.8} aria-hidden="true" />
@@ -239,9 +274,24 @@ export default function LayarBerkas({
               ))}
             </ol>
           ) : (
-            <p className="file-ruas-catatan" data-uji="file-ruas-kosong">
-              {t("analisa.file.ruasTanpaPartaiTeks")}
-            </p>
+            <div className="file-ruas-kosong" data-uji="file-ruas-kosong">
+              <p className="file-ruas-catatan">
+                {t("analisa.file.ruasTanpaPartaiTeks")}
+              </p>
+              <button
+                type="button"
+                className="file-ruas-tempel"
+                onClick={() => setTempel(berkas.pgn || "")}
+                data-uji="file-ruas-tempel"
+              >
+                <ClipboardPaste
+                  size={14}
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+                {t("analisa.file.tempelTombol")}
+              </button>
+            </div>
           )}
         </section>
 
@@ -333,6 +383,58 @@ export default function LayarBerkas({
           )}
         </section>
       </div>
+
+      {belum ? (
+        <p className="file-ruas-catatan" data-uji="file-ruas-catatan-tipe">
+          {t(kunciBelumTerverifikasi(belum.alasan))}
+        </p>
+      ) : null}
+
+      {berkas && total ? (
+        <button
+          type="button"
+          className="file-ruas-tempel file-ruas-tempel-samping"
+          onClick={() => setTempel(berkas.pgn || "")}
+          data-uji="file-ruas-tempel"
+        >
+          <ClipboardPaste size={14} strokeWidth={1.8} aria-hidden="true" />
+          {t("analisa.file.tempelGanti")}
+        </button>
+      ) : null}
+
+      {tempel !== null ? (
+        <DialogTempel
+          t={t}
+          nama={berkas.nama}
+          nilai={tempel}
+          onNilai={setTempel}
+          onKirim={() => {
+            const hasil = isiBerkas(berkas.id, tempel);
+            if (!hasil.ok) {
+              onKabar({
+                teks: t(
+                  hasil.alasan === "gudang"
+                    ? "analisa.file.navGudangGalat"
+                    : "analisa.file.tempelGalat",
+                ),
+                jenis: "peringatan",
+              });
+              return;
+            }
+            onPohon(hasil.pohon);
+            setNomor(0);
+            setTempel(null);
+            onKabar({
+              teks: t("analisa.file.tempelTersimpan", {
+                nama: berkas.nama,
+                jumlah: hasil.jumlah,
+              }),
+              jenis: "sukses",
+            });
+          }}
+          onTutup={() => setTempel(null)}
+        />
+      ) : null}
 
       {sunting ? (
         <DialogUbahBerkas

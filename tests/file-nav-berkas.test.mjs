@@ -8,6 +8,7 @@ import {
   buatFolder,
   hapusBerkas,
   hapusFolder,
+  isiBerkas,
   jumlahPartai,
   namaSah,
   partaiDariBerkas,
@@ -293,4 +294,29 @@ test("partai selesai dibedakan dari partai berjalan", () => {
   assert.equal(partaiSelesai('[Result "1/2-1/2"]\n\n1. e4 e5'), true);
   assert.equal(partaiSelesai("1. e4 e5 ½-½"), true);
   assert.equal(partaiSelesai(""), false);
+});
+
+test("isiBerkas: menulis isi, menghitung partai, tidak menyentuh nama/tipe", (t) => {
+  gudang();
+  t.after(beres);
+  const dibuat = buatBerkas({ nama: "Kosong", tipe: "repertoar" });
+  const id = dibuat.id;
+  assert.equal(jumlahPartai(bacaPohon().berkas[0]), 0);
+
+  const hasil = isiBerkas(id, PGN_DUA);
+  assert.equal(hasil.ok, true);
+  assert.equal(hasil.jumlah, 2, "dua blok = dua partai");
+  const sesudah = bacaPohon().berkas.find((item) => item.id === id);
+  assert.equal(sesudah.nama, "Kosong", "nama (rename) tidak ikut berubah");
+  assert.equal(
+    sesudah.metadata.tipe,
+    "repertoar",
+    "sidecar tidak ikut berubah",
+  );
+  assert.equal(jumlahPartai(sesudah), 2);
+
+  // Mengosongkan isi boleh (berkas tetap ada, jumlah partai nol).
+  assert.equal(isiBerkas(id, "   ").jumlah, 0);
+  assert.equal(jumlahPartai(bacaPohon().berkas[0]), 0);
+  assert.equal(isiBerkas("ber:khayal", "1. e4 *").alasan, "tidakAda");
 });

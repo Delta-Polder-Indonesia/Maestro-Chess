@@ -234,3 +234,90 @@ export function DialogHapus({ t, target, onTutup, onKonfirmasi }) {
     </Sambar>
   );
 }
+
+/**
+ * Tempel PGN ke berkas pohon.
+ *
+ * Ini satu-satunya jalur tulis isi berkas di Maestro, dan ia ada karena
+ * perbedaan platform, bukan karena hiasan: upstream menulis berkas `.pgn` lewat
+ * sistem berkas desktop — `createFile` menuliskan PGN kosong
+ * (`utils/files.ts:129-134`) lalu papan "menambah partai" ke berkas dengan
+ * append `\n\n<PGN>\n\n` (`BoardAnalysis.tsx:103-124`). Aplikasi browser tidak
+ * punya berkas untuk ditimpa, jadi titik tulis dipindah ke kartu berkasnya
+ * sendiri. Nama + tipe (sidecar) tidak ikut berubah: yang ditulis hanya isinya.
+ */
+export function DialogTempel({ t, nama, nilai, onNilai, onKirim, onTutup }) {
+  const kolom = useRef(null);
+  useEscapeDialog(onTutup);
+  useEffect(() => {
+    const el = kolom.current;
+    if (el && typeof el.focus === "function") el.focus();
+  }, []);
+  return (
+    <Sambar
+      onTutup={onTutup}
+      judul={t("analisa.file.tempelJudul")}
+      uji="file-tree-tempel"
+    >
+      <div className="file-dialog-kepala">
+        <h2 className="file-dialog-judul">{t("analisa.file.tempelJudul")}</h2>
+        <button
+          type="button"
+          className="file-dialog-tutup"
+          aria-label={t("analisa.file.ubahTutup")}
+          onClick={onTutup}
+          data-uji="file-tree-tempel-tutup"
+        >
+          <X size={20} strokeWidth={1.8} aria-hidden="true" />
+        </button>
+      </div>
+      <form
+        className="file-tree-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onKirim();
+        }}
+        noValidate
+      >
+        <div className="file-dialog-grup">
+          <label className="file-dialog-label" htmlFor="file-tree-tempel-isi">
+            {t("analisa.file.tempelNama", { nama })}
+          </label>
+          <textarea
+            id="file-tree-tempel-isi"
+            ref={kolom}
+            className="file-tree-kolom"
+            rows={10}
+            spellCheck={false}
+            value={nilai}
+            placeholder={
+              '[Event "…"]\n[White "…"]\n[Black "…"]\n\n1. e4 e5 2. Nf3 1-0'
+            }
+            onChange={(event) => onNilai(event.target.value)}
+            data-uji="file-tree-tempel-isi"
+          />
+          <p className="file-tree-catatan">
+            {t("analisa.file.tempelKeterangan")}
+          </p>
+        </div>
+        <div className="file-tree-selangkar">
+          <button
+            type="button"
+            className="file-tree-batal"
+            onClick={onTutup}
+            data-uji="file-tree-tempel-batal"
+          >
+            {t("analisa.file.navBatal")}
+          </button>
+          <button
+            type="submit"
+            className="file-tree-kirim"
+            data-uji="file-tree-tempel-kirim"
+          >
+            {t("analisa.file.tempelSimpan")}
+          </button>
+        </div>
+      </form>
+    </Sambar>
+  );
+}
