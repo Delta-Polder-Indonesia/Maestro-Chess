@@ -305,37 +305,6 @@ export function pindah(id, jenis, tujuan = null) {
   return { ok: true, pohon: berikut, id };
 }
 
-/**
- * Tulis ISI PGN sebuah berkas. Nama + metadata (sidecar) tidak ikut berubah.
- *
- * inilah padanan browser dari jalur tulis upstream: en-croissant membuat berkas
- * `.pgn` kosong lalu MENGISI-nya lewat papan (BoardAnalysis.tsx:103-124
- * append "\n\n<PGN>\n\n" ke berkas). Karena Maestro berjalan tanpa sistem
- * berkas, titik tulis satu-satunya yang jujur adalah layar File sendiri.
- *
- * @param {string} id
- * @param {string} pgn satu atau banyak blok partai
- * @returns {{ ok: boolean, pohon: object, jumlah?: number, alasan?: string }}
- */
-export function isiBerkas(id, pgn) {
-  const pohon = bacaPohon();
-  const kini = pohon.berkas.find((item) => item.id === id);
-  if (!kini) return { ok: false, alasan: "tidakAda", pohon };
-  const teks = String(pgn ?? "")
-    .replace(/\r\n?/g, "\n")
-    .trim();
-  if (teks && !pecahMultiPgn(teks).length)
-    return { ok: false, alasan: "isi", pohon };
-  const berikut = {
-    ...pohon,
-    berkas: pohon.berkas.map((item) =>
-      item.id === id ? { ...item, pgn: teks } : item,
-    ),
-  };
-  if (!tulisPohon(berikut)) return { ok: false, alasan: "gudang", pohon };
-  return { ok: true, pohon: berikut, id, jumlah: pecahMultiPgn(teks).length };
-}
-
 /** Rantai nama folder dari akar ke `id`; `[]` untuk akar. */
 export function jejak(pohon, id) {
   const rantai = [];

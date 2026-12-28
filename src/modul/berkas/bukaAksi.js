@@ -1,51 +1,43 @@
 /**
- * Aksi "Buka" pada layar File — kontrak yang DIPUTUSKAN, diturunkan dari cara
- * kerja Files en-croissant (commit 2da2fc5; audit `probe-tmp/audit-en-croissant-
- * files.md`), bukan dari terkaan:
+ * Aksi "Buka" pada layar File.
  *
- *  1. Partai selesai atau partai berjalan? SEMUA boleh dibuka. Upstream tidak
- *     menyaring sama sekali: `FileCard.tsx:42` memanggil
- *     `readGames(selected.path, page, page)` untuk baris apa pun yang dipilih,
- *     dan hasil `*` tetap ditampilkan. Bedanya cuma di label: layar File
- *     menandai partai belum selesai dengan hasil `*` di barisnya.
- *  2. Autosave? TIDAK. Pratinjau berkas adalah papan view-only (upstream
- *     merender `MoveControls` dengan `readOnly`, `FileCard.tsx` -> papan tanpa
- *     tombol tulis), dan tab hasil pun tidak pernah menulis balik ke berkas
- *     asalnya: di upstream yang menulis berkas adalah aksi eksplisit
- *     "tambah partai" pada papan (`BoardAnalysis.tsx:103-124`), bukan
- *     perpindahan langkah. Jadi tidak ada perubahan diam-diam di penyimpanan.
- *  3. Cakupan varian? Berkas disimpan utuh (semua `(...)` tetap di dalam PGN),
- *     tab tujuan menerima PGN penuh seperti upstream mengirim
- *     `{ gameNumber, pgn: selectedGame }` (`FileCard.tsx:49-53`), sedangkan
- *     PRATINJAU di kartu berkas hanya menampilkan jalur utama + keterangan
- *     "ada variasi" — sama seperti `GamePreview` upstream yang membaca satu
- *     partai, bukan seluruh langkah.
+ * Kontrak Maestro: sebuah partai tidak dibuka dengan menebak-nebak layar, ia
+ * dikirim ke salah satu tab tujuan yang sudah nyata ada di ruang kerja. Yang
+ * TERVERIFIKASI (dibaca dari source, branch ini):
  *
- * Layar tujuan yang terverifikasi ada di repo dan menerima PGN:
- *   - `papanAnalisis` -> `AnalisaWorkspace.bukaPapanAnalisis(pgn)`
- *     (`src/halaman/Analisa/komponen/areaKerja.jsx:608-618`): tab BARU,
- *     PGN dititip per-tab lewat `pgnTabDatabaseRef` lalu dibaca sebagai
- *     `pgnAwal` saat layar itu dirender (baris 848). Ini padanan langsung dari
- *     tab `type: "analysis"` + `gameOrigin { kind: "file" }` upstream
- *     (`utils/files.ts:34-111`).
+ *   - `papanAnalisis`  → `AnalisaWorkspace.bukaPapanAnalisis(pgn)`
+ *                        (`src/halaman/Analisa/komponen/areaKerja.jsx:608-614`)
+ *                        tab baru + `tampilan: "papanAnalisis"`; papan analisis
+ *                        membaca PGN dari tab itu sendiri
+ *                        (`src/halaman/PapanAnalisis/usePartaiAnalisis.js:19-42`).
+ *   - `bermain`        → `TAMPILAN_BERMAIN.LATIHAN_REPERTOAR`
+ *                        (`src/modul/sesi/tabKerja.js:10-15`), dibuka dengan
+ *                        `laporanId` sebuah GAME tersimpan
+ *                        (`useLaporanBermain.js:421` — "buka partai dari tab").
+ *   - `varian`         → layar Varian (`TAMPILAN_ANALISA.VARIAN`) yang membaca
+ *                        PGN dari tab lewat `bacaPgnTab`
+ *                        (`src/halaman/Varian/Varian.jsx:57,347,445`).
  *
- * Yang sengaja TIDAK dipakai sebagai tujuan, dan alasannya dicatat (bukan
- * ditebak):
- *   - "Play Bots" / "Main Catur": keduanya layar permainan aktif yang butuh
- *     lawan + jam + laporan permainan (`src/modul/sesi/papan.js`,
- *     `useLaporanBermain.js`), bukan pembaca PGN. Tidak ada satu pun jalur di
- *     repo yang menerima blok PGN sebagai masukan, jadi membuka berkas ke sana
- *     akan menampilkan layar kosong. Kartu berkas File tidak berpura-pura.
- *   - "Latihan Repertoar": butuh `laporanId` sebuah game tersimpan di
- *     `db.games`. Isi berkas pohon adalah blok PGN mentah, dan menyalinnya ke
- *     `db.games` berarti memasukkan berkas File ke koleksi layar Database —
- *     justru hal yang diminta dihindari. Karena itu berkas bertipe repertoar
- *     dibuka di papan analisis dengan keterangan yang jujur.
- *   Upstream memetakan repertoar langsung ke mode latihan
- *   (`opening.ts`: `store.set(tabFamily(id), "practice")`) karena deck-nya
- *   membaca berkas PGN mentah; Maestro membaca deck dari `db.repertoire`, jadi
- *   pemetaan itu baru sah setelah ada jembatan repertoar — ditandai, tidak
- *   dipakai diam-diam.
+ * Yang BELUM TERVERIFIKASI dan sengaja tidak dipanggil diam-diam:
+ *   - "Play Bots" dan "Main Catur" sebagai tujuan buka partai dari berkas.
+ *     Keduanya ada di `TAMPILAN_ANALISA` (`PLAY_BOTS`, `MAIN_CATUR`) tetapi tidak
+ *     ada satu pun entri di repo yang menerima PGN partai sebagai masukan, jadi
+ *     memetakan berkas ke sana akan membuka layar tanpa isi. Untuk saat ini
+ *     keduanya dikembalikan ke `papanAnalisis` dan alasannya ikut ditandai
+ *     (`alasan`), dipakai tooltip/audit, bukan tebakan.
+ *   - Repertoar: `LATIHAN_REPERTOAR` menuntut `laporanId` milik game yang
+ *     tersimpan di `db.games`. Berkas pohon tidak punya game itu (isinya blok
+ *     PGN mentah), jadi latihan repertoar baru bisa jadi tujuan setelah
+ *     impor menuliskan partainya — sampai di situ, tujuannya `papanAnalisis`.
+ *
+ * Tiga aturan yang harus dikonfirmasi pemilik produk sebelum pemetaan itu
+ * diubah (dicatat juga di laporan audit):
+ *   1. Buka partai = hanya partai SELESAI (Result 1-0 / 0-1 / 1/2-1/2) atau boleh
+ *      juga partai berjalan (`*`)?
+ *   2. Buka dari berkas menyalakan AUTOSAVE di layar tujuan, atau tetap baca
+ *      saja (view-only seperti Files en-croissant)?
+ *   3. Untuk layar Varian, seberapa jauh CAKUPAN VARIAN yang dibawa: seluruh
+ *      variasi PGN, atau hanya jalur utama?
  */
 import { tokenHasilPgn } from "../../lib/pgnRingan.js";
 
@@ -80,16 +72,6 @@ export function partaiSelesai(pgn) {
 }
 
 /**
- * Apakah satu blok PGN layak dikirim ke layar tujuan (aturan #1 dan #3).
- * Semua partai boleh dibuka — selesai maupun berjalan — asalkan ada sesuatu
- * untuk dirender. Blok kosong berarti berkasnya belum berisi: dikatakan apa
- * adanya, bukan dibuka jadi papan kosong.
- */
-export function bolehDibuka(pgn) {
-  return typeof pgn === "string" && pgn.trim().length > 0;
-}
-
-/**
  * Pilih layar tujuan untuk satu berkas. `tipe` = metadata sidecar.
  * @returns {{ tujuan: string, belumTerverifikasi: string|null }}
  */
@@ -103,7 +85,7 @@ export function tujuanBuka(tipe) {
 }
 
 /**
- * Kunci kamus untuk keterangan "tujuan ini belum dipetakan".  Statis (bukan
+ * Kunci kamus untuk keterangan "tujuan ini belum dikonfirmasi". Statis (bukan
  * dirakit dari `alasan`) supaya tes paritas kamus id/en bisa membuktikan kunci
  * yang dipakai benar-benar ada di kedua bahasa.
  */

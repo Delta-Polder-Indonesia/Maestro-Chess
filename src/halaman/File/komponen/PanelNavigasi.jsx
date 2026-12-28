@@ -42,17 +42,13 @@ import {
   useState,
 } from "react";
 import {
-  BookOpen,
   ChevronDown,
   ChevronRight,
   FileText,
   Folder,
   FolderOpen,
-  Puzzle,
   Search,
-  Swords,
   Trash2,
-  Trophy,
   X,
 } from "lucide-react";
 import DialogBuat, { DialogHapus } from "./DialogBuat.jsx";
@@ -70,20 +66,6 @@ import {
 } from "../../../modul/berkas/pohon.js";
 
 const KOSONG = { folder: [], berkas: [] };
-
-/*
- * Ikon per tipe berkas, ditiru dari `FileIcon.tsx` upstream (repertoire=Book,
- * game=Chess, tournament=Trophy, puzzle=Puzzle, other=File). lucide-react tidak
- * punya ikon catur, jadi "partai" dipadankan kepedang — tetap beda bentuk, jadi
- * tipe berkas masih terbaca sekilas.
- */
-const IKON_BERKAS = {
-  partai: Swords,
-  repertoar: BookOpen,
-  turnamen: Trophy,
-  tekaTeki: Puzzle,
-  lainnya: FileText,
-};
 const ALASAN_GALAT = {
   wajib: "analisa.file.navNamaWajib",
   kembar: "analisa.file.navNamaKembar",
@@ -149,32 +131,13 @@ const PanelNavigasi = forwardRef(function PanelNavigasi(
     segarkan: () => onPohon(bacaPohon()),
   }));
 
-  /*
-   * Folder tujuan pembuatan — aturan `createFile` upstream (`utils/files.ts:114-144`):
-   * folder terpilih, lalu induk berkas terpilih, lalu akar. Berkas/folder baru
-   * juga membuka folder induknya: upstream memilih hasilnya, dan kalau foldernya
-   * tertutup baris hasil tidak akan pernah terlihat.
-   */
-  const indukTujuan = () => {
-    if (!terpilih) return null;
-    if (terpilih.jenis === "folder") return terpilih.id;
-    if (terpilih.jenis === "berkas") return terpilih.induk ?? null;
-    return null;
-  };
-
-  const bukaInduk = (induk) => {
-    if (!induk) return;
-    setTerbuka((sebelum) => new Set(sebelum).add(induk));
-  };
-
   /* onSubmit DialogBuat sudah mencegah perilaku default form. */
   const kirimDialog = () => {
     const nama = dialog.nama;
-    const ke = indukTujuan();
     const hasil =
       dialog.jenis === "folder"
-        ? buatFolder(nama, ke)
-        : buatBerkas({ nama, tipe: dialog.tipe, induk: ke });
+        ? buatFolder(nama, null)
+        : buatBerkas({ nama, tipe: dialog.tipe, induk: null });
     if (!hasil.ok) {
       onKabar({
         teks: t(kunciAlasan(hasil.alasan)),
@@ -184,8 +147,11 @@ const PanelNavigasi = forwardRef(function PanelNavigasi(
     }
     onPohon(hasil.pohon);
     const id = hasil.id;
-    if (dialog.jenis === "berkas") bukaInduk(ke);
-    onPilih({ jenis: dialog.jenis, id, nama: nama.trim(), induk: ke });
+    onPilih({
+      jenis: dialog.jenis,
+      id,
+      nama: nama.trim(),
+    });
     setDialog(null);
     onKabar({
       teks: t(
@@ -306,7 +272,12 @@ const PanelNavigasi = forwardRef(function PanelNavigasi(
     }
     onPohon(hasil.pohon);
     // Folder tujuan ikut terbuka (upstream membuka induk tujuan).
-    bukaInduk(ke);
+    if (ke)
+      setTerbuka((sebelum) => {
+        const berikut = new Set(sebelum);
+        berikut.add(ke);
+        return berikut;
+      });
     // Seleksi ikut ke simpul yang dipindah (path baru, tetap terpilih).
     if (terpilih && terpilih.id === seret.id)
       onPilih({ ...terpilih, induk: ke });
@@ -407,10 +378,7 @@ const PanelNavigasi = forwardRef(function PanelNavigasi(
               <Folder size={15} strokeWidth={1.8} aria-hidden="true" />
             )
           ) : (
-            (() => {
-              const Ikon = IKON_BERKAS[node.tipe] ?? FileText;
-              return <Ikon size={15} strokeWidth={1.8} aria-hidden="true" />;
-            })()
+            <FileText size={15} strokeWidth={1.8} aria-hidden="true" />
           )}
           <span className="file-tree-baris-nama">{node.nama}</span>
           {node.jumlah ? (

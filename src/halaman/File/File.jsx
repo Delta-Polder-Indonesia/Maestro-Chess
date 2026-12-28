@@ -69,7 +69,6 @@ import DialogUbahBerkas from "./komponen/DialogUbahBerkas.jsx";
 import LayarBerkas from "./komponen/LayarBerkas.jsx";
 import PanelNavigasi from "./komponen/PanelNavigasi.jsx";
 import { bacaPohon, partaiDariBerkas } from "../../modul/berkas/pohon.js";
-import { bolehDibuka } from "../../modul/berkas/bukaAksi.js";
 import { useTabKerja } from "../../modul/sesi/index.js";
 import PapanStatis from "./komponen/PapanStatis.jsx";
 import "./file.css";
@@ -316,8 +315,7 @@ export default function File() {
       if (!berkasPohon) return;
       const daftarPartai = partaiDariBerkas(berkasPohon);
       const pgn = daftarPartai[nomor]?.pgn ?? berkasPohon.pgn;
-      // Aturan #1: semua partai boleh dibuka; yang ditolak hanya berkas kosong.
-      if (!bolehDibuka(pgn)) {
+      if (!pgn) {
         setKabar({
           teks: t("analisa.file.ruasTanpaPartaiTeks"),
           jenis: "peringatan",

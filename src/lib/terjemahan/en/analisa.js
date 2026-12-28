@@ -498,14 +498,6 @@ export const analisa = {
     // The "File" screen is still a static mock: these labels are display-only
     // and no action behind them is wired yet.
     file: {
-    tempelJudul: "Paste PGN into file",
-    tempelNama: "PGN content for {nama}",
-    tempelTombol: "Paste PGN",
-    tempelGanti: "Replace PGN content",
-    tempelSimpan: "Save content",
-    tempelKeterangan: "More than one game is allowed, separated by a blank line. The file name and type stay unchanged.",
-    tempelTersimpan: "Saved {jumlah} games to “{nama}”.",
-    tempelGalat: "That PGN text could not be read as games.",
     ruasVarian: "This game has variations; the preview shows the main line only.",
     navJudul: "Files",
     navCari: "Search files or folders",
