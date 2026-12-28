@@ -180,6 +180,22 @@ export default function File() {
       ? label("satuPartai")
       : label("jumlahPartai").replace("{jumlah}", String(jumlah));
 
+  /*
+   * Pemilih permainan (spec En Croissant / LiveCodes): daftar riwayat di
+   * kanan adalah pemilihnya. Label satu partai dipakai untuk baris riwayat
+   * SEKALIGUS judul header kanan — satu sumber, jadi header tidak pernah
+   * menunjuk partai yang berbeda dari papan. Tanpa partai aktif (memuat /
+   * kosong / galat) header jatuh ke nama berkas.
+   */
+  const labelPartai = (item) =>
+    label("berhadapan")
+      .replace("{putih}", item?.putih ?? "")
+      .replace("{hitam}", item?.hitam ?? "");
+  const partaiAktif = partai.find((item) => item.id === aktifId) ?? null;
+  const judulKanan = partaiAktif
+    ? labelPartai(partaiAktif)
+    : namaBerkas(berkas, t);
+
   return (
     <section
       className="file-layar"
@@ -317,8 +333,12 @@ export default function File() {
         ) : (
           <div className="file-rinci" data-uji="file-keadaan-rinci">
             <div className="file-rinci-kepala">
-              <p className="file-rinci-judul" data-uji="file-rinci-judul">
-                {namaBerkas(berkas, t)}
+              <p
+                className="file-rinci-judul"
+                data-uji="file-rinci-judul"
+                data-partai={partaiAktif?.id ?? null}
+              >
+                {judulKanan}
               </p>
               <span
                 className="file-rinci-lencana"
@@ -372,9 +392,7 @@ export default function File() {
                       >
                         <span className="file-partai-indeks">{indeks + 1}</span>
                         <span className="file-partai-nama">
-                          {label("berhadapan")
-                            .replace("{putih}", item.putih)
-                            .replace("{hitam}", item.hitam)}
+                          {labelPartai(item)}
                         </span>
                         {item.varian ? (
                           <span
