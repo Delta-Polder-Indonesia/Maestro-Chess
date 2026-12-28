@@ -448,7 +448,7 @@ test("kontrol yang belum punya sistem di belakangnya ditandai non-aktif", async 
   }
 });
 
-test("riwayat pertandingan di panel kiri, kepala berkas + papan + notasi di kanan", async (t) => {
+test("kepala berkas + daftar partai + papan + notasi di panel kanan, kiri khusus berkas", async (t) => {
   const layar = await pasang();
   t.after(layar.tutup);
   await layar.tekan("file-baris-berkas:main-catur");
@@ -462,26 +462,38 @@ test("riwayat pertandingan di panel kiri, kepala berkas + papan + notasi di kana
   const kiri = isi("file-panel-berkas");
   const kanan = isi("file-panel-rinci");
 
-  // Panel kiri: daftar berkas + daftar riwayat partai + blok varian.
-  assert.ok(kiri("file-riwayat") >= 1, "blok riwayat ada di panel kiri");
-  assert.ok(kiri("file-partai-baris") >= 1, "daftar riwayat pertandingan ada di panel kiri");
+  // Panel kiri: hanya peramban berkas (cari + pill + daftar), sesuai spec.
   assert.ok(kiri("file-daftar") >= 1, "daftar berkas tetap di panel kiri");
-  assert.ok(kiri("file-varian-kepala") >= 0, "blok varian dihitung di sisi kiri");
-
-  // Kepala berkas + baris aksi = penjelasan detail berkas, jadi hak panel kanan.
-  assert.ok(kanan("file-rinci-kepala") >= 1, "kepala berkas (nama + lencana) di panel kanan");
-  assert.ok(kanan("file-aksi-bar") >= 1, "baris aksi berkas + jumlah partai di panel kanan");
-  for (const kelas of ["file-rinci-kepala", "file-aksi-bar", "file-jumlah"]) {
+  assert.ok(kiri("file-kepala") >= 1, "blok cari ada di panel kiri");
+  for (const kelas of ["file-riwayat", "file-partai-baris", "file-partai-daftar",
+    "file-rinci-kepala", "file-aksi-bar", "file-jumlah", "file-papan", "file-notasi"]) {
     assert.equal(kiri(kelas), 0, `${kelas} tidak boleh muncul di panel kiri`);
   }
 
-  // Panel kanan: papan + notasi, tidak ada daftar riwayat.
+  // Panel kanan: kepala + toolbar + daftar partai + viewer, berurutan.
+  assert.ok(kanan("file-rinci-kepala") >= 1, "kepala berkas (nama + lencana) di panel kanan");
+  assert.ok(kanan("file-aksi-bar") >= 1, "baris alat berkas + jumlah partai di panel kanan");
+  assert.ok(kanan("file-riwayat") >= 1, "daftar partai (mc-games-list) ada di panel kanan");
+  assert.ok(kanan("file-partai-baris") >= 1, "baris partai tampil di kanan");
   assert.ok(kanan("file-papan") >= 1, "papan ada di panel kanan");
   assert.ok(kanan("file-notasi") >= 1, "notasi ada di panel kanan");
-  for (const kelas of ["file-riwayat", "file-partai-baris", "file-partai-daftar",
-    "file-daftar", "file-baris", "file-varian-kepala"]) {
-    assert.equal(kanan(kelas), 0, `${kelas} tidak boleh muncul di panel kanan`);
-  }
+
+  // Urutan vertikal kanan: toolbar -> daftar partai -> viewer (papan + notasi).
+  const rinci = layar.tombol("file-keadaan-rinci");
+  const urutan = rinci.findAll((node) => typeof node.props.className === "string")
+    .map((node) => node.props.className.split(" ")[0]);
+  assert.ok(urutan.indexOf("file-aksi-bar") < urutan.indexOf("file-riwayat"),
+    "daftar partai di bawah toolbar");
+  assert.ok(urutan.indexOf("file-riwayat") < urutan.indexOf("file-bawah"),
+    "viewer di bawah daftar partai");
+  assert.ok(urutan.indexOf("file-bawah") < urutan.indexOf("file-notasi"),
+    "notasi bagian dari viewer");
+
+  // Panah kiri/kanan ikut menggeser ply (kontrak spec), fokus ketik tidak dirampas.
+  const jsx = baca("../src/halaman/File/File.jsx");
+  assert.match(jsx, /addEventListener\("keydown"/);
+  assert.match(jsx, /"ArrowLeft"[\s\S]*?"ArrowRight"/);
+  assert.match(jsx, /tagName === "INPUT"/, "kolom ketik tidak dirampas panah");
 });
 
 test("style File tetap ter-scope di bawah .file-layar", () => {
@@ -507,23 +519,23 @@ test("style File tetap ter-scope di bawah .file-layar", () => {
   assert.match(css, /\.file-layar \.file-panel \{[^}]*height: 100%;[^}]*min-height: 0;[^}]*overflow: hidden/);
   assert.match(css, /\.file-layar \.file-kepala-layar \{[^}]*flex: 0 0 auto/);
   assert.match(css, /\.file-layar \.file-judul-layar \{[^}]*font-size: 24px/);
-  /* Bagian tetap panel kiri: blok atas + pill tidak menyusut, daftar berkas
-     punya batas tinggi tetap, riwayat mengisi sisanya dengan gulung sendiri. */
+  /* Bagian tetap panel kiri: blok atas + pill tidak menyusut; daftar berkas
+     jadi satu-satunya blok tumbuh (flex 1) dengan gulir internal. */
   assert.match(css, /\.file-layar \.file-kepala \{[^}]*flex: 0 0 auto/);
   assert.match(css, /\.file-layar \.file-filter \{[^}]*flex: 0 0 auto/);
   assert.match(css, /\.file-layar \.file-pill \{[^}]*height: 26px;[^}]*border-radius: 13px/);
   assert.match(css, /\.file-layar \.file-pill\[aria-pressed="true"\] \{[^}]*var\(--file-pill-aktif\)/);
-  /* Blok berkas tidak boleh dipampatkan daftar partai: grow+shrink 0, ia hanya
-     memotong dirinya sendiri lewat max-height lalu menggulung. */
-  assert.match(css, /\.file-layar \.file-daftar \{[^}]*flex: 0 0 auto;[\s\S]*?max-height: clamp\(96px, 26%, 220px\)/);
-  assert.match(css, /\.file-layar \.file-riwayat \{[^}]*flex: 1 1 0;[^}]*min-height: 0/);
+  assert.match(css, /\.file-layar \.file-daftar \{[^}]*flex: 1 1 0;[^}]*min-height: 0/);
+  /* mc-games-list spec: flex 1, min-height 90px, gulir internal di `.file-partai`. */
+  assert.match(css, /\.file-layar \.file-riwayat \{[^}]*flex: 1 1 0;[^}]*min-height: 90px/);
   assert.match(css, /\.file-layar \.file-partai \{[^}]*overflow-y: auto/);
-  /* Viewer mock: daerah papan min 260px; papan 280px persegi terkunci;
-     kolom notasi memakai rumus tinggi yang sama dengan papan. */
-  assert.match(css, /\.file-layar \.file-bawah \{[^}]*flex: 1 1 0;[^}]*min-height: 260px/);
+  assert.match(css, /\.file-layar \.file-partai-indeks \{[^}]*min-width: 14px/);
+  /* mc-viewer-section spec: tinggi 300px, atap bawah 260px, pad 10, gap 10;
+     papan 280px persegi terkunci via container query. */
+  assert.match(css, /\.file-layar \.file-bawah \{[^}]*flex: 0 1 auto;[^}]*height: 300px;[^}]*min-height: 260px;[\s\S]*?gap: 10px;[\s\S]*?padding: 10px/);
   assert.match(css, /\.file-layar \.file-papan \{[^}]*align-self: flex-start;[\s\S]*?aspect-ratio: 1 \/ 1/);
   assert.match(css, /@supports \(container-type: size\) \{[\s\S]*?\.file-layar \.file-papan \{[^}]*width: min\(280px, 100cqh, calc\(100cqw - 210px\)\)/);
-  assert.doesNotMatch(css, /\.file-notasi-kolom \{[^}]*height: min\(280px/, "kolom notasi mengisi tinggi strip, bukan setinggi papan");
+  assert.match(css, /\.file-layar \.file-notasi-kolom \{[^}]*align-self: stretch;[\s\S]*?height: 100%[^}]*min-height: 0/);
   assert.match(css, /\.file-layar \.file-notasi-kolom \{[\s\S]*?height: 100%/);
   /* Kepala berkas + baris alat + kotak notasi + tombol langkah. */
   assert.match(css, /\.file-layar \.file-rinci-kepala \{[^}]*flex: 0 0 auto;[\s\S]*?padding: 18px 16px 16px;[\s\S]*?border-bottom: 1px solid var\(--file-garis\)/);
@@ -541,7 +553,7 @@ test("style File tetap ter-scope di bawah .file-layar", () => {
   assert.match(css, /@media \(max-width: 1300px\)/);
   assert.match(css, /@media \(max-width: 900px\)/);
   /* Ponsel juga dibatasi: daftar dan kotak notasi tidak tumbuh tanpa batas. */
-  assert.match(css, /@media \(max-width: 900px\)[\s\S]*\.file-layar \.file-riwayat \{[^}]*max-height: min\(56vh, 460px\)/);
+  assert.match(css, /@media \(max-width: 900px\)[\s\S]*\.file-layar \.file-riwayat \{[^}]*max-height: 280px/);
   assert.match(css, /@media \(max-width: 900px\)[\s\S]*\.file-layar \.file-notasi \{[^}]*flex: 0 0 auto;[^}]*height: 220px/);
   assert.match(css, /@media \(max-width: 900px\)[\s\S]*\.file-layar \.file-papan \{[^}]*width: min\(280px, 100%\)/);
   assert.doesNotMatch(css, /(^|\n)\s*(html|body|:root)\s*\{/, "tanpa aturan global");

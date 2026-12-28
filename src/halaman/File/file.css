@@ -11,14 +11,16 @@
  * kepala kanan rata tengah dengan badge, toolbar alat 40px, daerah viewer
  * 300px berisi papan 280px + kotak notasi gelap, dan tombol nav 30px.
  *
- * Pembagian panel (kontrak layar kerja Maestro, bukan mock):
- *   KIRI  = kepala layar cari (search 32px + dua tombol ikon 32px), pill
- *           filter 26px, daftar berkas (atap 26%), lalu blok riwayat
- *           pertandingan berkas terpilih mengisi sisa tinggi.
- *   KANAN = kepala berkas (nama 17px + badge uppercase, rata tengah), baris
- *           alat 40px dengan "N partai" di tengah, lalu viewer: papan
- *           terkunci 280px persegi + kolom notasi (`#16171a`) + nav 4 tombol.
- *           Tidak ada daftar partai (`file-partai-baris`) di panel kanan.
+ * Pembagian panel (spec panel kanan "MaestroFileRightPanel"):
+ *   KIRI  = search 32px + dua tombol ikon 32px, pill filter 26px, dan
+ *           daftar berkas yang mengisi sisa tinggi sambil menggulung
+ *           sendiri (satu-satunya blok tumbuh di panel ini).
+ *   KANAN = kepala berkas (nama 17px + badge uppercase, rata tengah,
+ *           padding 18/16/16), toolbar alat 40px ("N partai" di tengah),
+ *           daftar partai (flex 1, min 90px, gulir internal, baris 32px +
+ *           garis kiri #228be6 saat aktif) seperti `.mc-games-list`, lalu
+ *           viewer 300px/min 260px: papan terkunci 280px persegi,
+ *           moves-box `#16171a` (flex 1, 12.5px) dan nav 4 tombol 30px.
  *
  * UKURAN DIKUNCI supaya data panjang tidak menggeser bentuk UI: layar =
  * tinggi area kerja (`height: 100%` + `overflow: hidden`, baris grid
@@ -270,12 +272,10 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  /* Panel kiri dibagi dua seperti mock: blok berkas seisi dirinya (tanpa
-     shrink, jadi tidak pernah dipampatkan daftar partai) dengan atap 26%,
-     lalu blok riwayat yang mengambil seluruh sisa tinggi. Sekat atas =
-     pemisah blok atas mock (tetap ada walau pill tidak dipasang). */
-  flex: 0 0 auto;
-  max-height: clamp(96px, 26%, 220px);
+  /* Riwayat pindah ke kanan (spec .mc-games-list): daftar berkas adalah
+     satu-satunya blok tumbuh di panel kiri — flex penuh + gulir internal,
+     jadi jumlah berkas berapa pun tidak mengubah bentuk panel. */
+  flex: 1 1 0;
   min-height: 0;
   padding: 4px 0;
   margin: 0;
@@ -348,24 +348,25 @@
   font-size: 12px;
 }
 
-/* ---------- Panel kiri: riwayat pertandingan berkas terpilih ----------
-   Daftar partai hidup di kiri (aturan layout layar kerja Maestro): panel
-   kanan khusus papan + notasi, sehingga riwayat dan papan terlihat
-   bersamaan. Kepala berkas dan baris aksinya ikut ke kanan karena
-   keduanya menjelaskan detail berkas. */
+/* ---------- Panel kanan: daftar partai (spec .mc-games-list) ----------
+  flex-fill di antara toolbar dan viewer; partai panjang menggulung di
+   dalam `.file-partai`, viewer tetap terjamin 300px di bawahnya. */
 .file-layar .file-riwayat {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  /* `1 1 0` (bukan auto): seluruh sisa tinggi panel adalah jatah daftar
-     partai, sehingga blok berkas di atasnya tidak pernah ikut menyusut. */
+  /* basis 0 (bukan auto): tinggi = sisa panel, TIDAK ikut panjang daftar —
+     jumlah partai berapa pun tidak menggeser viewer di bawahnya. */
   flex: 1 1 0;
-  min-height: 0;
-  border-top: 1px solid var(--file-garis);
+  min-height: 90px;
 }
 
 .file-layar .file-varian {
-  flex: 0 1 auto;
+  /* Blok migrasi ikut daftar partai di kanan: batas atas internal supaya
+     viewer tidak pernah terdorong keluar panel. */
+  flex: 0 0 auto;
+  max-height: 45%;
+  overflow-y: auto;
   min-height: 0;
 }
 
@@ -413,7 +414,7 @@
 }
 
 .file-layar .file-partai-indeks {
-  min-width: 10px;
+  min-width: 14px;
   color: var(--file-teks-pudar);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -532,9 +533,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
+  padding: 4px;
   background: none;
   border: 0;
   border-radius: 4px;
@@ -543,7 +542,7 @@
 }
 
 .file-layar .file-aksi-tipis:hover {
-  background-color: var(--file-surface);
+  background-color: var(--file-garis);
   color: #fff;
 }
 
@@ -559,11 +558,15 @@
 .file-layar .file-bawah {
   box-sizing: border-box;
   display: flex;
-  flex: 1 1 0;
-  align-items: center;
+  /* .mc-viewer-section: tinggi tetap 300px, atap bawah 260px — papan dan
+     moves-box berbagi tinggi yang sama persis seperti spec. */
+  flex: 0 1 auto;
+  height: 300px;
+  align-items: flex-start;
   min-height: 260px;
   gap: 10px;
   padding: 10px;
+  border-top: 1px solid var(--file-garis);
 }
 
 .file-layar .file-papan {
@@ -621,8 +624,9 @@
   flex: 1;
   gap: 8px;
   min-width: 200px;
-  align-self: center;
+  align-self: stretch;
   height: 100%;
+  min-height: 0;
 }
 
 /* moves-box mock: dasar #16171a, radius 4, pad 14px 12px, gulir internal. */
@@ -651,7 +655,7 @@
 }
 
 .file-layar .file-notasi-nomor {
-  color: var(--file-teks-pudar);
+  color: var(--file-teks-remang);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -750,38 +754,36 @@
   bawah, seperti `.viewer-section` versi kolom pada mock.
 */
 @media (max-width: 1300px) {
+  /* Mode kolom (mirip .mc-viewer-section <=900px pada spec, diperluas ke
+     laptop 13"): viewer TINGGI TETAP 412px — papan 240 + gap 10 + kolom
+     notasi 142 (moves-box 104 + nav 30, gulir internal). Riwayat di atasnya
+     tetap `flex 1 1 0` dengan gulir sendiri, jadi panel kanan tidak pernah
+     tumbuh dan tidak pernah memotong papan. */
   .file-layar .file-bawah {
+    container-type: normal;
+    flex: 0 0 auto;
     flex-direction: column;
     align-items: center;
+    height: 412px;
+    min-height: 0;
   }
 
-  /* Fallback tanpa container query: lebar strip jadi batas papan. */
   .file-layar .file-papan {
-    width: min(280px, 100%);
+    width: min(240px, 100%);
     align-self: center;
-    max-width: 280px;
+    max-width: 240px;
   }
 
   .file-layar .file-notasi-kolom {
     width: 100%;
     flex: 1 1 0;
     align-self: stretch;
-    /* nav (30) + gap (8) + dasar kotak notasi yang masih berguna. */
-    min-height: 112px;
+    min-height: 0;
     height: auto;
   }
 
   .file-layar .file-notasi {
     min-height: 0;
-  }
-}
-
-@supports (container-type: size) {
-  @media (max-width: 1300px) {
-    /* 122px = jatah minimum kolom notasi (112) + gap strip (10). */
-    .file-layar .file-papan {
-      width: min(280px, 100cqw, calc(100cqh - 122px));
-    }
   }
 }
 
@@ -808,24 +810,27 @@
   }
 
   .file-layar .file-daftar {
-    flex: 0 0 auto;
-    max-height: 168px;
+    flex: 0 1 auto;
+    max-height: min(40vh, 340px);
   }
 
   .file-layar .file-riwayat {
-    flex: 0 1 auto;
-    max-height: min(56vh, 460px);
+    flex: 0 0 auto;
+    max-height: 280px;
   }
 
   .file-layar .file-bawah {
     container-type: normal;
     flex: 0 0 auto;
+    height: auto;
     min-height: 0;
     align-items: center;
   }
 
   .file-layar .file-papan {
+    /* Lepaskan atap 240px mode laptop; spec ponsel: max-width 280px. */
     width: min(280px, 100%);
+    max-width: 280px;
     height: auto;
   }
 
