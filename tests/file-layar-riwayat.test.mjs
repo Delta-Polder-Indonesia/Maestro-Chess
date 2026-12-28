@@ -1107,6 +1107,56 @@ test("riwayat kiri adalah pemilih permainan: baris, penanda, papan, ply sinkron"
   );
 });
 
+test("papan + notasi dipaksa ke dasar panel kanan, tidak naik saat atas kosong", () => {
+  const css = baca("../src/halaman/File/file.css");
+
+  /* Semua blok di atas viewer punya tinggi TETAP (flex 0 0 auto): isi panjang
+     atau kosong tidak mengubah tingginya, jadi satu-satunya ruang yang bisa
+     berubah adalah ruang kosong antara penanda dan viewer. */
+  for (const kelas of [
+    "file-rinci-kepala",
+    "file-aksi-bar",
+    "file-partai-aktif",
+  ]) {
+    assert.match(
+      css,
+      new RegExp(`\\.file-layar \\.${kelas} \\{[^}]*flex: 0 0 auto`),
+      `${kelas} tidak boleh ikut mengisi sisa tinggi`,
+    );
+  }
+
+  /* .file-bawah: tinggi unit tetap + margin-top auto = dasar blok menempel
+     tepi bawah panel. flex TIDAK 1 1 0 lagi, karena kalau ikut sisa tinggi
+     maka papan jatuh ke atas (ruang kosong pindah ke bawah papan). */
+  assert.match(
+    css,
+    /\.file-layar \.file-bawah \{[^}]*flex: 0 1 auto;[^}]*height: 300px;[^}]*min-height: 260px;[^}]*margin-top: auto/,
+  );
+  assert.doesNotMatch(
+    css,
+    /\.file-layar \.file-bawah \{[^}]*flex: 1 1 0/,
+    "viewer tidak lagi menjadi blok pengisi sisa tinggi",
+  );
+  /* Isi strip dirapatkan ke bawah: papan sejajar dasar kotak notasi. */
+  assert.match(css, /\.file-layar \.file-bawah \{[^}]*align-items: flex-end/);
+  assert.match(css, /\.file-layar \.file-papan \{[^}]*align-self: flex-end/);
+  /* margin-top auto hanya bekerja pada induk flex column setinggi panel. */
+  assert.match(
+    css,
+    /\.file-layar \.file-rinci \{[^}]*flex-direction: column;[^}]*flex: 1;[^}]*min-height: 0/,
+  );
+  /* Mode kolom laptop ikut dipaksa ke bawah (unit 412px), ponsel justru
+     dilepas supaya panel yang digulung tidak menyisakan lubang kosong. */
+  assert.match(
+    css,
+    /@media \(max-width: 1300px\)[\s\S]*?\.file-layar \.file-bawah \{[^}]*height: 412px;[^}]*min-height: 260px;[^}]*margin-top: auto/,
+  );
+  assert.match(
+    css,
+    /@media \(max-width: 900px\)[\s\S]*?\.file-layar \.file-bawah \{[^}]*margin-top: 0/,
+  );
+});
+
 test("style File tetap ter-scope di bawah .file-layar", () => {
   const css = baca("../src/halaman/File/file.css");
   const selektor = [
@@ -1174,11 +1224,11 @@ test("style File tetap ter-scope di bawah .file-layar", () => {
     "gaya baris berkas ikut dihapus",
   );
   assert.match(css, /\.file-layar \.file-partai-indeks \{[^}]*min-width: 14px/);
-  /* Daerah viewer = sisa tinggi panel kanan dengan atap bawah 260px; papan
-     280px persegi terkunci via container query, jadi tidak pernah meluber. */
+  /* Daerah viewer = unit 300px (atap bawah 260px) yang DIPAKSA ke dasar panel
+     kanan; papan 280px persegi terkunci via container query. */
   assert.match(
     css,
-    /\.file-layar \.file-bawah \{[^}]*flex: 1 1 0;[^}]*height: auto;[^}]*min-height: 260px;[\s\S]*?gap: 10px;[\s\S]*?padding: 10px/,
+    /\.file-layar \.file-bawah \{[^}]*flex: 0 1 auto;[^}]*height: 300px;[^}]*min-height: 260px;[^}]*margin-top: auto;[\s\S]*?gap: 10px;[\s\S]*?padding: 10px/,
   );
   /* Baris penanda partai: satu baris 32px non-interaktif, bukan daftar. */
   assert.match(
@@ -1192,7 +1242,7 @@ test("style File tetap ter-scope di bawah .file-layar", () => {
   );
   assert.match(
     css,
-    /\.file-layar \.file-papan \{[^}]*align-self: flex-start;[\s\S]*?aspect-ratio: 1 \/ 1/,
+    /\.file-layar \.file-papan \{[^}]*align-self: flex-end;[\s\S]*?aspect-ratio: 1 \/ 1/,
   );
   assert.match(
     css,

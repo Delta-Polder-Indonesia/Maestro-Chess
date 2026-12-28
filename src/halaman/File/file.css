@@ -8,8 +8,8 @@
  * (github.com/franciscoBSalgueiro/en-croissant, GPL-3.0). Yang ditiru
  * HANYA angka struktur/proporsi tata letaknya (nol salinan kode, teks, atau
  * aset — lisensinya tidak untuk itu): dua panel sama lebar, baris 32px,
- * kepala kanan rata tengah dengan badge, toolbar alat 40px, daerah viewer
- * toolbar 40px berisi papan 280px + kotak notasi gelap, dan tombol nav 30px.
+ * kepala kanan rata tengah dengan badge, toolbar alat 40px, dan daerah viewer
+ * berisi papan 280px + kotak notasi gelap + tombol nav 30px.
  *
  * Pembagian panel (hasil diskusi 2026-12-28 — pill = pemilih berkas):
  *   KIRI  = search 32px + dua tombol ikon 32px, baris pill 26px yang juga
@@ -20,11 +20,14 @@
  *   KANAN = kepala berkas (nama 17px + badge uppercase, rata tengah,
  *           padding 18/16/16), toolbar alat 40px ("N partai" di tengah),
  *           SATU baris penanda partai aktif (indeks, nama, tanggal — teks,
- *           bukan daftar), lalu daerah viewer sebagai sisa tinggi panel
- *           (min 260px): papan terkunci 280px persegi, moves-box `#16171a`
- *           (flex 1, 12.5px) dan nav 4 tombol 30px.
+ *           bukan daftar), lalu daerah viewer 300px yang DIPAKSA ke dasar
+ *           panel lewat `margin-top: auto` — ruang kosong selalu jatuh di
+ *           ATAS blok, tidak pernah di bawah papan: papan terkunci 280px
+ *           persegi, moves-box `#16171a` (flex 1, 12.5px), nav 4 tombol 30px,
+ *           dan keduanya rapat ke tepi bawah panel.
  *
- * UKURAN DIKUNCI supaya data panjang tidak menggeser bentuk UI: layar =
+ * UKURAN DIKUNCI supaya data panjang / kosong tidak menggeser bentuk UI:
+ * layar =
  * tinggi area kerja (`height: 100%` + `overflow: hidden`, baris grid
  * `minmax(0, 1fr)`), tiap panel mengisi barisnya, dan setiap daftar yang bisa
  * panjang (berkas, partai, notasi) menggulung di dirinya sendiri.
@@ -519,12 +522,15 @@
 .file-layar .file-bawah {
   box-sizing: border-box;
   display: flex;
-  /* Daerah viewer = sisa tinggi panel kanan (min 260px seperti spec):
-     papan 280px terkunci di kiri-atas, moves-box + nav mengisi kolom. */
-  flex: 1 1 0;
-  height: auto;
-  align-items: flex-start;
+  /* Daerah viewer = SATU unit papan + moves yang DIKUNCI di dasar panel
+     kanan. `margin-top: auto` menyerap semua ruang kosong di atasnya, jadi
+     blok ini tidak pernah naik walau isi di atasnya kosong;
+     flex 0 1 auto (bukan 1 1 0) supaya tingginya tidak ikut sisa panel. */
+  flex: 0 1 auto;
+  height: 300px;
+  align-items: flex-end;
   min-height: 260px;
+  margin-top: auto;
   gap: 10px;
   padding: 10px;
   border-top: 1px solid var(--file-garis);
@@ -568,9 +574,9 @@
   flex: 0 0 auto;
   width: min(280px, calc(100% - 210px));
   height: auto;
-  /* Sejajar tepi atas kotak notasi (mock viewer-section rata atas); di mode
-     kolom (<=1300px) align ini jadi rata-tengah horizontal. */
-  align-self: flex-start;
+  /* Rapat ke tepi bawah strip, sejajar dasar kotak notasi: papan tidak bisa
+     "melayang" saat ruang di atasnya kosong. <=1300px: rata-tengah. */
+  align-self: flex-end;
   aspect-ratio: 1 / 1;
   border: 0;
   border-radius: 2px;
@@ -748,13 +754,16 @@
      notasi 142 (moves-box 104 + nav 30, gulir internal). Riwayat di atasnya
      tetap `flex 1 1 0` dengan gulir sendiri, jadi panel kanan tidak pernah
      tumbuh dan tidak pernah memotong papan. */
+  /* Mode kolom: unit tetap 412px (papan 240 + gap + moves/nav 162) dan
+     tetap didorong ke dasar panel oleh margin-top auto. */
   .file-layar .file-bawah {
     container-type: normal;
-    flex: 1 1 0;
+    flex: 0 1 auto;
     flex-direction: column;
     align-items: center;
-    height: auto;
+    height: 412px;
     min-height: 260px;
+    margin-top: auto;
   }
 
   /* Di layar sempit papan turun ke 240px supaya kotak notasi tetap
@@ -805,11 +814,14 @@
     max-height: min(56vh, 460px);
   }
 
+  /* Ponsel: panel boleh digulung, jadi unit viewer cukup menyusul penanda —
+     paksa-bawah (margin-top auto) dilepas supaya tidak ada lubang kosong. */
   .file-layar .file-bawah {
     container-type: normal;
     flex: 0 0 auto;
     height: auto;
     min-height: 0;
+    margin-top: 0;
     align-items: center;
   }
 
