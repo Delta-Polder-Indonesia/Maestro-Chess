@@ -373,38 +373,31 @@ test("keadaan memuat lalu kosong: belum ada berkas yang dipilih", async (t) => {
   assert.equal(scene.panggilan.daftarBerkas, 1);
 });
 
-test("daftar kiri berisi berkas riwayat nyata dengan jumlah partainya", async (t) => {
+test("pill satu-satunya pemilih berkas: riwayat kiri belum tampil sebelum ditekan", async (t) => {
   const layar = await pasang();
   t.after(layar.tutup);
 
-  const baris = layar.kelas("file-baris");
+  /*
+   * Baris berkas ("Main Catur 1", "Play Bots 2") di panel kiri dihapus: ia
+   * duplikat dari pill di atasnya dan punya logika pemilihan sendiri. Pilar
+   * sekarang: pill = pemilih, daftar di bawahnya = riwayat partai.
+   */
   assert.deepEqual(
-    baris.map((node) => node.children[1].children.join("")),
-    ["Main Catur", "Play Bots", "Variants"],
+    layar.kelas("file-baris"),
+    [],
+    "tidak ada lagi daftar berkas",
   );
-  assert.deepEqual(
-    baris.map((node) => node.children[2].children.join("")),
-    ["1", "2", "1"],
-    "jumlah partai per berkas",
+  assert.equal(
+    layar.elemen("file-riwayat").length,
+    0,
+    "belum ada berkas dipilih: belum ada riwayat",
   );
-  assert.deepEqual(
-    baris.map((node) => node.props["aria-pressed"]),
-    [false, false, false],
-  );
-  assert.deepEqual(
-    baris.map((node) => node.props["data-uji"]),
-    [
-      "file-baris-berkas:main-catur",
-      "file-baris-berkas:play-bots",
-      "file-baris-berkas:variants",
-    ],
+  assert.equal(
+    layar.tombol("file-riwayat-kosong").children.join(""),
+    "analisa.file.pilihKategori",
+    "panel kiri menjelaskan langkah berikutnya",
   );
 
-  /*
-   * Tab penyaring: satu fitur satu tab, namanya nama fitur, dan angkanya jumlah
-   * partai fitur itu. Tidak ada lagi tab "Partai" yang menumpuk tiga fitur, dan
-   * tidak ada tab Repertoar/Turnamen/Teka-teki/Lainnya yang kosong.
-   */
   const pill = layar.kelas("file-pill");
   assert.deepEqual(
     pill.map((node) => node.props["data-fitur"]),
@@ -421,30 +414,26 @@ test("daftar kiri berisi berkas riwayat nyata dengan jumlah partainya", async (t
   assert.deepEqual(
     pill.map((node) => node.props["aria-pressed"]),
     [false, false, false],
-  );
-  assert.equal(
-    pill.map((node) => node.props["data-fitur"]).join(","),
-    "main,playBots,variants",
-    "tab tanpa isi (Repertoar/Turnamen/Teka-teki/Lainnya) tidak boleh muncul",
+    "angka pill = jumlah partai fitur, pressed = berkas terpilih",
   );
 });
 
-test("keadaan rinci: judul, lencana, jumlah, daftar partai, papan, dan notasi nyata", async (t) => {
+test("keadaan rinci: nama berkas di kepala, penanda satu baris, papan + notasi nyata", async (t) => {
   const layar = await pasang();
   t.after(layar.tutup);
-  await layar.tekan("file-baris-berkas:play-bots");
+  await layar.tekan("file-filter-playBots");
 
   const akar = layar.tombol("file-keadaan-rinci");
   assert.ok(akar);
   assert.equal(
     layar.tombol("file-rinci-judul").children.join(""),
-    "analisa.file.berhadapan",
-    "header kanan menunjuk label partai aktif, bukan lagi nama berkas",
+    "Play Bots",
+    "kepala kanan menandai BERKAS yang dipilih, bukan label partai",
   );
   assert.equal(
     layar.tombol("file-rinci-judul").props["data-partai"],
-    "g-bots-2",
-    "judul terkunci pada id partai yang digambar papan",
+    undefined,
+    "judul tidak lagi membawa id partai",
   );
   assert.equal(
     layar.tombol("file-rinci-lencana").children.join(""),
@@ -454,18 +443,32 @@ test("keadaan rinci: judul, lencana, jumlah, daftar partai, papan, dan notasi ny
     layar.tombol("file-jumlah-partai").children.join(""),
     "analisa.file.jumlahPartai",
   );
-  assert.deepEqual(
-    layar.kelas("file-partai-baris").map((node) => node.props["aria-pressed"]),
-    [true, false],
-    "partai terbaru otomatis dibuka",
+
+  /*
+   * Spec baru (2026-12-28): tidak ada daftar partai di kanan. Yang ada SATU
+   * baris penanda non-interaktif: indeks + nama + tanggal partai aktif.
+   */
+  const penanda = layar.kelas("file-partai-aktif");
+  assert.equal(penanda.length, 1, "satu baris penanda partai aktif");
+  assert.equal(
+    penanda[0].type,
+    "p",
+    "penanda adalah teks, bukan tombol yang bisa diklik",
   );
+  assert.equal(penanda[0].props["data-partai"], "g-bots-2");
   assert.deepEqual(
-    layar.kelas("file-partai-nama").map((node) => node.children.join("")),
-    ["analisa.file.berhadapan", "analisa.file.berhadapan"],
+    penanda[0].children.map((c) => c.props.className),
+    ["file-partai-indeks", "file-partai-nama", "file-partai-tanggal"],
   );
   assert.equal(
-    layar.tombol("file-partai-g-bots-2").props["data-uji"],
-    "file-partai-g-bots-2",
+    penanda[0].children[0].children.join(""),
+    "1",
+    "indeks penanda = posisi baris di daftar kiri",
+  );
+  assert.deepEqual(
+    layar.kelas("file-partai-baris").length,
+    2,
+    "riwayat di kiri",
   );
 
   // Papan = posisi awal partai terpilih (belum ada langkah yang dilompati).
@@ -508,16 +511,16 @@ test("keadaan rinci: judul, lencana, jumlah, daftar partai, papan, dan notasi ny
   await layar.tekan("file-nav-awal");
   assert.equal(layar.bidak().length, 32, "tombol awal kembali ke posisi awal");
 
-  // Batal pilih berkas -> keadaan kosong lagi.
-  await layar.tekan("file-baris-berkas:play-bots");
-  assert.equal(layar.elemen("file-keadaan-rinci").length, 0);
-  assert.equal(layar.elemen("file-keadaan-kosong").length, 1);
+  // Pemilih tunggal: pill aktif ditekan lagi tidak mengosongkan layar.
+  await layar.tekan("file-filter-playBots");
+  assert.equal(layar.elemen("file-keadaan-rinci").length, 1);
+  assert.equal(layar.elemen("file-riwayat").length, 1);
 });
 
 test("memilih partai lain memindahkan papan dan notasi ke partai itu", async (t) => {
   const layar = await pasang();
   t.after(layar.tutup);
-  await layar.tekan("file-baris-berkas:main-catur");
+  await layar.tekan("file-filter-main");
 
   assert.deepEqual(
     layar.kelas("file-partai-baris").map((node) => node.props["aria-pressed"]),
@@ -544,7 +547,7 @@ test("memilih partai lain memindahkan papan dan notasi ke partai itu", async (t)
     "1.d4 dipetakan ke papan",
   );
 
-  await layar.tekan("file-baris-berkas:play-bots");
+  await layar.tekan("file-filter-playBots");
   await layar.tekan("file-partai-g-bots-1");
   assert.deepEqual(
     layar.kelas("file-notasi-san"),
@@ -554,50 +557,68 @@ test("memilih partai lain memindahkan papan dan notasi ke partai itu", async (t)
   assert.equal(layar.bidak().length, 32, "PGN kosong jatuh ke posisi awal");
 });
 
-test("pencarian dan tab fitur menyaring daftar berkas", async (t) => {
+test("kotak cari menyaring riwayat kiri, bukan daftar berkas", async (t) => {
   const layar = await pasang();
   t.after(layar.tutup);
+  await layar.tekan("file-filter-playBots");
+  assert.equal(layar.kelas("file-partai-baris").length, 2);
 
-  await layar.ketik("main");
+  await layar.ketik("Pikis");
   assert.deepEqual(
-    layar.kelas("file-baris").map((node) => node.children[1].children.join("")),
-    ["Main Catur"],
+    layar.kelas("file-partai-baris").map((node) => node.props["data-uji"]),
+    ["file-partai-g-bots-2"],
+    "cari menyaring baris riwayat pada pemain/varian/tanggal",
+  );
+  assert.deepEqual(
+    layar.kelas("file-pill").map((node) => node.props["data-fitur"]),
+    ["main", "playBots", "variants"],
+    "hasil cari tidak menghapus pemilih berkas",
   );
   await layar.ketik("");
+  assert.equal(layar.kelas("file-partai-baris").length, 2);
 
   await layar.tekan("file-filter-variants");
   assert.equal(
     layar.tombol("file-filter-variants").props["aria-pressed"],
     true,
   );
+  assert.equal(
+    layar.tombol("file-filter-playBots").props["aria-pressed"],
+    false,
+    "satu berkas terpilih pada satu waktu",
+  );
   assert.deepEqual(
-    layar.kelas("file-baris").map((node) => node.children[1].children.join("")),
-    ["Variants"],
-    "tab Varian hanya berisi berkas Varian",
+    layar.kelas("file-partai-baris").map((node) => node.props["data-uji"]),
+    ["file-partai-variant:open-chess:g9"],
+    "riwayat kiri ikut pindah ke berkas fitur",
   );
   await layar.tekan("file-filter-variants");
   assert.equal(
-    layar.kelas("file-baris").length,
-    3,
-    "tab kedua kali melepas sekat",
+    layar.tombol("file-filter-variants").props["aria-pressed"],
+    true,
+    "pill aktif tidak melepas pilihan sendiri",
   );
 });
 
-test("tab fitur memindahkan panel kanan ke berkas fitur itu", async (t) => {
+test("pill memindahkan kanan: nama berkas, penanda, papan, dan notasi ikut", async (t) => {
   const layar = await pasang();
   t.after(layar.tutup);
-
-  await layar.tekan("file-baris-berkas:main-catur");
+  await layar.tekan("file-filter-main");
   assert.equal(
-    layar.tombol("file-rinci-judul").props["data-partai"],
+    layar.tombol("file-rinci-judul").children.join(""),
+    "Main Catur",
+  );
+  assert.equal(
+    layar.tombol("file-partai-aktif").props["data-partai"],
     "g-main-1",
   );
 
   await layar.tekan("file-filter-playBots");
+  assert.equal(layar.tombol("file-rinci-judul").children.join(""), "Play Bots");
   assert.equal(
-    layar.tombol("file-rinci-judul").props["data-partai"],
+    layar.tombol("file-partai-aktif").props["data-partai"],
     "g-bots-2",
-    "panel kanan tidak boleh tertinggal di partai berkas fitur lain",
+    "panel kanan tidak boleh tertinggal di partai berkas lain",
   );
   assert.deepEqual(
     layar.kelas("file-notasi-san").map((node) => node.children.join("")),
@@ -605,34 +626,35 @@ test("tab fitur memindahkan panel kanan ke berkas fitur itu", async (t) => {
     "notasi kanan ikut pindah ke partai berkas baru",
   );
   assert.deepEqual(
-    layar.kelas("file-baris").map((node) => node.children[1].children.join("")),
-    ["Play Bots"],
-  );
-  assert.deepEqual(
     layar.kelas("file-partai-baris").map((node) => node.props["data-uji"]),
     ["file-partai-g-bots-2", "file-partai-g-bots-1"],
     "hanya partai bot yang tampil",
   );
-  assert.deepEqual(
-    layar.panggilan.daftarPartai
-      .map(([id]) => id)
-      .filter((id) => id === "berkas:play-bots").length >= 1,
+  assert.equal(
+    layar.elemen("file-varian-bagian").length,
+    0,
+    "berkas bot tidak menawarkan migrasi varian",
+  );
+  assert.equal(
+    layar.panggilan.daftarPartai.filter(([id]) => id === "berkas:play-bots")
+      .length >= 1,
     true,
   );
 });
 
-test("tab hanya dibuat untuk fitur yang benar-benar punya berkas", async (t) => {
+test("pill selalu dipasang saat ada berkas, walau cuma satu fitur", async (t) => {
   const satu = await pasang({ berkas: [BERKAS[1]] });
   t.after(satu.tutup);
-  assert.equal(
-    satu.kelas("file-pill").length,
-    0,
-    "satu fitur: tidak ada deretan tab yang tidak menawarkan apa-apa",
-  );
-  assert.equal(satu.elemen("file-filter-playBots").length, 0);
   assert.deepEqual(
-    satu.kelas("file-baris").map((node) => node.children[1].children.join("")),
-    ["Play Bots"],
+    satu.kelas("file-pill").map((node) => node.props["data-fitur"]),
+    ["playBots"],
+    "satu fitur: pill tetap needed karena ia satu-satunya pemilih",
+  );
+  assert.equal(satu.elemen("file-riwayat").length, 0);
+  await satu.tekan("file-filter-playBots");
+  assert.deepEqual(
+    satu.kelas("file-partai-baris").map((node) => node.props["data-uji"]),
+    ["file-partai-g-bots-2", "file-partai-g-bots-1"],
   );
 
   const dua = await pasang({ berkas: [BERKAS[0], BERKAS[2]] });
@@ -647,7 +669,7 @@ test("tab hanya dibuat untuk fitur yang benar-benar punya berkas", async (t) => 
   assert.equal(
     kosong.kelas("file-pill").length,
     0,
-    "tanpa riwayat: tidak ada tab sama sekali",
+    "tanpa riwayat: tidak ada pill sama sekali",
   );
   assert.equal(kosong.elemen("file-daftar-kosong").length, 1);
 });
@@ -677,7 +699,7 @@ test("tanpa riwayat layar menjelaskan cara mengisinya, dan kegagalan tidak menut
 test("partai tanpa isi dan berkas yang gagal dimuat diberi keterangan, bukan papan kosong membingungkan", async (t) => {
   const layar = await pasang();
   t.after(layar.tutup);
-  await layar.tekan("file-baris-berkas:play-bots");
+  await layar.tekan("file-filter-playBots");
   await layar.tekan("file-partai-g-bots-1");
   assert.equal(
     layar
@@ -689,8 +711,13 @@ test("partai tanpa isi dan berkas yang gagal dimuat diberi keterangan, bukan pap
 
   const gagal = await pasang({ partaiGagal: true });
   t.after(gagal.tutup);
-  await gagal.tekan("file-baris-berkas:play-bots");
+  await gagal.tekan("file-filter-playBots");
   assert.equal(gagal.kelas("file-partai-baris").length, 0);
+  assert.deepEqual(
+    gagal.kelas("file-partai-aktif-kosong").map((n) => n.children.join("")),
+    ["analisa.file.galatMuat"],
+    "penanda kanan menjelaskan kegagalan, bukan papan kosong diam",
+  );
 });
 
 test("berkas Varian: bagian migrasi, pratinjau, dan impor berjalan di layar File", async (t) => {
@@ -720,7 +747,7 @@ test("berkas Varian: bagian migrasi, pratinjau, dan impor berjalan di layar File
   };
 
   // Berkas report-only (Play Bots) tidak punya bagian varian sama sekali.
-  await layar.tekan("file-baris-berkas:play-bots");
+  await layar.tekan("file-filter-playBots");
   assert.equal(
     layar.elemen("file-varian-bagian").length,
     0,
@@ -732,7 +759,7 @@ test("berkas Varian: bagian migrasi, pratinjau, dan impor berjalan di layar File
     "status varian tidak dibaca untuk berkas lain",
   );
 
-  await layar.tekan("file-baris-berkas:variants");
+  await layar.tekan("file-filter-variants");
   assert.equal(layar.elemen("file-varian-bagian").length, 1);
   assert.equal(
     scene.panggilan.statusVarian,
@@ -818,7 +845,7 @@ test("migrasi varian yang gagal diberi keterangan, bukan layar diam", async (t) 
   t.after(() => TestRenderer.act(() => view.unmount()));
   const tombol = (uji) => view.root.findAllByProps({ "data-uji": uji })[0];
   await TestRenderer.act(async () => {
-    tombol("file-baris-berkas:variants").props.onClick();
+    tombol("file-filter-variants").props.onClick();
     for (let i = 0; i < 4; i += 1) await new Promise((r) => setImmediate(r));
   });
   await TestRenderer.act(async () => {
@@ -848,7 +875,7 @@ test("pratinjau kosong: tombol impor tidak aktif", async (t) => {
   t.after(() => TestRenderer.act(() => view.unmount()));
   const tombol = (uji) => view.root.findAllByProps({ "data-uji": uji })[0];
   await TestRenderer.act(async () => {
-    tombol("file-baris-berkas:variants").props.onClick();
+    tombol("file-filter-variants").props.onClick();
     for (let i = 0; i < 4; i += 1) await new Promise((r) => setImmediate(r));
   });
   await TestRenderer.act(async () => {
@@ -869,7 +896,7 @@ test("pratinjau kosong: tombol impor tidak aktif", async (t) => {
 test("kontrol yang belum punya sistem di belakangnya ditandai non-aktif", async (t) => {
   const layar = await pasang();
   t.after(layar.tutup);
-  await layar.tekan("file-baris-berkas:main-catur");
+  await layar.tekan("file-filter-main");
   for (const uji of [
     "file-aksi-berkas",
     "file-aksi-folder",
@@ -890,10 +917,10 @@ test("kontrol yang belum punya sistem di belakangnya ditandai non-aktif", async 
   }
 });
 
-test("kepala berkas + daftar partai + papan + notasi di panel kanan, kiri khusus berkas", async (t) => {
+test("riwayat + pill di panel kiri, penanda + viewer di panel kanan", async (t) => {
   const layar = await pasang();
   t.after(layar.tutup);
-  await layar.tekan("file-baris-berkas:main-catur");
+  await layar.tekan("file-filter-main");
 
   const isi = (uji) => {
     const panel = layar.tombol(uji);
@@ -908,23 +935,25 @@ test("kepala berkas + daftar partai + papan + notasi di panel kanan, kiri khusus
   const kiri = isi("file-panel-berkas");
   const kanan = isi("file-panel-rinci");
 
-  // Panel kiri: hanya peramban berkas (cari + pill + daftar), sesuai spec.
-  assert.ok(kiri("file-daftar") >= 1, "daftar berkas tetap di panel kiri");
+  // Panel kiri: pemilih berkas + daftar riwayat permainan fitur itu.
   assert.ok(kiri("file-kepala") >= 1, "blok cari ada di panel kiri");
+  assert.ok(kiri("file-pill") >= 1, "pill pemilih berkas di panel kiri");
+  assert.ok(kiri("file-riwayat") >= 1, "daftar riwayat tinggal di panel kiri");
+  assert.ok(kiri("file-partai-baris") >= 1, "baris partai di panel kiri");
   for (const kelas of [
-    "file-riwayat",
-    "file-partai-baris",
-    "file-partai-daftar",
+    "file-baris",
+    "file-partai-aktif",
     "file-rinci-kepala",
     "file-aksi-bar",
     "file-jumlah",
     "file-papan",
     "file-notasi",
+    "file-bawah",
   ]) {
     assert.equal(kiri(kelas), 0, `${kelas} tidak boleh muncul di panel kiri`);
   }
 
-  // Panel kanan: kepala + toolbar + daftar partai + viewer, berurutan.
+  // Panel kanan: kepala berkas + alat + satu penanda + viewer. Tanpa daftar.
   assert.ok(
     kanan("file-rinci-kepala") >= 1,
     "kepala berkas (nama + lencana) di panel kanan",
@@ -933,30 +962,43 @@ test("kepala berkas + daftar partai + papan + notasi di panel kanan, kiri khusus
     kanan("file-aksi-bar") >= 1,
     "baris alat berkas + jumlah partai di panel kanan",
   );
-  assert.ok(
-    kanan("file-riwayat") >= 1,
-    "daftar partai (mc-games-list) ada di panel kanan",
-  );
-  assert.ok(kanan("file-partai-baris") >= 1, "baris partai tampil di kanan");
+  assert.equal(kanan("file-partai-aktif"), 1, "penanda partai aktif di kanan");
   assert.ok(kanan("file-papan") >= 1, "papan ada di panel kanan");
   assert.ok(kanan("file-notasi") >= 1, "notasi ada di panel kanan");
+  for (const kelas of ["file-riwayat", "file-partai-baris", "file-pill"]) {
+    assert.equal(kanan(kelas), 0, `${kelas} tidak boleh muncul di panel kanan`);
+  }
 
-  // Urutan vertikal kanan: toolbar -> daftar partai -> viewer (papan + notasi).
+  // Urutan vertikal kanan: toolbar -> penanda -> viewer (papan + notasi).
   const rinci = layar.tombol("file-keadaan-rinci");
   const urutan = rinci
     .findAll((node) => typeof node.props.className === "string")
     .map((node) => node.props.className.split(" ")[0]);
   assert.ok(
-    urutan.indexOf("file-aksi-bar") < urutan.indexOf("file-riwayat"),
-    "daftar partai di bawah toolbar",
+    urutan.indexOf("file-aksi-bar") < urutan.indexOf("file-partai-aktif"),
+    "penanda di bawah toolbar",
   );
   assert.ok(
-    urutan.indexOf("file-riwayat") < urutan.indexOf("file-bawah"),
-    "viewer di bawah daftar partai",
+    urutan.indexOf("file-partai-aktif") < urutan.indexOf("file-bawah"),
+    "viewer di bawah penanda",
   );
   assert.ok(
     urutan.indexOf("file-bawah") < urutan.indexOf("file-notasi"),
     "notasi bagian dari viewer",
+  );
+
+  // Urutan kiri: cari -> pill -> riwayat.
+  const urutanKiri = layar
+    .tombol("file-panel-berkas")
+    .findAll((node) => typeof node.props.className === "string")
+    .map((node) => node.props.className.split(" ")[0]);
+  assert.ok(
+    urutanKiri.indexOf("file-kepala") < urutanKiri.indexOf("file-filter"),
+    "blok cari di atas pill",
+  );
+  assert.ok(
+    urutanKiri.indexOf("file-filter") < urutanKiri.indexOf("file-riwayat"),
+    "riwayat di bawah pill",
   );
 
   // Panah kiri/kanan ikut menggeser ply (kontrak spec), fokus ketik tidak dirampas.
@@ -966,18 +1008,18 @@ test("kepala berkas + daftar partai + papan + notasi di panel kanan, kiri khusus
   assert.match(jsx, /tagName === "INPUT"/, "kolom ketik tidak dirampas panah");
 });
 
-test("daftar history kanan adalah pemilih permainan: baris, header, papan, dan ply sinkron", async (t) => {
+test("riwayat kiri adalah pemilih permainan: baris, penanda, papan, ply sinkron", async (t) => {
   const layar = await pasang();
   t.after(layar.tutup);
-  await layar.tekan("file-baris-berkas:play-bots");
+  await layar.tekan("file-filter-playBots");
 
-  // Partai terbaru (g-bots-2) otomatis aktif: baris, header, dan papan satu suara.
+  // Partai terbaru (g-bots-2) otomatis aktif: baris kiri dan penanda kanan satu suara.
   assert.deepEqual(
     layar.kelas("file-partai-baris").map((node) => node.props["aria-pressed"]),
     [true, false],
   );
   assert.equal(
-    layar.tombol("file-rinci-judul").props["data-partai"],
+    layar.tombol("file-partai-aktif").props["data-partai"],
     "g-bots-2",
   );
   assert.deepEqual(
@@ -1000,9 +1042,14 @@ test("daftar history kanan adalah pemilih permainan: baris, header, papan, dan p
     "status aktif baris ikut pindah",
   );
   assert.equal(
-    layar.tombol("file-rinci-judul").props["data-partai"],
+    layar.tombol("file-partai-aktif").props["data-partai"],
     "g-bots-1",
-    "header kanan ikut partai terpilih",
+    "penanda kanan ikut partai terpilih",
+  );
+  assert.equal(
+    layar.kelas("file-partai-aktif")[0].children[0].children.join(""),
+    "2",
+    "indeks penanda = indeks baris kiri",
   );
   assert.deepEqual(
     layar.kelas("file-notasi-san"),
@@ -1018,7 +1065,7 @@ test("daftar history kanan adalah pemilih permainan: baris, header, papan, dan p
   // Kembali ke partai semula: mulai dari ply 0 (bukan ply 1 yang tersisa).
   await layar.tekan("file-partai-g-bots-2");
   assert.equal(
-    layar.tombol("file-rinci-judul").props["data-partai"],
+    layar.tombol("file-partai-aktif").props["data-partai"],
     "g-bots-2",
   );
   assert.deepEqual(
@@ -1033,7 +1080,7 @@ test("daftar history kanan adalah pemilih permainan: baris, header, papan, dan p
     [false, false, true],
   );
 
-  // Berkas tanpa partai: header jatuh ke nama berkas (fallback spec).
+  // Berkas tanpa partai: penanda jatuh ke keterangan, kepala tetap nama berkas.
   const berkasKosong = [
     {
       id: "berkas:tanpa-partai",
@@ -1046,13 +1093,17 @@ test("daftar history kanan adalah pemilih permainan: baris, header, papan, dan p
   ];
   const kosong = await pasang({ berkas: berkasKosong });
   t.after(kosong.tutup);
-  await kosong.tekan("file-baris-berkas:tanpa-partai");
+  await kosong.tekan("file-filter-main");
   assert.equal(kosong.elemen("file-partai-kosong").length, 1);
-  assert.equal(kosong.tombol("file-rinci-judul").props["data-partai"], null);
+  assert.equal(kosong.tombol("file-partai-aktif").props["data-partai"], null);
+  assert.deepEqual(
+    kosong.kelas("file-partai-aktif-kosong").map((n) => n.children.join("")),
+    ["analisa.file.belumAdaPartai"],
+  );
   assert.equal(
     kosong.tombol("file-rinci-judul").children.join(""),
     "Main Catur",
-    "fallback judul = label berkas (nama fitur) saat belum ada partai",
+    "kepala kanan tetap nama berkas walau belum ada partai",
   );
 });
 
@@ -1106,22 +1157,38 @@ test("style File tetap ter-scope di bawah .file-layar", () => {
     css,
     /\.file-layar \.file-pill\[aria-pressed="true"\] \{[^}]*var\(--file-pill-aktif\)/,
   );
+  /* Riwayat (kini di kiri) = satu-satunya blok tumbuh panel kiri: basis 0 +
+     gulir internal, jumlah partai berapa pun tidak mengubah tinggi panel. */
   assert.match(
     css,
-    /\.file-layar \.file-daftar \{[^}]*flex: 1 1 0;[^}]*min-height: 0/,
+    /\.file-layar \.file-riwayat \{[^}]*flex: 1 1 0;[^}]*min-height: 0;[\s\S]*?border-top: 1px solid var\(--file-garis\)/,
   );
-  /* mc-games-list spec: flex 1, min-height 90px, gulir internal di `.file-partai`. */
   assert.match(
     css,
-    /\.file-layar \.file-riwayat \{[^}]*flex: 1 1 0;[^}]*min-height: 90px/,
+    /\.file-layar \.file-riwayat-kosong \{[^}]*color: var\(--file-teks-remang\)/,
   );
   assert.match(css, /\.file-layar \.file-partai \{[^}]*overflow-y: auto/);
+  assert.doesNotMatch(
+    css,
+    /\.file-layar \.file-baris \{/,
+    "gaya baris berkas ikut dihapus",
+  );
   assert.match(css, /\.file-layar \.file-partai-indeks \{[^}]*min-width: 14px/);
-  /* mc-viewer-section spec: tinggi 300px, atap bawah 260px, pad 10, gap 10;
-     papan 280px persegi terkunci via container query. */
+  /* Daerah viewer = sisa tinggi panel kanan dengan atap bawah 260px; papan
+     280px persegi terkunci via container query, jadi tidak pernah meluber. */
   assert.match(
     css,
-    /\.file-layar \.file-bawah \{[^}]*flex: 0 1 auto;[^}]*height: 300px;[^}]*min-height: 260px;[\s\S]*?gap: 10px;[\s\S]*?padding: 10px/,
+    /\.file-layar \.file-bawah \{[^}]*flex: 1 1 0;[^}]*height: auto;[^}]*min-height: 260px;[\s\S]*?gap: 10px;[\s\S]*?padding: 10px/,
+  );
+  /* Baris penanda partai: satu baris 32px non-interaktif, bukan daftar. */
+  assert.match(
+    css,
+    /\.file-layar \.file-partai-aktif \{[\s\S]*?min-height: 32px;[\s\S]*?border-bottom: 1px solid var\(--file-garis\)/,
+  );
+  assert.doesNotMatch(
+    css,
+    /\.file-layar \.file-partai-aktif[^{]*,[\s\S]*?cursor: pointer/,
+    "penanda tidak mengaku bisa diklik",
   );
   assert.match(
     css,
@@ -1160,25 +1227,24 @@ test("style File tetap ter-scope di bawah .file-layar", () => {
   assert.match(css, /\.file-layar \.file-nav \{[^}]*height: 30px/);
   /* Kerapatan baris seperti mock: tinggi baris 32px, teks satu baris
      ber-ellipsis, baris terpilih dasar #282a30 + garis aksen kiri. */
-  assert.match(css, /\.file-layar \.file-baris \{[^}]*min-height: 32px/);
-  assert.match(
-    css,
-    /\.file-layar \.file-baris\[aria-pressed="true"\] \{[^}]*background-color: var\(--file-terpilih\);[^}]*border-left-color: var\(--file-aksen\)/,
-  );
   assert.match(
     css,
     /\.file-layar \.file-partai-baris \{[^}]*min-height: 32px;[\s\S]*?background-color: transparent/,
   );
   assert.match(
     css,
-    /\.file-layar \.file-baris > span:not\(\.file-baris-jumlah\) \{[^}]*text-overflow: ellipsis/,
+    /\.file-layar \.file-partai-baris\[aria-pressed="true"\] \{[^}]*background-color: var\(--file-terpilih\)/,
+  );
+  assert.match(
+    css,
+    /\.file-layar \.file-pill-nama \{[^}]*text-overflow: ellipsis/,
   );
   assert.match(css, /@media \(max-width: 1300px\)/);
   assert.match(css, /@media \(max-width: 900px\)/);
   /* Ponsel juga dibatasi: daftar dan kotak notasi tidak tumbuh tanpa batas. */
   assert.match(
     css,
-    /@media \(max-width: 900px\)[\s\S]*\.file-layar \.file-riwayat \{[^}]*max-height: 280px/,
+    /@media \(max-width: 900px\)[\s\S]*\.file-layar \.file-riwayat \{[^}]*max-height: min\(56vh, 460px\)/,
   );
   assert.match(
     css,

@@ -537,6 +537,7 @@ export const analisa = {
       belumAdaPartai: "Belum ada partai di berkas ini",
       belumAdaLangkah: "Belum ada langkah tersimpan",
       berhadapan: "{putih} vs {hitam}",
+      pilihKategori: "Pilih berkas di atas untuk melihat riwayat main",
     },
     engine: {
       judul: "Engine",

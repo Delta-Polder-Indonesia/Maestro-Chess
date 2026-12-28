@@ -24,7 +24,6 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import {
-  BookOpen,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -76,7 +75,6 @@ export default function File() {
   const { t, bahasa } = useI18n();
   const label = (kunci) => t(`analisa.file.${kunci}`);
   const [kueri, setKueri] = useState("");
-  const [fitur, setFitur] = useState(null);
   const {
     status,
     galat,
@@ -146,31 +144,34 @@ export default function File() {
     return [...dikenal, ...lain];
   }, [daftar]);
 
-  const tampil = useMemo(
-    () =>
-      daftar.filter((item) => {
-        if (fitur && item.fitur !== fitur) return false;
-        if (!saring) return true;
-        return (
-          namaBerkas(item, t).toLowerCase().includes(saring) ||
-          String(item.nama || "")
-            .toLowerCase()
-            .includes(saring)
-        );
-      }),
-    [daftar, fitur, saring, t],
-  );
+  /**
+   * Karena satu fitur = satu berkas riwayat, daftar riwayat yang tampil di
+   * kiri adalah daftar partai berkas terpilih; kotak cari menyaringnya
+   * (nama pemain, varian, tanggal). Tidak ada lagi lapisan "baris berkas" —
+   * pemilih berkas adalah pill di atas.
+   */
+  const partaiTampil = useMemo(() => {
+    if (!saring) return partai;
+    return partai.filter((item) => {
+      const teks = [
+        item.putih,
+        item.hitam,
+        item.varian ? namaVarian(item.varian, t) : "",
+        tanggal(item.waktu, bahasa),
+      ]
+        .join(" ")
+        .toLowerCase();
+      return teks.includes(saring);
+    });
+  }, [partai, saring, t, bahasa]);
 
   /**
-   * Tekan tab: daftar tersekat ke fitur itu, dan panel kanan ikut pindah ke
-   * berkas fitur tersebut supaya tidak ada partai fitur lain yang tertinggal di
-   * papan. Tab aktif ditekan lagi = lepas sekat.
+   * Tekan tab = buka berkas fitur itu. Tab aktif ditekan lagi tidak menghapus
+   * pilihan: pemilih tunggal tidak boleh mengirim pengguna ke layar kosong
+   * tanpa niat.
    */
   const pilihTab = (nilai) => {
-    const berikutnya = fitur === nilai ? null : nilai;
-    setFitur(berikutnya);
-    if (!berikutnya) return;
-    const milik = daftar.find((item) => item.fitur === berikutnya);
+    const milik = daftar.find((item) => item.fitur === nilai);
     if (milik && milik.id !== terpilih) pilih(milik.id);
   };
 
@@ -181,20 +182,18 @@ export default function File() {
       : label("jumlahPartai").replace("{jumlah}", String(jumlah));
 
   /*
-   * Pemilih permainan (spec En Croissant / LiveCodes): daftar riwayat di
-   * kanan adalah pemilihnya. Label satu partai dipakai untuk baris riwayat
-   * SEKALIGUS judul header kanan — satu sumber, jadi header tidak pernah
-   * menunjuk partai yang berbeda dari papan. Tanpa partai aktif (memuat /
-   * kosong / galat) header jatuh ke nama berkas.
+   * Pemilih permainan (hasil diskusi): kiri = pill pemilih berkas + daftar
+   * history; kanan = kepala (nama berkas -> penanda file mana), baris alat,
+   * lalu SATU baris penanda partai aktif (bukan daftar), lalu viewer.
    */
   const labelPartai = (item) =>
     label("berhadapan")
       .replace("{putih}", item?.putih ?? "")
       .replace("{hitam}", item?.hitam ?? "");
   const partaiAktif = partai.find((item) => item.id === aktifId) ?? null;
-  const judulKanan = partaiAktif
-    ? labelPartai(partaiAktif)
-    : namaBerkas(berkas, t);
+  /* Posisi partai aktif di daftar (bukan di hasil cari) supaya penanda kanan
+     dan indeks baris kiri menunjuk angka yang sama. */
+  const indeksAktif = partai.findIndex((item) => item.id === aktifId) + 1;
 
   return (
     <section
@@ -241,11 +240,11 @@ export default function File() {
         </div>
 
         {/*
-          Sekat tab dari jumlah baris: dengan satu fitur saja tabnya tidak
-          menawarkan apa-apa, jadi barisnya tidak dipasang. Tidak ada tab
-          mati yang membuat pengguna mengira ada fitur yang tersimpan.
+          Pill = satu-satunya pemilih berkas (baris berkas duplikat sudah
+          dihapus, 2026-12-28): selalu dipasang selama ada fitur berisi,
+          termasuk saat cuma satu — supaya status terpilih selalu terlihat.
         */}
-        {tab.length > 1 ? (
+        {tab.length ? (
           <div
             className="file-filter"
             role="group"
@@ -264,7 +263,7 @@ export default function File() {
                   key={item.fitur}
                   type="button"
                   className="file-pill"
-                  aria-pressed={fitur === item.fitur}
+                  aria-pressed={berkas?.fitur === item.fitur}
                   data-fitur={item.fitur}
                   onClick={() => pilihTab(item.fitur)}
                   data-uji={`file-filter-${item.fitur}`}
@@ -279,35 +278,19 @@ export default function File() {
           </div>
         ) : null}
 
-        <ul
-          className="file-daftar"
-          aria-label={label("daftar")}
-          data-uji="file-daftar"
-        >
-          {tampil.map((item) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                className="file-baris"
-                aria-pressed={terpilih === item.id}
-                onClick={() => pilih(item.id)}
-                data-uji={`file-baris-${item.id}`}
-              >
-                <BookOpen size={15} strokeWidth={1.8} aria-hidden="true" />
-                <span>{namaBerkas(item, t)}</span>
-                <span className="file-baris-jumlah">{item.jumlahPartai}</span>
-              </button>
-            </li>
-          ))}
-          {status === "siap" && !tampil.length ? (
-            <li
-              className="file-daftar-kosong"
-              data-uji={galat ? "file-galat" : "file-daftar-kosong"}
-            >
-              {galat ? label("galatMuat") : label("belumAdaBerkas")}
-            </li>
-          ) : null}
-        </ul>
+        {status === "siap" && !daftar.length ? (
+          <p
+            className="file-daftar-kosong"
+            data-uji={galat ? "file-galat" : "file-daftar-kosong"}
+          >
+            {galat ? label("galatMuat") : label("belumAdaBerkas")}
+          </p>
+        ) : null}
+        {status === "siap" && daftar.length && !berkas ? (
+          <p className="file-riwayat-kosong" data-uji="file-riwayat-kosong">
+            {label("pilihKategori")}
+          </p>
+        ) : null}
         {status === "memuat" ? (
           <div className="file-kosong" data-uji="file-keadaan-memuat">
             <span className="file-kosong-ikon" aria-hidden="true">
@@ -316,6 +299,174 @@ export default function File() {
             <p className="file-kosong-teks" data-uji="file-memuat-teks">
               {label("memuat")}
             </p>
+          </div>
+        ) : null}
+
+        {berkas ? (
+          <div className="file-riwayat" data-uji="file-riwayat">
+            <ul
+              className="file-partai"
+              aria-label={label("partai")}
+              data-uji="file-partai-daftar"
+            >
+              {partaiTampil.map((item, indeks) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className={`file-partai-baris ${aktifId === item.id ? "aktif" : ""}`}
+                    aria-pressed={aktifId === item.id}
+                    onClick={() => bukaPartai(item.id)}
+                    data-uji={`file-partai-${item.id}`}
+                  >
+                    <span className="file-partai-indeks">{indeks + 1}</span>
+                    <span className="file-partai-nama">
+                      {labelPartai(item)}
+                    </span>
+                    {item.varian ? (
+                      <span
+                        className="file-partai-varian"
+                        data-uji={`file-partai-varian-${item.id}`}
+                      >
+                        {namaVarian(item.varian, t)}
+                      </span>
+                    ) : null}
+                    <span className="file-partai-tanggal">
+                      {tanggal(item.waktu, bahasa)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+              {statusPartai === "memuat" ? (
+                <li className="file-daftar-kosong">{label("memuatPartai")}</li>
+              ) : null}
+              {statusPartai === "galat" ? (
+                <li className="file-daftar-kosong">{label("galatMuat")}</li>
+              ) : null}
+              {statusPartai === "siap" && !partai.length ? (
+                <li
+                  className="file-daftar-kosong"
+                  data-uji="file-partai-kosong"
+                >
+                  {label("belumAdaPartai")}
+                </li>
+              ) : null}
+            </ul>
+
+            {berkas.bacaSaja ? (
+              <div className="file-varian" data-uji="file-varian-bagian">
+                <div className="file-varian-kepala">
+                  <div className="file-varian-teks">
+                    <p className="file-varian-judul">
+                      {label("imporVarianLama")}
+                    </p>
+                    <p className="file-varian-keterangan">
+                      {label("imporVarianKeterangan")}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="file-varian-tombol"
+                    data-uji="file-varian-pratinjau"
+                    disabled={varian.memuat || varian.mengimpor}
+                    onClick={() => void pratinjauVarian()}
+                  >
+                    {varian.memuat
+                      ? label("imporVarianMemuat")
+                      : label("imporVarianPratinjau")}
+                  </button>
+                </div>
+                {varian.galat ? (
+                  <p
+                    className="file-varian-galat"
+                    role="alert"
+                    data-uji="file-varian-galat"
+                  >
+                    {label("imporVarianGagal")}
+                  </p>
+                ) : null}
+                {varian.status && varian.status.status !== "belum" ? (
+                  <p
+                    className="file-varian-status"
+                    role="status"
+                    data-uji="file-varian-status"
+                  >
+                    {varian.status.status === "tertunda"
+                      ? label("imporVarianTertunda")
+                      : label("imporVarianSelesai")
+                          .replace("{jumlah}", varian.status.tersimpan || 0)
+                          .replace("{sudah}", varian.status.sudah || 0)
+                          .replace(
+                            "{gagal}",
+                            (varian.status.gagal || 0) +
+                              (varian.status.konflik || 0),
+                          )}
+                  </p>
+                ) : null}
+                {varian.pratinjau ? (
+                  <div
+                    className="file-varian-daftar"
+                    data-uji="file-varian-pratinjau-hasil"
+                  >
+                    {varian.pratinjau.length ? (
+                      <>
+                        <ul className="file-varian-isi">
+                          {varian.pratinjau.map((butir, indeks) => (
+                            <li
+                              key={butir.id || indeks}
+                              className="file-varian-baris"
+                            >
+                              <span className="file-varian-baris-nama">
+                                {namaVarian(butir.variant, t) || butir.id}
+                              </span>
+                              <span className="file-varian-baris-id">
+                                {butir.id}
+                              </span>
+                              <span className="file-varian-baris-status">
+                                {t(
+                                  `analisa.file.imporVarianStatus.${butir.status}`,
+                                )}
+                              </span>
+                              {butir.alasan ? (
+                                <span className="file-varian-baris-alasan">
+                                  {t(
+                                    `analisa.file.imporVarianAlasan.${butir.alasan}`,
+                                  )}
+                                </span>
+                              ) : null}
+                            </li>
+                          ))}
+                        </ul>
+                        <button
+                          type="button"
+                          className="file-varian-tombol file-varian-tombol-utama"
+                          data-uji="file-varian-impor"
+                          disabled={
+                            varian.mengimpor ||
+                            !varian.pratinjau.some(
+                              (butir) =>
+                                butir.status !== "sudah" &&
+                                butir.status !== "terhapus",
+                            )
+                          }
+                          onClick={() => void imporVarian()}
+                        >
+                          {varian.mengimpor
+                            ? label("imporVarianMengimpor")
+                            : label("imporVarianMulai")}
+                        </button>
+                      </>
+                    ) : (
+                      <p
+                        className="file-varian-kosong"
+                        data-uji="file-varian-kosong"
+                      >
+                        {label("imporVarianKosong")}
+                      </p>
+                    )}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -333,12 +484,8 @@ export default function File() {
         ) : (
           <div className="file-rinci" data-uji="file-keadaan-rinci">
             <div className="file-rinci-kepala">
-              <p
-                className="file-rinci-judul"
-                data-uji="file-rinci-judul"
-                data-partai={partaiAktif?.id ?? null}
-              >
-                {judulKanan}
+              <p className="file-rinci-judul" data-uji="file-rinci-judul">
+                {namaBerkas(berkas, t)}
               </p>
               <span
                 className="file-rinci-lencana"
@@ -374,175 +521,41 @@ export default function File() {
               </p>
               <span aria-hidden="true" />
             </div>
-            {berkas ? (
-              <div className="file-riwayat" data-uji="file-riwayat">
-                <ul
-                  className="file-partai"
-                  aria-label={label("partai")}
-                  data-uji="file-partai-daftar"
-                >
-                  {partai.map((item, indeks) => (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        className={`file-partai-baris ${aktifId === item.id ? "aktif" : ""}`}
-                        aria-pressed={aktifId === item.id}
-                        onClick={() => bukaPartai(item.id)}
-                        data-uji={`file-partai-${item.id}`}
-                      >
-                        <span className="file-partai-indeks">{indeks + 1}</span>
-                        <span className="file-partai-nama">
-                          {labelPartai(item)}
-                        </span>
-                        {item.varian ? (
-                          <span
-                            className="file-partai-varian"
-                            data-uji={`file-partai-varian-${item.id}`}
-                          >
-                            {namaVarian(item.varian, t)}
-                          </span>
-                        ) : null}
-                        <span className="file-partai-tanggal">
-                          {tanggal(item.waktu, bahasa)}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                  {statusPartai === "memuat" ? (
-                    <li className="file-daftar-kosong">
-                      {label("memuatPartai")}
-                    </li>
-                  ) : null}
-                  {statusPartai === "galat" ? (
-                    <li className="file-daftar-kosong">{label("galatMuat")}</li>
-                  ) : null}
-                  {statusPartai === "siap" && !partai.length ? (
-                    <li
-                      className="file-daftar-kosong"
-                      data-uji="file-partai-kosong"
-                    >
-                      {label("belumAdaPartai")}
-                    </li>
-                  ) : null}
-                </ul>
 
-                {berkas.bacaSaja ? (
-                  <div className="file-varian" data-uji="file-varian-bagian">
-                    <div className="file-varian-kepala">
-                      <div className="file-varian-teks">
-                        <p className="file-varian-judul">
-                          {label("imporVarianLama")}
-                        </p>
-                        <p className="file-varian-keterangan">
-                          {label("imporVarianKeterangan")}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        className="file-varian-tombol"
-                        data-uji="file-varian-pratinjau"
-                        disabled={varian.memuat || varian.mengimpor}
-                        onClick={() => void pratinjauVarian()}
-                      >
-                        {varian.memuat
-                          ? label("imporVarianMemuat")
-                          : label("imporVarianPratinjau")}
-                      </button>
-                    </div>
-                    {varian.galat ? (
-                      <p
-                        className="file-varian-galat"
-                        role="alert"
-                        data-uji="file-varian-galat"
-                      >
-                        {label("imporVarianGagal")}
-                      </p>
-                    ) : null}
-                    {varian.status && varian.status.status !== "belum" ? (
-                      <p
-                        className="file-varian-status"
-                        role="status"
-                        data-uji="file-varian-status"
-                      >
-                        {varian.status.status === "tertunda"
-                          ? label("imporVarianTertunda")
-                          : label("imporVarianSelesai")
-                              .replace("{jumlah}", varian.status.tersimpan || 0)
-                              .replace("{sudah}", varian.status.sudah || 0)
-                              .replace(
-                                "{gagal}",
-                                (varian.status.gagal || 0) +
-                                  (varian.status.konflik || 0),
-                              )}
-                      </p>
-                    ) : null}
-                    {varian.pratinjau ? (
-                      <div
-                        className="file-varian-daftar"
-                        data-uji="file-varian-pratinjau-hasil"
-                      >
-                        {varian.pratinjau.length ? (
-                          <>
-                            <ul className="file-varian-isi">
-                              {varian.pratinjau.map((butir, indeks) => (
-                                <li
-                                  key={butir.id || indeks}
-                                  className="file-varian-baris"
-                                >
-                                  <span className="file-varian-baris-nama">
-                                    {namaVarian(butir.variant, t) || butir.id}
-                                  </span>
-                                  <span className="file-varian-baris-id">
-                                    {butir.id}
-                                  </span>
-                                  <span className="file-varian-baris-status">
-                                    {t(
-                                      `analisa.file.imporVarianStatus.${butir.status}`,
-                                    )}
-                                  </span>
-                                  {butir.alasan ? (
-                                    <span className="file-varian-baris-alasan">
-                                      {t(
-                                        `analisa.file.imporVarianAlasan.${butir.alasan}`,
-                                      )}
-                                    </span>
-                                  ) : null}
-                                </li>
-                              ))}
-                            </ul>
-                            <button
-                              type="button"
-                              className="file-varian-tombol file-varian-tombol-utama"
-                              data-uji="file-varian-impor"
-                              disabled={
-                                varian.mengimpor ||
-                                !varian.pratinjau.some(
-                                  (butir) =>
-                                    butir.status !== "sudah" &&
-                                    butir.status !== "terhapus",
-                                )
-                              }
-                              onClick={() => void imporVarian()}
-                            >
-                              {varian.mengimpor
-                                ? label("imporVarianMengimpor")
-                                : label("imporVarianMulai")}
-                            </button>
-                          </>
-                        ) : (
-                          <p
-                            className="file-varian-kosong"
-                            data-uji="file-varian-kosong"
-                          >
-                            {label("imporVarianKosong")}
-                          </p>
-                        )}
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
+            {/*
+              Baris penanda (bukan tombol, bukan daftar): partai mana yang
+              sedang digambar papan + notasinya — indeks, nama, tanggal.
+            */}
+            <p
+              className="file-partai-aktif"
+              data-uji="file-partai-aktif"
+              data-partai={partaiAktif?.id ?? null}
+            >
+              {partaiAktif ? (
+                <>
+                  <span className="file-partai-indeks">{indeksAktif}</span>
+                  <span className="file-partai-nama">
+                    {labelPartai(partaiAktif)}
+                  </span>
+                  {partaiAktif.varian ? (
+                    <span className="file-partai-varian">
+                      {namaVarian(partaiAktif.varian, t)}
+                    </span>
+                  ) : null}
+                  <span className="file-partai-tanggal">
+                    {tanggal(partaiAktif.waktu, bahasa)}
+                  </span>
+                </>
+              ) : (
+                <span className="file-partai-aktif-kosong">
+                  {statusPartai === "memuat"
+                    ? label("memuatPartai")
+                    : statusPartai === "galat"
+                      ? label("galatMuat")
+                      : label("belumAdaPartai")}
+                </span>
+              )}
+            </p>
 
             <div className="file-bawah">
               <PapanStatis posisi={grid} label={label("papan")} />

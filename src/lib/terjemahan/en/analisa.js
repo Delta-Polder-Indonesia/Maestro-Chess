@@ -537,6 +537,7 @@ export const analisa = {
       belumAdaPartai: "This file has no games yet",
       belumAdaLangkah: "No moves saved yet",
       berhadapan: "{putih} vs {hitam}",
+      pilihKategori: "Pick a file above to see its game history",
     },
     engine: {
       judul: "Engines",
