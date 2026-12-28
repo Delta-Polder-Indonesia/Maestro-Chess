@@ -36,6 +36,11 @@ const NAMA_FITUR = {
   "analisa.papan.kartu.variants.judul": "Variants",
 };
 
+const PGN_DUA_NAV = [
+  '[Event "A"]\n[White "Anand"]\n[Black "Carlsen"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 1-0',
+  '[Event "B"]\n[White "Nepo"]\n[Black "Ding"]\n\n1. d4 d5 0-1',
+].join("\n\n");
+
 const PGN_BOTS = '[Event "Play Bots"]\n\n1. e4 e5 2. Nf3 *';
 const PGN_MAIN = '[Event "Player Match"]\n\n1. d4 d5 2. c4 e6 3. Nc3 *';
 
@@ -149,6 +154,7 @@ function tiruan({
   statusVarian = null,
   pratinjau = PRATINJAU,
   pratinjauGagal = false,
+  ruangKerja = true,
 } = {}) {
   const panggilan = {
     pindah: 0,
@@ -158,6 +164,7 @@ function tiruan({
     statusVarian: 0,
     pratinjauVarian: 0,
     impor: [],
+    bukaPapan: [],
   };
   const muat = buatPemuatJsx(
     {
@@ -168,6 +175,22 @@ function tiruan({
         }),
       },
       "src/halaman/File/file.css": {},
+      /*
+       * Ruang kerja tab ditiru: layar File membaca `bukaPapan` dari konteks ini
+       * untuk aksi "buka partai". `ruangKerja: false` mensimulasikan File yang
+       * dirender tanpa provider (pratinjau statis / render satuan) — pembungkus
+       * `pakaiBukaPapan()` harus jatuh ke `null`, bukan membuat layar crash.
+       */
+      "src/modul/sesi/TabKerjaProvider.jsx": {
+        useTabKerja: () => {
+          if (!ruangKerja) throw new Error("TabKerjaProvider is missing");
+          return {
+            bukaPapan: (opsi) => {
+              panggilan.bukaPapan.push(opsi);
+            },
+          };
+        },
+      },
       // Kabar dialog memakai Notifikasi bersama; hanya portal DOM-nya ditiru.
       "src/components/ui/Notifikasi.jsx": { default: NotifikasiUji },
       "src/modul/berkas/riwayatMain.js": {
@@ -252,7 +275,12 @@ async function pasang(opsi) {
       const node = layar.tombol(uji);
       assert.ok(node, `kontrol ${uji} harus ada`);
       TestRenderer.act(() => {
-        node.props.onClick();
+        // Event tiruan: kendali pohon memakai stopPropagation/preventDefault.
+        node.props.onClick({
+          preventDefault: () => {},
+          stopPropagation: () => {},
+          target: node,
+        });
       });
       await TestRenderer.act(async () => {
         await new Promise((resolve) => setImmediate(resolve));
@@ -270,8 +298,35 @@ async function pasang(opsi) {
         await new Promise((resolve) => setImmediate(resolve));
       });
     },
+    /*
+     * Dua kolom ketik hidup di layar ini: kotak cari riwayat (tipe "search")
+     * dan kolom cari pohon berkas (tipe "text"). `ketik` selalu menyasar yang
+     * pertama; `ketikPohon` menyasar yang kedua lewat data-uji.
+     */
     ketik: async (nilai) => {
-      const input = view.root.findAll((node) => node.type === "input")[0];
+      const input = view.root.findAll(
+        (node) => node.type === "input" && node.props.type === "search",
+      )[0];
+      TestRenderer.act(() => {
+        input.props.onChange({ target: { value: nilai } });
+      });
+      await TestRenderer.act(async () => {
+        await new Promise((resolve) => setImmediate(resolve));
+      });
+    },
+    ketikPohon: async (nilai, uji = "file-tree-kueri") => {
+      const input = view.root.findAllByProps({ "data-uji": uji })[0];
+      assert.ok(input, `kolom ketik ${uji} ada`);
+      TestRenderer.act(() => {
+        input.props.onChange({ target: { value: nilai } });
+      });
+      await TestRenderer.act(async () => {
+        await new Promise((resolve) => setImmediate(resolve));
+      });
+    },
+    ubah: async (uji, nilai) => {
+      const input = view.root.findAllByProps({ "data-uji": uji })[0];
+      assert.ok(input, `kolom ${uji} ada`);
       TestRenderer.act(() => {
         input.props.onChange({ target: { value: nilai } });
       });
@@ -912,27 +967,32 @@ test("kontrol yang belum punya sistem di belakangnya ditandai non-aktif", async 
   const layar = await pasang();
   t.after(layar.tutup);
   await layar.tekan("file-filter-main");
+  const tombol = layar.tombol("file-aksi-analisis");
+  assert.equal(
+    tombol.props["aria-disabled"],
+    "true",
+    "file-aksi-analisis ditandai non-aktif",
+  );
+  assert.equal(
+    tombol.props.onClick,
+    undefined,
+    "file-aksi-analisis tidak berpura-pura berfungsi",
+  );
+  /*
+   * Yang sudah punya sistem di belakangnya: pensil "Ubah berkas" (rename
+   * persisten) dan dua tombol buat (pohon berkas + sidecar metadata). Ketiganya
+   * tidak boleh lagi berlagak non-aktif — audit Files en-croissant menuntut
+   * ikon berkas/folder di kepala panel kiri sebagai jalur masuk pembuatan.
+   */
   for (const uji of [
+    "file-aksi-ubah",
     "file-aksi-berkas",
     "file-aksi-folder",
-    "file-aksi-analisis",
   ]) {
-    const tombol = layar.tombol(uji);
-    assert.equal(
-      tombol.props["aria-disabled"],
-      "true",
-      `${uji} ditandai non-aktif`,
-    );
-    assert.equal(
-      tombol.props.onClick,
-      undefined,
-      `${uji} tidak berpura-pura berfungsi`,
-    );
+    const hidup = layar.tombol(uji);
+    assert.equal(hidup.props["aria-disabled"], undefined, `${uji} aktif`);
+    assert.equal(typeof hidup.props.onClick, "function", `${uji} berfungsi`);
   }
-  // Pensil ("Ubah berkas") sudah punya sistem di belakangnya: tidak disabled.
-  const ubah = layar.tombol("file-aksi-ubah");
-  assert.equal(ubah.props["aria-disabled"], undefined);
-  assert.equal(typeof ubah.props.onClick, "function");
 });
 
 test("riwayat + pill di panel kiri, penanda + viewer di panel kanan", async (t) => {
@@ -1726,6 +1786,12 @@ test("kunci terjemahan layar File paritel di Indonesia dan Inggris", () => {
     baca("../src/halaman/File/File.jsx"),
     baca("../src/halaman/File/logika/useRiwayatMain.js"),
     baca("../src/halaman/File/komponen/DialogUbahBerkas.jsx"),
+    // Panel navigasi berkas (pohon kiri + kartu kanan) ikut dikunci paritasnya.
+    baca("../src/halaman/File/komponen/PanelNavigasi.jsx"),
+    baca("../src/halaman/File/komponen/LayarBerkas.jsx"),
+    baca("../src/halaman/File/komponen/DialogBuat.jsx"),
+    baca("../src/modul/berkas/pohon.js"),
+    baca("../src/modul/berkas/bukaAksi.js"),
   ].join("\n");
   const dipakai = new Set([
     ...[...sumber.matchAll(/label\("([a-zA-Z]+)"\)/g)].map((cocok) => cocok[1]),
@@ -1801,5 +1867,635 @@ test("File dicatat sebagai layar samping: tab tidak berubah identitas dan pulih 
   assert.equal(
     perbaruiTab(sesi, "tab:1", { tampilan: "papan" }).daftar[0].layarSamping,
     null,
+  );
+});
+
+/* ==========================================================================
+   PANEL NAVIGASI BERKAS (audit Files en-croissant, 2026-12-21)
+   --------------------------------------------------------------------------
+   Yang dijaga kelompok tes ini: pohon kiri = pencarian + chip tipe tunggal +
+   baris (klik pilih, klik ganda buka, context menu dua item, drag-drop beserta
+   sidecar, hotkey Delete -> konfirmasi), kartu kanan = kepala berkas dengan
+   DUA tombol aksi, baris partai sebagai pemilih pratinjau, papan view-only.
+   Sengaja TIDAK ada: tombol ekspor dan tombol hapus partai — keduanya memang
+   tidak dirender di halaman Files upstream (`GameSelector.tsx:148-158` prop
+   `deleteGame` tidak diteruskan).
+   ========================================================================== */
+
+const POHON_AKAR = {
+  versi: 1,
+  folder: [{ id: "fol:t1", nama: "Turnamen", induk: null }],
+  berkas: [
+    {
+      id: "ber:a",
+      nama: "Maret",
+      induk: "fol:t1",
+      metadata: { tipe: "partai", tags: [] },
+      pgn: PGN_DUA_NAV,
+      waktuBuat: 1_700_000_200_000,
+    },
+    {
+      id: "ber:b",
+      nama: "Kosong",
+      induk: null,
+      metadata: { tipe: "repertoar", tags: [] },
+      pgn: "",
+      waktuBuat: 1_700_000_100_000,
+    },
+  ],
+};
+
+function simpanPohon(nilai = POHON_AKAR) {
+  const data = new Map();
+  globalThis.localStorage = {
+    getItem: (kunci) => (data.has(kunci) ? data.get(kunci) : null),
+    setItem: (kunci, isi) => data.set(kunci, String(isi)),
+    removeItem: (kunci) => data.delete(kunci),
+  };
+  if (nilai !== null)
+    data.set("maestro-chess:berkas:pohon:v1", JSON.stringify(nilai));
+  return data;
+}
+
+const bacaPohonMentah = (data) =>
+  JSON.parse(
+    data.get("maestro-chess:berkas:pohon:v1") ?? '{"berkas":[],"folder":[]}',
+  );
+
+test("pohon kiri: folder dan berkas dari penyimpanan, kelompok ditandai bawaan", async (t) => {
+  const data = simpanPohon();
+  t.after(() => delete globalThis.localStorage);
+  void data;
+  const layar = await pasang();
+  t.after(layar.tutup);
+
+  assert.deepEqual(
+    layar.kelas("file-tree-baris").map((node) => node.props["data-jenis"]),
+    ["bawaan", "bawaan", "bawaan", "folder", "berkas"],
+    "kelompok riwayat dulu, lalu folder, lalu berkas akar (berkas dalam folder belum tampil: folder ditutup)",
+  );
+  const folder = layar.tombol("file-tree-baris-folder-fol:t1");
+  assert.equal(folder.props["aria-expanded"], false);
+  await layar.tekan("file-tree-panah-fol:t1");
+  assert.equal(
+    layar.tombol("file-tree-baris-berkas-ber:a").props["data-jenis"],
+    "berkas",
+    "folder terbuka memperlihatkan isinya",
+  );
+});
+
+test("klik berkas menampilkan kartunya: kepala, dua tombol, pemilih partai, papan", async (t) => {
+  simpanPohon();
+  t.after(() => delete globalThis.localStorage);
+  const layar = await pasang();
+  t.after(layar.tutup);
+
+  await layar.tekan("file-tree-baris-berkas-ber:b");
+  assert.equal(
+    layar.tombol("file-ruas-judul").children.join(""),
+    "Kosong",
+    "kepala kartu menampilkan nama berkas",
+  );
+  assert.equal(layar.elemen("file-ruas-buka").length, 1);
+  assert.equal(layar.elemen("file-ruas-sunting").length, 1);
+  assert.equal(
+    layar.elemen("file-ruas-buka")[0].props.disabled,
+    true,
+    "berkas tanpa partai tidak bisa dibuka",
+  );
+  for (const uji of ["file-ruas-ekspor", "file-ruas-hapus-partai"])
+    assert.equal(
+      layar.elemen(uji).length,
+      0,
+      `${uji} tidak ada di alur target`,
+    );
+
+  await layar.tekan("file-tree-panah-fol:t1");
+  await layar.tekan("file-tree-baris-berkas-ber:a");
+  assert.deepEqual(
+    layar
+      .kelas("file-ruas-partai")
+      .map((node) => node.props["data-uji"].replace("file-ruas-partai-", "")),
+    ["0", "1"],
+    "satu baris per partai dalam berkas",
+  );
+  assert.equal(
+    layar.elemen("file-papan").length,
+    1,
+    "papan pratinjau dirender",
+  );
+  assert.equal(
+    layar.kelas("file-ruas-notasi-klik").length,
+    3,
+    "notasi jalur utama partai pertama: e4 e5 Nf3",
+  );
+});
+
+test("pemilih partai memindahkan papan dan notasi; kontrol langkah membatasi ply", async (t) => {
+  simpanPohon();
+  t.after(() => delete globalThis.localStorage);
+  const layar = await pasang();
+  t.after(layar.tutup);
+  await layar.tekan("file-tree-panah-fol:t1");
+  await layar.tekan("file-tree-baris-berkas-ber:a");
+
+  const san = () =>
+    layar.kelas("file-ruas-notasi-klik").map((node) => node.children.join(""));
+  assert.deepEqual(
+    san(),
+    ["e4", "e5", "Nf3"],
+    "partai pertama: jalur utamanya",
+  );
+  await layar.tekan("file-ruas-partai-1");
+  assert.deepEqual(
+    san(),
+    ["d4", "d5"],
+    "partai kedua memindahkan papan DAN notasi ke partai itu",
+  );
+  assert.equal(layar.tombol("file-ruas-partai-1").props["aria-pressed"], true);
+
+  await layar.tekan("file-ruas-langkah-maju");
+  const aktif = layar
+    .kelas("file-ruas-notasi-klik")
+    .filter((node) => node.props.className.includes("aktif"))
+    .map((node) => node.props["data-uji"]);
+  assert.deepEqual(
+    aktif,
+    ["file-ruas-notasi-1"],
+    "satu ply maju = langkah pertama",
+  );
+
+  await layar.tekan("file-ruas-langkah-awal");
+  assert.equal(
+    layar
+      .kelas("file-ruas-notasi-klik")
+      .filter((node) => node.props.className.includes("aktif")).length,
+    0,
+    "kembali ke posisi awal: belum ada langkah aktif",
+  );
+  assert.equal(
+    layar.tombol("file-ruas-langkah-awal").props.disabled,
+    true,
+    "kontrol non-aktif di tepi jalur",
+  );
+});
+
+test("klik ganda dan menu kanan sama-sama memanggil pembuka papan dengan PGN partai", async (t) => {
+  simpanPohon();
+  t.after(() => delete globalThis.localStorage);
+  const layar = await pasang();
+  t.after(layar.tutup);
+  await layar.tekan("file-tree-panah-fol:t1");
+
+  const baris = () => layar.tombol("file-tree-baris-berkas-ber:a");
+  TestRenderer.act(() => {
+    baris().props.onDoubleClick();
+  });
+  assert.equal(layar.panggilan.bukaPapan.length, 1);
+  assert.match(layar.panggilan.bukaPapan[0].pgn, /\[White "Anand"\]/);
+
+  // Klik kanan: tepat dua item (Buka / Hapus), seperti DirectoryTree upstream.
+  TestRenderer.act(() => {
+    baris().props.onContextMenu({ preventDefault: () => {} });
+  });
+  assert.deepEqual(
+    layar
+      .kelas("file-tree-menu")
+      .flatMap((menu) =>
+        (menu.children ?? [])
+          .filter(Boolean)
+          .map((item) => item.props["data-uji"]),
+      ),
+    ["file-tree-menu-buka", "file-tree-menu-hapus"],
+  );
+  TestRenderer.act(() => {
+    layar
+      .tombol("file-tree-menu-hapus")
+      .props.onClick({ stopPropagation: () => {} });
+  });
+  assert.equal(
+    layar.tombol("file-tree-hapus-teks").children.join(""),
+    "analisa.file.navHapusTeks",
+    "hapus selalu lewat konfirmasi, tidak pernah langsung",
+  );
+});
+
+test("hotkey Delete mengonfirmasi dulu, baru benar-benar membuang berkas", async (t) => {
+  const data = simpanPohon();
+  t.after(() => delete globalThis.localStorage);
+  const layar = await pasang();
+  t.after(layar.tutup);
+  const pohon = () => bacaPohonMentah(data);
+
+  const kotak = () => layar.tombol("file-tree-pohon");
+  TestRenderer.act(() => {
+    kotak().props.onKeyDown({ key: "Delete", preventDefault: () => {} });
+  });
+  assert.equal(
+    layar.elemen("file-tree-hapus").length,
+    0,
+    "tanpa pilihan tidak ada dialog hapus",
+  );
+
+  await layar.tekan("file-tree-baris-berkas-ber:b");
+  TestRenderer.act(() => {
+    kotak().props.onKeyDown({ key: "Delete", preventDefault: () => {} });
+  });
+  assert.equal(layar.elemen("file-tree-hapus").length, 1);
+  TestRenderer.act(() => {
+    layar.tombol("file-tree-hapus-batal").props.onClick();
+  });
+  assert.equal(pohon().berkas.length, 2, "batal tidak menghapus apa pun");
+
+  TestRenderer.act(() => {
+    kotak().props.onKeyDown({ key: "Delete", preventDefault: () => {} });
+  });
+  TestRenderer.act(() => {
+    layar.tombol("file-tree-hapus-konfirmasi").props.onClick();
+  });
+  assert.deepEqual(
+    pohon().berkas.map((item) => item.id),
+    ["ber:a"],
+  );
+  assert.equal(
+    layar.elemen("file-ruas-judul").length,
+    0,
+    "berkas yang baru dihapus tidak lagi menampilkan kartunya",
+  );
+});
+
+test("bawaan tidak bisa dihapus: hotkey hanya memberi kabar", async (t) => {
+  const data = simpanPohon();
+  t.after(() => delete globalThis.localStorage);
+  const layar = await pasang();
+  t.after(layar.tutup);
+  TestRenderer.act(() => {
+    layar.tombol("file-tree-baris-bawaan-main").props.onClick({
+      preventDefault: () => {},
+      stopPropagation: () => {},
+    });
+  });
+  TestRenderer.act(() => {
+    layar
+      .tombol("file-tree-pohon")
+      .props.onKeyDown({ key: "Delete", preventDefault: () => {} });
+  });
+  assert.equal(
+    layar.elemen("file-tree-hapus").length,
+    0,
+    "kelompok bawaan tidak pernah masuk dialog hapus",
+  );
+  assert.equal(bacaPohonMentah(data).berkas.length, 2, "pohon tidak berubah");
+  assert.equal(layar.elemen("file-kabar-dialog").length, 1);
+});
+
+test("drag-drop memindah berkas ke folder beserta metadata tipe-nya", async (t) => {
+  const data = simpanPohon();
+  t.after(() => delete globalThis.localStorage);
+  const layar = await pasang();
+  t.after(layar.tutup);
+  const event = { preventDefault: () => {}, stopPropagation: () => {} };
+
+  TestRenderer.act(() => {
+    layar.tombol("file-tree-baris-berkas-ber:b").props.onDragStart({
+      ...event,
+      dataTransfer: { effectAllowed: "" },
+    });
+  });
+  TestRenderer.act(() => {
+    layar.tombol("file-tree-baris-folder-fol:t1").props.onDrop(event);
+  });
+  const pindah = bacaPohonMentah(data).berkas.find(
+    (item) => item.id === "ber:b",
+  );
+  assert.equal(pindah.induk, "fol:t1", "berkas masuk folder tujuan");
+  assert.equal(
+    pindah.metadata.tipe,
+    "repertoar",
+    "sidecar metadata ikut pindah",
+  );
+  assert.equal(
+    layar.tombol("file-tree-baris-folder-fol:t1").props["aria-expanded"],
+    true,
+    "folder tujuan terbuka otomatis",
+  );
+});
+
+test("bikin berkas baru dari tombol kepala: dialog, validasi, lalu terpilih", async (t) => {
+  const data = simpanPohon();
+  t.after(() => delete globalThis.localStorage);
+  const layar = await pasang();
+  t.after(layar.tutup);
+  const kosong = { preventDefault: () => {} };
+  const form = () => layar.view.root.findAll((n) => n.type === "form")[0];
+  const raba = (node) =>
+    (node.children ?? [])
+      .map((anak) => (typeof anak === "string" ? anak : raba(anak)))
+      .join("");
+  const kabar = () => {
+    const node = layar.tombol("file-kabar-dialog");
+    return node ? raba(node) : "";
+  };
+
+  await layar.tekan("file-aksi-berkas");
+  assert.equal(layar.elemen("file-tree-dialog").length, 1);
+  await layar.ketikUji("file-tree-dialog-nama", "");
+  TestRenderer.act(() => form().props.onSubmit(kosong));
+  assert.match(kabar(), /analisa[.]file[.]navNamaWajib/);
+  assert.equal(
+    layar.elemen("file-tree-dialog").length,
+    1,
+    "dialog tetap terbuka",
+  );
+
+  await layar.ketikUji("file-tree-dialog-nama", "  Analisasisi  ");
+  await layar.tekan("file-tree-dialog-tipe-turnamen");
+  TestRenderer.act(() => form().props.onSubmit(kosong));
+  const baru = bacaPohonMentah(data).berkas.at(-1);
+  assert.equal(baru.nama, "Analisasisi", "nama dirapikan sebelum disimpan");
+  assert.equal(baru.metadata.tipe, "turnamen");
+  assert.equal(baru.pgn, "", "isi PGN tidak dikarang saat bikin berkas");
+  assert.equal(layar.elemen("file-tree-dialog").length, 0);
+  assert.equal(
+    layar.tombol("file-ruas-judul").children.join(""),
+    "Analisasisi",
+  );
+  assert.match(kabar(), /analisa[.]file[.]navBerkasDibuat/);
+
+  // Nama kembar ditolak (upstream tidak memeriksa ini — kelemahan yang tidak ditiru).
+  await layar.tekan("file-aksi-berkas");
+  await layar.ketikUji("file-tree-dialog-nama", "analisasisi");
+  TestRenderer.act(() => form().props.onSubmit(kosong));
+  assert.match(kabar(), /analisa[.]file[.]navNamaKembar/);
+  assert.equal(bacaPohonMentah(data).berkas.length, 3);
+});
+
+test("bikin folder baru muncul di pohon dan bisa dihapus beserta isinya", async (t) => {
+  const data = simpanPohon();
+  t.after(() => delete globalThis.localStorage);
+  const layar = await pasang();
+  t.after(layar.tutup);
+  const kosong = { preventDefault: () => {} };
+  const form = () => layar.view.root.findAll((n) => n.type === "form")[0];
+
+  await layar.tekan("file-aksi-folder");
+  await layar.ketikUji("file-tree-dialog-nama", "Latihan");
+  TestRenderer.act(() => form().props.onSubmit(kosong));
+  const idFolder = bacaPohonMentah(data).folder.at(-1).id;
+  assert.equal(
+    layar.tombol(`file-tree-baris-folder-${idFolder}`).props["data-jenis"],
+    "folder",
+  );
+
+  // Kartu folder: keterangan jumlah item, tanpa tombol aksi.
+  await layar.tekan(`file-tree-baris-folder-${idFolder}`);
+  assert.equal(layar.elemen("file-folder-kartu").length, 1);
+  assert.equal(layar.elemen("file-ruas-buka").length, 0);
+  assert.equal(layar.elemen("file-ruas-sunting").length, 0);
+  const raba = (node) =>
+    (node.children ?? [])
+      .map((anak) => (typeof anak === "string" ? anak : raba(anak)))
+      .join("");
+  const kartu = raba(layar.tombol("file-folder-kartu"));
+  assert.match(kartu, /Latihan/, "nama folder tampil di kartu");
+  assert.match(
+    kartu,
+    /analisa[.]file[.]ruasFolderIsi/,
+    "folder menampilkan jumlah item, bukan tombol",
+  );
+
+  TestRenderer.act(() => {
+    layar
+      .tombol("file-tree-pohon")
+      .props.onKeyDown({ key: "Delete", preventDefault: () => {} });
+  });
+  TestRenderer.act(() => {
+    layar.tombol("file-tree-hapus-konfirmasi").props.onClick();
+  });
+  assert.deepEqual(
+    bacaPohonMentah(data).folder.map((item) => item.nama),
+    ["Turnamen"],
+    "hanya folder yang dibuat yang hilang; isi penyimpanan lama tidak ikut",
+  );
+  assert.equal(
+    layar.elemen(`file-tree-baris-folder-${idFolder}`).length,
+    0,
+    "baris folder hilang dari pohon",
+  );
+  assert.equal(
+    layar.elemen("file-folder-kartu").length,
+    0,
+    "kartu folder yang dihapus tidak dibiarkan menggantung",
+  );
+});
+
+test("chip tipe menyaring berkas dan bisa dilepas lagi", async (t) => {
+  simpanPohon();
+  t.after(() => delete globalThis.localStorage);
+  const layar = await pasang();
+  t.after(layar.tutup);
+  await layar.tekan("file-tree-chip-repertoar");
+  assert.deepEqual(
+    layar
+      .kelas("file-tree-baris")
+      .filter((node) => node.props["data-jenis"] === "berkas")
+      .map((node) => node.props["data-id"]),
+    ["ber:b"],
+    "hanya berkas bertipe repertoar yang tersisa",
+  );
+  assert.equal(
+    layar.tombol("file-tree-chip-repertoar").props["aria-pressed"],
+    true,
+  );
+  await layar.tekan("file-tree-chip-repertoar");
+  assert.equal(
+    layar.tombol("file-tree-chip-repertoar").props["aria-pressed"],
+    false,
+    "chip aktif ditekan lagi = lepas filter (satu filter tunggal)",
+  );
+});
+
+test("pencarian pohon membuka folder dan tidak menyembunyikan induk berkas yang cocok", async (t) => {
+  simpanPohon();
+  t.after(() => delete globalThis.localStorage);
+  const layar = await pasang();
+  t.after(layar.tutup);
+  await layar.ketikPohon("Maret");
+  assert.equal(
+    layar.tombol("file-tree-baris-berkas-ber:a").props["data-jenis"],
+    "berkas",
+    "folder induk terbuka otomatis saat kueri aktif",
+  );
+  assert.equal(
+    layar
+      .kelas("file-tree-baris")
+      .filter((node) => node.props["data-jenis"] === "berkas").length,
+    1,
+    "berkas lain tidak ikut muncul",
+  );
+  await layar.ketikPohon("");
+  assert.equal(layar.elemen("file-tree-kosong-pesan").length, 0);
+});
+
+test("tanpa ruang kerja tab, aksi buka memberi kabar dan tidak membuat layar putih", async (t) => {
+  simpanPohon();
+  t.after(() => delete globalThis.localStorage);
+  const layar = await pasang({ ruangKerja: false });
+  t.after(layar.tutup);
+  await layar.tekan("file-tree-baris-berkas-ber:b");
+  assert.equal(layar.tombol("file-ruas-judul").children.join(""), "Kosong");
+  const raba = (node) =>
+    (node.children ?? [])
+      .map((anak) => (typeof anak === "string" ? anak : raba(anak)))
+      .join("");
+  TestRenderer.act(() => {
+    layar.tombol("file-tree-baris-berkas-ber:b").props.onDoubleClick();
+  });
+  assert.match(
+    raba(layar.tombol("file-kabar-dialog")),
+    /analisa[.]file[.]ruasTanpaPartaiTeks/,
+    "berkas kosong tidak berpura-pura bisa dibuka",
+  );
+
+  // Partai nyata + tanpa ruang kerja = kabar jujur, bukan layar putih.
+  await layar.tekan("file-tree-panah-fol:t1");
+  TestRenderer.act(() => {
+    layar.tombol("file-tree-baris-berkas-ber:a").props.onDoubleClick();
+  });
+  assert.match(
+    raba(layar.tombol("file-kabar-dialog")),
+    /analisa[.]file[.]ruasBukaTanpaRuang/,
+  );
+});
+
+test("pensil kartu berkas: ubah nama+tipe saja, isi PGN tidak disentuh", async (t) => {
+  const data = simpanPohon();
+  t.after(() => delete globalThis.localStorage);
+  const layar = await pasang();
+  t.after(layar.tutup);
+  await layar.tekan("file-tree-baris-berkas-ber:b");
+  await layar.tekan("file-ruas-sunting");
+  assert.equal(
+    layar.tombol("file-dialog-judul").children.join(""),
+    "analisa.file.ubahJudul",
+    "kartu berkas memakai dialog metadata yang sudah dikunci tes",
+  );
+  await layar.ketikUji("file-dialog-nama", "Ganti Nama");
+  await layar.tekan("file-dialog-tipe-tekaTeki");
+  TestRenderer.act(() =>
+    layar.view.root
+      .findAll((n) => n.type === "form")[0]
+      .props.onSubmit({
+        preventDefault: () => {},
+      }),
+  );
+  const sesudah = bacaPohonMentah(data).berkas.find(
+    (item) => item.id === "ber:b",
+  );
+  assert.equal(sesudah.nama, "Ganti Nama");
+  assert.equal(sesudah.metadata.tipe, "tekaTeki");
+  assert.equal(sesudah.pgn, "", "metadata diubah tidak menulis isi PGN");
+  assert.equal(
+    layar.tombol("file-ruas-judul").children.join(""),
+    "Ganti Nama",
+    "kartu ikut berganti nama tanpa muat ulang",
+  );
+});
+
+test("panel navigasi + kartu berkas menjaga batas ukuran dan scroll internal", () => {
+  const css = baca("../src/halaman/File/file.css");
+  const gaya = (kelas) =>
+    new RegExp(`\\.file-layar \\.${kelas} \\{([^}]*)\\}`, "s").exec(css)?.[1] ??
+    "";
+
+  /*
+   * Panel kiri punya DUA daerah yang bisa panjang (pohon + daftar riwayat):
+   * blok pohon harus bisa menyusut (flex 0 1 auto + min-height 0) dan pohonnya
+   * menggulung sendiri, supaya daftar riwayat tidak pernah terdorong keluar
+   * layar — kontrak "tinggi layar = tinggi area kerja" yang sudah dijaga tes.
+   */
+  assert.match(gaya("file-tree"), /flex:\s*0 1 auto/);
+  assert.match(gaya("file-tree"), /min-height:\s*0/);
+  assert.match(gaya("file-tree-pohon"), /overflow-y:\s*auto/);
+  assert.match(gaya("file-tree-pohon"), /flex:\s*1 1 0/);
+  assert.match(gaya("file-tree-cari"), /height:\s*30px/);
+  assert.match(gaya("file-tree-baris"), /height:\s*26px/);
+  assert.match(gaya("file-tree-chip"), /overflow-x:\s*auto/);
+
+  // Kartu kanan: kepala tetap, isi menggulung; daftar + notasi ada atapnya.
+  assert.match(gaya("file-rua"), /overflow-y:\s*auto/);
+  assert.match(gaya("file-rua"), /min-height:\s*0/);
+  assert.match(gaya("file-ruas-daftar"), /max-height:\s*190px/);
+  assert.match(gaya("file-ruas-notasi"), /max-height:\s*140px/);
+  assert.match(gaya("file-ruas-tile-papan"), /width:\s*min\(240px, 100%\)/);
+  assert.match(
+    css,
+    /\.file-layar \.file-ruas-notasi \{[\s\S]*?\n\}/,
+    "notasi pratinjau punya aturan sendiri (bukan menumpang kelas daftar)",
+  );
+
+  /*
+   * Tidak ada aturan baru di luar scope .file-layar, dan baris berkas lama
+   * tidak boleh hidup lagi (tes gaya mengunci `.file-layar .file-baris {`).
+   */
+  assert.doesNotMatch(css, /\.file-layar \.file-baris \{/);
+  const selektor = [
+    ...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{/g),
+  ]
+    .flatMap((cocok) => cocok[1].split(","))
+    .map((potong) => potong.trim())
+    .filter(
+      (potong) =>
+        Boolean(potong) && !potong.startsWith("@") && !potong.includes("}"),
+    );
+  assert.deepEqual(
+    selektor.filter((s) => !s.startsWith(".file-layar") && !/^from$/.test(s)),
+    [],
+    "gaya baru tetap ter-scope",
+  );
+
+  // CSP ekspor statis: nol atribut style inline di komponen baru.
+  for (const berkas of [
+    "../src/halaman/File/komponen/PanelNavigasi.jsx",
+    "../src/halaman/File/komponen/LayarBerkas.jsx",
+    "../src/halaman/File/komponen/DialogBuat.jsx",
+  ])
+    assert.doesNotMatch(
+      baca(berkas),
+      /\bstyle=\{/,
+      `${berkas} tidak menulis gaya inline`,
+    );
+});
+
+test("pohon tidak punya kendali ekspor/hapus partai maupun entri analisis palsu", async (t) => {
+  simpanPohon();
+  t.after(() => delete globalThis.localStorage);
+  const layar = await pasang();
+  t.after(layar.tutup);
+  await layar.tekan("file-tree-baris-berkas-ber:b");
+  const uji = layar.view.root
+    .findAll((node) => typeof node.props["data-uji"] === "string")
+    .map((node) => node.props["data-uji"]);
+  for (const terlarang of [
+    "file-ruas-ekspor",
+    "file-ruas-hapus",
+    "file-ruas-hapus-partai",
+    "file-tree-hapus-partai",
+    "file-tree-ekspor",
+  ])
+    assert.ok(!uji.includes(terlarang), `${terlarang} tidak dirender`);
+  // Context menu berkas hanya Buka + Hapus (dua, seperti upstream).
+  TestRenderer.act(() => {
+    layar
+      .tombol("file-tree-baris-berkas-ber:b")
+      .props.onContextMenu({ preventDefault: () => {} });
+  });
+  assert.deepEqual(
+    layar.view.root
+      .findAll((node) =>
+        /^file-tree-menu-(buka|hapus)$/.test(node.props["data-uji"] ?? ""),
+      )
+      .map((node) => node.props["data-uji"]),
+    ["file-tree-menu-buka", "file-tree-menu-hapus"],
   );
 });

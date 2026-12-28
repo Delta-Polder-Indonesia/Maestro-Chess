@@ -289,6 +289,9 @@ test("application consumers use the public facade, never legacy or private sessi
   assert.deepEqual([...konsumen].sort(), [
     "src/halaman/LatihanRepertoar/PapanStatis.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/File/komponen/PapanStatis.jsx -> src/modul/sesi/preferensi.js",
+    // Layar File butuh satu hal dari ruang kerja tab: `bukaPapan({ pgn })`.
+    // Dibaca lewat fasad `src/modul/sesi/index.js`, bukan file sesi internal.
+    "src/halaman/File/File.jsx -> src/modul/sesi/index.js",
     "src/halaman/LatihanRepertoar/useRepertoarSumber.js -> src/modul/sesi/preferensi.js",
     "src/halaman/MainCatur/MainCatur.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/Learn/PapanPelajaran.jsx -> src/modul/sesi/preferensi.js",

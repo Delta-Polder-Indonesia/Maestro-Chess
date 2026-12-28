@@ -260,6 +260,7 @@ function LapisanLayar({
   const dataRef = useRef(data);
   const kembaliPapanRef = useRef(null);
   const bukaRuangPapanRef = useRef(null);
+  const tindakanBukaPapanRef = useRef(null);
   const peralihanTabRef = useRef(null);
   const panelTerpasangRef = useRef(new Map());
   const pgnTabDatabaseRef = useRef(new Map());
@@ -744,7 +745,26 @@ function LapisanLayar({
     setTampilan(TAMPILAN_ANALISA.PAPAN);
     return undefined;
   };
-  useEffect(() => daftarkanPembukaPapan(() => bukaRuangPapanRef.current?.()), [daftarkanPembukaPapan]);
+  /*
+   * Pembuka papan untuk layar di luar ruang kerja (Pintasan, nav File).
+   *
+   * Tanpa argumentasi perilakunya persis seperti sebelumnya: pindah ke ruang
+   * papan tab aktif lewat ref. Dengan `opsi.pgn` — dipakai layar File untuk
+   * "buka partai" — satu partai dikirim ke `bukaPapanAnalisis`, yang membuat
+   * TAB BARU, menaruh PGN-nya di `pgnTabDatabaseRef` (dibaca sebagai `pgnAwal`
+   * saat layar tab itu dirender), dan mencatat `tampilan: papanAnalisis`.
+   * Lewat ref supaya selalu memakai tutupan render terakhir; `bukaPapanAnalisis`
+   * fungsi deklarasi, jadi tidak perlu masuk dependensi efek.
+   */
+  tindakanBukaPapanRef.current = (opsi) => {
+    const pgn = typeof opsi?.pgn === "string" ? opsi.pgn : "";
+    if (pgn) {
+      bukaPapanAnalisis(pgn);
+      return;
+    }
+    bukaRuangPapanRef.current?.();
+  };
+  useEffect(() => daftarkanPembukaPapan((opsi) => tindakanBukaPapanRef.current?.(opsi)), [daftarkanPembukaPapan]);
 
   // Escape dan tombol kembali memakai laporan milik tab ini, bukan laporan
   // global terakhir yang mungkin sedang ditampilkan oleh tab lain.

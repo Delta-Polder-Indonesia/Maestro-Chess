@@ -1241,3 +1241,706 @@
     font-size: 14px;
   }
 }
+
+/* ==========================================================================
+   PANEL NAVIGASI BERKAS (pohon kiri) + RUANG BERKAS (kartu kanan)
+   --------------------------------------------------------------------------
+   Alur ditiru dari hasil audit Files en-croissant (probe-tmp/audit-en-croissant-
+   files.md): panel kiri = pencarian + chip tipe + pohon; kartu kanan = kepala
+   berkas dengan DUA tombol (buka, ubah metadata) + pemilih partai + papan
+   pratinjau view-only. Kontrak ukuran layar tidak berubah: dua panel tetap sama
+   lebar, setiap daftar yang bisa panjang menggulung di dirinya sendiri.
+   ========================================================================== */
+
+/* Blok pohon: ikut menyusut sampai batas, tidak pernah mendorong daftar
+   riwayat main ke bawah (panel kiri overflow hidden = isi hilang, bukan scroll). */
+.file-layar .file-tree {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+  gap: 8px;
+  padding: 10px 8px 8px;
+  border-bottom: 1px solid var(--file-garis);
+}
+
+/* Kolom cari pohon: tinggi 30px, sama rata dengan blok cari riwayat di bawah. */
+.file-layar .file-tree-cari {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 8px;
+  color: var(--file-teks-remang);
+  background-color: var(--file-bg);
+  border: 1px solid var(--file-garis);
+  border-radius: 6px;
+}
+
+.file-layar .file-tree-masukan {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--file-teks);
+  font: inherit;
+  font-size: 13px;
+}
+
+.file-layar .file-tree-masukan::placeholder {
+  color: var(--file-teks-remang);
+}
+
+.file-layar .file-tree-masukan:focus {
+  outline: none;
+}
+
+.file-layar .file-tree-cari:focus-within {
+  border-color: var(--file-aksen);
+}
+
+.file-layar .file-tree-kosong {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--file-teks-remang);
+  cursor: pointer;
+}
+
+/* Chip tipe: filter TUNGGAL, satu baris yang bisa digulung melebar. */
+.file-layar .file-tree-chip {
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.file-layar .file-tree-chip-item {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border: 1px solid var(--file-garis);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--file-teks-remang);
+  font-size: 12px;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.file-layar .file-tree-chip-item:hover {
+  color: var(--file-teks);
+  border-color: var(--file-garis-tebal);
+}
+
+.file-layar .file-tree-chip-item.aktif {
+  color: var(--file-teks-terang);
+  background-color: var(--file-pill-aktif);
+  border-color: var(--file-aksen);
+}
+
+/* Pohon: satu-satunya bagian blok ini yang tumbuh + menggulung. */
+.file-layar .file-tree-pohon {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 96px;
+  overflow-y: auto;
+  outline: none;
+}
+
+.file-layar .file-tree-cabang {
+  min-width: 0;
+}
+
+.file-layar .file-tree-anak {
+  min-width: 0;
+}
+
+.file-layar .file-tree-baris {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--file-teks);
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* Indentasi kedalaman dipindah ke kelas (atribut `style` inline ditolak CSP
+   ekspor statis — scripts/verify-static-export.mjs). */
+.file-layar .file-tree-baris.dalam-0 {
+  padding-left: 6px;
+}
+.file-layar .file-tree-baris.dalam-1 {
+  padding-left: 20px;
+}
+.file-layar .file-tree-baris.dalam-2 {
+  padding-left: 34px;
+}
+.file-layar .file-tree-baris.dalam-3 {
+  padding-left: 48px;
+}
+.file-layar .file-tree-baris.dalam-4 {
+  padding-left: 62px;
+}
+.file-layar .file-tree-baris.dalam-5 {
+  padding-left: 76px;
+}
+.file-layar .file-tree-baris.dalam-6 {
+  padding-left: 90px;
+}
+
+.file-layar .file-tree-baris:hover {
+  background-color: var(--file-hover);
+  color: var(--file-teks-terang);
+}
+
+.file-layar .file-tree-baris.aktif {
+  background-color: var(--file-terpilih);
+  color: var(--file-teks-judul);
+}
+
+.file-layar .file-tree-baris.drop {
+  outline: 1px dashed var(--file-aksen);
+  outline-offset: -1px;
+}
+
+.file-layar .file-tree-panah {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--file-teks-remang);
+  cursor: pointer;
+}
+
+.file-layar .file-tree-panah:hover {
+  color: var(--file-teks-terang);
+}
+
+.file-layar .file-tree-baris-nama {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-layar .file-tree-baris-jumlah {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--file-teks-remang);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.file-layar .file-tree-baris-badge {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border: 1px solid var(--file-garis);
+  border-radius: 999px;
+  color: var(--file-teks-remang);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Menu kanan-klik: dua item (Buka / Hapus), menempel pada baris supaya tidak
+   perlu koordinat inline. */
+.file-layar .file-tree-menu {
+  box-sizing: border-box;
+  position: absolute;
+  z-index: 4;
+  top: 24px;
+  left: 8px;
+  display: flex;
+  flex-direction: column;
+  min-width: 132px;
+  padding: 4px;
+  background-color: var(--file-surface);
+  border: 1px solid var(--file-garis-tebal);
+  border-radius: 6px;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 45%);
+}
+
+.file-layar .file-tree-menu button {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--file-teks);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.file-layar .file-tree-menu button:hover:not(:disabled) {
+  background-color: var(--file-terpilih);
+  color: var(--file-teks-judul);
+}
+
+.file-layar .file-tree-menu button:disabled {
+  color: var(--file-teks-remang);
+  cursor: not-allowed;
+}
+
+.file-layar .file-tree-menu-bahaya {
+  color: #e5484d;
+}
+
+/* Keterangan blok (memuat / galat / kosong) — teks pendek, tidak scroll. */
+.file-layar .file-tree-catatan {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 6px 4px;
+  color: var(--file-teks-remang);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.file-layar .file-tree-catatan-galat {
+  color: #ffa94d;
+}
+
+/* Isi dialog buat (memakai kerangka .file-dialog yang sudah dikunci tes). */
+.file-layar .file-tree-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.file-layar .file-tree-label {
+  color: var(--file-teks-terang);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.file-layar .file-tree-masukan-form {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 9px 11px;
+  background-color: var(--file-bg);
+  border: 1px solid var(--file-garis-tebal);
+  border-radius: 6px;
+  color: var(--file-teks);
+  font: inherit;
+  font-size: 14px;
+}
+
+.file-layar .file-tree-masukan-form:focus {
+  outline: 2px solid var(--file-aksen);
+  outline-offset: 1px;
+}
+
+.file-layar .file-tree-tipe {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.file-layar .file-tree-tipe-item {
+  box-sizing: border-box;
+  padding: 7px 8px;
+  background-color: var(--file-bg);
+  border: 1px solid var(--file-garis);
+  border-radius: 6px;
+  color: var(--file-teks-remang);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.file-layar .file-tree-tipe-item.aktif {
+  color: var(--file-teks-judul);
+  background-color: var(--file-pill-aktif);
+  border-color: var(--file-aksen);
+}
+
+.file-layar .file-tree-selangkar {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.file-layar .file-tree-batal,
+.file-layar .file-tree-kirim-bahaya {
+  background-color: #e5484d;
+  color: #fff;
+}
+
+.file-layar .file-tree-kirim {
+  box-sizing: border-box;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.file-layar .file-tree-batal {
+  background: transparent;
+  border: 1px solid var(--file-garis-tebal);
+  color: var(--file-teks);
+}
+
+.file-layar .file-tree-kirim-bahaya {
+  background-color: #e5484d;
+  color: #fff;
+}
+
+.file-layar .file-tree-kirim {
+  border: 0;
+  background-color: var(--file-aksen);
+  color: var(--file-aksen-teks);
+  font-weight: 600;
+}
+
+.file-layar .file-tree-hapus-teks {
+  margin: 0;
+  color: var(--file-teks);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+/* ---------- kartu berkas di panel kanan ---------------------------------- */
+.file-layar .file-ruas {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+  gap: 12px;
+}
+
+.file-layar .file-ruas-kepala {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.file-layar .file-ruas-kepala-ikon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  color: var(--file-aksen);
+}
+
+.file-layar .file-ruas-kepala-teks {
+  box-sizing: border-box;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.file-layar .file-ruas-judul {
+  box-sizing: border-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--file-teks-judul);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-layar .file-ruas-subjudul {
+  box-sizing: border-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--file-teks-remang);
+  font-size: 12.5px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-layar .file-ruas-aksi {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.file-layar .file-ruas-daftar {
+  box-sizing: border-box;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 190px;
+  overflow-y: auto;
+  border: 1px solid var(--file-garis);
+  border-radius: 6px;
+}
+
+.file-layar .file-ruas-daftar-isi {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+}
+
+.file-layar .file-ruas-partai {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--file-teks);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.file-layar .file-ruas-partai:hover {
+  background-color: var(--file-hover);
+  color: var(--file-teks-terang);
+}
+
+.file-layar .file-ruas-partai.aktif {
+  background-color: var(--file-terpilih);
+  color: var(--file-teks-judul);
+}
+
+.file-layar .file-ruas-partai-nomor {
+  flex: 0 0 18px;
+  color: var(--file-teks-remang);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.file-layar .file-ruas-partai-nama {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-layar .file-ruas-partai-hasil {
+  flex: 0 0 auto;
+  color: var(--file-teks-remang);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.file-layar .file-ruas-tile {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background-color: var(--file-bg);
+  border: 1px solid var(--file-garis);
+  border-radius: 6px;
+}
+
+/* Papan pratinjau view-only: terkunci 240px, tidak pernah memanjangkan panel. */
+.file-layar .file-ruas-tile-papan {
+  flex: 0 0 auto;
+  align-self: center;
+  width: min(240px, 100%);
+}
+
+.file-layar .file-ruas-langkah-baris {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.file-layar .file-ruas-langkah {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background-color: var(--file-surface);
+  border: 1px solid var(--file-garis);
+  border-radius: 6px;
+  color: var(--file-teks);
+  cursor: pointer;
+}
+
+.file-layar .file-ruas-langkah:hover:not(:disabled) {
+  color: var(--file-teks-judul);
+  border-color: var(--file-garis-tebal);
+}
+
+.file-layar .file-ruas-langkah:disabled {
+  color: var(--file-teks-remang);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Notasi pratinjau mengalir horizontal (satu langkah per baris dilarang). */
+.file-layar .file-ruas-notasi {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 2px 10px;
+  max-height: 140px;
+  margin: 0;
+  padding: 8px;
+  overflow-y: auto;
+  list-style: none;
+  background-color: var(--file-notasi-bg);
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.file-layar .file-ruas-notasi-baris {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.file-layar .file-ruas-notasi-nomor {
+  color: var(--file-teks-remang);
+  font-variant-numeric: tabular-nums;
+}
+
+.file-layar .file-ruas-notasi-klik {
+  box-sizing: border-box;
+  padding: 1px 5px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--file-teks);
+  font: inherit;
+  cursor: pointer;
+}
+
+.file-layar .file-ruas-notasi-klik:hover {
+  background-color: var(--file-hover);
+  color: var(--file-teks-judul);
+}
+
+.file-layar .file-ruas-notasi-klik.aktif {
+  background-color: var(--file-aksen);
+  color: var(--file-aksen-teks);
+}
+
+.file-layar .file-ruas-kartu-folder {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: auto;
+  padding: 24px;
+  color: var(--file-teks-remang);
+  text-align: center;
+}
+
+.file-layar .file-ruas-kartu-nama {
+  color: var(--file-teks-judul);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.file-layar .file-ruas-kartu-keterangan {
+  font-size: 13px;
+}
+
+.file-layar .file-ruas-varian {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px 10px;
+  color: var(--file-teks-remang);
+  background-color: var(--file-hover);
+  border: 1px solid var(--file-garis);
+  border-radius: 6px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+/* Akar kartu mengisi panel; kepala tidak menyusut. */
+.file-layar .file-ruas-berkas {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+/* Kelas kartu kanan yang belum sempat terdaftar: nama baris partai dipanggil
+   `file-ruas-partai-nama` oleh komponen (prefik ruang berkas). */
+.file-layar .file-ruas-partai-nama {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Batas isi kartu: kepala tidak menyusut, daftar+papan+notasi menggulung
+   sendiri, sehingga berkas panjang tidak pernah mendorong panel keluar layar. */
+.file-layar .file-rua {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.file-layar .file-ruas-catatan {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 6px 2px;
+  color: var(--file-teks-remang);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
