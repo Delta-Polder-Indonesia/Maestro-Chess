@@ -14,7 +14,7 @@
  * Pembagian panel (hasil diskusi 2026-12-28 — pill = pemilih berkas):
  *   KIRI  = search 32px + dua tombol ikon 32px, baris pill 26px yang juga
  *           menandai berkas terpilih, lalu DAFTAR RIWAYAT MAIN fitur itu
- *           (flex 1 1 0, gulir internal, baris 32px + garis kiri #228be6).
+ *           (flex 1 1 0, gulir internal, baris 32px + garis kiri #81b64c).
  *           Sebelum pill mana pun ditekan panel ini hanya menampilkan
  *           keterangan "pilih berkas di atas".
  *   KANAN = kepala berkas (nama 17px + badge uppercase, rata tengah,
@@ -44,9 +44,16 @@
   --file-notasi-bg: #16171a;
   --file-garis: #2c2e33;
   --file-garis-tebal: #373a40;
-  --file-aksen: #228be6;
-  --file-aksen-lencana: #1971c2;
-  --file-pill-aktif: rgba(25, 113, 194, 0.25);
+  /* Aksen = HIJAU ciri khas Maestro, bukan biru mock: nilai ini diambil dari
+     sumber identitas proyek (`--backgroundBoxBoxHighlighted` di
+     src/app/globals.css dan tombol primer di src/components/ui/gayaPanel.js),
+     dan paritasnya dijaga tes supaya tidak melenceng sendiri. */
+  --file-aksen: #81b64c;
+  --file-aksen-hover: #8ec456;
+  --file-aksen-lencana: #81b64c;
+  /* Teks di atas hijau pakai gelap: #121212 ~7,8:1, putih cuma ~2,4:1. */
+  --file-aksen-teks: #121212;
+  --file-pill-aktif: rgba(129, 182, 76, 0.22);
   --file-teks: #c1c2c5;
   --file-teks-terang: #e9ecef;
   --file-teks-judul: #f8f9fa;
@@ -54,8 +61,10 @@
   --file-teks-pudar: #5c5f66;
   --file-ikon: #a6a7ab;
   --file-merah: #f2555a;
-  --file-kotak-terang: #dee3e6;
-  --file-kotak-gelap: #8ca2ad;
+  /* Fallback petak = tema hijau bawaan (papan selalu memasang `data-tema`,
+     jadi nilai ini hanya dipakai kalau atribut itu hilang). */
+  --file-kotak-terang: #ebecd0;
+  --file-kotak-gelap: #779556;
 
   box-sizing: border-box;
   display: grid;
@@ -375,6 +384,10 @@
   color: #fff;
 }
 
+.file-layar .file-partai-baris[aria-pressed="true"] .file-partai-indeks {
+  color: var(--file-aksen);
+}
+
 .file-layar .file-partai-indeks {
   min-width: 14px;
   color: var(--file-teks-pudar);
@@ -460,12 +473,13 @@
   white-space: nowrap;
 }
 
-/* Badge mock: #1971c2, 10px/700, ls .5px, pad 3px 11px, radius 12, caps. */
+/* Badge kategori: hijau proyek 10px/700, ls .5px, pad 3px 11px, radius 12,
+   caps; teks gelap supaya tetap terbaca di atas warna terang. */
 .file-layar .file-rinci-lencana {
   padding: 3px 11px;
   background-color: var(--file-aksen-lencana);
   border-radius: 12px;
-  color: #fff;
+  color: var(--file-aksen-teks);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.5px;
@@ -971,7 +985,11 @@
   margin-top: 8px;
   border-color: transparent;
   background: var(--file-aksen-lencana);
-  color: #fff;
+  color: var(--file-aksen-teks);
+}
+
+.file-layar .file-varian-tombol-utama:hover:not(:disabled) {
+  background: var(--file-aksen-hover);
 }
 
 .file-layar .file-varian-isi {

@@ -1303,8 +1303,28 @@ test("style File tetap ter-scope di bawah .file-layar", () => {
   assert.match(css, /\.file-layar \{[\s\S]*--file-bg: #1a1b1e/);
   assert.match(css, /--file-notasi-bg: #16171a/);
   assert.match(css, /--file-terpilih: #282a30/);
-  assert.match(css, /--file-aksen-lencana: #1971c2/);
-  assert.match(css, /--file-aksen: #228be6/);
+  /* Aksen layar File = hijau identitas proyek, bukan biru. */
+  assert.match(css, /--file-aksen: #81b64c/);
+  assert.match(css, /--file-aksen-lencana: #81b64c/);
+  assert.match(css, /--file-aksen-hover: #8ec456/);
+  assert.match(css, /--file-pill-aktif: rgba\(129, 182, 76, 0\.22\)/);
+  assert.doesNotMatch(
+    css,
+    /#228be6|#1971c2|rgba\(25, 113, 194/,
+    "tidak ada sisa biru pada token/aturan layar File",
+  );
+  const gayaPanel = baca("../src/components/ui/gayaPanel.js");
+  const global = baca("../src/app/globals.css");
+  assert.match(
+    gayaPanel,
+    /bg-\[#81b64c\][^"]*text-\[#121212\]/,
+    "sumber hijau proyek",
+  );
+  assert.match(
+    global,
+    /--backgroundBoxBoxHighlighted: #81b64c/,
+    "sumber hijau proyek",
+  );
   /*
    * UKURAN DIKUNCI mengikuti mock: dua panel sama lebar dengan gap 16px,
    * layar setinggi area kerja dan tidak pernah tumbuh karena isi, jadi
