@@ -18,32 +18,16 @@
  * dan tidak pernah memuat daftar partai. Jadi riwayat dan papan bisa dilihat
  * sekaligus, dan memilih partai di kiri langsung mengubah papan di kanan.
  *
- * Yang sudah hidup:
- *   - pensil kepala = dialog "Ubah berkas" (`./komponen/DialogUbahBerkas.jsx`)
- *     untuk menamai ulang KELOMPOK riwayat main; labelnya di localStorage
- *     (`../../modul/berkas/gantiNama.js`) karena kelompok itu turunan tabel
- *     `games`, bukan baris yang bisa ditulis;
- *   - panel navigasi (`./komponen/PanelNavigasi.jsx`) = pohon berkas nyata
- *     (`../../modul/berkas/pohon.js`): bikin berkas/folder, pilih, buka/tutup
- *     folder, cari (folder terbuka saat kueri aktif), chip tipe tunggal,
- *     context menu Buka/Hapus, drag-drop beserta sidecar metadata, dan hotkey
- *     Delete dengan konfirmasi;
- *   - kartu berkas (`./komponen/LayarBerkas.jsx`) = kepala + DUA tombol (buka
- *     partai, ubah metadata), pemilih partai, papan pratinjau view-only,
- *     kontrol langkah, dan notasi jalur utama.
+ * Yang sudah hidup: tombol pensil membuka dialog "Ubah berkas"
+ * (`./komponen/DialogUbahBerkas.jsx`) untuk menamai ulang berkas; label itu
+ * disimpan di localStorage (`../../modul/berkas/gantiNama.js`) karena berkas
+ * sini adalah kelompok tetap riwayat main, bukan baris yang bisa ditulis.
  *
- * Aksi "buka" mengirim satu blok PGN ke `bukaPapan({ pgn })` — tab baru pada
- * layar Papan Analisis, jalur tujuan yang terverifikasi ada di repo. Pemetaan
- * ke Play Bots / Main Catur / latihan Repertoar BELUM dikonfirmasi (tiga aturan:
- * partai selesai, autosave, cakupan varian) sehingga sengaja tidak dipakai
- * diam-diam; lihat `../../modul/berkas/bukaAksi.js`.
- *
- * Yang tetap belum ada, karena alur target (Files en-croissant 2da2fc5) juga
- * tidak punya: tombol ekspor dan tombol hapus partai. Tombol "analisis" di baris
- * aksi kelompok riwayat masih `aria-disabled` sampai tujuan Play Bots itu
- * dikonfirmasi.
+ * Yang belum ada: bikin/hapus berkas, folder, ekspor, dan membuka partai ke
+ * layar analisa — tombolnya ditandai `aria-disabled` supaya tidak berpura-pura
+ * berfungsi.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -66,28 +50,8 @@ import {
 import { namaVarian } from "../../modul/berkas/varian.js";
 import { useRiwayatMain } from "./logika/useRiwayatMain.js";
 import DialogUbahBerkas from "./komponen/DialogUbahBerkas.jsx";
-import LayarBerkas from "./komponen/LayarBerkas.jsx";
-import PanelNavigasi from "./komponen/PanelNavigasi.jsx";
-import { bacaPohon, partaiDariBerkas } from "../../modul/berkas/pohon.js";
-import { useTabKerja } from "../../modul/sesi/index.js";
 import PapanStatis from "./komponen/PapanStatis.jsx";
 import "./file.css";
-
-/*
- * `useTabKerja` sengaja melempar bila komponennya berada di luar
- * TabKerjaProvider. Layar File juga dirender satuan (tanpa provider) dan di
- * pratinjau statis, jadi konteksnya dibaca lewat pembungkus ini: tanpa provider
- * `bukaPapan` = `null`, dan aksi buka ditandai non-aktif alih-alih layar putih.
- * Urutan hook tetap stabil karena kegagalannya terjadi pada render pertama dan
- * setiap render berikutnya.
- */
-function useBukaPapanAman() {
-  try {
-    return useTabKerja().bukaPapan ?? null;
-  } catch {
-    return null;
-  }
-}
 
 const labelKategori = (t, kunci) =>
   t(
@@ -159,31 +123,11 @@ export default function File() {
    */
   const [kabar, setKabar] = useState(null);
 
-  /*
-   * Pohon berkas (folder + berkas beserta sidecar metadata) dan simpul yang
-   * sedang dipilih. Kelompok riwayat main (Main Catur / Play Bots / Variants)
-   * BUKAN bagian pohon — ia turunan tabel `games` — jadi panel kanan punya dua
-   * keadaan: simpul pohon -> `LayarBerkas`, kelompok -> isi rinci yang sudah ada.
-   */
-  const [pohon, setPohon] = useState(() => bacaPohon());
-  const [simpul, setSimpul] = useState(null);
-  const panel = useRef(null);
-  const bukaPapan = useBukaPapanAman();
-
-  /** Pilih simpul pohon = lepas kelompok riwayat, dan sebaliknya. */
-  const pilihSimpul = (node) => {
-    setSimpul(node);
-    if (node) pilih(null);
-  };
-
   /** Nama berkas: label kustom > nama fitur dari kamus > nama data. */
-  const namaDariBerkas = useCallback(
-    (item) => {
-      if (!item) return "";
-      return namaSimpan[item.id] || namaBerkas(item, t);
-    },
-    [namaSimpan, t],
-  );
+  const namaDariBerkas = (item) => {
+    if (!item) return "";
+    return namaSimpan[item.id] || namaBerkas(item, t);
+  };
 
   const terapkanNama = (nilai) => {
     const peta = simpanNamaBerkas(berkas?.id, nilai);
@@ -238,30 +182,6 @@ export default function File() {
     return [...dikenal, ...lain];
   }, [daftar]);
 
-  /** Kelompok riwayat sebagai baris pohon bawaan (tak bisa dihapus/dipindah). */
-  const barisNav = useMemo(
-    () =>
-      tab.map((item) => {
-        const induk = daftar.find((nilai) => nilai.fitur === item.fitur);
-        const jumlah = daftar.reduce(
-          (total, nilai) =>
-            nilai.fitur === item.fitur
-              ? total + (nilai.jumlahPartai || 0)
-              : total,
-          0,
-        );
-        return {
-          id: item.fitur,
-          nama:
-            namaDariBerkas(induk) ||
-            (item.kunciJudul ? t(item.kunciJudul) : item.fitur),
-          tipe: "lainnya",
-          jumlah,
-        };
-      }),
-    [daftar, namaDariBerkas, tab, t],
-  );
-
   /**
    * Karena satu fitur = satu berkas riwayat, daftar riwayat yang tampil di
    * kiri adalah daftar partai berkas terpilih; kotak cari menyaringnya
@@ -288,52 +208,10 @@ export default function File() {
    * pilihan: pemilih tunggal tidak boleh mengirim pengguna ke layar kosong
    * tanpa niat.
    */
-  const pilihTab = useCallback(
-    (nilai) => {
-      const milik = daftar.find((item) => item.fitur === nilai);
-      setSimpul(null);
-      if (milik && milik.id !== terpilih) pilih(milik.id);
-    },
-    [daftar, pilih, terpilih],
-  );
-
-  /*
-   * "Buka" dari pohon: satu blok PGN dikirim lewat `bukaPapan({ pgn })`, yang di
-   * ruang kerja diteruskan ke `bukaPapanAnalisis` -> tab BARU pada layar Papan
-   * Analisis (tujuan yang terverifikasi ada di repo). Pemetaan ke Play Bots /
-   * Main Catur / latihan Repertoar BELUM terverifikasi dan sengaja tidak dipakai
-   * diam-diam — lihat `src/modul/berkas/bukaAksi.js`.
-   */
-  const bukaSimpul = useCallback(
-    (node, nomor = 0) => {
-      if (!node || node.jenis === "folder") return;
-      if (node.jenis === "bawaan") {
-        pilihTab(node.id);
-        return;
-      }
-      const berkasPohon = pohon.berkas.find((item) => item.id === node.id);
-      if (!berkasPohon) return;
-      const daftarPartai = partaiDariBerkas(berkasPohon);
-      const pgn = daftarPartai[nomor]?.pgn ?? berkasPohon.pgn;
-      if (!pgn) {
-        setKabar({
-          teks: t("analisa.file.ruasTanpaPartaiTeks"),
-          jenis: "peringatan",
-        });
-        return;
-      }
-      if (!bukaPapan) {
-        setKabar({
-          teks: t("analisa.file.ruasBukaTanpaRuang"),
-          jenis: "peringatan",
-        });
-        return;
-      }
-      bukaPapan({ pgn });
-    },
-    // namaDariBerkas/pilih stabil per render; pilihTab dipakai lewat tutupan ini.
-    [bukaPapan, pohon, pilihTab, t],
-  );
+  const pilihTab = (nilai) => {
+    const milik = daftar.find((item) => item.fitur === nilai);
+    if (milik && milik.id !== terpilih) pilih(milik.id);
+  };
 
   const jumlah = berkas?.jumlahPartai ?? 0;
   const jumlahTeks =
@@ -368,19 +246,6 @@ export default function File() {
       </div>
 
       <div className="file-panel" data-uji="file-panel-berkas">
-        <PanelNavigasi
-          ref={panel}
-          t={t}
-          status={status}
-          galat={galat}
-          kelompok={barisNav}
-          pohon={pohon}
-          terpilih={simpul}
-          onPilih={pilihSimpul}
-          onPohon={setPohon}
-          onBuka={bukaSimpul}
-          onKabar={setKabar}
-        />
         <div className="file-kepala">
           <div className="file-cari">
             <Search size={14} strokeWidth={2} aria-hidden="true" />
@@ -396,7 +261,7 @@ export default function File() {
             type="button"
             className="file-ikon"
             aria-label={label("berkasBaru")}
-            onClick={() => panel.current?.buat("berkas")}
+            aria-disabled="true"
             data-uji="file-aksi-berkas"
           >
             <FilePlus2 size={15} strokeWidth={1.8} aria-hidden="true" />
@@ -405,7 +270,7 @@ export default function File() {
             type="button"
             className="file-ikon"
             aria-label={label("folderBaru")}
-            onClick={() => panel.current?.buat("folder")}
+            aria-disabled="true"
             data-uji="file-aksi-folder"
           >
             <FolderPlus size={15} strokeWidth={1.8} aria-hidden="true" />
@@ -649,16 +514,7 @@ export default function File() {
       </div>
 
       <div className="file-panel" data-uji="file-panel-rinci">
-        {simpul ? (
-          <LayarBerkas
-            t={t}
-            simpul={simpul}
-            pohon={pohon}
-            onPohon={setPohon}
-            onBuka={bukaSimpul}
-            onKabar={setKabar}
-          />
-        ) : !berkas ? (
+        {!berkas ? (
           <div className="file-kosong" data-uji="file-keadaan-kosong">
             <span className="file-kosong-ikon" aria-hidden="true">
               <FileText size={28} strokeWidth={1.8} />

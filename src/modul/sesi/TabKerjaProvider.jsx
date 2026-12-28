@@ -73,14 +73,8 @@ export function TabKerjaProvider({ children }) {
     pembukaPapanRef.current = buka;
     return () => { if (pembukaPapanRef.current === buka) pembukaPapanRef.current = null; };
   }, []);
-  /*
-   * `opsi` diteruskan apa adanya ke tutupan yang didaftarkan AreaKerja.
-   * Tanpa argumentasi artinya "pindah ke ruang papan tab aktif" (navigasi
-   * samping); dengan `{ pgn }` artinya "buka satu partai di tab baru" (layar
-   * File). Bila belum ada pendaftar, fallback tetap ke layar papan.
-   */
-  const bukaPapan = useCallback((opsi) => {
-    if (pembukaPapanRef.current) return pembukaPapanRef.current(opsi);
+  const bukaPapan = useCallback(() => {
+    if (pembukaPapanRef.current) return pembukaPapanRef.current();
     setTampilan(TAMPILAN_ANALISA.PAPAN);
     return undefined;
   }, [setTampilan]);
