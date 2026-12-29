@@ -288,6 +288,7 @@ test("application consumers use the public facade, never legacy or private sessi
   // impor, panel, dropdown, papan, Analyze, dan context Mesin meneruskan langsung ke implementasi masing-masing.
   assert.deepEqual([...konsumen].sort(), [
     "src/halaman/LatihanRepertoar/PapanStatis.jsx -> src/modul/sesi/preferensi.js",
+    "src/halaman/File/komponen/PapanStatis.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/LatihanRepertoar/useRepertoarSumber.js -> src/modul/sesi/preferensi.js",
     "src/halaman/MainCatur/MainCatur.jsx -> src/modul/sesi/preferensi.js",
     "src/halaman/Learn/PapanPelajaran.jsx -> src/modul/sesi/preferensi.js",

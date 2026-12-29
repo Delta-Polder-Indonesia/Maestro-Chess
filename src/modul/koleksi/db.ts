@@ -30,6 +30,12 @@ export interface GameRow extends SyncRow {
   termination?: string
   date: number
   externalId?: string
+  /**
+   * Layar yang menyimpan permainan ini ('main-catur' | 'play-bots'). Riwayat main
+   * dibaca layar File dari kolom ini; baris lama tanpa konteks dikelompokkan
+   * lewat `source` (lihat src/modul/berkas/kelompok.js).
+   */
+  konteks?: string
   opening?: string
   /**
    * A variant game: the catalog id (src/halaman/Variants/catalog.ts). Its PGN carries Fairy-Stockfish's

@@ -7,7 +7,8 @@
  */
 import { STORE_PARTAI, memoriPartai, bukaDB } from "./migrasi.js";
 import { ambilDaftarPartai, telusuriKursor } from "./partai.js";
-import { ambilSemuaKoleksi } from "./koleksi.js";
+import { ambilSemuaKoleksiLaporan } from "./koleksi.js";
+import { adalahKoleksiLaporan } from "../platformLaporan.js";
 import { revisiBasis } from "./revisiBasis.js";
 
 /*
@@ -139,6 +140,12 @@ export async function hitungStatistikBasisData() {
   const platformCounts = { chessCom: 0, lichessOrg: 0, impor: 0 };
 
   const tally = (p) => {
+    /*
+     * Kursor ini memindai SELURUH store partai, dan di store yang sama pernah
+     * ikut tertulis permainan dari fitur lain (riwayat main lama, koleksi
+     * Varian). Report analisa tidak boleh menghitungnya.
+     */
+    if (!adalahKoleksiLaporan(p)) return;
     totalPartai++;
     if (p.result === "white") putihMenang++;
     else if (p.result === "black") hitamMenang++;
@@ -164,7 +171,7 @@ export async function hitungStatistikBasisData() {
     if (!berhasil) throw new Error("Gagal membaca statistik basis data");
   }
 
-  const koleksi = await ambilSemuaKoleksi();
+  const koleksi = await ambilSemuaKoleksiLaporan();
 
   return {
     totalPartai,

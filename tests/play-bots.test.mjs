@@ -457,12 +457,15 @@ test('Play Bots stops on resignation, saves once, waits 450 ms after saving and 
   assert.equal(app.over().reviewReady, false);
   assert.equal(app.endActions().savedId, null);
   assert.equal(app.endActions().reviewFailed, undefined);
-  assert.equal(app.calls.native.length, 1);
+  // Simpan hanya ke penyimpanan file (tabel `games`); basis data report layar
+  // Database tidak boleh menerima riwayat Play Bots lagi.
+  assert.deepEqual(app.calls.native, [], 'Play Bots tidak menulis ke basis data report');
   assert.equal(app.calls.legacy.length, 1);
   assert.equal(app.calls.legacy[0].result, '0-1');
   assert.equal(app.calls.legacy[0].termination, 'resign');
-  assert.equal(app.calls.native[0][0].result, '0-1');
-  assert.equal(app.calls.native[0][0].pgn.includes('[Termination "resign"]'), true);
+  assert.equal(app.calls.legacy[0].konteks, 'play-bots');
+  assert.equal(app.calls.legacy[0].source, 'bot');
+  assert.equal(app.calls.legacy[0].chess.pgn().includes('[Termination "resign"]'), true);
   const stopped = app.board().waktu('w');
   advance(1200);
   assert.equal(app.board().waktu('w'), stopped);
@@ -498,7 +501,7 @@ test('Play Bots records Black resignation and New game returns to the last bot a
   act(() => app.button('Resign').onClick());
   assert.deepEqual(app.over().end, { result: '1-0', reason: 'resign' });
   assert.equal(app.calls.legacy[0].result, '1-0');
-  await settle(() => { app.native.resolve({ tersimpan: 1 }); app.legacy.resolve({ id: 'saved-black' }); });
+  await settle(() => app.legacy.resolve({ id: 'saved-black' }));
   advance(450);
   assert.equal(app.over().open, true);
   act(() => app.over().onNew());
@@ -522,8 +525,8 @@ test('Play Bots closes an unanswered Resign dialog when the clock ends the game'
   assert.equal(app.phase(), 'finished');
   assert.deepEqual(app.over().end, { result: '0-1', reason: 'timeout' });
   assert.equal(app.calls.legacy[0].termination, 'timeout');
-  assert.equal(app.calls.native.length, 1);
-  await settle(() => { app.native.resolve({ tersimpan: 1 }); app.legacy.resolve({ id: 'timeout' }); });
+  assert.deepEqual(app.calls.native, []);
+  await settle(() => app.legacy.resolve({ id: 'timeout' }));
   advance(450);
   assert.equal(app.over().open, true);
 });
@@ -533,7 +536,7 @@ test('Play Bots leaves Game review disabled after save failure in both dialog an
   const app = await aplikasi(t, { saved: ['e4', 'e5'] });
   act(() => app.action('Resign').onClick());
   act(() => app.button('Resign').onClick());
-  await settle(() => { app.native.reject(new Error('native failed')); app.legacy.reject(new Error('legacy failed')); });
+  await settle(() => app.legacy.reject(new Error('legacy failed')));
   assert.equal(app.over().reviewReady, false);
   assert.equal(app.endActions().savedId, null);
   assert.equal(app.endActions().reviewFailed, undefined);
@@ -694,7 +697,7 @@ test('Play Bots Maia rematch swaps colors and New game retains the same Maia and
   assert.equal(labelPapan(app).text, 'Maia (1450)');
   act(() => app.action('Resign').onClick());
   act(() => app.button('Resign').onClick());
-  await settle(() => { app.native.resolve({ tersimpan: 1 }); app.legacy.resolve({ id: 'maia-saved' }); });
+  await settle(() => app.legacy.resolve({ id: 'maia-saved' }));
   act(() => app.endActions().onRematch());
   assert.equal(app.phase(), 'playing');
   assert.equal(app.board().orientasi, 'b');
@@ -724,7 +727,7 @@ test('Play Bots resumes Maia Elo from the live game and returns to setup with th
   assert.equal(app.sesi.bacaPartaiBots(app.sesi.scopeBots('test')).botElo, 700);
   act(() => app.action('Resign').onClick());
   act(() => app.button('Resign').onClick());
-  await settle(() => { app.native.resolve({ tersimpan: 1 }); app.legacy.resolve({ id: 'maia-resumed' }); });
+  await settle(() => app.legacy.resolve({ id: 'maia-resumed' }));
   act(() => app.endActions().onNew());
   assert.equal(app.phase(), 'setup');
   assert.equal(app.setup().bot.id, 'maia');

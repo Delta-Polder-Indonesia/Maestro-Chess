@@ -25,9 +25,22 @@ const eksporFasad = [
   "imporPgnKeBasisData",
 ].sort();
 
+// Tiga bacaan sengaja berbeda: fasad publik (basisData.js -> modul/koleksi/
+// database.js) memetakan namanya ke versi report-only, sedangkan barrel internal
+// tetap exposes daftar mentah untuk layar File. Kontraknya: 15 nama identik,
+// 3 nama menunjuk ke fungsi "...Laporan" di barrel.
+const NAMA_LAPORAN = ["ambilSemuaKoleksi", "ambilDaftarPartai", "eksporPgnKoleksi"];
+
 test("database facade preserves exactly its 18 named exports", () => {
   assert.deepEqual(Object.keys(basis).sort(), eksporFasad);
-  for (const nama of eksporFasad) assert.equal(basis[nama], database[nama], nama);
+  for (const nama of eksporFasad) {
+    if (NAMA_LAPORAN.includes(nama)) {
+      assert.notEqual(basis[nama], database[nama], nama);
+      assert.equal(basis[nama], database[`${nama}Laporan`], nama);
+    } else {
+      assert.equal(basis[nama], database[nama], nama);
+    }
+  }
   assert.equal("revisiBasis" in basis, false);
   assert.equal("naikkanRevisi" in basis, false);
 });

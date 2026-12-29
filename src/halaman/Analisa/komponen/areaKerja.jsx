@@ -90,6 +90,7 @@ const LayarKuisCatur = lazy(() => import("../../KuisCatur/KuisCatur.jsx"));
 const LayarTekaTeki = lazy(() => import("../../TekaTeki/TekaTeki.jsx"));
 const LayarVariants = lazy(() => import("../../Variants/Variants.jsx"));
 const LayarLearn = lazy(() => import("../../Learn/Learn.jsx"));
+const LayarFile = lazy(() => import("../../File/File.jsx"));
 /**
  * Bilah tab tampil di beranda Papan, papan laporan, dan fitur yang dibuka dari
  * beranda Papan (Impor, Teka-Teki, Deteksi Engine, Wawasan). Nama fitur menjadi
@@ -103,6 +104,7 @@ const LayarLearn = lazy(() => import("../../Learn/Learn.jsx"));
  */
 const LAYAR_NAV_SAMPING = [
   TAMPILAN_ANALISA.AKUN,
+  TAMPILAN_ANALISA.FILE,
   TAMPILAN_ANALISA.BASIS_DATA,
   TAMPILAN_ANALISA.ENGINE,
   TAMPILAN_ANALISA.PENGATURAN,
@@ -233,6 +235,8 @@ function LapisanLayar({
   kePapan,
   keAkun,
   keImpor,
+  onNarrationVideo,
+  onMusicVideo,
   children,
 }) {
   const muatPartai = useMuatPartai();
@@ -849,11 +853,15 @@ function LapisanLayar({
                         onKelolaEngine={() => {
                           if (masihAktif()) setTampilan(TAMPILAN_ANALISA.ENGINE);
                         }}
+                        onNarrationVideo={onNarrationVideo}
+                        onMusicVideo={onMusicVideo}
                       />
                     ) : null}
                     {layar === TAMPILAN_ANALISA.AKUN ? (
                       <LayarAkun aktif={aktif} akunTab={akunTab} onAkunDihapus={hapusAkunTerpilih} />
                     ) : null}
+                    {/* Layar File masih statis: tidak butuh konteks tab/pekerjaan. */}
+                    {layar === TAMPILAN_ANALISA.FILE ? <LayarFile /> : null}
                     {layar === TAMPILAN_ANALISA.BANTUAN ? <LayarBantuan /> : null}
                     {layar === TAMPILAN_ANALISA.PENGATURAN ? <LayarPengaturan aktif={aktif} /> : null}
                     {layar === TAMPILAN_ANALISA.TEKA_TEKI ? (
@@ -880,10 +888,6 @@ function LapisanLayar({
                         onBukaAkun={() => { if (masihAktif()) keAkun(); }}
                         onAnalisa={(partai) => {
                           if (masihAktif()) minta({ jenis: "muat", data: partai });
-                          return false;
-                        }}
-                        onTinjauVarian={(id) => {
-                          if (masihAktif() && id) minta({ jenis: "varian", id });
                           return false;
                         }}
                       />
@@ -943,7 +947,7 @@ const IsiPapan = memo(function IsiPapan({ wadahRef }) {
   );
 });
 
-export default function AreaKerja() {
+export default function AreaKerja({ onNarrationVideo, onMusicVideo } = {}) {
   const { t } = useI18n();
   const [tampilan, setTampilan] = useTampilan();
   const { bukaImpor, aktifId, perluPulih } = useTabKerja();
@@ -1009,6 +1013,8 @@ export default function AreaKerja() {
         kePapan={kePapan}
         keAkun={keAkun}
         keImpor={keImpor}
+        onNarrationVideo={onNarrationVideo}
+        onMusicVideo={onMusicVideo}
       >
         <div
           ref={wadahRef}

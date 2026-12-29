@@ -18,6 +18,8 @@ interface SaveGameBase {
   botId?: string
   timeControl?: string
   termination?: string
+  /** layar asal permainan; dipakai layar File untuk mengelompokkan riwayat main */
+  konteks?: string
 }
 
 /** A variant game: chess.js can't hold it, so its moves come as the rules library gave them. */
@@ -77,6 +79,7 @@ export async function saveGame(input: SaveGameInput): Promise<GameRow> {
     botId: input.botId,
     timeControl: input.timeControl,
     date: Date.now(),
+    ...(input.konteks ? { konteks: input.konteks } : {}),
     opening,
     ...(input.variant ? { variant: input.variant.id, moves: input.variant.moves, sans: input.variant.sans, startFen: input.variant.startFen, termination: input.termination } : {}),
   }

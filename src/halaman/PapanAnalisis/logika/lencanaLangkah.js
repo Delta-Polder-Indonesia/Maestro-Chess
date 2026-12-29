@@ -2,13 +2,20 @@ import { kategoriReport, nilaiJalurReport } from "./penilaianReport.js";
 
 const adaSkor = (nilai) => nilai && !nilai.adaBatas && (Number.isFinite(nilai.cp) || Number.isFinite(nilai.mate));
 
+export function laporanJalurCocok(riwayat, laporan, kunciPengaturan) {
+  const daftar = Array.isArray(riwayat) ? riwayat : [];
+  if (!laporan || typeof laporan !== "object") return false;
+  const kunciJalur = daftar.map((entri) => `${entri?.fen ?? ""}:${Boolean(entri?.klaimDraw)}`).join("|");
+  if (laporan.kunciJalur !== undefined && laporan.kunciJalur !== kunciJalur) return false;
+  if (kunciPengaturan !== undefined && laporan.kunciPengaturan !== kunciPengaturan) return false;
+  const evaluasi = Array.isArray(laporan.evaluasi) ? laporan.evaluasi : [];
+  return evaluasi.length === daftar.length
+    && daftar.every((entri, i) => evaluasi[i]?.fen === entri?.fen);
+}
+
 export function ratingLaporanCocok(riwayat, indeks, laporan, kunciPengaturan) {
-  const kunciJalur = riwayat.map((entri) => `${entri?.fen ?? ""}:${Boolean(entri?.klaimDraw)}`).join("|");
-  if (laporan?.kunciJalur !== undefined && laporan.kunciJalur !== kunciJalur) return null;
-  if (kunciPengaturan !== undefined && laporan?.kunciPengaturan !== kunciPengaturan) return null;
-  const cocok = laporan?.evaluasi?.length === riwayat.length
-    && riwayat.every((entri, i) => laporan.evaluasi[i]?.fen === entri.fen);
-  return cocok ? kategoriReport(laporan.penilaian?.[indeks - 1]) : null;
+  if (!laporanJalurCocok(riwayat, laporan, kunciPengaturan)) return null;
+  return kategoriReport(laporan.penilaian?.[indeks - 1]);
 }
 
 /**

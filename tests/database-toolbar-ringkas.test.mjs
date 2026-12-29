@@ -58,14 +58,11 @@ test("tiga filter Database memakai PilihRingkas dengan daftar dan label ID/EN ya
   }
 });
 
-test("hasil tidak diketahui hanya tersedia untuk koleksi Variants", async () => {
+test("filter hasil Database hanya berisi hasil report, tanpa opsi khusus koleksi lain", async () => {
   const h = await siapkan(id, [{ id: "variants:local", label: "Variants", jumlahPartai: 1 }]);
   assert.deepEqual(h.kontrol(1).props.pilihan.map((p) => p.id), ["", "white", "black", "draw"]);
-  await act(async () => h.panah(0, 1).props.onClick());
-  assert.deepEqual(h.kontrol(1).props.pilihan.map((p) => p.id), ["", "white", "black", "draw", "unknown"]);
-  assert.equal(h.kontrol(1).props.pilihan.at(-1).label, id.basisData.hasilTidakDiketahui);
-  await act(async () => h.panah(0, 1).props.onClick());
-  assert.deepEqual(h.kontrol(1).props.pilihan.map((p) => p.id), ["", "white", "black", "draw"]);
+  assert.ok(!h.kontrol(1).props.pilihan.some((p) => p.id === "unknown"),
+    "opsi 'tidak diketahui' dulu dibuat untuk koleksi Varian, bukan report");
   await act(async () => h.view.unmount());
 });
 

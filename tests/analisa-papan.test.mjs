@@ -88,7 +88,7 @@ function renderNav(dictionary, penyimpanan = { bacaBoolean: (_key, fallback) => 
     "../svg/license.jsx": svg,
     "../../../../components/ui/index.js": { SelectDaftar },
     "../../../../components/svg/index.js": { Profile: svg.default, IkonBahasa: svgPusat.IkonBahasa, IkonBantuan: svgPusat.IkonBantuan },
-    "../../../../modul/sesi/analisa.js": { TAMPILAN_ANALISA: { PAPAN: "papan", BERMAIN: "bermain", AKUN: "akun", BASIS_DATA: "database", ENGINE: "engine", IMPOR: "impor", DETEKSI_ENGINE: "deteksi-engine", WAWASAN: "wawasan", PENGATURAN: "pengaturan", BANTUAN: "bantuan" } },
+    "../../../../modul/sesi/analisa.js": { TAMPILAN_ANALISA: { PAPAN: "papan", BERMAIN: "bermain", AKUN: "akun", FILE: "file", BASIS_DATA: "database", ENGINE: "engine", IMPOR: "impor", DETEKSI_ENGINE: "deteksi-engine", WAWASAN: "wawasan", PENGATURAN: "pengaturan", BANTUAN: "bantuan" } },
     "../../../../modul/sesi/papan.js": { useTampilan: () => [tampilan, onTampilan] },
     "@/modul/sesi/index.js": { useTabKerja: () => ({ bukaImpor() {}, bukaPapan: onBukaPapan, perluPulih: false }) },
     "../../../../lib/i18n.jsx": { useI18n: () => ({ t: translate, bahasa: dictionary === english ? "en" : "id", setBahasa: onBahasa }) },
@@ -187,7 +187,7 @@ test("navigation places Engine between database and settings with the requested 
   const tombol = renderer.root.findAll((node) => typeof node.props["data-uji"] === "string" && node.props["data-uji"].startsWith("nav-") && node.props["data-uji"] !== "nav-tutup");
   assert.deepEqual(
     tombol.map((node) => node.props["data-uji"]),
-    ["nav-papan", "nav-akun", "nav-database", "nav-engine", "nav-pengaturan", "nav-bantuan", "nav-bahasa"],
+    ["nav-papan", "nav-akun", "nav-file", "nav-database", "nav-engine", "nav-pengaturan", "nav-bantuan", "nav-bahasa"],
   );
   const engine = byTestId(renderer, "nav-engine");
   assert.equal(engine.props["aria-label"], "Engine");

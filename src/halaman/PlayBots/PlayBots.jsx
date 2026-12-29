@@ -20,7 +20,6 @@ import { healthyEngine } from "../../modul/analisis/uci/engine.ts";
 import { ambilMesinMaia } from "../../modul/maia/index.js";
 import { isUciMove, moveNumbering, parseUci, timeoutResult } from "../../modul/papan/permainan.js";
 import { clearLiveGame, saveGame } from "../../modul/koleksi/permainan.js";
-import { simpanBanyakPartai } from "../../modul/koleksi/database.js";
 import PapanMain from "../MainCatur/PapanMain.jsx";
 import { FEN_AWAL } from "../MainCatur/domain.js";
 import { bacaPartaiBots, bacaPilihanBots, botBots, pemainBots, pgnBots, scopeBots, simpanPilihanBots, warnaBots } from "./sesi.js";
@@ -120,19 +119,17 @@ function IsiPlayBots({ aktif, tabId, onAnalisa, onPengaturan }) {
     const pgn = pgnBots(g.startFen, g.sans, m.userColor, nama, hasil.result, timeControl(m.tc).base ? `${timeControl(m.tc).base}+${timeControl(m.tc).inc}` : "-", hasil.reason, m.date);
     const c = new Chess();
     c.loadPgn(pgn);
-    const nativeId = `play-bots:${m.id}`;
-    const native = simpanBanyakPartai([{
-      id: nativeId, platform: "Play Bots", username: "", pgn, timestamp: m.date,
-      whiteName: m.userColor === "w" ? t("common.you") : nama, blackName: m.userColor === "b" ? t("common.you") : nama,
-      whiteElo: m.userColor === "w" ? undefined : m.bot.elo, blackElo: m.userColor === "b" ? undefined : m.bot.elo,
-      result: hasil.result, event: "Play Bots", site: "Maestro Chess", timeClass: "local", plyCount: g.sans.length,
-    }], { platform: "Play Bots", username: "" });
-    const legacy = saveGame({ chess: c, source: "bot", white: m.userColor === "w" ? PLAYER.you : nama, black: m.userColor === "b" ? PLAYER.you : nama, whiteElo: m.userColor === "w" ? undefined : m.bot.elo, blackElo: m.userColor === "b" ? undefined : m.bot.elo, result: hasil.result, timeControl: timeControl(m.tc).base ? `${timeControl(m.tc).base}+${timeControl(m.tc).inc}` : "-", termination: hasil.reason, userColor: m.userColor, botId: m.bot.id });
-    const [n, l] = await Promise.allSettled([native, legacy]);
-    if (l.status === "fulfilled") return l.value;
-    if (n.status === "fulfilled" && n.value?.tersimpan > 0) return { id: nativeId };
+    /*
+     * Simpan di penyimpanan file (tabel `games`, dibaca layar File lewat
+     * `src/modul/berkas/riwayatMain.js`). Dulu partai ini juga ditulis sebagai
+     * koleksi "Play Bots" di basis data layar Database — campuran yang tidak
+     * ada di acuan ChessClub, jadi penulisannya dihapus di sini.
+     */
+    const tersimpan = saveGame({ chess: c, konteks: "play-bots", source: "bot", white: m.userColor === "w" ? PLAYER.you : nama, black: m.userColor === "b" ? PLAYER.you : nama, whiteElo: m.userColor === "w" ? undefined : m.bot.elo, blackElo: m.userColor === "b" ? undefined : m.bot.elo, result: hasil.result, timeControl: timeControl(m.tc).base ? `${timeControl(m.tc).base}+${timeControl(m.tc).inc}` : "-", termination: hasil.reason, userColor: m.userColor, botId: m.bot.id });
+    const baris = await tersimpan.catch(() => null);
+    if (baris?.id) return baris;
     throw new Error("save failed");
-  }, [lang, t]);
+  }, [lang]);
 
   const { end, endRef, finish, savedId, dialog, setDialog, reset: resetEnd } = useGameEnd({
     sound: (hasil) => { const outcome = userOutcome(hasil.result, matchRef.current?.userColor ?? "w"); return outcome === "loss" ? "lose" : outcome; },

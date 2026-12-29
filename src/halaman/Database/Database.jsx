@@ -8,7 +8,6 @@
 import Notifikasi from "../../components/ui/Notifikasi.jsx";
 import { PanelLayar } from "../../components/ui/index.js";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { StatusPemulihan } from "../../components/koleksi/index.js";
 
 import { Back, IkonJelajahi } from "../../components/svg/index.js";
 import { TooltipLabel } from "../../components/ui/tooltip.jsx";
@@ -59,16 +58,6 @@ const rekapEventCache = new Map();
  */
 let cacheTabelPartai = null;
 
-const apiVarian = () => import("../../modul/koleksi/repository/partaiVarian.js");
-function namaVarian(variant, t) {
-  const id = typeof variant === "string" ? variant : variant?.id;
-  if (!id) return "";
-  const kunci = `variants.v.${id}.name`;
-  const nama = t(kunci);
-  return nama && nama !== kunci ? nama : (variant?.name || variant?.engine || id);
-}
-
-
 
 
 
@@ -86,7 +75,6 @@ function namaVarian(variant, t) {
 export default function LayarDatabase({
   onTutup,
   onAnalisa,
-  onTinjauVarian,
   onBukaAkun,
   aktif = true,
 }) {
@@ -123,11 +111,6 @@ export default function LayarDatabase({
   const [targetHapusPartai, setTargetHapusPartai] = useState(null);
   const [dialogHapusKoleksi, setDialogHapusKoleksi] = useState(null);
   const [dialogKosongkanSemua, setDialogKosongkanSemua] = useState(false);
-  const [statusVarian, setStatusVarian] = useState(null);
-  const [pratinjauVarian, setPratinjauVarian] = useState(null);
-  const [memuatVarian, setMemuatVarian] = useState(false);
-  const [mengimporVarian, setMengimporVarian] = useState(false);
-  const [galatVarian, setGalatVarian] = useState(false);
   const aktivitasRef = useRef({ aktif, versi: 0 });
   if (aktivitasRef.current.aktif !== aktif) {
     aktivitasRef.current = { aktif, versi: aktivitasRef.current.versi + 1 };
@@ -142,19 +125,6 @@ export default function LayarDatabase({
     setTargetHapusPartai(null);
     setDialogHapusKoleksi(null);
     setDialogKosongkanSemua(false);
-    setPratinjauVarian(null);
-    setGalatVarian(false);
-  }, [aktif]);
-
-  useEffect(() => {
-    if (!aktif) return undefined;
-    const versi = aktivitasRef.current.versi;
-    let hidup = true;
-    void apiVarian().then((api) => api.statusMigrasiVarian()).then((status) => {
-      if (hidup && masihPadaKunjungan(versi)) setStatusVarian(status);
-    }).catch(() => {});
-    return () => { hidup = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aktif]);
 
   // Mode panel kanan: "data" (ringkasan + tools) atau "tabel" (browse/analisa).
@@ -265,6 +235,13 @@ export default function LayarDatabase({
       // — versi lama membaca teks PGN penuh SETIAP koleksi, sehingga membuka
       // layar Database berulang kali menumpuk ribuan teks PGN di memori.
       // Dilakukan berurutan agar puncak memorinya kecil.
+      /*
+       * Layar ini khusus report analisa. Fasad `database.js` sudah hanya
+       * menyerahkan koleksi akun Chess.com/Lichess.org dan impor PGN (lihat
+       * `modul/koleksi/platformLaporan.js`), jadi koleksi penyimpanan fitur
+       * lain — riwayat main lama dan koleksi permainan, yang tampilnya di File —
+       * tidak pernah sampai ke sini, dan tidak ikut dihitung stats.
+       */
       const map = {};
       for (const k of semuaKoleksi) {
         map[k.id] = await hitungStatistikKoleksiRingan(k.id);
@@ -418,10 +395,6 @@ export default function LayarDatabase({
   useEffect(() => {
     setHal(1);
   }, [koleksiTerpilih, cari, filterHasil, filterWaktu, urut]);
-
-  useEffect(() => {
-    if (koleksiTerpilih !== "variants:local") setFilterHasil((lama) => lama === "unknown" ? "" : lama);
-  }, [koleksiTerpilih]);
 
   // Kotak cari di-debounce: tanpa ini setiap ketikan memicu penelusuran
   // kursor baru ke IndexedDB (dan membuka transaksi baru) — mengetik cepat
@@ -643,12 +616,6 @@ export default function LayarDatabase({
 
   async function tanganiAnalisa(game) {
     const versi = aktivitasRef.current.versi;
-    if (game?.variant) {
-      if (!masihPadaKunjungan(versi)) return;
-      if (onTinjauVarian) onTinjauVarian(game.id);
-      else tampilkanNotif(t("analisa.basisData.pgnBacaGagal"), "gagal");
-      return;
-    }
     let pgn;
     try {
       pgn = await pgnPartai(game);
@@ -666,41 +633,6 @@ export default function LayarDatabase({
     // Area kerja bisa meminta konfirmasi sebelum mengganti analisis berjalan.
     // Dalam hal itu ia sendiri akan pindah ke papan setelah disetujui.
     if (onAnalisa({ format: "pgn", string: pgn }) !== false) onTutup();
-  }
-
-  async function pratinjauImporVarian() {
-    const versi = aktivitasRef.current.versi;
-    setMemuatVarian(true);
-    setGalatVarian(false);
-    try {
-      const api = await apiVarian();
-      const hasil = await api.pratinjauMigrasiVarian();
-      if (masihPadaKunjungan(versi)) setPratinjauVarian(hasil);
-    } catch {
-      if (masihPadaKunjungan(versi)) setGalatVarian(true);
-    } finally {
-      if (masihPadaKunjungan(versi)) setMemuatVarian(false);
-    }
-  }
-
-  async function imporVarian() {
-    const versi = aktivitasRef.current.versi;
-    if (!pratinjauVarian?.length) return;
-    setMengimporVarian(true);
-    setGalatVarian(false);
-    try {
-      const api = await apiVarian();
-      const hasil = await api.imporPartaiVarianLama({ ids: pratinjauVarian.map((p) => p.id) });
-      if (!masihPadaKunjungan(versi)) return;
-      setStatusVarian(hasil);
-      setPratinjauVarian(null);
-      await muatMetadata();
-      await muatPartai(true);
-    } catch {
-      if (masihPadaKunjungan(versi)) setGalatVarian(true);
-    } finally {
-      if (masihPadaKunjungan(versi)) setMengimporVarian(false);
-    }
   }
 
   async function _tanganiSalinPgn(game) {
@@ -877,36 +809,6 @@ export default function LayarDatabase({
     >
       <div className="flex flex-1 min-h-0 flex-col gap-3">
         <Notifikasi pesan={notifikasi} aktif={aktif} onTutup={() => setNotifikasi(null)} />
-        <StatusPemulihan />
-        <section aria-label={t("analisa.basisData.imporVarianLama")} className="shrink-0 rounded-borderRoundness border border-border bg-backgroundBox px-3 py-2 text-xs text-foreground">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="font-semibold">{t("analisa.basisData.imporVarianLama")}</p>
-              <p className="text-foregroundGrey">{t("analisa.basisData.imporVarianKeterangan")}</p>
-            </div>
-            <button type="button" data-uji="database-impor-varian" disabled={memuatVarian || mengimporVarian} onClick={() => void pratinjauImporVarian()} className="cursor-pointer rounded-borderRoundness border border-border px-2 py-1 font-semibold hover:bg-backgroundBoxBoxHover disabled:opacity-50">
-              {memuatVarian ? t("analisa.basisData.imporVarianMemuat") : t("analisa.basisData.imporVarianLama")}
-            </button>
-          </div>
-          {galatVarian ? <p role="alert" className="mt-2 text-lossRed">{t("analisa.basisData.imporVarianGagal")}</p> : null}
-          {statusVarian && statusVarian.status !== "belum" ? <p role="status" className="mt-2 text-foregroundGrey">{statusVarian.status === "tertunda" ? t("analisa.basisData.imporVarianTertunda") : t("analisa.basisData.imporVarianSelesai", { jumlah: statusVarian.tersimpan || 0, sudah: statusVarian.sudah || 0, gagal: (statusVarian.gagal || 0) + (statusVarian.konflik || 0) })}</p> : null}
-          {pratinjauVarian !== null ? <div data-uji="database-pratinjau-varian" className="mt-2 border-t border-border pt-2">
-            <p className="font-semibold">{t("analisa.basisData.imporVarianPratinjau")}</p>
-            {pratinjauVarian.length ? <>
-              <ul className="mt-1 max-h-32 space-y-1 overflow-y-auto">
-                {pratinjauVarian.map((p, i) => <li key={p.id || i} className="flex flex-wrap gap-x-2 text-foregroundGrey">
-                  <span className="font-medium text-foreground">{namaVarian(p.variant, t) || p.id}</span>
-                  <span className="truncate">{p.id}</span>
-                  <span>{t(`analisa.basisData.imporVarianStatus.${p.status}`)}</span>
-                  {p.alasan ? <span className="text-lossRed">{t(`analisa.basisData.imporVarianAlasan.${p.alasan}`)}</span> : null}
-                </li>)}
-              </ul>
-              <button type="button" data-uji="database-mulai-impor-varian" disabled={mengimporVarian || !pratinjauVarian.some((p) => p.status !== "sudah" && p.status !== "terhapus")} onClick={() => void imporVarian()} className="mt-2 cursor-pointer rounded-borderRoundness bg-backgroundBoxBoxHighlighted px-2 py-1 font-semibold text-foregroundBlackDark disabled:opacity-50">
-                {mengimporVarian ? t("analisa.basisData.imporVarianMengimpor") : t("analisa.basisData.imporVarianMulai")}
-              </button>
-            </> : <p className="mt-1 text-foregroundGrey">{t("analisa.basisData.imporVarianKosong")}</p>}
-          </div> : null}
-        </section>
         {galatDaftarAkun ? <div role="alert" data-uji="daftar-akun-database-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed"><p>{t("analisa.akun.bacaDaftarGagal")}</p><button type="button" className="mt-2 border border-current px-2 py-1" onClick={() => setUlangSinkronAkun((n) => n + 1)}>{t("analisa.akun.cobaBacaLagi")}</button></div> : null}
         {galatMetadata ? <div role="alert" data-uji="metadata-database-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed"><p>{t("analisa.basisData.bacaMetadataGagal")}</p><button type="button" className="mt-2 border border-current px-2 py-1" onClick={() => void muatMetadata()}>{t("analisa.akun.cobaBacaLagi")}</button></div> : null}
         {galatKoleksi ? <p role="alert" data-uji="koleksi-database-gagal" className="rounded-borderRoundness border border-lossRed px-3 py-2 text-sm text-lossRed">{t("analisa.basisData.sinkronKoleksiGagal")}</p> : null}
