@@ -161,8 +161,8 @@ export default function PanelAnalisis({
       if (jenis === "fen") onPerbaruiFen(fenDraftInfo);
       else onPerbaruiPgn(pgnDraftInfo);
       setGalatInfo("");
-    } catch (e) {
-      setGalatInfo(label(e.message === "variasiBelumDidukung" ? e.message : "infoTidakValid"));
+    } catch {
+      setGalatInfo(label("infoTidakValid"));
     }
   }
 
@@ -395,6 +395,7 @@ export default function PanelAnalisis({
                     engineLabel={engineLabel}
                     engineMemuat={engineMemuat}
                     engineSiap={engineSiap}
+                    engineDiizinkan={engineDiizinkan}
                     jalankanEngine={jalankanEngine}
                     label={label}
                     mesin={mesin}

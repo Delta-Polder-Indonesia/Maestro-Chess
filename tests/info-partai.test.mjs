@@ -13,8 +13,12 @@ test("Info PGN round trip: metadata, comments, result and full line", () => {
   assert.equal(game.history().length, 3);
   assert.match(pgn, /hello/);
 });
-test("Info rejects variations and preserves glyphs", () => {
-  assert.throws(() => bacaInfoPgn('1. e4 (1. d4) e5 *'), /variasiBelumDidukung/);
+test("Info loads the main line from variations with an explicit flag and preserves glyphs", () => {
+  const data = bacaInfoPgn('1. e4 {awal (aman)} (1. d4 (1. c4) d5) e5 *');
+  assert.equal(data.variasiDibuang, true);
+  assert.deepEqual(data.riwayat.map((entri) => entri.san), [null, "e4", "e5"]);
+  assert.doesNotMatch(eksporInfoPgn(data.riwayat, data.headers), /d4|\(1\./);
+  assert.equal(bacaInfoPgn('1. e4 $1 e5 *').variasiDibuang, undefined);
   assert.equal(bacaInfoPgn('1. e4 $1 e5 *').riwayat[1].nag, "$1");
   assert.equal(bacaInfoPgn('1. e4! e5 *').riwayat[1].nag, "!");
   assert.throws(() => bacaInfoPgn('1. xyz *'));

@@ -12,7 +12,7 @@ function ringkasNodes(nodes) {
 
 /** Controlled view; state and engine/report lifecycles remain in the existing owners. */
 export default function PanelEngine({
-  fen, setBidak, tampilPanah, onTampilPanah, analisa, tampilGarisEngine = true, daftarEngine, editor, engineLabel, engineMemuat, engineSiap, jalankanEngine, label, mesin, onHoverBaris, onKelolaEngine, onLangkahAnalisis, sematkan, setDaftarEngine, setSematkan, setSub, skor, statistik, statusEngine, sub, unavailable, DAFTAR_ENGINE, cariEngine, gaya
+  fen, setBidak, tampilPanah, onTampilPanah, analisa, tampilGarisEngine = true, daftarEngine, editor, engineLabel, engineMemuat, engineSiap, engineDiizinkan = false, jalankanEngine, label, mesin, onHoverBaris, onKelolaEngine, onLangkahAnalisis, sematkan, setDaftarEngine, setSematkan, setSub, skor, statistik, statusEngine, sub, unavailable, DAFTAR_ENGINE, cariEngine, gaya
 }) {
   const { kartu, ikon, tombol } = gaya;
   return (
@@ -141,8 +141,10 @@ export default function PanelEngine({
           >
             {engineMemuat
               ? label("engineMemuat")
-              : !engineSiap
-                ? label("engineIsi")
+              : mesin && !engineDiizinkan
+                ? label("engineBelumDiizinkan")
+                : !engineSiap
+                  ? label("engineIsi")
                 : analisa.menghitung
                   ? label("menghitung")
                   : analisa.galat

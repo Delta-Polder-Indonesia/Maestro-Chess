@@ -204,7 +204,7 @@ function IsiMain({ aktif, tabId, onAnalisa }) {
       try {
         let uci = null;
         if (match.openingBook && g.startFen === FEN_AWAL) {
-          try { const garis = await muatGarisPembukaan(); uci = langkahBuku(garis, g.moves.map((m) => m.lan)); } catch { /* search normally if the local book is unavailable */ }
+          try { const garis = await muatGarisPembukaan(); uci = langkahBuku(garis, g.moves.map((m) => m.lan)); } catch (galat) { console.error("[main-catur] buku pembukaan lokal gagal dimuat; pencarian engine dipakai", galat); }
         }
         if (!hidup || token !== generasi.current || phaseRef.current !== "playing") return;
         if (!uci && p.engine === MAIA) {
@@ -223,8 +223,11 @@ function IsiMain({ aktif, tabId, onAnalisa }) {
         if (!uci || !gameRef.current.push(uci)) { setGalat(true); setBerpikir(false); return; }
         jamRef.current[side]?.press(side); jamRef.current[side]?.start(null); catatJam();
         setBerpikir(false);
-      } catch {
-        if (hidup && token === generasi.current && phaseRef.current === "playing") { setGalat(true); setBerpikir(false); }
+      } catch (galat) {
+        if (hidup && token === generasi.current && phaseRef.current === "playing") {
+          console.error("[main-catur] langkah engine gagal", galat);
+          setGalat(true); setBerpikir(false);
+        }
       }
     }
     void cari();
@@ -235,7 +238,12 @@ function IsiMain({ aktif, tabId, onAnalisa }) {
 
   useEffect(() => {
     let hidup = true;
-    latestOpening(game.fens.slice(0, game.ply + 1)).then((o) => { if (hidup) setOpening(o?.name ?? ""); }).catch(() => {});
+    latestOpening(game.fens.slice(0, game.ply + 1)).then((o) => { if (hidup) setOpening(o?.name ?? ""); }).catch((galat) => {
+      if (hidup) {
+        console.error("[main-catur] nama pembukaan gagal dimuat; label dikosongkan", galat);
+        setOpening("");
+      }
+    });
     return () => { hidup = false; };
   }, [game.ply, game.fens]);
 
@@ -330,7 +338,15 @@ function IsiMain({ aktif, tabId, onAnalisa }) {
   function pgn() { return partaiPgn(game.startFen, game.sans, match ?? setup, end, MESIN); }
   const tema = config?.boardTheme?.[0] ?? 0;
   const orientasiVisual = orientasiEfektif(config?.boardOrientation?.[0], orientasi);
-  async function screenshot() { try { const gambar = await gambarPapan({ fen: game.fen, orientasi: orientasiVisual, tema, setBidak: config?.pieceSet?.[0] ?? "cburnett" }); await unduhKanvas(gambar, "main-catur.png"); } catch { /* optional download */ } }
+  async function screenshot() {
+    try {
+      const gambar = await gambarPapan({ fen: game.fen, orientasi: orientasiVisual, tema, setBidak: config?.pieceSet?.[0] ?? "cburnett" });
+      const terunduh = await unduhKanvas(gambar, "main-catur.png");
+      if (!terunduh) console.error("[main-catur] tangkapan papan gagal diunduh");
+    } catch (galat) {
+      console.error("[main-catur] tangkapan papan gagal dibuat", galat);
+    }
+  }
   const flip = () => { batalFlip(); setOrientasi((v) => v === "w" ? "b" : "w"); };
   const clear = () => setResetTanda((v) => v + 1);
   const analisa = () => onAnalisa?.(pgn());

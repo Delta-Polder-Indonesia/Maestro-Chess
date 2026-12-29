@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { berkasPublik } from "../../../lib/asets.js";
 
-const AWAL = { status: "kosong", selesai: 0, total: 0, gagal: 0, data: null, daftar: [], halaman: 1, cache: false, galat: "" };
+/**
+ * Coverage of the local Grandmaster database: only these two PGN files are
+ * indexed. A02.pgn is intentionally excluded because its bytes are identical
+ * to A00.pgn.
+ */
+export const BERKAS_DATABASE_LOKAL = Object.freeze([
+  "pgn/Grandmaster/A00.pgn",
+  "pgn/Grandmaster/A01.pgn",
+]);
+
+const AWAL = { status: "kosong", selesai: 0, total: 0, gagal: 0, data: null, daftar: [], halaman: 1, cache: false, galat: "", berkas: BERKAS_DATABASE_LOKAL };
 
 export function useDatabaseLokal({ aktif, fen, onBuka }) {
   const worker = useRef(null);
@@ -91,8 +101,7 @@ export function useDatabaseLokal({ aktif, fen, onBuka }) {
       if (data.jenis === "partai" && data.id === dipilih.current?.id && data.nomor === dipilih.current?.nomor) { dipilih.current = null; bukaRef.current?.(data.pgn); }
     };
     setState((s) => ({ ...s, status: "impor" }));
-    // A02 has exactly the same bytes as A00; exclude it before transfer.
-    mesin.postMessage({ jenis: "impor", urls: ["pgn/Grandmaster/A00.pgn", "pgn/Grandmaster/A01.pgn"].map((path) => new URL(berkasPublik(path), globalThis.location.href).href) });
+    mesin.postMessage({ jenis: "impor", urls: BERKAS_DATABASE_LOKAL.map((path) => new URL(berkasPublik(path), globalThis.location.href).href) });
     return undefined;
   }, [aktif, hentikanWorker, ulang]);
 

@@ -32,6 +32,7 @@ const muat = buatPemuatJsx({
 }, { "lucide-react": { Plus: () => null, SearchCheck: () => null, X: () => null } });
 const { useClock } = muat("src/modul/permainan/useClock.ts");
 const { useGame } = muat("src/modul/permainan/useGame.ts");
+let openingUji = async () => undefined;
 const muatMain = buatPemuatJsx({
   "src/lib/suaraPermainan.ts": { useGameSound: suara, sanSound: () => "move", GameSoundProvider: ({ children }) => children },
   "src/lib/i18n.jsx": { useI18n: () => ({ t: (key) => key }) },
@@ -39,7 +40,7 @@ const muatMain = buatPemuatJsx({
   "src/modul/permainan/index.js": { useClock, useGame },
   "src/modul/analisis/mesin.js": engine,
   "src/modul/analisis/garisPembukaan.js": { muatGarisPembukaan: async () => [] },
-  "src/modul/analisis/openings.ts": { latestOpening: async () => undefined },
+  "src/modul/analisis/openings.ts": { latestOpening: (...args) => openingUji(...args) },
   "src/modul/maia/index.js": { ambilMesinMaia: noop },
   "src/modul/koleksi/games.ts": { saveGame: async () => ({}) },
   "src/modul/koleksi/database.js": { simpanBanyakPartai: async () => ({ tersimpan: 1 }) },
@@ -324,4 +325,27 @@ test("durasi papan Report/Main sama untuk preferensi dan tidak menambah delay sa
   assert.equal(durasiAnimasiPapan("slow"), 600);
   assert.equal(durasiAnimasiPapan("disabled"), 0);
   assert.equal(durasiAnimasiPapan(undefined), 300);
+});
+
+test("Main: nama pembukaan yang gagal dimuat dicatat dan label dikosongkan", async (t) => {
+  const galat = new Error("openings unavailable");
+  const tercatat = [];
+  const consoleAsli = console.error;
+  console.error = (...args) => { tercatat.push(args); };
+  t.after(() => { console.error = consoleAsli; openingUji = async () => undefined; });
+  openingUji = async () => { throw galat; };
+  const app = await mountMain(t, {});
+  await act(async () => { await new Promise((resolve) => setImmediate(resolve)); });
+  assert.equal(app.notation().opening, "");
+  assert.ok(tercatat.some((args) => String(args[0]).includes("[main-catur] nama pembukaan gagal") && args[1] === galat));
+});
+
+test("Main: tangkapan yang gagal diunduh dicatat", async (t) => {
+  const tercatat = [];
+  const consoleAsli = console.error;
+  console.error = (...args) => { tercatat.push(args); };
+  t.after(() => { console.error = consoleAsli; });
+  const app = await mountMain(t, {});
+  await act(async () => { await app.notation().screenshot(); });
+  assert.ok(tercatat.some((args) => String(args[0]).includes("[main-catur] tangkapan papan gagal diunduh")));
 });

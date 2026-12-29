@@ -34,14 +34,19 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   const [engineDiizinkan, setEngineDiizinkan] = useState(false);
   const engineSiap = engineDiizinkan && statusEngine === "siap";
   const [imporAwal] = useState(() => {
-    if (!pgnAwal) return { riwayat: posisiAwal(), headers: {}, galat: "" };
-    try { return { ...bacaInfoPgn(pgnAwal), galat: "" }; }
-    catch (e) { return { riwayat: posisiAwal(), headers: {}, galat: e.message === "variasiBelumDidukung" ? e.message : "infoTidakValid" }; }
+    if (!pgnAwal) return { riwayat: posisiAwal(), headers: {}, galat: "", peringatan: "" };
+    try {
+      const data = bacaInfoPgn(pgnAwal);
+      return { ...data, galat: "", peringatan: data.variasiDibuang ? "variasiDibuang" : "" };
+    } catch {
+      return { riwayat: posisiAwal(), headers: {}, galat: "infoTidakValid", peringatan: "" };
+    }
   });
   const [kunciGame, setKunciGame] = useState(0);
   const [riwayat, setRiwayat] = useState(imporAwal.riwayat);
   const [headers, setHeaders] = useState(imporAwal.headers);
   const [galatImpor, setGalatImpor] = useState(imporAwal.galat);
+  const [peringatanImpor, setPeringatanImpor] = useState(imporAwal.peringatan);
   useSuaraGameSiap(kunciGame, aktif && !galatImpor, config?.boardSounds?.[0] ?? true);
   function perbaruiPgn(teks) {
     const data = bacaInfoPgn(teks);
@@ -54,6 +59,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
     setEvaluasiStabil({});
     setEditor(null);
     setGalatImpor("");
+    setPeringatanImpor(data.variasiDibuang ? "variasiDibuang" : "");
   }
   function perbaruiFen(teks) {
     if (!fenValid(teks)) throw new Error("fenTidakValid");
@@ -62,6 +68,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
     setRiwayat([{ fen: game.fen(), san: null, from: null, to: null, nag: "", komentar: "" }]);
     setHeaders((lama) => ({ ...lama, Result: "*" }));
     setGalatImpor("");
+    setPeringatanImpor("");
     setIndeks(0);
     setPilihanNag({});
     setEvaluasiLive({});
@@ -273,6 +280,7 @@ export default function PapanAnalisis({ aktif = true, onKelolaEngine, pgnAwal, o
   }, [aktif, riwayat.length, editor]);
 
   return <PanelLayar>
+  {peringatanImpor && <p role="status" className="p-2 text-sm text-foreground">{label(peringatanImpor)}</p>}
   {galatImpor && <p role="alert" className="p-2 text-sm text-foreground">{label(galatImpor)}</p>}
   <div className="flex min-h-0 w-full flex-1 flex-col gap-3 overflow-y-auto lg:flex-row lg:overflow-hidden" data-uji="papan-analisis">
     <section aria-label={label("papan")} className="flex min-w-0 flex-col items-center justify-center gap-3 lg:min-h-0 lg:flex-1">

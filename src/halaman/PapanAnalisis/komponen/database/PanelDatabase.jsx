@@ -129,6 +129,7 @@ export default function PanelDatabase({
           <TabelPembukaan data={pembukaan} adaLangkah={adaLangkah} onBukaGaris={onBukaGaris} label={label} />
         ) : sumber === "lokal" ? (
           <>
+            <p className="text-xs text-foregroundGrey" data-uji="database-lokal-cakupan">{label("databaseLokalCakupan")}</p>
             {(database.status === "impor" || database.status === "cari") && <p role="status" className="text-xs text-foregroundGrey">{label(database.status === "impor" ? "databaseIndeks" : "databaseCari")} {database.total ? `${database.selesai.toLocaleString()} / ${database.total.toLocaleString()}` : "…"}</p>}
             {database.status === "galat" && <p role="alert" className="flex flex-wrap items-center gap-2 text-xs text-foregroundGrey">{label("databaseGalat")}: {database.galat} <button type="button" className={tombol} onClick={database.cobaUlang}>{label("databaseCobaUlang")}</button></p>}
             {database.status === "siap" && database.data && database.cache && <p className="text-xs text-foregroundGrey">{label("databaseCache")}</p>}

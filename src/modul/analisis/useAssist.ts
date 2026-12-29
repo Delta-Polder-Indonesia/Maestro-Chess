@@ -35,6 +35,11 @@ export interface ExternalLines {
   done: boolean
 }
 
+/** Assist failures degrade to no lines/feedback; keep the reason visible in the console. */
+function catatGalatAssist(konteks: string, galat: unknown) {
+  console.error(`[assist] ${konteks} gagal`, galat)
+}
+
 /** How long a position waits for outside lines before searching itself. */
 const EXTERNAL_WAIT_MS = 8000
 
@@ -236,7 +241,7 @@ export function useAssist({
     let alive = true
     void (multipv > 2 ? evaluateWide(fen, ply) : evaluate(fen, ply))
       .then((r) => alive && setCurrent({ fen, lines: r.lines, score: r.score }))
-      .catch(() => {})
+      .catch((galat) => catatGalatAssist('pencarian posisi', galat))
     return () => {
       alive = false
     }
@@ -256,7 +261,7 @@ export function useAssist({
       p = job
     }
     let alive = true
-    void p.then((uci) => alive && uci && setThreat({ fen, uci })).catch(() => {})
+    void p.then((uci) => alive && uci && setThreat({ fen, uci })).catch((galat) => catatGalatAssist('ancaman lawan', galat))
     return () => {
       alive = false
     }
@@ -307,7 +312,7 @@ export function useAssist({
         })
         setFeedback((fb) => ({ ...fb, ...graded }))
       })()
-        .catch(() => {})
+        .catch((galat) => catatGalatAssist('penilaian langkah', galat))
         // a failed rating is tried again the next time its move is a target
         .finally(() => keys.forEach((k) => rating.current.delete(k)))
     }

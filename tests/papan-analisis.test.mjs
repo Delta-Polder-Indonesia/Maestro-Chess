@@ -586,6 +586,10 @@ test("ikon engine mengikuti status mati, memuat, dan menyala tanpa mengubah aksi
   act(() => { view = TestRenderer.create(pohon()); });
   const tombol = () => view.root.findAllByType("button").find((node) => node.props["data-status"]);
   assert.equal(tombol().props["aria-pressed"], false);
+  assert.ok(
+    view.root.findAll((node) => node.children?.includes("analisa.papanAnalisis.engineBelumDiizinkan")).length > 0,
+    "status opt-in awal dinyatakan eksplisit, bukan sekadar engine mati",
+  );
   assert.equal(tombol().findAllByType(IkonPlay).length, 1);
   act(() => tombol().props.onClick());
   assert.equal(nyala, 1);
@@ -1514,11 +1518,17 @@ test("Info: metadata, PGN dan FEN memperbarui sumber data papan secara atomik", 
   assert.match(champ("PGN").props.value, /Carol/);
   act(() => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.akhir" }).props.onClick());
   assert.equal(new Chess(view.root.findByType(Board).props.fen).get("d5").type, "p");
-  const sebelum = view.root.findByType(Board).props.fen;
   act(() => champ("PGN").props.onChange({ target: { value: '1. e4 (1. d4) e5 *' } }));
   act(() => appliquer(1).props.onClick());
-  assert.equal(view.root.findByType(Board).props.fen, sebelum);
-  assert.ok(view.root.findByProps({ role: "alert" }));
+  assert.equal(view.root.findByType(Board).props.fen, new Chess().fen(), "jalur utama dimuat dari akar, variasi dibuang");
+  assert.ok(
+    view.root.findAllByProps({ role: "status" }).some((node) => node.children.includes("analisa.papanAnalisis.variasiDibuang")),
+    "peringatan variasi tampil eksplisit",
+  );
+  assert.match(champ("PGN").props.value, /1\. e4 e5/);
+  assert.doesNotMatch(champ("PGN").props.value, /d4/);
+  act(() => view.root.findByProps({ "aria-label": "analisa.papanAnalisis.akhir" }).props.onClick());
+  assert.equal(new Chess(view.root.findByType(Board).props.fen).get("e5").type, "p");
   act(() => champ("FEN").props.onChange({ target: { value: new Chess().fen() } }));
   act(() => appliquer(0).props.onClick());
   assert.equal(view.root.findByType(Board).props.fen, new Chess().fen());
@@ -1566,6 +1576,10 @@ test("Database lokal menampilkan aksi coba ulang setelah worker gagal", (t) => {
   const tab = view.root.findAllByProps({ role: "tab" }).find((node) => node.findAllByType("span").some((span) => span.children.includes("analisa.papanAnalisis.database")));
   act(() => tab.props.onClick());
   act(() => view.root.findByType(PilihRingkas).props.onChange("grandmaster"));
+  assert.ok(
+    view.root.findByProps({ "data-uji": "database-lokal-cakupan" }).children.includes("analisa.papanAnalisis.databaseLokalCakupan"),
+    "cakupan A00+A01 dinyatakan di UI database lokal",
+  );
   assert.ok(view.root.findByProps({ role: "alert" }).children.includes("HTTP 503"));
   act(() => view.root.findAllByType("button").find((node) => node.children.includes("analisa.papanAnalisis.databaseCobaUlang")).props.onClick());
   assert.equal(retry, 1);
