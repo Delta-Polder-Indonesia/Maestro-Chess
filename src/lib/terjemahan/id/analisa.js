@@ -514,6 +514,7 @@ export const analisa = {
       cari: "Cari",
       berkasBaru: "Berkas baru",
       folderBaru: "Folder baru",
+      belumTersedia: "Belum tersedia",
       filter: "Filter fitur",
       kategoriPartai: "Partai",
       satuPartai: "1 Partai",

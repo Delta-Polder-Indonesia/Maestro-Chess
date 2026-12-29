@@ -8,14 +8,14 @@ Formulir **statis dan belum terhubung ke layanan apa pun**. Pemilik menentukan a
 
 ## Perilaku pratinjau
 
-- Nama dan surel diganti grup radio Jenis laporan dengan pilihan Bug / fungsi tidak berjalan, Masukan fitur dan Pertanyaan lain. Tiga pilihan berjajar pada layar lebar serta bertumpuk pada ponsel. Hanya satu jenis dapat dipilih.
-- Kolom dapat dicoba dan memiliki label aksesibel serta batas panjang masukan.
+- Nama dan surel diganti grup radio Jenis laporan dengan pilihan Bug / fungsi tidak berjalan, Masukan fitur dan Pertanyaan lain. Tiga pilihan berjajar pada layar lebar serta bertumpuk pada ponsel. Pada pratinjau ini ketiganya dinonaktifkan.
+- Semua kolom dinonaktifkan pada pratinjau ini. Label aksesibel dan batas panjang masukan tetap ada pada markup.
 - Tombol Kirim dan checkbox persetujuan dinonaktifkan. Kebijakan privasi belum ditetapkan, jadi pengguna tidak diminta menyetujui syarat yang belum tersedia.
 - Submit dicegah tanpa fetch, API, SDK email, penyimpanan browser atau notifikasi keberhasilan.
-- Nilai kolom hanya berada pada elemen formulir yang masih terpasang. Berpindah topik atau mencari artikel menyembunyikan formulir tanpa menghapus isinya. Muat ulang atau unmount layar menghilangkan isinya. Tidak ada jaminan penyimpanan draf.
+- Karena semua kolom dinonaktifkan, formulir pratinjau ini tidak menerima nilai masukan dan tidak ada penyimpanan draf.
 - Peramban dapat menawarkan autofill sesuai pengaturan pengguna. Aplikasi tidak membaca atau menyimpan autofill tersebut di luar kontrol formulir.
 - Subjek dan Email (opsional) berdampingan dalam dua kolom pada layar lebar, lalu bertumpuk pada ponsel. Pesan tetap memenuhi lebar formulir di bawah keduanya.
-- Teks Balasan 1–2 hari kerja berada di kanan tombol Kirim sesuai permintaan pemilik. Layanan pengiriman belum tersedia; teks ini bukan bukti integrasi email atau waktu layanan yang telah diuji.
+- Teks di kanan tombol Kirim berbunyi “Belum tersedia”. Formulir ini tidak menjanjikan balasan email atau jadwal tanggapan; layanan pengiriman belum tersedia.
 
 Jangan memasukkan data sensitif pada pratinjau. Jangan menambahkan alamat email tebakan, kredensial, atau pesan berhasil palsu. Contoh HTML awal mengklaim pesan terkirim tanpa layanan pengiriman; perilaku tersebut sengaja tidak diikuti.
 
@@ -36,4 +36,4 @@ Tes memeriksa akses menu, kolom dan label bilingual, tombol nonaktif, submit yan
 
 ## Kartu dukungan
 
-`KartuDukungan.jsx` menampilkan email dukungan, waktu tanggapan, catatan privasi dan versi di kanan formulir pada layar lebar, lalu di bawahnya pada layar sempit. Tautan email hanya membuka aplikasi email pengguna, bukan mengirim formulir. Jadwal serta `v1.0.0 · build 2026.02` adalah teks yang ditentukan pemilik, bukan hasil deteksi versi package atau deployment. Ketersediaan kotak masuk dan waktu balasan belum diverifikasi. Formulir tidak mengumpulkan partai, report analisa atau hasil latihan dan tetap tidak mengirim data.
+`KartuDukungan.jsx` menampilkan email dukungan, status pengiriman, catatan privasi dan versi di kanan formulir pada layar lebar, lalu di bawahnya pada layar sempit. Tautan email hanya membuka aplikasi email pengguna, bukan mengirim formulir. Formulir tidak menjanjikan jadwal tanggapan; ketersediaan kotak masuk belum diverifikasi. `v1.0.0 · build 2026.02` adalah teks yang ditentukan pemilik, bukan hasil deteksi versi package atau deployment. Formulir tidak mengumpulkan partai, report analisa atau hasil latihan dan tetap tidak mengirim data.

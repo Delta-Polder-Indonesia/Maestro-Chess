@@ -514,6 +514,7 @@ export const analisa = {
       cari: "Search",
       berkasBaru: "New file",
       folderBaru: "New folder",
+      belumTersedia: "Not available yet",
       filter: "Feature filter",
       kategoriPartai: "Game",
       satuPartai: "1 Game",

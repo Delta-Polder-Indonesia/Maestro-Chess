@@ -24,8 +24,8 @@
  * sini adalah kelompok tetap riwayat main, bukan baris yang bisa ditulis.
  *
  * Yang belum ada: bikin/hapus berkas, folder, ekspor, dan membuka partai ke
- * layar analisa — tombolnya ditandai `aria-disabled` supaya tidak berpura-pura
- * berfungsi.
+ * layar analisa — tombolnya ditandai `disabled` dan berjudul status belum
+ * tersedia supaya tidak berpura-pura berfungsi.
  */
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -262,6 +262,8 @@ export default function File() {
             className="file-ikon"
             aria-label={label("berkasBaru")}
             aria-disabled="true"
+            disabled
+            title={`${label("berkasBaru")}: ${label("belumTersedia")}`}
             data-uji="file-aksi-berkas"
           >
             <FilePlus2 size={15} strokeWidth={1.8} aria-hidden="true" />
@@ -271,6 +273,8 @@ export default function File() {
             className="file-ikon"
             aria-label={label("folderBaru")}
             aria-disabled="true"
+            disabled
+            title={`${label("folderBaru")}: ${label("belumTersedia")}`}
             data-uji="file-aksi-folder"
           >
             <FolderPlus size={15} strokeWidth={1.8} aria-hidden="true" />
@@ -544,6 +548,8 @@ export default function File() {
                   className="file-aksi-tipis"
                   aria-label={label("analisis")}
                   aria-disabled="true"
+                  disabled
+                  title={`${label("analisis")}: ${label("belumTersedia")}`}
                   data-uji="file-aksi-analisis"
                 >
                   <SearchCheck size={16} strokeWidth={1.8} aria-hidden="true" />

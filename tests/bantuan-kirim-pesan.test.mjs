@@ -70,7 +70,7 @@ for (const lang of ["id", "en"]) {
 
 test("label dan header kontak mengikuti teks yang diminta", () => {
   assert.equal(teksKirimPesan.id.judul, "Kontak & Pelaporan Masalah");
-  assert.equal(teksKirimPesan.id.keterangan, "Laporkan bug atau kirim masukan fitur. Balasan dikirim ke email bila Anda mencantumkannya.");
+  assert.equal(teksKirimPesan.id.keterangan, "Laporkan bug atau kirim masukan fitur. Formulir ini belum aktif dan tidak mengirim data.");
   let view;
   act(() => { view = TestRenderer.create(React.createElement(KirimPesan, { bahasa: "id" })); });
   const header = view.root.findByType("header");
