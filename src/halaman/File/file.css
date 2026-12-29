@@ -32,18 +32,22 @@
  * `minmax(0, 1fr)`), tiap panel mengisi barisnya, dan setiap daftar yang bisa
  * panjang (berkas, partai, notasi) menggulung di dirinya sendiri.
  *
- * Saat kontrak data nyata dibuat, token warna ini yang pertama sekali ditukar
- * ke variabel tema aplikasi — ukuran blok tidak boleh ikut berubah.
+ * Token panel/permukaan/garis ditukar ke variabel tema aplikasi (standar
+ * Database); token mock lain dipertahankan — ukuran blok tidak berubah.
  */
 .file-layar {
   --file-bg: #1a1b1e;
-  --file-panel: #1a1b1e;
-  --file-surface: #25262b;
+  /* Panel, permukaan kontrol, dan garis mengikuti standar Database:
+     latar --backgroundBox/--backgroundBoxBox dan garis --border dengan
+     border tipis 1px. Nama token lokal dipertahankan supaya struktur
+     pemakaian dan tes CSS tidak ikut berubah. */
+  --file-panel: var(--backgroundBox);
+  --file-surface: var(--backgroundBoxBox);
   --file-hover: rgba(255, 255, 255, 0.03);
   --file-terpilih: #282a30;
   --file-notasi-bg: #16171a;
-  --file-garis: #2c2e33;
-  --file-garis-tebal: #373a40;
+  --file-garis: var(--border);
+  --file-garis-tebal: var(--border);
   /* Aksen = HIJAU ciri khas Maestro, bukan biru mock: nilai ini diambil dari
      sumber identitas proyek (`--backgroundBoxBoxHighlighted` di
      src/app/globals.css dan tombol primer di src/components/ui/gayaPanel.js),

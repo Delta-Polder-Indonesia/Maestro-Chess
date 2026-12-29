@@ -126,9 +126,14 @@ function IsiPlayBots({ aktif, tabId, onAnalisa, onPengaturan }) {
      * ada di acuan ChessClub, jadi penulisannya dihapus di sini.
      */
     const tersimpan = saveGame({ chess: c, konteks: "play-bots", source: "bot", white: m.userColor === "w" ? PLAYER.you : nama, black: m.userColor === "b" ? PLAYER.you : nama, whiteElo: m.userColor === "w" ? undefined : m.bot.elo, blackElo: m.userColor === "b" ? undefined : m.bot.elo, result: hasil.result, timeControl: timeControl(m.tc).base ? `${timeControl(m.tc).base}+${timeControl(m.tc).inc}` : "-", termination: hasil.reason, userColor: m.userColor, botId: m.bot.id });
-    const baris = await tersimpan.catch(() => null);
+    let galatSimpan;
+    const baris = await tersimpan.catch((galat) => {
+      galatSimpan = galat;
+      console.error("[play-bots] partai selesai gagal disimpan", galat);
+      return null;
+    });
     if (baris?.id) return baris;
-    throw new Error("save failed");
+    throw new Error("save failed", galatSimpan ? { cause: galatSimpan } : undefined);
   }, [lang]);
 
   const { end, endRef, finish, savedId, dialog, setDialog, reset: resetEnd } = useGameEnd({
@@ -276,7 +281,9 @@ function IsiPlayBots({ aktif, tabId, onAnalisa, onPengaturan }) {
       const result = await hintEngine.current.search(fen, { movetime: 1000, history: engineHistory({ startFen: g.startFen, moves: g.chess.history({ verbose: true }) }) });
       if (result.stopped || request !== hintRequest.current || matchRef.current?.id !== m.id || !result.bestmove || !isUciMove(result.bestmove) || endRef.current || gameRef.current.liveFen !== fen || gameRef.current.turn !== m.userColor) return;
       setHint(parseUci(result.bestmove));
-    } catch { /* the board remains playable when a hint cannot be searched */ }
+    } catch (galat) {
+      console.error("[play-bots] petunjuk gagal dicari; papan tetap dapat dimainkan", galat);
+    }
   }
   function takeback() {
     const g = gameRef.current, m = matchRef.current;
@@ -304,7 +311,9 @@ function IsiPlayBots({ aktif, tabId, onAnalisa, onPengaturan }) {
       if (result.stopped || request !== drawRequest.current || matchRef.current?.id !== m.id || !result.lines[0]?.score || endRef.current || now.liveFen !== fen) return;
       if (now.sans.length >= 20 && botAcceptsDraw(winPercent(result.lines[0].score), botSide)) { toast(t("play.drawAccepted")); void finish({ result: "1/2-1/2", reason: "agreement" }); }
       else toast(t("play.drawDeclined", { name: rivalName }));
-    } catch { /* an unanswered offer cannot change the game */ }
+    } catch (galat) {
+      console.error("[play-bots] evaluasi tawaran remis gagal; permainan tidak berubah", galat);
+    }
     finally { if (request === drawRequest.current) setOffering(false); }
   }
   function ingatPilihanPartai() { const m = matchRef.current; if (m) pilih({ bot: m.bot, tc: m.tc }); }
@@ -362,9 +371,17 @@ export default function PlayBots({ aktif = true, tabId, onAnalisa, onPengaturan 
   const [siap, setSiap] = useState(false);
   const siapRef = useRef(false);
   useLayoutEffect(() => {
-    if (siapRef.current) { void applyLanguage(bahasa); return undefined; }
+    if (siapRef.current) {
+      void applyLanguage(bahasa).catch((galat) => {
+        console.error("[play-bots] bahasa permainan gagal diterapkan; memakai bahasa aktif", galat);
+      });
+      return undefined;
+    }
     let hidup = true;
-    i18nReady.then(() => hidup && applyLanguage(bahasa)).then(() => { if (hidup) { siapRef.current = true; setSiap(true); } });
+    i18nReady.then(() => hidup && applyLanguage(bahasa)).then(() => { if (hidup) { siapRef.current = true; setSiap(true); } }).catch((galat) => {
+      console.error("[play-bots] bahasa permainan gagal dimuat; layar tetap dibuka dengan fallback", galat);
+      if (hidup) { siapRef.current = true; setSiap(true); }
+    });
     return () => { hidup = false; };
   }, [bahasa]);
   if (!siap) return null;

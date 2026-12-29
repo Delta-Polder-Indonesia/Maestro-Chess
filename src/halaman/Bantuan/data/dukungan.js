@@ -32,11 +32,11 @@ const kelompok = {
       "catatan": {
         "id": [
           "Jangan kirim kata sandi, token API, atau permainan pribadi tanpa meninjaunya terlebih dahulu.",
-          "Kuis Catur tersedia dari Papan dengan batas 3 atau 5 jawaban salah dan peringkat lokal. Soalnya berbahasa Indonesia. Hand & Brain, Turing Test, dan kartu bertanda Segera hadir belum dapat dimainkan."
+          "Kuis Catur tersedia dari Papan dengan batas 3 atau 5 jawaban salah dan peringkat lokal. Soalnya berbahasa Indonesia. Hand & Brain dan Turing Test juga tersedia dari Papan dan dapat dimainkan."
         ],
         "en": [
           "Do not send passwords, API tokens or private games without reviewing them first.",
-          "Chess Quiz is available from Board with a limit of 3 or 5 wrong answers and local rankings. Questions are in Indonesian. Hand & Brain, Turing Test and cards marked Coming soon are not playable yet."
+          "Chess Quiz is available from Board with a limit of 3 or 5 wrong answers and local rankings. Questions are in Indonesian. Hand & Brain and Turing Test are also available from Board and can be played."
         ]
       }
     },

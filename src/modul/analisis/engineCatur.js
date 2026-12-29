@@ -47,6 +47,13 @@ function angkaUci(baris, kunci) {
   return cocok ? Number(cocok[1]) : null;
 }
 
+/** Galat engine dengan kode stabil; pesan tetap memuat sebab yang dapat dibaca. */
+function buatGalatEngine(pesan, kode, sebab) {
+  const galat = sebab ? new Error(pesan, { cause: sebab }) : new Error(pesan);
+  galat.code = kode;
+  return galat;
+}
+
 export class EngineCatur {
   /**
    * @param {{url?: string, hash?: number, threads?: number}} [opsi]
@@ -107,7 +114,10 @@ export class EngineCatur {
       }
       this.worker = worker;
       this.penyelesaiSiap = { selesai, gagal };
-      this.timerSiap = setTimeout(() => this.gagalkanWorker(new Error("engine tidak siap sebelum batas waktu")), this.batasSiapMs);
+      this.timerSiap = setTimeout(() => this.gagalkanWorker(buatGalatEngine(
+        `engine tidak siap sebelum batas waktu (${this.batasSiapMs} ms): worker tidak mengirim readyok`,
+        "ENGINE_TIMEOUT_SIAP",
+      )), this.batasSiapMs);
       const workerSaatIni = worker;
       worker.onmessage = (e) => {
         if (this.worker !== workerSaatIni) return;
@@ -115,7 +125,7 @@ export class EngineCatur {
       };
       worker.onerror = (galat) => {
         if (this.worker !== workerSaatIni) return;
-        this.gagalkanWorker(new Error(galat?.message || "worker engine gagal"));
+        this.gagalkanWorker(buatGalatEngine(galat?.message || "worker engine gagal", "ENGINE_WORKER_GAGAL", galat));
       };
       // Perintah awal — engine menampungnya sendiri sampai siap.
       this.kirim("uci");
@@ -206,7 +216,10 @@ export class EngineCatur {
 
   awasiPencarian() {
     clearTimeout(this.timerCari);
-    this.timerCari = setTimeout(() => this.gagalkanWorker(new Error("pencarian engine tidak merespons")), this.batasDiamMs);
+    this.timerCari = setTimeout(() => this.gagalkanWorker(buatGalatEngine(
+      `pencarian engine tidak merespons (diam ${this.batasDiamMs} ms)`,
+      "ENGINE_TIMEOUT_CARI",
+    )), this.batasDiamMs);
   }
 
   terima(baris) {
@@ -214,7 +227,7 @@ export class EngineCatur {
     // Stockfish 16 reports a missing/corrupt NNUE as text, not onerror, and
     // can still send readyok afterwards. Without this the first search hangs.
     if (/failed to download eval file|network file was not loaded successfully/i.test(baris)) {
-      this.gagalkanWorker(new Error(baris));
+      this.gagalkanWorker(buatGalatEngine(`engine gagal memuat NNUE (eval file): ${baris}`, "ENGINE_NNUE_GAGAL"));
       return;
     }
     if (baris === "readyok") {

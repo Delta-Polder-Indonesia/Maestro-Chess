@@ -13,7 +13,7 @@ import {
   RENTANG_RATING, rentangProgresif, saringSoal, daftarTema, pilihSoal,
   posisiAwalPemain, nilaiLangkah, petunjukBerikutnya, langkahDiharapkan, terapkanLangkah,
   STATUS_SOAL, buatEntri, hitungStatistik, formatWaktu,
-  VERSI_DATA, JENIS_SOAL, muatSoal, resetCacheSoal,
+  VERSI_DATA, JENIS_SOAL, TAHUN_HARIAN_TERBARU, muatSoal, resetCacheSoal,
 } from "../src/modul/tekaTeki/index.js";
 
 const baca = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
@@ -382,6 +382,39 @@ test("loader fetches each source once, caches in flight, and does not cache fail
   assert.equal(ulang.length, 1, "setelah gagal, sumber dicoba lagi");
 });
 
+test("loader tahun harian: tahun lampau arsip jatuh ke terbaru.json dengan peringatan, bukan dijepit diam-diam", async (tes) => {
+  const asli = globalThis.fetch;
+  const asliWarn = console.warn;
+  const diminta = [];
+  const peringatan = [];
+  globalThis.fetch = async (url) => {
+    diminta.push(url);
+    return { ok: true, json: async () => ({ soal: [{ tanggal: "2025-01-01", fen: FEN_MAT, langkah: "e1-e8" }] }) };
+  };
+  console.warn = (...args) => peringatan.push(args.join(" "));
+  tes.after(() => { globalThis.fetch = asli; console.warn = asliWarn; resetCacheSoal(); });
+  resetCacheSoal();
+
+  // Tanpa tahun: berkas tahun terakhir arsip.
+  await muatSoal(JENIS_SOAL.HARIAN);
+  assert.ok(diminta[0].includes(`data/teka-teki-harian/${TAHUN_HARIAN_TERBARU}.json`), "tanpa tahun memakai tahun arsip terakhir");
+
+  // Tahun di bawah awal arsip dijepit ke tahun pertama.
+  resetCacheSoal();
+  await muatSoal(JENIS_SOAL.HARIAN, { tahun: 1990 });
+  assert.ok(diminta[1].includes("data/teka-teki-harian/2007.json"), "tahun di bawah arsip dijepit ke 2007");
+
+  // Tahun sesudah arsip: snapshot terbaru, satu unduhan untuk semua tahun
+  // lampau (kunci cache bersama), dan peringatan yang menyatakan batas arsip.
+  resetCacheSoal();
+  await muatSoal(JENIS_SOAL.HARIAN, { tahun: TAHUN_HARIAN_TERBARU + 1 });
+  await muatSoal(JENIS_SOAL.HARIAN, { tahun: TAHUN_HARIAN_TERBARU + 5 });
+  const terbaru = diminta.filter((u) => u.includes("teka-teki-harian/terbaru.json"));
+  assert.equal(terbaru.length, 1, "semua tahun lampau arsip berbagi snapshot terbaru");
+  assert.ok(peringatan.some((pesan) => pesan.includes(`berhenti di ${TAHUN_HARIAN_TERBARU}`)), "peringatan menyebut batas arsip");
+  assert.ok(!diminta.some((u) => u.includes(`teka-teki-harian/${TAHUN_HARIAN_TERBARU + 1}.json`)), "tidak meminta berkas tahun yang belum ada");
+});
+
 test("terapkanLangkah applies a move and tolerates an illegal one", () => {
   const awal = posisiAwalPemain(FEN_MAT, SOAL_MAT.langkah);
   const sesudah = terapkanLangkah(awal, { from: "e1", to: "e8" });
@@ -398,7 +431,7 @@ test("module barrel exposes exactly the intended surface and stays UI-free", () 
     .flatMap((m) => m[1].split(",").map((s) => s.trim()))
     .filter(Boolean);
   assert.deepEqual(ekspor.sort(), [
-    "JENIS_SOAL", "RENTANG_RATING", "STATUS_SOAL", "VERSI_DATA",
+    "JENIS_SOAL", "RENTANG_RATING", "STATUS_SOAL", "TAHUN_HARIAN_TERBARU", "VERSI_DATA",
     "buatEntri", "daftarTema", "formatWaktu", "giliranDariFen", "hitungStatistik",
     "langkahDiharapkan", "muatSoal", "normalisasiBerkas", "normalisasiSoal", "parseLangkah",
     "parseTema", "petunjukBerikutnya", "pihakPemain", "pilihSoal", "posisiAwalPemain",

@@ -928,6 +928,15 @@ test("kontrol yang belum punya sistem di belakangnya ditandai non-aktif", async 
       undefined,
       `${uji} tidak berpura-pura berfungsi`,
     );
+    assert.equal(
+      tombol.props.disabled,
+      true,
+      `${uji} benar-benar non-aktif`,
+    );
+    assert.ok(
+      String(tombol.props.title ?? "").includes("analisa.file.belumTersedia"),
+      `${uji} berjudul status belum tersedia`,
+    );
   }
   // Pensil ("Ubah berkas") sudah punya sistem di belakangnya: tidak disabled.
   const ubah = layar.tombol("file-aksi-ubah");

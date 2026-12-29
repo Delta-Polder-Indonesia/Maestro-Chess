@@ -395,6 +395,20 @@ test('Play Bots ignores a stopped hint instead of drawing a stale arrow', async 
   assert.deepEqual(app.board().panah, []);
 });
 
+test('Play Bots logs a failed hint search and keeps the board playable', async (t) => {
+  const galat = new Error('hint engine unavailable');
+  const tercatat = [];
+  const consoleAsli = console.error;
+  console.error = (...args) => { tercatat.push(args); };
+  t.after(() => { console.error = consoleAsli; });
+  const app = await aplikasi(t, { search: async () => { throw galat; } });
+  app.start();
+  await act(async () => { await app.hint().onClick(); });
+  assert.deepEqual(app.board().panah, []);
+  assert.equal(app.phase(), 'playing');
+  assert.ok(tercatat.some((args) => String(args[0]).includes('[play-bots] petunjuk gagal') && args[1] === galat));
+});
+
 test('Play Bots ignores a draw response after the position changes', async (t) => {
   const pending = deferred();
   const app = await aplikasi(t, { search: () => pending.promise });

@@ -29,13 +29,19 @@ export function I18nProvider({ children }) {
     let aktif = true;
     import("./terjemahan/en/analisa.js")
       .then((modul) => { if (aktif) setInggris(modul.analisa); })
-      .catch(() => {});
+      .catch((galat) => {
+        console.error("[i18n] kamus Inggris analisa gagal dimuat; memakai Indonesia", galat);
+      });
     import("./terjemahan/en/tekaTeki.js")
       .then((modul) => { if (aktif) setInggrisTekaTeki(modul.tekaTeki); })
-      .catch(() => {});
+      .catch((galat) => {
+        console.error("[i18n] kamus Inggris teka-teki gagal dimuat; memakai Indonesia", galat);
+      });
     import("./terjemahan/en/permainan.json")
       .then((modul) => { if (aktif) setInggrisPermainan(modul.default ?? modul); })
-      .catch(() => {});
+      .catch((galat) => {
+        console.error("[i18n] kamus Inggris permainan gagal dimuat; memakai Indonesia", galat);
+      });
     return () => { aktif = false; };
   }, [bahasa, inggris]);
 

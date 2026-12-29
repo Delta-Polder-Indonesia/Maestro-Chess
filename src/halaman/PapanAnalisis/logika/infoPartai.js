@@ -1,19 +1,25 @@
 import { Chess } from "chess.js";
-import { riwayatDariPgn, pgnPadaPosisi } from "../posisi.js";
+import { riwayatDariPgn, pgnPadaPosisi, saringPgn } from "../posisi.js";
 import { fenValid } from "./editorPosisi.js";
 
-// The current board models one line. Reject RAV rather than silently losing it.
+// The current board models one line. RAVs are dropped to the main line with an
+// explicit `variasiDibuang` flag instead of rejecting the whole import.
 export function bacaInfoPgn(teks) {
-  const gerak = teks.replace(/\[[^\]]*\]|\{[^}]*\}|;[^\n]*/g, " ");
-  if (/[()]/.test(gerak)) throw new Error("variasiBelumDidukung");
+  const gerakAsli = teks.replace(/\[[^\]]*\]|\{[^}]*\}|;[^\n]*/g, " ");
+  const variasiDibuang = /[()]/.test(gerakAsli);
+  const teksDipakai = variasiDibuang ? saringPgn(teks, { variasi: false }) : teks;
+  // Pindaian anotasi di bawah membaca PGN yang sudah disaring agar indeks
+  // token tetap sinkron dengan jalur utama: glif/NAG di dalam RAV yang
+  // dibuang tidak boleh menggeser atau menimpa anotasi langkah utama.
+  const gerak = teksDipakai.replace(/\[[^\]]*\]|\{[^}]*\}|;[^\n]*/g, " ");
   const game = new Chess();
-  game.loadPgn(teks);
+  game.loadPgn(teksDipakai);
   const headers = game.getHeaders();
   // chess.js accepts syntactically valid FENs with impossible castling rights;
   // those can make it generate O-O/O-O-O without the required rook. Apply the
   // same position checks as the position editor before exposing this history.
   if (headers.FEN && !fenValid(headers.FEN)) throw new Error("fenTidakValid");
-  const riwayat = riwayatDariPgn(teks);
+  const riwayat = riwayatDariPgn(teksDipakai);
   const komentar = new Map(game.getComments().map((c) => [c.fen, c.comment]));
   for (let i = 0; i < riwayat.length; i += 1) {
     const entri = riwayat[i];
@@ -38,7 +44,7 @@ export function bacaInfoPgn(teks) {
       if (nag && riwayat[index]) riwayat[index].nag = nag;
     }
   }
-  return { riwayat, headers };
+  return { riwayat, headers, ...(variasiDibuang ? { variasiDibuang: true } : {}) };
 }
 
 export function eksporInfoPgn(riwayat, headers = {}) {

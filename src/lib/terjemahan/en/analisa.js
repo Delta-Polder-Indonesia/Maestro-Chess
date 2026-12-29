@@ -5,7 +5,7 @@
 
 export const analisa = {
     mainCatur: {
-      setup: "Setup", match: "Match", board: "Chessboard", white: "White", black: "Black", random: "Random", human: "Human", engine: "Engine", playerType: "Player type", name: "Player name", timeSettings: "Time Settings", time: "Time", unlimited: "Unlimited", increment: "Increment", timeUnit: "Time unit", incrementUnit: "Increment unit", limit: "Search limit", limitValue: "Search limit value", depth: "Depth", nodes: "Nodes", milliseconds: "Milliseconds", engineSettings: "Engine Settings", threads: "Number of threads", hash: "Size of Hash", localThreads: "Local Stockfish builds use one thread.", maiaOptions: "Maia does not use Stockfish threads or hash.", sameTime: "Same time control", autoFlip: "Flip board after each move", openingBook: "Enable opening book", start: "Start game", swap: "Swap colors", playerMatch: "Player Match", site: "Maestro Chess", unknownElo: "Unknown ELO", resign: "Resign", abort: "Abort", aborted: "Aborted", analyze: "Analyze", newGame: "New Game", notation: "Move notation", boardTools: "Board tools", screenshot: "Screenshot", search: "Search", edit: "Edit", flip: "Flip board", takeBack: "Take Back", clearDrawings: "Clear Drawings", hideMoves: "Hide moves", showMoves: "Show moves", pieces: "Pieces", columns: "Two-column notation", savePgn: "Save PGN", share: "Copy PGN", starting: "Starting Position", searchMoves: "Search moves", close: "Close", fen: "FEN", apply: "Apply", reset: "Reset", clearBoard: "Clear", turn: "Turn", castling: "Castling", piece_p: "pawn", piece_n: "knight", piece_b: "bishop", piece_r: "rook", piece_q: "queen", piece_k: "king", editorHint: "Select a piece and a square, or move a piece. Drag it off the board to remove it.", invalidFen: "Invalid FEN position.", first: "First move", previous: "Previous move", next: "Next move", last: "Last move", navigation: "Move navigation", whiteWins: "White wins", blackWins: "Black wins", draw: "Draw", thinking: "Thinking…", engineError: "The engine is unavailable.", retry: "Retry", saveFailed: "The game could not be saved to history.",
+      setup: "Setup", match: "Match", board: "Chessboard", white: "White", black: "Black", random: "Random", human: "Human", engine: "Engine", playerType: "Player type", name: "Player name", namePlaceholder: "Player name", timeSettings: "Time Settings", time: "Time", unlimited: "Unlimited", increment: "Increment", timeUnit: "Time unit", incrementUnit: "Increment unit", limit: "Search limit", limitValue: "Search limit value", depth: "Depth", nodes: "Nodes", milliseconds: "Milliseconds", engineSettings: "Engine Settings", threads: "Number of threads", hash: "Size of Hash", localThreads: "Local Stockfish builds use one thread.", maiaOptions: "Maia does not use Stockfish threads or hash.", sameTime: "Same time control", autoFlip: "Flip board after each move", openingBook: "Enable opening book", start: "Start game", swap: "Swap colors", playerMatch: "Player Match", site: "Maestro Chess", unknownElo: "Unknown ELO", resign: "Resign", abort: "Abort", aborted: "Aborted", analyze: "Analyze", newGame: "New Game", notation: "Move notation", boardTools: "Board tools", screenshot: "Screenshot", search: "Search", edit: "Edit", flip: "Flip board", takeBack: "Take Back", clearDrawings: "Clear Drawings", hideMoves: "Hide moves", showMoves: "Show moves", pieces: "Pieces", columns: "Two-column notation", savePgn: "Save PGN", share: "Copy PGN", starting: "Starting Position", searchMoves: "Search moves", close: "Close", fen: "FEN", apply: "Apply", reset: "Reset", clearBoard: "Clear", turn: "Turn", castling: "Castling", piece_p: "pawn", piece_n: "knight", piece_b: "bishop", piece_r: "rook", piece_q: "queen", piece_k: "king", editorHint: "Select a piece and a square, or move a piece. Drag it off the board to remove it.", invalidFen: "Invalid FEN position.", first: "First move", previous: "Previous move", next: "Next move", last: "Last move", navigation: "Move navigation", whiteWins: "White wins", blackWins: "Black wins", draw: "Draw", thinking: "Thinking…", engineError: "The engine is unavailable.", retry: "Retry", saveFailed: "The game could not be saved to history.",
     },
     papanAnalisis: {
       pembukaanBelumDikenali: "Opening not identified yet",
@@ -32,12 +32,15 @@ export const analisa = {
       perbarui: "Update",
       totalLangkah: "Total moves",
       kedalamanMaks: "Maximum depth",
-      infoJalurTunggal: "This board manages one line. Variation imports are rejected to prevent data loss.",
+      infoJalurTunggal: "This board manages one line. PGNs with variations load the main line and drop variations with a warning.",
       variasiBelumDidukung: "PGN contains variations, which this single-line board cannot apply yet.",
+      variasiDibuang: "The PGN contains variations. The main line was loaded; variations are not applied on this single-line board.",
+      engineBelumDiizinkan: "Engine is not allowed on this board yet. Turn the engine on to start analysis.",
       infoTidakValid: "Invalid data. Check the FEN or PGN; the game has not been changed.",
       baris: "Lines (MultiPV)", utas: "Threads", utasTerkunci: "Only 1 thread — this build is single-threaded", hash: "Hash (MB)",
       brilian: "Brilliant", bagus: "Good", menarik: "Interesting", meragukan: "Dubious", kesalahan: "Mistake", blunder: "Blunder",
       segarkanLog: "Refresh logs", salinLog: "Copy logs", semua: "All", filterLog: "Filter logs...", pilihEngine: "Select engine",
+      databaseLokalCakupan: "The local Grandmaster database only indexes A00.pgn and A01.pgn; A02 is not loaded because it is identical to A00.",
       databaseCache: "Cached result", databaseIndeks: "Indexing PGN", databaseCari: "Searching position", databaseGalat: "Could not load database", databaseDilewati: "Invalid games skipped", databaseLangkah: "Move", databaseAkhir: "Game end", databaseTanggal: "Date", databaseHasil: "Result", databaseKosong: "No games for this position.",
       ratingBucketKet: "Rating selects a bucket of the two players’ average rating, not a minimum. All uses Explorer’s default buckets.",
       databaseCobaUlang: "Retry",
@@ -514,6 +517,7 @@ export const analisa = {
       cari: "Search",
       berkasBaru: "New file",
       folderBaru: "New folder",
+      belumTersedia: "Not available yet",
       filter: "Feature filter",
       kategoriPartai: "Game",
       satuPartai: "1 Game",

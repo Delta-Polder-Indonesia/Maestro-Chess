@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import React from "react";
 import TestRenderer from "react-test-renderer";
 import { Chess } from "chess.js";
-import { useDatabaseLokal } from "../src/halaman/PapanAnalisis/database/useDatabaseLokal.js";
+import { BERKAS_DATABASE_LOKAL, useDatabaseLokal } from "../src/halaman/PapanAnalisis/database/useDatabaseLokal.js";
 import { hapusTautan } from "../src/halaman/PapanAnalisis/logika/anotasi.js";
 import { buatPemuatJsx } from "./bantuImporJsx.mjs";
 const { act } = TestRenderer;
@@ -29,6 +29,12 @@ test("audit: local database ignores stale errors, pagination and game responses"
   t.after(() => { act(() => view.unmount()); if (oldWorker === undefined) delete globalThis.Worker; else globalThis.Worker = oldWorker; if (oldLocation === undefined) delete globalThis.location; else globalThis.location = oldLocation; });
   act(() => { view = TestRenderer.create(React.createElement(Probe, props)); });
   worker = workers[0];
+  assert.deepEqual(BERKAS_DATABASE_LOKAL, ["pgn/Grandmaster/A00.pgn", "pgn/Grandmaster/A01.pgn"]);
+  assert.deepEqual(state.berkas, BERKAS_DATABASE_LOKAL);
+  assert.deepEqual(
+    worker.messages[0].urls.map((url) => new URL(url).pathname),
+    ["/pgn/Grandmaster/A00.pgn", "/pgn/Grandmaster/A01.pgn"],
+  );
   worker.emit({ jenis: "siap" });
   const first = worker.messages.find((m) => m.jenis === "cari");
   worker.emit({ jenis: "hasil", nomor: first.nomor, ids: Array.from({ length: 60 }, (_, i) => i), langkah: [] });

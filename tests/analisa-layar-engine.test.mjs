@@ -81,6 +81,11 @@ test("engine screen keeps the two-panel layout and filters the real engine list"
   assert.equal(text(renderer.root.findByType("h1")), "Engines");
   assert.ok(byTestId(renderer, "pengaturan-mesin"), "the settings from Pengaturan are shown in the right panel");
   assert.equal(byTestId(renderer, "engine-tambah").props.disabled, true, "adding engines is not supported");
+  // Statusnya dinyatakan terang seperti tombol mati File: aria-label aksi,
+  // title alasan, dan aria-disabled — bukan sekadar tombol abu-abu.
+  assert.equal(byTestId(renderer, "engine-tambah").props["aria-label"], english.engine.tambah, "label aksi dari kamus EN");
+  assert.equal(byTestId(renderer, "engine-tambah").props.title, english.engine.tambahTidakTersedia, "alasan belum tersedia dari kamus EN");
+  assert.equal(byTestId(renderer, "engine-tambah").props["aria-disabled"], "true", "status disabled dinyatakan eksplisit");
   assert.equal(kartu(renderer).length, 2);
   assert.match(text(kartu(renderer)[0]), /Stockfish 18 Lite/);
   assert.match(text(kartu(renderer)[0]), /stockfish-18-lite-single\.js/);

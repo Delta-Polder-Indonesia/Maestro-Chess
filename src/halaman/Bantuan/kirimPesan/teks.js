@@ -1,16 +1,16 @@
 export const teksKirimPesan = {
   id: {
-    judul: "Kontak & Pelaporan Masalah", keterangan: "Laporkan bug atau kirim masukan fitur. Balasan dikirim ke email bila Anda mencantumkannya.",
-    jenisLaporan: "Jenis laporan", pilihanJenis: ["Bug / fungsi tidak berjalan", "Masukan fitur", "Pertanyaan lain"], subjek: "Subjek", surel: "Email (opsional)", waktuBalasan: "Balasan 1–2 hari kerja", pesan: "Pesan", kirim: "Kirim",
-    emailDukungan: "Email dukungan", judulTanggapan: "Waktu tanggapan", jadwalTanggapan: "Senin–Jumat, 09.00–18.00 WIB · 1–2 hari kerja",
-    judulPrivasi: "Catatan privasi", catatanPrivasi: "Laporan hanya memuat teks yang Anda tulis. Partai, report analisa, dan hasil latihan tidak pernah ikut terkirim.", versi: "Versi",
+    judul: "Kontak & Pelaporan Masalah", keterangan: "Laporkan bug atau kirim masukan fitur. Formulir ini belum aktif dan tidak mengirim data.",
+    jenisLaporan: "Jenis laporan", pilihanJenis: ["Bug / fungsi tidak berjalan", "Masukan fitur", "Pertanyaan lain"], subjek: "Subjek", surel: "Email (opsional)", waktuBalasan: "Belum tersedia", pesan: "Pesan", kirim: "Kirim",
+    emailDukungan: "Email dukungan", judulTanggapan: "Status pengiriman", jadwalTanggapan: "Belum tersedia. Formulir ini tidak mengirim data; gunakan GitHub Issues untuk melaporkan masalah.",
+    judulPrivasi: "Catatan privasi", catatanPrivasi: "Formulir ini pratinjau dan tidak mengirim apa pun. Partai, report analisa, dan hasil latihan tidak dikumpulkan dari formulir ini.", versi: "Versi",
     privasi: "Persetujuan privasi belum tersedia sampai kebijakan data ditetapkan.",
   },
   en: {
-    judul: "Contact & Issue Reporting", keterangan: "Report bugs or share feature feedback. Replies are sent by email if you provide one.",
-    jenisLaporan: "Report type", pilihanJenis: ["Bug / feature not working", "Feature feedback", "Other questions"], subjek: "Subject", surel: "Email (optional)", waktuBalasan: "Replies in 1–2 business days", pesan: "Message", kirim: "Send",
-    emailDukungan: "Support email", judulTanggapan: "Response time", jadwalTanggapan: "Monday–Friday, 09:00–18:00 WIB · 1–2 business days",
-    judulPrivasi: "Privacy note", catatanPrivasi: "Reports only contain the text you write. Games, analysis reports, and training results are never included.", versi: "Version",
+    judul: "Contact & Issue Reporting", keterangan: "Report bugs or share feature feedback. This form is not active yet and does not send data.",
+    jenisLaporan: "Report type", pilihanJenis: ["Bug / feature not working", "Feature feedback", "Other questions"], subjek: "Subject", surel: "Email (optional)", waktuBalasan: "Not available yet", pesan: "Message", kirim: "Send",
+    emailDukungan: "Support email", judulTanggapan: "Submission status", jadwalTanggapan: "Not available. This form does not send data; use GitHub Issues to report a problem.",
+    judulPrivasi: "Privacy note", catatanPrivasi: "This form is a preview and sends nothing. Games, analysis reports, and training results are not collected from this form.", versi: "Version",
     privasi: "Privacy consent is unavailable until the data policy is defined.",
   },
 };
