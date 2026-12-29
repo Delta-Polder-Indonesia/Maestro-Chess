@@ -316,6 +316,17 @@ return (<>
               {t("papan.repertoarDetailAlur")}
             </p>
 
+            {/* Repertoar bernama yang masih kosong dinyatakan terus terang di
+                sini juga — bukan hanya di kartu koleksi — supaya tombol
+                latihan/tantangan yang nonaktif punya alasan yang terbaca.
+                Jalur tersimpan tidak pernah nol, jadi nol berarti metadata
+                repertoar baru hasil ringkasan tampilan. */}
+            {garisAktif.jumlah === 0 && (
+              <p role="status" className="rounded-[6px] border border-borderKartu bg-backgroundBox p-3 text-[11px] leading-relaxed text-foregroundGrey">
+                {t("papan.repertoarBaruTanpaJalur")}
+              </p>
+            )}
+
             <div className="mt-auto flex flex-col gap-2">
               <button
                 type="button"
@@ -330,6 +341,7 @@ return (<>
               <button
                 type="button"
                 disabled={!garisAktif.daftarKartu.length}
+                title={garisAktif.daftarKartu.length ? t("papan.repertoarTantanganMulai") : t("papan.repertoarTantanganKosong")}
                 onClick={() => mulaiTantangan(garisAktif)}
                 className={`${TOMBOL_AKSEN} w-full py-2.5 text-sm`}
               >

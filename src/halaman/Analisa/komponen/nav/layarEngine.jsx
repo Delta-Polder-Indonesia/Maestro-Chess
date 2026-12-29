@@ -152,6 +152,7 @@ export default function LayarEngine() {
                 type="button"
                 data-uji="engine-tambah"
                 aria-label={t("analisa.engine.tambah")}
+                aria-disabled="true"
                 title={t("analisa.engine.tambahTidakTersedia")}
                 disabled
                 className="flex h-[34px] w-[34px] shrink-0 cursor-not-allowed items-center justify-center rounded-[4px] border border-border bg-backgroundBoxBox text-foregroundGrey opacity-50"

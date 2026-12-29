@@ -31,7 +31,7 @@ function Pemain({ warna, pemain, engines, ubah, acak, t }) {
     {mesin ? <Pilihan ringkas={warna === "b"} label={label("engine")} value={pemain.engine} onChange={(e) => ganti("engine", e.target.value)}>
       {engines.map((item) => <option key={item.id} value={item.id}>{item.id === "stockfish-16.1-lite" ? "Stockfish 16.1" : item.label}</option>)}
       <option value={MAIA}>Maia 3</option>
-    </Pilihan> : <input className="main-catur__nama" type="text" maxLength={60} value={pemain.name} onChange={(e) => ganti("name", e.target.value)} aria-label={label("name")} placeholder="Player" />}
+    </Pilihan> : <input className="main-catur__nama" type="text" maxLength={60} value={pemain.name} onChange={(e) => ganti("name", e.target.value)} aria-label={label("name")} placeholder={label("namePlaceholder")} />}
 
     <div className="main-catur__divider">{t("timeSettings")}</div>
     <Segmen label={label("timeSettings")}>

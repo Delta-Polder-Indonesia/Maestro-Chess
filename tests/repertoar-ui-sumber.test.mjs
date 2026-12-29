@@ -214,6 +214,10 @@ test('Buat repertoar langsung membuka detail repertoar tersimpan, bukan koleksi'
  assert.ok(h.model.garisAktif.fenAkhir);assert.equal(tree.root.findAllByProps({'data-repertoar-kosong':h.model.repertoar[0].id}).length,0);
  const board=tree.root.findByType(Static);assert.equal(board.props.orientasi,'b');
  const challenge=tree.root.findAllByType('button').find(n=>n.children.join('')==='Mulai tantangan');assert.equal(challenge.props.disabled,true);
+ // Detail repertoar bernama yang kosong menyatakan statusnya terus terang:
+ // teks yang sama dengan kartu koleksi, role status, dan title tantangan.
+ assert.equal(challenge.props.title,'Jalur ini belum punya langkah untuk ditantang.');
+ assert.ok(tree.root.findAllByType('p').some(n=>n.props.role==='status'&&JSON.stringify(n.children).includes('Belum ada jalur. Penambahan jalur akan tersedia pada pembaruan berikutnya.')));
  await act(async()=>h.model.setTampilan('koleksi'));
  await act(async()=>h.model.bukaRepertoarKosong(h.model.repertoar[0].id));assert.equal(h.model.tampilan,'pembukaan');
  await act(async()=>tree.unmount());

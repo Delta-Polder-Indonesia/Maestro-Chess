@@ -245,6 +245,18 @@ test("position editor exposes FEN, turn, castling and a selectable piece palette
   view.unmount();
 });
 
+test("setup nama manusia memakai placeholder terjemahan, bukan teks Inggris keras", () => {
+  // Kontrak data tidak berubah: nama bawaan tetap "Player" di domain; yang
+  // diselaraskan hanya placeholder tampilan (label t identitas di tes ini).
+  const view = TestRenderer.create(React.createElement(Setup, { setup: setupBawaan(), engines, ubah: () => {}, tukar: () => {}, samaWaktu: () => {}, buku: () => {}, mulai: () => {}, t: label }));
+  const nama = view.root.findAllByType("input").find((node) => node.props.className === "main-catur__nama");
+  assert.ok(nama, "input nama manusia ada");
+  assert.ok(String(nama.props.placeholder).endsWith("namePlaceholder"), "placeholder lewat kunci terjemahan");
+  assert.notEqual(nama.props.placeholder, "Player", "bukan teks Inggris keras lagi");
+  assert.ok(String(nama.props["aria-label"]).endsWith("name"), "aria-label tetap kunci name");
+  view.unmount();
+});
+
 test("Main Catur styles are scoped and responsive without modifying global theme", () => {
   const css = readFileSync(new URL("../src/halaman/MainCatur/main-catur.css", import.meta.url), "utf8");
   assert.match(css, /--main-bg: #141517/);

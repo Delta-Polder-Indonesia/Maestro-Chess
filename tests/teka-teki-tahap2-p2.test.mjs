@@ -243,9 +243,13 @@ test("MC-TT-005: hariDalamTahun, selisihHariKalender, dan penjepitan tahun muatS
   assert.equal(selisihHariKalender("2025-12-31", "2026-01-01"), 1, "lintas pergantian tahun tepat 1 hari");
   assert.equal(selisihHariKalender("2026-03-08", "2026-03-09"), 1, "lintas tanggal DST tetap tepat 1 hari");
 
-  // Verifikasi pemuat Harian menjepit null / string kosong / tahun > 2026 ke arsip sah.
+  // Verifikasi pemuat Harian: null / string kosong memakai arsip terakhir;
+  // tahun sesudah arsip jatuh ke snapshot terbaru.json — tidak lagi dijepit
+  // diam-diam ke arsip terakhir (peringatan konsol membungkam di tes ini).
   const asliFetch = globalThis.fetch;
+  const asliWarn = console.warn;
   const diminta = [];
+  console.warn = () => {};
   globalThis.fetch = async (url) => {
     diminta.push(String(url));
     return {
@@ -257,6 +261,7 @@ test("MC-TT-005: hariDalamTahun, selisihHariKalender, dan penjepitan tahun muatS
   };
   tes.after(() => {
     globalThis.fetch = asliFetch;
+    console.warn = asliWarn;
     modulTekaTeki.resetCacheSoal();
   });
   modulTekaTeki.resetCacheSoal();
@@ -266,9 +271,10 @@ test("MC-TT-005: hariDalamTahun, selisihHariKalender, dan penjepitan tahun muatS
   await modulTekaTeki.muatSoal("harian", { tahun: 2027 });
   await modulTekaTeki.muatSoal("harian", { tahun: 2025 });
 
-  assert.equal(diminta.length, 2, "null, string kosong, dan 2027 berbagi cache arsip 2026; 2025 mengunduh arsip 2025");
+  assert.equal(diminta.length, 3, "null dan string kosong berbagi cache arsip 2026; 2027 memakai terbaru.json; 2025 mengunduh arsip 2025");
   assert.ok(diminta[0].includes("data/teka-teki-harian/2026.json"), diminta[0]);
-  assert.ok(diminta[1].includes("data/teka-teki-harian/2025.json"), diminta[1]);
+  assert.ok(diminta[1].includes("data/teka-teki-harian/terbaru.json"), diminta[1]);
+  assert.ok(diminta[2].includes("data/teka-teki-harian/2025.json"), diminta[2]);
 
   // Sesi Harian di layar meneruskan tahun dari tanggalHarian ke muatSoal.
   percepatJeda(tes);
