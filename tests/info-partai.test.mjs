@@ -23,6 +23,22 @@ test("Info loads the main line from variations with an explicit flag and preserv
   assert.equal(bacaInfoPgn('1. e4! e5 *').riwayat[1].nag, "!");
   assert.throws(() => bacaInfoPgn('1. xyz *'));
 });
+test("Info annotations after a dropped RAV attach to the filtered main line", () => {
+  // Pindaian NAG/glif membaca teksDipakai: anotasi sesudah kurung variasi
+  // melekat pada langkah utama yang benar, bukan tersesat oleh token RAV.
+  const nag = bacaInfoPgn("1. e4 (1. d4) e5 $1 *");
+  assert.equal(nag.variasiDibuang, true);
+  assert.deepEqual(nag.riwayat.map((entri) => entri.san), [null, "e4", "e5"]);
+  assert.equal(nag.riwayat[2].nag, "$1");
+  assert.match(eksporInfoPgn(nag.riwayat, nag.headers), /e5 \$1 \*/);
+  assert.equal(bacaInfoPgn("1. e4 (1. d4) e5!? *").riwayat[2].nag, "!?");
+  // Glif/NAG di dalam RAV yang dibuang tidak bocor ke jalur utama.
+  const dalamRav = bacaInfoPgn("1. e4 (1. d4!? $2) e5 *");
+  assert.deepEqual(dalamRav.riwayat.map((entri) => entri.nag), ["", "", ""]);
+  // Anotasi sebelum variasi tetap melekat pada langkahnya.
+  assert.equal(bacaInfoPgn("1. e4! (1. d4) e5 *").riwayat[1].nag, "!");
+});
+
 test("Info preserves custom FEN and does not reuse stale imported root headers", () => {
   const data = bacaInfoPgn('[SetUp "1"]\n[FEN "8/8/8/8/8/5k2/8/4K3 w - - 0 1"]\n\n1. Kd2 *');
   const game = new Chess(); game.loadPgn(eksporInfoPgn(data.riwayat, data.headers));

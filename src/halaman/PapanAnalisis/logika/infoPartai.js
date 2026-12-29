@@ -5,9 +5,13 @@ import { fenValid } from "./editorPosisi.js";
 // The current board models one line. RAVs are dropped to the main line with an
 // explicit `variasiDibuang` flag instead of rejecting the whole import.
 export function bacaInfoPgn(teks) {
-  const gerak = teks.replace(/\[[^\]]*\]|\{[^}]*\}|;[^\n]*/g, " ");
-  const variasiDibuang = /[()]/.test(gerak);
+  const gerakAsli = teks.replace(/\[[^\]]*\]|\{[^}]*\}|;[^\n]*/g, " ");
+  const variasiDibuang = /[()]/.test(gerakAsli);
   const teksDipakai = variasiDibuang ? saringPgn(teks, { variasi: false }) : teks;
+  // Pindaian anotasi di bawah membaca PGN yang sudah disaring agar indeks
+  // token tetap sinkron dengan jalur utama: glif/NAG di dalam RAV yang
+  // dibuang tidak boleh menggeser atau menimpa anotasi langkah utama.
+  const gerak = teksDipakai.replace(/\[[^\]]*\]|\{[^}]*\}|;[^\n]*/g, " ");
   const game = new Chess();
   game.loadPgn(teksDipakai);
   const headers = game.getHeaders();
